@@ -123,4 +123,3 @@ func _paint_title(ci: CanvasItem) -> void:
 	var fill := Sketch.PAPER_DARK.lerp(Sketch.CREAM.lightened(0.2), _hover_t)
 	Sketch.rrect(ci, CLOSE_RECT, 10.0, fill, Sketch.INK, 2.4, 72.0, false)
 	Sketch.text(ci, "Fermer", Vector2(CLOSE_RECT.position.x + 10.0, CLOSE_RECT.position.y + 28.0), 20, Access.ink_col)
-	Sketch.text(ci, "Échap", Vector2(CLOSE_RECT.end.x - 64.0, CLOSE_RECT.position.y + 27.0), 14, Access.soft_col, HORIZONTAL_ALIGNMENT_RIGHT, 54.0)

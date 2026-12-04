@@ -252,7 +252,7 @@ func _build_building() -> void:
 		b.text = key
 		b.position = Vector2(902.0 if key == "Immeuble" else 1054.0, 12.0)
 		b.size = Vector2(148.0, 36.0)
-		b.tooltip_text = String(FlavorData.NAV.get(key, "")) + "  [touche %s]" % ("1" if key == "Immeuble" else "2")
+		b.tooltip_text = String(FlavorData.NAV.get(key, ""))
 		_style_button(b, 17, Sketch.CREAM, Sketch.ACCENT.lerp(Sketch.CREAM, 0.55))
 		var k: String = key
 		b.pressed.connect(func() -> void: _select_tab(k))
@@ -260,7 +260,7 @@ func _build_building() -> void:
 		_tab_buttons[key] = b
 	_menu_button = PauseButton.new()
 	_menu_button.position = Vector2(1214.0, 9.0)
-	_menu_button.tooltip_text = "Menu pause  [Échap]"
+	_menu_button.tooltip_text = "Menu pause"
 	_menu_button.pressed.connect(func() -> void:
 		_gear_clicks += 1
 		if _gear_clicks % 6 == 0:
@@ -413,7 +413,7 @@ func _amount_button(amount: int, x: float, group: ButtonGroup) -> void:
 	b.button_group = group
 	b.position = Vector2(x, 54.0)
 	b.size = Vector2(58.0, 32.0)
-	b.tooltip_text = ("Acheter autant que possible" if amount == 0 else "Acheter %d niveau(x) à la fois" % amount) + "  [touche X : change le lot]"
+	b.tooltip_text = ("Acheter autant que possible" if amount == 0 else "Acheter %d niveau(x) à la fois" % amount)
 	_style_button(b, 16, Sketch.CREAM, Sketch.ACCENT.lerp(Sketch.CREAM, 0.55))
 	add_child(b)
 	_amount_buttons.append(b)
@@ -437,7 +437,7 @@ func _build_nav() -> void:
 		b.text = d[0]
 		b.position = Vector2(NAV_COLS[d[1]], NAV_ROWS[d[2]])
 		b.size = NAV_SIZE
-		b.tooltip_text = String(FlavorData.NAV.get(d[0], "")) + _key_hint(d[0])
+		b.tooltip_text = String(FlavorData.NAV.get(d[0], ""))
 		_style_button(b, 16, Sketch.CREAM, Sketch.CREAM.lightened(0.3))
 		var key: String = d[0]
 		b.pressed.connect(func() -> void: _open(key))

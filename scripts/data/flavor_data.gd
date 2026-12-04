@@ -234,7 +234,7 @@ const HUD_CAPTIONS := [
 	"Éclats d'Éther (chauds devant)",
 	"Éclats d'Éther (valables un siècle)",
 	"Éclats d'Éther (produit du terroir)",
-	"Éclats d'Éther (prix libre, ou pas)",
+	"Éclats d'Éther",
 	"Éclats d'Éther (qualité guichet)",
 	"Éclats d'Éther (échantillon gratuit)",
 	"Éclats d'Éther (vu les circonstances)",

@@ -158,4 +158,3 @@ func _paint_title(ci: CanvasItem) -> void:
 		ci.draw_rect(Rect2(66.0 + w, 52.0, 6.0, 80.0), Color(Sketch.INK, 0.6))
 	Sketch.title(ci, _sub_typer.shown_text(), Vector2(64.0, 164.0), 24, Access.soft_col)
 	Sketch.text(ci, "v%s" % VERSION, Vector2(1180.0, 700.0), 16, Access.soft_col)
-	Sketch.text(ci, "Échap : menu pause en jeu  ·  F11 : plein écran", Vector2(910.0, 650.0), 15, Access.soft_col)

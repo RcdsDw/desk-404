@@ -13,7 +13,7 @@ func _init() -> void:
 	size = Vector2(46.0, 42.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	tooltip_text = "Menu (Échap)"
+	tooltip_text = "Menu"
 
 
 func _ready() -> void:

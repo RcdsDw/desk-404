@@ -9,6 +9,25 @@ const FULL_BTN := Rect2(0.0, 408.0, 320.0, 48.0)
 const QUAL_BTN := Rect2(0.0, 472.0, 320.0, 48.0)
 const CONTRAST_BTN := Rect2(420.0, 440.0, 330.0, 48.0)
 const MOTION_BTN := Rect2(420.0, 504.0, 330.0, 48.0)
+const TAB_SETTINGS := Rect2(560.0, 0.0, 130.0, 36.0)
+const TAB_KEYS := Rect2(700.0, 0.0, 130.0, 36.0)
+const KEYS := [
+	["Espace ou →  (maintenu)", "Faire avancer le tapis"],
+	["1", "Onglet Immeuble"],
+	["2", "Onglet Améliorations"],
+	["X", "Changer le lot d'achat (×1, ×10, ×100, Max)"],
+	["E", "Registre"],
+	["W", "Atelier"],
+	["K", "Compétences"],
+	["D", "Dossiers"],
+	["R", "Direction"],
+	["O", "Réglages"],
+	["Échap", "Fermer l'écran ouvert, ou menu pause"],
+	["F11", "Plein écran"],
+	["F3", "Images par seconde et carte graphique"],
+]
+
+var _page: int = 0
 
 var _drag: String = ""
 var _wipe_armed: float = 0.0
@@ -39,6 +58,16 @@ func _set_from_x(i: int, x: float) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed and TAB_SETTINGS.has_point(event.position):
+			_page = 0
+			Audio.sfx("click")
+			return
+		if event.pressed and TAB_KEYS.has_point(event.position):
+			_page = 1
+			Audio.sfx("click")
+			return
+		if _page == 1:
+			return
 		if event.pressed:
 			for i in SLIDERS.size():
 				if _slider_rect(i).grow(10.0).has_point(event.position):
@@ -89,8 +118,31 @@ func _wipe() -> void:
 	get_tree().change_scene_to_file("res://scenes/title.tscn")
 
 
+func _draw_tabs(ink: Color) -> void:
+	for k in 2:
+		var r := TAB_SETTINGS if k == 0 else TAB_KEYS
+		var on := _page == k
+		Sketch.rrect(self, r, 8.0, Sketch.CREAM if on else Sketch.PAPER_DARK, ink, 2.4 if on else 1.4, 110.0 + k, false)
+		Sketch.text(self, "Réglages" if k == 0 else "Touches", Vector2(r.position.x, r.position.y + 25.0), 19, ink, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+
+
+func _draw_keys(ink: Color) -> void:
+	Sketch.title(self, "Touches", Vector2(0.0, 24.0), 22, ink)
+	var y := 78.0
+	for row: Array in KEYS:
+		Sketch.rrect(self, Rect2(0.0, y - 28.0, 250.0, 38.0), 8.0, Sketch.CREAM, ink, 2.0, 120.0 + y, false)
+		Sketch.text(self, String(row[0]), Vector2(0.0, y - 2.0), 19, ink, HORIZONTAL_ALIGNMENT_CENTER, 250.0)
+		Sketch.text(self, String(row[1]), Vector2(274.0, y - 2.0), 20, ink)
+		y += 44.0
+	Sketch.text(self, "Les touches ne sont pas modifiables. La souris fait le reste.", Vector2(0.0, y + 14.0), 18, Access.soft_col)
+
+
 func _draw() -> void:
 	var ink := Sketch.INK
+	_draw_tabs(ink)
+	if _page == 1:
+		_draw_keys(ink)
+		return
 	Sketch.title(self, "Son", Vector2(0.0, 24.0), 22, ink)
 	for i in SLIDERS.size():
 		var r := _slider_rect(i)
@@ -105,7 +157,7 @@ func _draw() -> void:
 	Sketch.rrect(self, SAVE_BTN, 10.0, Sketch.CREAM, ink, 2.4, 100.0)
 	Sketch.text(self, "Sauvegardé !" if _saved_flash > 0.0 else "Sauvegarder maintenant", Vector2(SAVE_BTN.position.x, SAVE_BTN.position.y + 31.0), 20, ink, HORIZONTAL_ALIGNMENT_CENTER, SAVE_BTN.size.x)
 	Sketch.rrect(self, FULL_BTN, 10.0, Sketch.CREAM, ink, 2.4, 102.0)
-	var full_label := "Quitter le plein écran (F11)" if SaveManager.is_fullscreen() else "Plein écran (F11)"
+	var full_label := "Quitter le plein écran" if SaveManager.is_fullscreen() else "Plein écran"
 	Sketch.text(self, full_label, Vector2(FULL_BTN.position.x, FULL_BTN.position.y + 31.0), 20, ink, HORIZONTAL_ALIGNMENT_CENTER, FULL_BTN.size.x)
 	Sketch.rrect(self, QUAL_BTN, 10.0, Sketch.CREAM, ink, 2.4, 103.0, false)
 	Sketch.rrect(self, CONTRAST_BTN, 10.0, Sketch.CREAM, ink, 2.4, 104.0, false)
