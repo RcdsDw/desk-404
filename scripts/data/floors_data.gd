@@ -5,14 +5,14 @@ extends RefCounted
 ## Les effets spéciaux de chaque étage sont codés dans Game (indices F_*).
 
 const TIER_SIZE := 25
-const COST_SCALE := 6.0   # réglage global de la difficulté : multiplie tous les coûts d'achat (voir la simulation dans CLAUDE.md)
+const COST_SCALE := 1.5   # réglage global de la difficulté : multiplie tous les coûts d'achat (voir la simulation dans CLAUDE.md)
 
 const FLOORS := [
 	{
 		"short": "Sous-sol",
 		"name": "Le Guichet d'Accueil",
 		"desc": "Traitement de base des âmes. Des fonctionnaires fatigués tamponnent sans lever les yeux.",
-		"base_cost": 4.0,
+		"base_cost": 16.0,
 		"cost_r": 1.15,
 		"base_prod": 0.4,
 	},
@@ -68,7 +68,7 @@ const FLOORS := [
 		"short": "Dernier étage",
 		"name": "Le Bureau de la Direction",
 		"desc": "Là où se signent les réincarnations. Une fois acheté, la Direction te permet de réincarner l'immeuble contre des Tampons Karmiques.",
-		"base_cost": 500000000.0,
+		"base_cost": 400000000.0,
 		"cost_r": 1.20,
 		"base_prod": 1400000.0,
 	},

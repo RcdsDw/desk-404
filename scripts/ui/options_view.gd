@@ -99,7 +99,7 @@ func _draw() -> void:
 		Sketch.rrect(self, r, 8.0, Sketch.PAPER_DARK, ink, 2.0, 90.0 + i)
 		if v > 0.01:
 			Sketch.rrect(self, Rect2(r.position, Vector2(maxf(r.size.x * v, 16.0), r.size.y)), 8.0, Sketch.ACCENT.lerp(Sketch.CREAM, 0.35), ink, 2.0, 95.0 + i)
-		Sketch.text(self, "%d %%" % roundi(v * 100.0), Vector2(r.end.x + 16.0, r.position.y + 17.0), 18, Sketch.INK_SOFT)
+		Sketch.text(self, "%d %%" % roundi(v * 100.0), Vector2(r.end.x + 16.0, r.position.y + 17.0), 18, Access.soft_col)
 
 	Sketch.title(self, "Partie", Vector2(0.0, 258.0), 22, ink)
 	Sketch.rrect(self, SAVE_BTN, 10.0, Sketch.CREAM, ink, 2.4, 100.0)
@@ -117,8 +117,8 @@ func _draw() -> void:
 	if SaveManager.autosave_enabled:   # le bouton n'existe qu'en partie (sur l'écran titre, on supprime depuis la liste des parties)
 		var armed := _wipe_armed > 0.0
 		Sketch.rrect(self, WIPE_BTN, 10.0, Sketch.STAMP.lerp(Sketch.CREAM, 0.7) if armed else Sketch.CREAM, Sketch.STAMP if armed else ink, 2.4, 101.0)
-		Sketch.text(self, "Confirmer : tout effacer ?" if armed else "Effacer cette partie", Vector2(WIPE_BTN.position.x, WIPE_BTN.position.y + 31.0), 20, Sketch.STAMP if armed else ink, HORIZONTAL_ALIGNMENT_CENTER, WIPE_BTN.size.x)
-	Sketch.para(self, "La partie se sauvegarde toute seule toutes les 30 secondes et à la fermeture.", Vector2(0.0, 560.0), 17, 340.0, Sketch.INK_SOFT)
+		Sketch.text(self, "Confirmer : tout effacer ?" if armed else "Effacer cette partie", Vector2(WIPE_BTN.position.x, WIPE_BTN.position.y + 31.0), 20, Access.alert_col if armed else ink, HORIZONTAL_ALIGNMENT_CENTER, WIPE_BTN.size.x)
+	Sketch.para(self, "La partie se sauvegarde toute seule toutes les 30 secondes et à la fermeture.", Vector2(0.0, 560.0), 17, 340.0, Access.soft_col)
 
 	Sketch.title(self, "Dossier de service", Vector2(420.0, 258.0), 22, ink)
 	var lines := [

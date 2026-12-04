@@ -72,13 +72,13 @@ func _on_cycle() -> void:
 func _draw() -> void:
 	var ink := Sketch.INK
 	Sketch.title(self, "Cycle cosmique", Vector2(0.0, 26.0), 22, ink)
-	Sketch.text(self, "Sceaux d'Éternité : %d" % Game.se, Vector2(0.0, 62.0), 24, Sketch.ACCENT)
+	Sketch.text(self, "Sceaux d'Éternité : %d" % Game.se, Vector2(0.0, 62.0), 24, Access.accent_col)
 	var gain := Game.cosmic_preview()
 	Sketch.text(self, "Tampons de ce cycle : %d  ·  à gagner : +%d Sceau(x)" % [Game.tk_cycle, gain], Vector2(0.0, 92.0), 18, ink)
 	var note := "Un cycle remet à zéro l'immeuble ET les Tampons Karmiques. Les règles ci-dessous restent."
 	if gain < 1:
 		note = "Il faut 20 Tampons Karmiques gagnés dans le cycle pour obtenir un premier Sceau."
-	Sketch.text(self, note, Vector2(0.0, 118.0), 16, Sketch.INK_SOFT)
+	Sketch.text(self, note, Vector2(0.0, 118.0), 16, Access.soft_col)
 
 	var can := Game.can_cosmic()
 	var fill := Sketch.CREAM.lightened(0.2) if (_hover == "cycle" and can) else Sketch.CREAM
@@ -86,7 +86,7 @@ func _draw() -> void:
 		fill = Sketch.PAPER_DARK
 	Sketch.rrect(self, CYCLE_BTN, 12.0, fill, Color(ink, 1.0 if can else 0.4), 3.0, 180.0)
 	var label := "Lancer le cycle" if _armed <= 0.0 else "Confirmer : tout recommencer ?"
-	Sketch.title(self, label, Vector2(CYCLE_BTN.position.x, CYCLE_BTN.position.y + 38.0), 17, ink if can else Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, CYCLE_BTN.size.x)
+	Sketch.title(self, label, Vector2(CYCLE_BTN.position.x, CYCLE_BTN.position.y + 38.0), 17, ink if can else Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, CYCLE_BTN.size.x)
 
 	for i in RulesData.RULES.size():
 		var rule: Dictionary = RulesData.RULES[i]
@@ -99,7 +99,7 @@ func _draw() -> void:
 		var ly := r.position.y + 42.0
 		var lines := Typewriter.wrap(Ui.body, String(rule["desc"]), 14, 560.0)
 		for k in mini(lines.size(), 2):
-			Sketch.text(self, lines[k], Vector2(14.0, ly), 14, Sketch.INK_SOFT)
+			Sketch.text(self, lines[k], Vector2(14.0, ly), 14, Access.soft_col)
 			ly += 14.0
 		Sketch.text(self, "%d / %d" % [lvl, int(rule["max_level"])], Vector2(r.end.x - 230.0, r.position.y + 36.0), 18, ink, HORIZONTAL_ALIGNMENT_RIGHT, 64.0)
 		var b := _buy_rect(i)
@@ -109,7 +109,7 @@ func _draw() -> void:
 			bfill = bfill.lightened(0.15)
 		Sketch.rrect(self, b, 9.0, bfill, ink, 2.2, 200.0 + i)
 		var txt := "Maximum" if maxed else "%d SE" % Game.rule_cost(id)
-		Sketch.text(self, txt, Vector2(b.position.x, b.position.y + 27.0), 18, ink if (can_buy or maxed) else Sketch.STAMP, HORIZONTAL_ALIGNMENT_CENTER, b.size.x)
+		Sketch.text(self, txt, Vector2(b.position.x, b.position.y + 27.0), 18, ink if (can_buy or maxed) else Access.alert_col, HORIZONTAL_ALIGNMENT_CENTER, b.size.x)
 
 	if _flash > 0.0:
-		Sketch.stamp(self, "CYCLE ACCOMPLI", Vector2(size.x * 0.5, 80.0), 30, Sketch.STAMP, -0.06)
+		Sketch.stamp(self, "CYCLE ACCOMPLI", Vector2(size.x * 0.5, 80.0), 30, Access.alert_col, -0.06)

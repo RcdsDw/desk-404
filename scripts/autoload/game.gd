@@ -26,7 +26,7 @@ const STAT_DEFAULTS := {
 	"prod_mult": 1.0, "reward_mult": 1.0, "offline_eff": 0.20, "patience_grace": 0.0,
 	"spawn_delay_mult": 1.0, "reveal_chance": 0.0, "auto_pick_level": 0.0,
 	"repair_cost_mult": 1.0, "repair_speed_mult": 1.0, "combo_max": 1.0,
-	"rare_soul_chance": 0.005, "double_stamp_chance": 0.0, "grind_unclaimed": 0.0,
+	"rare_soul_chance": 0.006, "double_stamp_chance": 0.0, "grind_unclaimed": 0.0,
 	"compound_rate": 0.0, "all_floors_bonus": 0.0, "catharsis": 0.0,
 	"pn_gain_mult": 1.0, "tk_gain_mult": 1.0,
 	"belt_speed_mult": 1.0, "belt_auto": 0.0, "belt_accel": 0.0, "ear_level": 0.0, "arm_level": 0.0,
@@ -37,8 +37,10 @@ const MARKET_PERIOD := 240.0
 const BROKEN_CHANCE := 0.22
 const HIDDEN_BRANCH_DOSSIERS := 5
 const COSMIC_TK_STEP := 20.0
+const MANUAL_PROD_SECONDS := 0.5   # une âme servie rapporte 0,5 s de production (réglage d'équilibrage)
 const BELT_BASE_SPEED := 60.0   # px/s, tapis tenu, sans amélioration
-const DOSSIER_PITY := 250      # un Dossier Prioritaire est garanti au bout de tant d'âmes ordinaires
+const DOSSIER_PITY := 140      # un Dossier Prioritaire est garanti au bout de tant d'âmes ordinaires
+const FIRST_DOSSIER_PITY := 40  # le premier arrive vite (dès l'Atelier) : c'est l'entrée dans l'histoire
 const RECENT_SOULS_MAX := 40
 const SOUL_MILESTONES := [10, 50, 100, 250, 500, 1000, 2500]
 
@@ -536,7 +538,7 @@ func magnet_removal(decoys: int) -> int:
 
 ## Récompense de base d'une âme : 1 EE + ~2 s de production.
 func base_soul_reward() -> BigNum:
-	return BigNum.from_float(2.0).mul_f(global_mult()).add(total_prod().mul_f(2.0))
+	return BigNum.from_float(2.0).mul_f(global_mult()).add(total_prod().mul_f(MANUAL_PROD_SECONDS))
 
 
 ## Sert une âme à la main. info : {emotion:int, impatient:bool, extra:float}.

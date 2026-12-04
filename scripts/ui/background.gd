@@ -15,7 +15,7 @@ const HOTSPOTS := {
 	"plant_wall": Rect2(773.0, 232.0, 44.0, 68.0),
 	"cabinet_left": Rect2(50.0, 320.0, 100.0, 110.0),
 	"cabinet_right": Rect2(740.0, 300.0, 100.0, 130.0),
-	"poster": Rect2(776.0, 138.0, 66.0, 58.0),
+	"poster": Rect2(770.0, 136.0, 84.0, 64.0),
 }
 
 
@@ -250,8 +250,8 @@ func _draw_extras() -> void:
 	_wall_shadow(poster, Vector2(5, 6), 3.0, 0.11)
 	_vgrad(poster, Sketch.CREAM.lightened(0.05), Sketch.CREAM.darkened(0.08))
 	Sketch.rrect(self, poster, 3.0, Sketch.CLEAR, Sketch.INK_SOFT, 1.8, 123.0)
-	Sketch.title(self, "Veuillez", Vector2(poster.position.x, 164), 12, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, poster.size.x)
-	Sketch.title(self, "patienter", Vector2(poster.position.x, 182), 12, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, poster.size.x)
+	Sketch.title(self, "Veuillez", Vector2(poster.position.x, poster.position.y + 28.0), 14, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, poster.size.x)
+	Sketch.title(self, "patienter", Vector2(poster.position.x, poster.position.y + 50.0), 14, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, poster.size.x)
 	# ruban adhésif aux coins, coin corné
 	var tape := Color(Sketch.GOLD, 0.45)
 	draw_colored_polygon(PackedVector2Array([Vector2(poster.position.x + 3, poster.position.y + 1), Vector2(poster.position.x + 15, poster.position.y + 1), Vector2(poster.position.x + 3, poster.position.y + 11)]), tape)

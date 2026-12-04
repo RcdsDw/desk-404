@@ -849,7 +849,7 @@ func _draw_suitcase() -> void:
 func _draw_lotto() -> void:
 	_rd(Rect2(-30, -44, 60, 88), 4.0, Sketch.CREAM, Sketch.INK, 2.5, 1.0)
 	_rd(Rect2(-30, -44, 60, 22), 3.0, Sketch.GOLD.lerp(Sketch.CREAM, 0.3), Sketch.INK, 2.0, 2.0)
-	Sketch.title(self, "LOTO", Vector2(-30, -26), 13, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, 60.0)
+	Sketch.title(self, "LOTO", Vector2(-30, -26), 14, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, 60.0)
 	for r in 3:
 		for k in 2:
 			var rc := Rect2(-22 + k * 24, -14 + r * 19, 20, 14)

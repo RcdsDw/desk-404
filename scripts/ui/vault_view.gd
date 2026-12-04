@@ -70,7 +70,7 @@ func _draw() -> void:
 	Sketch.circle(self, c, 12.0, Sketch.GOLD if ready else Sketch.STONE.darkened(0.25), ink, 2.5, 153.0)
 	Sketch.rrect(self, Rect2(door.end.x - 54.0, door.position.y + 120.0, 30.0, 70.0), 8.0, Sketch.WOOD_DARK, ink, 2.5, 154.0)
 	if not ready:
-		Sketch.stamp(self, "SCELLÉ", Vector2(c.x, door.end.y - 26.0), 22, Sketch.STAMP, -0.06)
+		Sketch.stamp(self, "SCELLÉ", Vector2(c.x, door.end.y - 26.0), 22, Access.alert_col, -0.06)
 
 	# état
 	var msg := ""
@@ -94,7 +94,7 @@ func _draw() -> void:
 	for i in total:
 		var done := i < n
 		Sketch.circle(self, Vector2(px + i * 20.0, 400.0), 7.0, Sketch.GOLD if done else Sketch.CLEAR, ink if done else Sketch.INK_SOFT, 1.8, 160.0 + i)
-	Sketch.text(self, "%d / %d" % [n, total], Vector2(266.0 + total * 20.0 + 4.0, 406.0), 18, Sketch.INK_SOFT)
+	Sketch.text(self, "%d / %d" % [n, total], Vector2(266.0 + total * 20.0 + 4.0, 406.0), 18, Access.soft_col)
 
 	for b: Array in _buttons():
 		var r: Rect2 = b[2]

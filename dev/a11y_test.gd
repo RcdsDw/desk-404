@@ -131,20 +131,31 @@ func contrast() -> void:
 	# --- fin / intro
 	pair("après", "Intro/fin : SOFT sur PAPER", SOFT, flat(Sketch.PAPER), 18)
 	pair("avant", "Intro/fin : INK_SOFT 80 % sur PAPER", Color(Sketch.INK_SOFT, 0.8), flat(Sketch.PAPER), 18, false, "ending_view.gd / intro.gd")
-	# --- hors périmètre (PHASE 2)
+	# --- vues et écrans (PHASE 2, désormais corrigés)
 	var fl_lock := shaded(Sketch.PAPER_DARK.darkened(0.04), 0.6)
-	pair("phase2", "Étage : « Étage verrouillé » 19 px INK 55 %", Color(ink, 0.55), fl_lock, 19, false, "floor_row.gd")
-	pair("phase2", "Étage : « Requiert… » 17 px INK 60 %", Color(ink, 0.6), fl_lock, 17, false, "floor_row.gd")
-	pair("phase2", "Étage : coût inabordable STAMP sur gris", Sketch.STAMP, shaded(Sketch.PAPER_DARK, 0.6), 17, false, "floor_row.gd")
-	pair("phase2", "Étage : « 4e étage » 15 px INK_SOFT sur crème", Sketch.INK_SOFT, cream_card, 15, false, "floor_row.gd")
-	pair("phase2", "Vues : INK_SOFT 16 px sur PAPER (Atelier, Cycles…)", Sketch.INK_SOFT, flat(Sketch.PAPER), 16, false, "workshop_view.gd, cosmic_view.gd…")
-	pair("phase2", "Vues : STAMP 17 px sur PAPER (manque de PN, coûts)", Sketch.STAMP, flat(Sketch.PAPER), 17, false, "workshop_view.gd, cosmic_view.gd, equipment_view.gd")
-	pair("phase2", "Compétences : rangée verrouillée INK_SOFT 60 % sur PAPER", Color(Sketch.INK_SOFT, 0.6), flat(Sketch.PAPER), 15, false, "skill_tree_view.gd")
-	pair("phase2", "Compétences : nom verrouillé INK_SOFT 75 %", Color(Sketch.INK_SOFT, 0.75), flat(Sketch.PAPER), 17, false, "skill_tree_view.gd")
-	pair("phase2", "Registre : onglet inactif INK_SOFT sur PAPER_DARK", Sketch.INK_SOFT, shaded(Sketch.PAPER_DARK, 0.6), 15, false, "registry_view.gd")
-	pair("phase2", "Dossiers : « Dossier prioritaire » 13 px GOLD -25 %", Sketch.GOLD.darkened(0.25), flat(Sketch.CREAM), 13, false, "registry_view.gd")
-	pair("phase2", "Dossiers : tampon RESTAURÉ 11 px STAMP", Color(Sketch.STAMP, 0.9), cream_card, 11, false, "dossiers_view.gd")
-	pair("phase2", "Affiche du mur : 12 px INK_SOFT sur crème", Sketch.INK_SOFT, cream_card, 12, false, "background.gd")
+	var soft := Access.SOFT
+	var alert := Access.ALERT
+	pair("avant", "Étage : « Étage verrouillé » 19 px INK 55 %", Color(ink, 0.55), fl_lock, 19, false, "floor_row.gd")
+	pair("avant", "Étage : coût inabordable STAMP sur gris", Sketch.STAMP, shaded(Sketch.PAPER_DARK, 0.6), 17, false, "floor_row.gd")
+	pair("avant", "Vues : INK_SOFT 16 px sur PAPER", Sketch.INK_SOFT, flat(Sketch.PAPER), 16, false, "workshop_view.gd…")
+	pair("avant", "Compétences : rangée verrouillée INK_SOFT 60 %", Color(Sketch.INK_SOFT, 0.6), flat(Sketch.PAPER), 15, false, "skill_tree_view.gd")
+	pair("avant", "Dossiers : tampon RESTAURÉ 11 px STAMP", Color(Sketch.STAMP, 0.9), cream_card, 11, false, "dossiers_view.gd")
+	pair("après", "Étage : « Étage verrouillé » / « Requiert » SOFT", soft, shaded(Sketch.PAPER_DARK.darkened(0.04), 0.6, false), 17)
+	pair("après", "Étage : coût inabordable ALERT", alert, shaded(Sketch.PAPER_DARK.lerp(Sketch.CREAM, 0.3), 0.6, false), 17)
+	pair("après", "Étage : nom court SOFT sur crème", soft, cream_card, 15)
+	pair("après", "Vues : SOFT sur PAPER (Atelier, Cycles, Coffre…)", soft, flat(Sketch.PAPER), 16)
+	pair("après", "Vues : ALERT sur PAPER (manque de PN, coûts)", alert, flat(Sketch.PAPER), 17)
+	pair("après", "Vues : accent (ACCENT assombri) sur PAPER", Access.accent_col, flat(Sketch.PAPER), 17)
+	pair("après", "Compétences : rangée verrouillée SOFT sur PAPER_DARK", soft, shaded(Sketch.PAPER_DARK, 0.6, false), 15)
+	pair("après", "Registre : onglet inactif SOFT sur PAPER_DARK", soft, shaded(Sketch.PAPER_DARK, 0.6, false), 15)
+	pair("après", "Registre : « Dossier prioritaire » 14 px ACCENT -40 %", Sketch.ACCENT.darkened(0.4), flat(Sketch.CREAM), 14)
+	pair("après", "Dossiers : tampon RESTAURÉ 14 px ALERT", Color(alert, 0.9), cream_plain, 14)
+	pair("après", "Affiche du mur : 14 px INK sur crème", ink, cream_card, 14)
+	pair("après", "Titre d'écran 22-30 px INK sur feuille", ink, flat(Sketch.CREAM.lerp(Sketch.PAPER, 0.25)), 22)
+	pair("après", "« Fermer » INK sur PAPER_DARK", ink, flat(Sketch.PAPER_DARK), 20)
+	pair("après", "« Échap » 14 px SOFT sur PAPER_DARK", soft, flat(Sketch.PAPER_DARK), 14)
+	pair("après", "Bouton désactivé (PaperButton) SOFT sur PAPER_DARK", soft, shaded(Sketch.PAPER_DARK, 0.6, false), 20)
+	pair("après", "Étiquette d'émotion du spectre 14 px INK sur crème", ink, shaded(Sketch.CREAM, 0.0, false), 14)
 	# contraste élevé
 	Access.high_contrast = true
 	pair("après", "Contraste élevé : texte INK pur sur CREAM clair", Access.text_col(ink), shaded(Access.paper(Sketch.CREAM), 0.6), 14)
@@ -248,9 +259,9 @@ func overlaps() -> void:
 
 	# bulle de l'âme, mot de service, décor
 	var clock := Rect2(770.0, 40.0, 80.0, 80.0)
-	var poster := Rect2(776.0, 138.0, 66.0, 58.0)
+	var poster := Rect2(770.0, 136.0, 84.0, 64.0)
 	var lamp := Rect2(394.0, 50.0, 92.0, 41.0)
-	var fermer := Rect2(736.0, 26.0, 108.0, 38.0)
+	var fermer := Rect2(716.0, 24.0, 128.0, 42.0)
 	var worst_bubble := 0.0
 	for n in range(1, 7):
 		var bh2 := 26.0 + n * 22.0 + 12.0
@@ -276,7 +287,7 @@ func overlaps() -> void:
 			long_from = t[0]
 	var top := Rect2(MemoSlip.TOP_X, MemoSlip.REST_Y, MemoSlip.W, memo_h)
 	hit("mot de service (haut)", top, "horloge", clock)
-	hit("mot de service (haut)", top, "bouton Fermer", fermer)
+	# (« Fermer » n'existe que si un écran est ouvert : le mot est alors rangé à droite)
 	var side := Rect2(MemoSlip.SIDE_X, MemoSlip.SIDE_Y, MemoSlip.W, memo_h)
 	hit("mot de service (droite)", side, "onglets", Rect2(896, 6, 376, 84))
 	hit("mot de service (droite)", side, "boutons de navigation", Rect2(896, 598, 380, 120))
@@ -384,17 +395,23 @@ func sizes() -> void:
 	]
 	for s: Array in small:
 		print("  ok    %-16s %-26s %d px  %s" % [s[0], s[1], s[2], s[3]])
-	var pending := [
-		["item_view.gd (icône)", "« LOTO » / « A 404 » sur objets", "13 / 9 px", "décor d'icône : 13 → 14 si la plaque le permet, 9 px illisible"],
-		["background.gd", "affiche « Veuillez patienter »", "12 px", "12 → 14 px (affiche 66×58 à agrandir) ; texte du mur, pas bloquant"],
-		["dossiers_view.gd", "BONUS OBTENU, CAUSE DU DÉCÈS, FRAGMENTS DE VIE", "12 px", "12 → 14 px"],
-		["dossiers_view.gd", "tampon RESTAURÉ", "11 px", "11 → 14 px"],
-		["dossiers_view.gd", "« Relu après le coffre »", "13 px", "13 → 14 px"],
-		["registry_view.gd", "« Dossier prioritaire »", "13 px", "13 → 14 px"],
-		["floor_row.gd", "« 4e étage » (short)", "15 px", "OK (≥ 14) mais INK_SOFT : voir contrastes"],
-	]
-	for s: Array in pending:
-		print("  PHASE2 %-22s %-44s %s → %s" % [s[0], s[1], s[2], s[3]])
+	# balayage des sources : tout appel de dessin de texte dont la taille littérale est < 14 px
+	var small_found := 0
+	var rx := RegEx.new()
+	rx.compile("(Sketch\\.(text|title|para)\\(|draw_string\\(|draw_multiline_string\\()[^\\n]*?[ ,](8|9|10|11|12|13)[,)]")
+	var dirs := ["res://scripts/ui", "res://scripts"]
+	for dpath in dirs:
+		for f in DirAccess.get_files_at(dpath):
+			if not f.ends_with(".gd"):
+				continue
+			var txt := FileAccess.get_file_as_string(dpath + "/" + f)
+			var n := 0
+			for ln in txt.split("\n"):
+				n += 1
+				if rx.search(ln) != null:
+					small_found += 1
+					print("  PETIT TEXTE %s:%d  %s" % [f, n, ln.strip_edges().left(110)])
+	print("  textes littéraux < 14 px restants (décor d'icône « A 404 » 9 px inclus) : %d" % small_found)
 	# interlignage mesuré
 	var ls := [
 		["bulle de l'âme (18 px / pas 22)", 22.0 / 18.0],
@@ -431,7 +448,7 @@ func sizes() -> void:
 	var targets := {
 		"onglet Immeuble/Améliorations": Vector2(148, 36), "lots d'achat ×1/×10/×100": Vector2(58, 32),
 		"boutons de navigation": Vector2(118, 34), "rouage": Vector2(46, 42), "bouton Avancer": Vector2(80, 80),
-		"Fermer": Vector2(108, 38), "bouton d'étage": Vector2(134, 54), "bouton d'amélioration": UpgradeRow.BTN.size,
+		"Fermer": Vector2(128, 42), "bouton d'étage": Vector2(134, 54), "bouton d'amélioration": UpgradeRow.BTN.size,
 		"chat": Vector2(112, 60), "curiosité « lampe »": Vector2(92, 41), "curiosité « tampon »": Vector2(56, 48),
 	}
 	for k: String in targets:
@@ -551,7 +568,7 @@ func runtime() -> void:
 	m._process(0.016)
 	var docked: bool = m._slip.dock_overlay
 	var slip_r: Rect2 = m._slip.screen_rect()
-	var fermer := Rect2(736.0, 26.0, 108.0, 38.0)
+	var fermer := Rect2(716.0, 24.0, 128.0, 42.0)
 	var clock := Rect2(770.0, 40.0, 80.0, 80.0)
 	print("  touche E : Registre ouvert = %s | mot de service rangé à droite = %s (x=%.0f) | recouvre Fermer = %s | horloge = %s" % [reg_open, docked, slip_r.position.x, slip_r.intersects(fermer), slip_r.intersects(clock)])
 	if not (reg_open and docked and not slip_r.intersects(fermer) and not slip_r.intersects(clock)):

@@ -52,7 +52,7 @@ func _state_key() -> String:
 
 
 func _on_bought(i: int) -> void:
-	if i == index:
+	if i == index and not Access.reduced_motion:
 		_bounce = 1.0
 		create_tween().tween_property(self, "_bounce", 0.0, 0.3)
 
@@ -81,12 +81,12 @@ func _draw() -> void:
 	var ink := Sketch.INK
 	var unlocked := Game.is_unlocked(index)
 	var room_fill := Sketch.CREAM if unlocked else Sketch.PAPER_DARK.darkened(0.04)
-	Sketch.rrect(self, Rect2(3.0, 3.0, ROW_SIZE.x - 6.0, ROW_SIZE.y - 6.0), 10.0, room_fill, ink, 2.6, 40.0 + index)
+	Sketch.rrect(self, Rect2(3.0, 3.0, ROW_SIZE.x - 6.0, ROW_SIZE.y - 6.0), 10.0, room_fill, ink, Access.line_w(2.6), 40.0 + index, false)
 
 	if not unlocked:
 		var prev: Dictionary = FloorsData.FLOORS[index - 1]
-		Sketch.title(self, "Étage verrouillé", Vector2(16.0, 40.0), 19, Color(ink, 0.55))
-		Sketch.text(self, "Requiert : %s niv. 1" % prev["short"], Vector2(16.0, 68.0), 17, Color(ink, 0.6))
+		Sketch.title(self, "Étage verrouillé", Vector2(16.0, 40.0), 19, Access.soft_col)
+		Sketch.text(self, "Requiert : %s niv. 1" % prev["short"], Vector2(16.0, 68.0), 17, Access.soft_col)
 		return
 
 	var lvl := Game.levels[index]
@@ -94,22 +94,22 @@ func _draw() -> void:
 	var cost := Game.floor_cost(index, count)
 	var afford := Game.ee.gte(cost)
 
-	Sketch.text(self, data["short"], Vector2(16.0, 26.0), 15, Sketch.INK_SOFT)
+	Sketch.text(self, data["short"], Vector2(16.0, 26.0), 15, Access.soft_col)
 	draw_multiline_string(Ui.title, Vector2(16.0, 48.0), data["name"], HORIZONTAL_ALIGNMENT_LEFT, 196.0, 16, 2, ink)
 	var prod := Game.floor_prod(index).mul_f(Game.extra_mult())
-	Sketch.text(self, "Niv. %d  ·  +%s/s" % [lvl, prod.format()], Vector2(16.0, 94.0), 17, Color(ink, 0.85))
+	Sketch.text(self, "Niv. %d  ·  +%s/s" % [lvl, prod.format()], Vector2(16.0, 94.0), 17, Access.soft_col)
 
 	# stagiaires squelettes (un par niveau, jusqu'à 5)
 	for k in mini(lvl, 5):
 		_skull(Vector2(246.0 + k * 20.0, 24.0 - _bounce * 5.0 * (1.0 if k % 2 == 0 else 0.6)), float(k))
 
 	# bouton d'achat
-	var btn_fill := Sketch.SAGE.lerp(Sketch.CREAM, 0.35) if afford else Sketch.PAPER_DARK
+	var btn_fill := Sketch.SAGE.lerp(Sketch.CREAM, 0.35) if afford else Sketch.PAPER_DARK.lerp(Sketch.CREAM, 0.3)
 	if afford:
 		btn_fill = btn_fill.lightened(0.15 * _hover_t)
-	Sketch.rrect(self, BTN, 12.0, btn_fill, ink, 2.4, 50.0 + index)
+	Sketch.rrect(self, BTN, 12.0, btn_fill, ink, Access.line_w(3.2 if afford else 1.6), 50.0 + index, false)
 	Sketch.text(self, "Acheter ×%d" % count, Vector2(BTN.position.x, BTN.position.y + 22.0), 17, ink, HORIZONTAL_ALIGNMENT_CENTER, BTN.size.x)
-	var cost_col := ink if afford else Sketch.STAMP
+	var cost_col := ink if afford else Access.alert_col
 	Sketch.text(self, "%s EE" % cost.format(), Vector2(BTN.position.x, BTN.position.y + 43.0), 17, cost_col, HORIZONTAL_ALIGNMENT_CENTER, BTN.size.x)
 
 

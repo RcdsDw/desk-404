@@ -16,6 +16,28 @@ static var path: String = PATH
 
 static var _loaded: bool = false
 
+## Couleurs de texte « vivantes » (suivent le contraste élevé) : à utiliser pour tout texte de lecture.
+## soft_col : texte secondaire (≥ 5:1 sur crème ombré) ; alert_col : coût inabordable / alerte (≥ 5:1).
+const SOFT := Color("#3f4145")
+const ALERT := Color("#6c342e")
+static var ink_col: Color = Color("#34363a")
+static var soft_col: Color = SOFT
+static var alert_col: Color = ALERT
+static var accent_col: Color = Color("#4f4a73")   # ACCENT assombri pour le texte (≥ 5:1 sur PAPER)
+
+
+static func _apply() -> void:
+	if high_contrast:
+		ink_col = Color("#1c1d20")
+		soft_col = Color("#1c1d20")
+		alert_col = Color("#4e211c")
+		accent_col = Color("#2f2b4d")
+	else:
+		ink_col = Color("#34363a")
+		soft_col = SOFT
+		alert_col = ALERT
+		accent_col = Color("#4f4a73")
+
 
 static func load_settings() -> void:
 	var cf := ConfigFile.new()
@@ -23,6 +45,7 @@ static func load_settings() -> void:
 		high_contrast = bool(cf.get_value(SECTION, "high_contrast", false))
 		reduced_motion = bool(cf.get_value(SECTION, "reduced_motion", false))
 	_loaded = true
+	_apply()
 
 
 ## Charge une seule fois (appelé par les composants au besoin).
@@ -43,6 +66,7 @@ static func save_settings() -> void:
 ## À brancher sur les cases à cocher de l'écran Réglages (PHASE 2).
 static func set_high_contrast(on: bool) -> void:
 	high_contrast = on
+	_apply()
 	save_settings()
 	_notify()
 

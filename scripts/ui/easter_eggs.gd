@@ -13,7 +13,7 @@ const FALLBACK_HOTSPOTS := {
 	"plant_wall": Rect2(772.0, 235.0, 40.0, 66.0),
 	"cabinet_left": Rect2(50.0, 320.0, 100.0, 100.0),
 	"cabinet_right": Rect2(740.0, 300.0, 100.0, 118.0),
-	"poster": Rect2(776.0, 138.0, 66.0, 58.0),
+	"poster": Rect2(770.0, 136.0, 84.0, 64.0),
 }
 const KONAMI := [KEY_UP, KEY_UP, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_LEFT, KEY_RIGHT, KEY_B, KEY_A]
 const SCREEN := Vector2(1280.0, 720.0)
@@ -26,7 +26,7 @@ var protected: Array = []
 const PROTECTED := [
 	Rect2(24.0, 8.0, 310.0, 150.0),      # HUD : Éclats, taux, PN, TK/SE
 	Rect2(20.0, 156.0, 332.0, 214.0),    # fiche d'âme
-	Rect2(772.0, 134.0, 74.0, 66.0),     # affiche « Veuillez patienter »
+	Rect2(766.0, 132.0, 92.0, 72.0),     # affiche « Veuillez patienter »
 	Rect2(896.0, 6.0, 376.0, 84.0),      # onglets, lots d'achat, rouage
 	Rect2(896.0, 598.0, 380.0, 120.0),   # boutons de navigation
 	Rect2(880.0, 90.0, 400.0, 508.0),    # liste des étages / améliorations (la bulle reste dans la zone gauche)

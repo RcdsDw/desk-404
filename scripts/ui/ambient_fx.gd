@@ -26,6 +26,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if Access.reduced_motion:   # mouvements réduits : pas de passage de mouche/papillon ni de balancement
+		_fly_on = false
+		return
 	_t += delta
 	if _fly_on:
 		_fly_t += delta

@@ -34,27 +34,18 @@ textes, balancements du décor du bureau (plante, vapeur, chat), tampon posé d'
 chat qui court (la bulle s'affiche quand même), fondus de l'intro et de la fin. Contraste élevé consommé : fiche, mot, bulles,
 plaquettes, lignes d'amélioration, boutons (contours 3 px).
 
-## PHASE 2 : à appliquer dans les fichiers des autres propriétaires
-Mesures actuelles (ratio) → valeur proposée. SOFT = `Color("#3f4145")` (≥ 5:1 sur crème ombré, 7:1 sur PAPER).
-Remplacer partout `Sketch.INK_SOFT` en texte de lecture par SOFT, et les alphas de texte par des couleurs pleines.
-
-- **options_view.gd** (à faire en priorité) : ajouter deux cases « Contraste élevé » et « Mouvements réduits » appelant
-  `Access.set_high_contrast(b)` / `Access.set_reduced_motion(b)` (valeurs initiales : `Access.high_contrast`, `Access.reduced_motion`,
-  appeler `Access.load_settings()` au démarrage si besoin ; cibles ≥ 32 px de haut). Pourcentages INK_SOFT 18 px → SOFT.
-- **floor_row.gd** : `draw_string/Sketch.title "Étage verrouillé"` `Color(ink, 0.55)` 2,2:1 → SOFT (5,1:1) ; « Requiert… » `Color(ink,0.6)` 2,4:1 → SOFT ;
-  nom court (`data["short"]`) INK_SOFT 15 px 2,6:1 → SOFT ; coût inabordable `Sketch.STAMP` 2,0:1 → `Color("#6c342e")` (5,4:1), et contour du bouton 1,6 px quand inabordable / 3,2 px
-  quand achetable (même second indice que UpgradeRow) ; fond verrouillé PAPER_DARK.darkened(0.04) OK ; ligne 108 → conserver.
-- **item_view.gd** : fait. Reste : « LOTO » 13 px → 14 px, « A 404 » 9 px (décor d'icône) → ≥ 12 px ou supprimer le texte.
-- **background.gd** : affiche « Veuillez patienter » 12 px INK_SOFT sur crème 2,6:1 → 14 px, INK ; agrandir l'affiche (66×58 → 84×60, x 770..854) ; les hotspots `poster` doivent suivre.
-- **skill_tree_view.gd** : rangée verrouillée `Color(INK_SOFT,0.6)` 2,1:1 et nom verrouillé 0,75 2,5:1 → SOFT (+ trait pointillé ou cadenas en second indice de l'état verrouillé) ; INK_SOFT 15-17 px → SOFT ; `Sketch.STAMP` en texte → `#6c342e`.
-- **registry_view.gd** : onglet inactif INK_SOFT sur PAPER_DARK 2,2:1 → INK ; « Dossier prioritaire » 13 px GOLD.darkened(0.25) 2,9:1 → 14 px, `Sketch.ACCENT.darkened(0.4)`.
-- **dossiers_view.gd** : 12 px (BONUS OBTENU, CAUSE DU DÉCÈS, FRAGMENTS DE VIE), « Relu… » 13 px → 14 px ; tampon RESTAURÉ 11 px STAMP 2,2:1 → 14 px + plaquette crème, STAMP.darkened(0.55) ; INK_SOFT → SOFT.
-- **workshop_view.gd, cosmic_view.gd, equipment_view.gd, vault_view.gd** : INK_SOFT 16-18 px sur PAPER 3,7:1 → SOFT (7,3:1) ; `Sketch.STAMP` texte sur PAPER 3,4:1 → `#6c342e` ; les « manque de PN » gardent un second indice (le texte lui-même).
-- **spirit_view.gd** (auras) : Regret/Fierté ΔE 1,4 en deutéranopie, Regret/Espoir 4,9 en tritanopie. Ajouter un second indice indépendant de la teinte : motif ou forme d'aura par émotion (Joie rayons, Regret gouttes, Fierté étoile, Espoir pousse) et/ou éclaircir Fierté/assombrir Regret dans `ItemsData.EMOTIONS` (écart de luminance ≥ 15 L*).
-- **overlay.gd** : le titre long (« Le classeur des Dossiers Prioritaires », ≈ 700 px) touche « Fermer » (x 736) → titre 26 px ou raccourci ; désactiver fondu/glissement si `Access.reduced_motion` (`Access.dur(0.25)`) ; focus clavier sur « Fermer » (Entrée).
-- **ambient_fx.gd, spirit_view.gd** : respecter `Access.reduced_motion` (pas de balancement/particules).
-- **sketch.gd** : `Sketch.stamp` fixe l'alpha du texte à 0,9 : ajouter un paramètre `plate: bool` pour poser une plaquette crème derrière le tampon (le tampon seul manque de contraste hors fond clair).
-- **ui_test.gd** : `_main._gear` n'existe plus (remplacé par `_menu_button`/PauseButton) : à adapter par le propriétaire du test.
+## PHASE 2 : appliqué
+Couleurs de texte « vivantes » dans `Access` : `ink_col`, `soft_col` (#3f4145), `alert_col` (#6c342e), `accent_col` (#4f4a73) ;
+elles basculent en contraste élevé. Toutes les vues ci-dessous les utilisent pour leur texte.
+- floor_row.gd : INK 55-60 % (2,0:1) → soft_col ; coût inabordable STAMP 2,0:1 → alert_col sur fond clair (≥ 4,5:1) ; contour 3,2 / 1,6 px (achetable / non) ; plus de rebond en mouvements réduits.
+- skill_tree_view.gd, registry_view.gd, dossiers_view.gd, workshop_view.gd, cosmic_view.gd, vault_view.gd, prestige_view.gd, options_view.gd : INK_SOFT et alphas de texte → soft_col, STAMP → alert_col, ACCENT → accent_col ; tailles 11-13 px → 14 px (BONUS OBTENU, CAUSE DU DÉCÈS, FRAGMENTS DE VIE, « Relu… », COMPLET, RESTAURÉ 16 px, « Dossier prioritaire ») ; le tampon RESTAURÉ des cartes ne touche plus le métier ; fonds de rangées sans ombrage (contraste mesuré fiable) ; Atelier : pas de balancement en mouvements réduits.
+- overlay.gd : titre réduit automatiquement (30 → 22 px, ≤ 660 px) pour ne jamais toucher « Fermer » ; bouton agrandi (128×42) avec la touche « Échap » indiquée ; fondu/glissement coupés en mouvements réduits ; contour épaissi en contraste élevé.
+- background.gd : affiche « Veuillez patienter » 12 px → 14 px INK, affiche agrandie à 84×64 (x 770..854), hotspot et zone protégée des bulles mis à jour.
+- spirit_view.gd : étiquette d'émotion en toutes lettres sous le spectre (14 px, 1 texte + 1 aplat), jauge d'impatience remontée pour ne pas passer sous la consigne ; ne flotte plus en mouvements réduits. ambient_fx.gd : pas de passage de mouche/papillon en mouvements réduits.
+- paper_button.gd (écran titre, pause, parties) : texte désactivé en soft_col, contour fin quand désactivé, pas de décalage au survol en mouvements réduits ; title_screen.gd : charge `Access`, fondus coupés, étiquettes avec la police du jeu.
+- equipment_view.gd supprimé (plus aucune référence).
+- Audités sans changement nécessaire : pause_menu.gd, recap_view.gd, slot_picker.gd, pause_button.gd (textes ≥ 14 px, INK ou accent_col, ≥ 4,5:1).
+Restent volontairement : « A 404 » 9 px sur l'icône du ticket (décor graphique d'objet, pas du texte de lecture) ; les fonds de grain/ombrage varient, contrastes mesurés par calcul uniquement.
 
 ## Test et limites
 Les rapports du test sont des estimations par calcul (pas d'image) : grain et ombrage varient, le contraste réel est entre « pire cas » et le calcul « moyen ».

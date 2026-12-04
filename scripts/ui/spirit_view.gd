@@ -95,7 +95,8 @@ func setup(emo: int, b: int, e: int, a: int, sd: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_t += delta
+	if not Access.reduced_motion:   # mouvements réduits : le spectre ne flotte ni ne se balance
+		_t += delta
 	Sketch.redraw_tick(self, delta)
 
 
@@ -301,9 +302,16 @@ func _draw() -> void:
 		_draw_special(cc, dims)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
+	# étiquette d'émotion : second indice, indépendant de la teinte (une commande de texte + un aplat)
+	var tag_y := minf(ground.y + 12.0, 244.0)   # borné : la consigne du guichet commence à y = 388 (écran)
+	var emo_name: String = ItemsData.EMOTIONS[emotion]["name"]
+	var tw := Ui.body.get_string_size(emo_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	draw_rect(Rect2(c.x - tw * 0.5 - 6.0, tag_y - 13.0, tw + 12.0, 18.0), Color(Access.paper(Sketch.CREAM), 0.88))
+	draw_string(Ui.body, Vector2(c.x - tw * 0.5, tag_y), emo_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Access.ink_col)
+
 	# jauge d'impatience
 	if not happy and patience > 0.03:
-		var bar := Rect2(c.x - 50.0, ground.y + 16.0, 100.0, 9.0)
+		var bar := Rect2(c.x - 50.0, tag_y + 8.0, 100.0, 9.0)
 		Sketch.rrect(self, bar, 4.0, Sketch.CREAM, Sketch.INK, 1.8, seed_v + 1.0)
 		var inner := Rect2(bar.position + Vector2(2, 2), Vector2((bar.size.x - 4.0) * patience, bar.size.y - 4.0))
 		var bar_col := Sketch.SAGE.lerp(Sketch.GOLD.lerp(Sketch.STAMP, 0.5), patience)

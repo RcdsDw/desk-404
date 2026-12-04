@@ -351,7 +351,7 @@ func _spawn(resume: bool = false) -> void:
 		var workshop := Game.levels[Game.F_WORKSHOP] >= 1
 		var nxt := DossiersData.next_undone(Game.dossiers_done)
 		spirit_emotion = _pick_emotion()
-		if workshop and not nxt.is_empty() and (Game.souls_since_dossier >= Game.DOSSIER_PITY or randf() < Game.stat("rare_soul_chance")):
+		if workshop and not nxt.is_empty() and (Game.souls_since_dossier >= (Game.FIRST_DOSSIER_PITY if Game.dossiers_done.is_empty() else Game.DOSSIER_PITY) or randf() < Game.stat("rare_soul_chance")):
 			dossier_id = int(nxt["id"])
 			spirit_emotion = int(nxt["emotion"])
 			target_item = dossier_id

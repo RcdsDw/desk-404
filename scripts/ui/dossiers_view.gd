@@ -144,21 +144,21 @@ func _draw_card(i: int) -> void:
 	if _done(i):
 		var hot: bool = _hover == i
 		var stroke: Color = Sketch.ACCENT if hot else Sketch.INK
-		Sketch.rrect(self, r, 6.0, Sketch.CREAM if not hot else Sketch.PAPER, stroke, 3.0 if hot else 2.0, 10.0 + float(i))
-		Sketch.title(self, num, Vector2(r.position.x, r.position.y + 22), 15, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		Sketch.rrect(self, r, 6.0, Sketch.CREAM if not hot else Sketch.PAPER, stroke, 3.0 if hot else 2.0, 10.0 + float(i), false)
+		Sketch.title(self, num, Vector2(r.position.x, r.position.y + 22), 15, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		Sketch.text(self, str(d["name"]), Vector2(r.position.x + 5.0, r.position.y + 122), 17, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10.0)
-		Sketch.text(self, str(d["job"]), Vector2(r.position.x + 5.0, r.position.y + 142), 15, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10.0)
-		Sketch.stamp(self, "RESTAURÉ", Vector2(cx, r.position.y + 156), 11, Sketch.STAMP, -0.1)
+		Sketch.text(self, str(d["job"]), Vector2(r.position.x + 5.0, r.position.y + 142), 15, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10.0)
+		Sketch.stamp(self, "RESTAURÉ", Vector2(cx, r.position.y + 76), 16, Access.alert_col, -0.1)
 	else:
-		Sketch.rrect(self, r, 6.0, Sketch.PAPER_DARK, Sketch.INK_SOFT, 1.8, 10.0 + float(i))
-		Sketch.title(self, num, Vector2(r.position.x, r.position.y + 22), 15, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		Sketch.rrect(self, r, 6.0, Sketch.PAPER_DARK, Sketch.INK_SOFT, 1.8, 10.0 + float(i), false)
+		Sketch.title(self, num, Vector2(r.position.x, r.position.y + 22), 15, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		var c := Vector2(cx, r.position.y + 70)
 		var sil := Color(Sketch.STONE, 0.55)
 		Sketch.shape(self, Sketch.ellipse_pts(c + Vector2(0, 14), 26.0, 20.0), sil, Color(Sketch.INK_SOFT, 0.4), 1.5, 3.0 + float(i))
 		Sketch.circle(self, c + Vector2(0, -16), 13.0, sil, Color(Sketch.INK_SOFT, 0.4), 1.5, 4.0 + float(i))
 		Sketch.line(self, Vector2(r.position.x + 12, c.y + 2), Vector2(r.end.x - 12, c.y + 8), Color(Sketch.INK_SOFT, 0.6), 2.0, 7.0 + float(i))
-		Sketch.text(self, "Contenu scellé", Vector2(r.position.x + 5.0, r.position.y + 132), 17, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10.0)
-		Sketch.text(self, "À rendre à l'Atelier", Vector2(r.position.x + 5.0, r.position.y + 152), 14, Color(Sketch.INK_SOFT, 0.8), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10.0)
+		Sketch.text(self, "Contenu scellé", Vector2(r.position.x + 5.0, r.position.y + 132), 17, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10.0)
+		Sketch.text(self, "À rendre à l'Atelier", Vector2(r.position.x + 5.0, r.position.y + 152), 14, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10.0)
 
 
 func _draw_detail(d: Dictionary) -> void:
@@ -167,21 +167,21 @@ func _draw_detail(d: Dictionary) -> void:
 	Sketch.rrect(self, p, 8.0, Sketch.CREAM, Sketch.ACCENT, 3.0, 23.0)
 	var x: float = p.position.x + 28.0
 	var y: float = p.position.y
-	Sketch.title(self, "DOSSIER #%03d" % int(d["number"]), Vector2(x, y + 34), 17, Sketch.INK_SOFT)
+	Sketch.title(self, "DOSSIER #%03d" % int(d["number"]), Vector2(x, y + 34), 17, Access.soft_col)
 	Sketch.text(self, str(d["name"]), Vector2(x, y + 72), 28, Sketch.INK, HORIZONTAL_ALIGNMENT_LEFT, p.size.x - 200.0)
-	Sketch.text(self, "%d ans · %s" % [int(d["age"]), str(d["job"])], Vector2(x, y + 100), 20, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_LEFT, p.size.x - 200.0)
+	Sketch.text(self, "%d ans · %s" % [int(d["age"]), str(d["job"])], Vector2(x, y + 100), 20, Access.soft_col, HORIZONTAL_ALIGNMENT_LEFT, p.size.x - 200.0)
 	var emo: Dictionary = ItemsData.EMOTIONS[int(d["emotion"])]
 	Sketch.circle(self, Vector2(x + 8, y + 122), 7.0, Color(emo["color"]), Sketch.INK_SOFT, 1.5, 5.0)
 	Sketch.text(self, "Émotion : %s" % str(emo["name"]), Vector2(x + 24, y + 128), 17, Sketch.INK)
-	Sketch.stamp(self, "RESTAURÉ", Vector2(p.end.x - 100.0, y + 160), 13, Sketch.STAMP, -0.1)
+	Sketch.stamp(self, "RESTAURÉ", Vector2(p.end.x - 100.0, y + 160), 14, Access.alert_col, -0.1)
 	Sketch.line(self, Vector2(x, y + 146), Vector2(p.end.x - 28.0, y + 146), Sketch.INK_SOFT, 1.5, 9.0)
 	var bonus_rect := Rect2(x, p.end.y - 78.0, p.size.x - 200.0, 58.0)
 	Sketch.rrect(self, bonus_rect, 6.0, Sketch.PAPER, Sketch.INK_SOFT, 1.8, 31.0)
-	Sketch.title(self, "BONUS OBTENU", Vector2(bonus_rect.position.x + 12, bonus_rect.position.y + 20), 12, Sketch.INK_SOFT)
-	Sketch.text(self, str(d["bonus_text"]), Vector2(bonus_rect.position.x + 12, bonus_rect.position.y + 46), 20, Sketch.ACCENT, HORIZONTAL_ALIGNMENT_LEFT, bonus_rect.size.x - 24.0)
+	Sketch.title(self, "BONUS OBTENU", Vector2(bonus_rect.position.x + 12, bonus_rect.position.y + 20), 14, Access.soft_col)
+	Sketch.text(self, str(d["bonus_text"]), Vector2(bonus_rect.position.x + 12, bonus_rect.position.y + 46), 20, Access.accent_col, HORIZONTAL_ALIGNMENT_LEFT, bonus_rect.size.x - 24.0)
 	var cr: Rect2 = _close_rect()
 	Sketch.rrect(self, cr, 6.0, Sketch.ACCENT if _close_hover else Sketch.CREAM, Sketch.ACCENT, 2.2, 41.0)
-	Sketch.text(self, "Refermer", cr.position + Vector2(cr.size.x * 0.5, 26), 20, Sketch.CREAM if _close_hover else Sketch.ACCENT, HORIZONTAL_ALIGNMENT_CENTER, cr.size.x)
+	Sketch.text(self, "Refermer", cr.position + Vector2(cr.size.x * 0.5, 26), 20, Sketch.CREAM if _close_hover else Access.accent_col, HORIZONTAL_ALIGNMENT_CENTER, cr.size.x)
 
 
 ## Partie défilante du détail : décès, épitaphe, fragments, post-it, relecture après le coffre.
@@ -192,20 +192,20 @@ func _draw_body() -> void:
 	var x: float = 20.0
 	var w: float = _body.size.x - 2.0 * x
 	var y: float = 22.0 - _scroll
-	Sketch.title(_body, "CAUSE DU DÉCÈS", Vector2(x, y), 12, Sketch.INK_SOFT)
+	Sketch.title(_body, "CAUSE DU DÉCÈS", Vector2(x, y), 14, Access.soft_col)
 	y += 22.0
 	for line: String in Typewriter.wrap(Ui.body, str(d["death"]), 19, w):
 		Sketch.text(_body, line, Vector2(x, y), 19, Sketch.INK)
 		y += 23.0
-	Sketch.text(_body, "Objet perdu : %s" % str(d["item_name"]), Vector2(x, y + 4.0), 17, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_LEFT, w)
+	Sketch.text(_body, "Objet perdu : %s" % str(d["item_name"]), Vector2(x, y + 4.0), 17, Access.soft_col, HORIZONTAL_ALIGNMENT_LEFT, w)
 	y += 30.0
 	for line: String in Typewriter.wrap(Ui.hand, "« %s »" % str(d["epitaph"]), 24, w):
-		_body.draw_string(Ui.hand, Vector2(x, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, Sketch.ACCENT)
+		_body.draw_string(Ui.hand, Vector2(x, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, Access.accent_col)
 		y += 27.0
 	y += 4.0
 	Sketch.line(_body, Vector2(x, y), Vector2(x + w, y), Sketch.INK_SOFT, 1.5, 9.0)
 	y += 24.0
-	Sketch.title(_body, "FRAGMENTS DE VIE", Vector2(x, y), 12, Sketch.INK_SOFT)
+	Sketch.title(_body, "FRAGMENTS DE VIE", Vector2(x, y), 14, Access.soft_col)
 	y += 24.0
 	var fragments: Array = d["story"]
 	for k: int in fragments.size():
@@ -226,7 +226,7 @@ func _draw_body() -> void:
 	if Game.ending != "":
 		Sketch.line(_body, Vector2(x, y), Vector2(x + w, y), Sketch.INK_SOFT, 1.5, 13.0)
 		y += 22.0
-		Sketch.title(_body, "Relu après le coffre :", Vector2(x, y), 13, Sketch.ACCENT)
+		Sketch.title(_body, "Relu après le coffre :", Vector2(x, y), 14, Access.accent_col)
 		y += 24.0
 		for line: String in Typewriter.wrap(Ui.body, str(d["post_reveal"]), 18, w):
 			Sketch.text(_body, line, Vector2(x, y), 18, Sketch.INK)
@@ -235,4 +235,4 @@ func _draw_body() -> void:
 	_max_scroll = maxf(0.0, y + _scroll + 8.0 - _body.size.y)
 	_scroll = minf(_scroll, _max_scroll)
 	if _scroll < _max_scroll:
-		Sketch.text(_body, "Molette : lire la suite", Vector2(_body.size.x - 12.0, _body.size.y - 8.0), 15, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_RIGHT, 220.0)
+		Sketch.text(_body, "Molette : lire la suite", Vector2(_body.size.x - 12.0, _body.size.y - 8.0), 15, Access.soft_col, HORIZONTAL_ALIGNMENT_RIGHT, 220.0)

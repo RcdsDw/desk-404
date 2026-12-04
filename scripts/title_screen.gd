@@ -15,6 +15,7 @@ var _tickles: int = 0
 
 
 func _ready() -> void:
+	Access.ensure_loaded()
 	var bg := Background.new()
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -113,7 +114,7 @@ func _start(slot: int, new_game: bool) -> void:
 	Audio.sfx("stamp")
 	SaveManager.start_slot(slot, new_game)
 	var tw := create_tween()
-	tw.tween_property(self, "modulate:a", 0.0, 0.45)
+	tw.tween_property(self, "modulate:a", 0.0, Access.dur(0.45))
 	tw.tween_callback(func() -> void: get_tree().change_scene_to_file("res://scenes/main.tscn"))
 
 
@@ -128,6 +129,7 @@ func _float(text: String, pos: Vector2) -> void:
 	var label := Label.new()
 	label.text = text
 	label.position = pos
+	label.add_theme_font_override("font", Ui.body)
 	label.add_theme_font_size_override("font_size", 20)
 	label.add_theme_color_override("font_color", Sketch.INK)
 	label.add_theme_color_override("font_outline_color", Sketch.CREAM)
@@ -135,7 +137,8 @@ func _float(text: String, pos: Vector2) -> void:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(label)
 	var tw := create_tween()
-	tw.tween_property(label, "position:y", pos.y - 50.0, 2.0)
+	if not Access.reduced_motion:
+		tw.tween_property(label, "position:y", pos.y - 50.0, 2.0)
 	tw.parallel().tween_property(label, "modulate:a", 0.0, 2.0).set_delay(0.8)
 	tw.tween_callback(label.queue_free)
 
@@ -153,6 +156,6 @@ func _paint_title(ci: CanvasItem) -> void:
 	if not _title_typer.done and fmod(Time.get_ticks_msec() / 1000.0, 0.7) < 0.4:
 		var w := Ui.title.get_string_size(typed, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x
 		ci.draw_rect(Rect2(66.0 + w, 52.0, 6.0, 80.0), Color(Sketch.INK, 0.6))
-	Sketch.title(ci, _sub_typer.shown_text(), Vector2(64.0, 164.0), 24, Sketch.INK_SOFT)
-	Sketch.text(ci, "v%s" % VERSION, Vector2(1180.0, 700.0), 16, Sketch.INK_SOFT)
-	Sketch.text(ci, "Échap : menu pause en jeu  ·  F11 : plein écran", Vector2(910.0, 650.0), 15, Sketch.INK_SOFT)
+	Sketch.title(ci, _sub_typer.shown_text(), Vector2(64.0, 164.0), 24, Access.soft_col)
+	Sketch.text(ci, "v%s" % VERSION, Vector2(1180.0, 700.0), 16, Access.soft_col)
+	Sketch.text(ci, "Échap : menu pause en jeu  ·  F11 : plein écran", Vector2(910.0, 650.0), 15, Access.soft_col)

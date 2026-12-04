@@ -319,7 +319,8 @@ func _set_placed(f: Frag, notify: bool) -> void:
 # ---------------------------------------------------------------- boucle
 
 func _process(delta: float) -> void:
-	_time += delta
+	if not Access.reduced_motion:
+		_time += delta
 	if _state == State.DONE:
 		_fx_t += delta
 		_animate_done()
@@ -376,7 +377,7 @@ func _draw() -> void:
 
 	# stock de PN
 	var pn_txt := "Poussière de Nostalgie : %s" % Game.pn.format()
-	Sketch.text(self, pn_txt, Vector2(VIEW_SIZE.x - 424.0, 30.0), 18, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_RIGHT, 400.0)
+	Sketch.text(self, pn_txt, Vector2(VIEW_SIZE.x - 424.0, 30.0), 18, Access.soft_col, HORIZONTAL_ALIGNMENT_RIGHT, 400.0)
 	var interns := clampi(Game.intern_count(), 0, MAX_INTERNS)
 
 	match _state:
@@ -386,15 +387,15 @@ func _draw() -> void:
 			_draw_work(interns)
 		State.DONE:
 			Sketch.text(self, "Restauré.", Vector2(24.0, 30.0), 20, Sketch.INK)
-			Sketch.text(self, "L'objet est prêt à retourner à son propriétaire.", Vector2(24.0, 50.0), 16, Sketch.INK_SOFT)
+			Sketch.text(self, "L'objet est prêt à retourner à son propriétaire.", Vector2(24.0, 50.0), 16, Access.soft_col)
 			_draw_interns(interns, false)
 
 
 func _draw_empty(interns: int) -> void:
 	Sketch.rrect(self, Rect2(SQ_ORIGIN, Vector2(SQ, SQ)), 6.0, Sketch.CLEAR, Color(Sketch.STONE, 0.7), 1.6, 15.0)
 	Sketch.title(self, "Aucun objet brisé.", Vector2(MAT_RECT.position.x, 232.0), 20, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, MAT_RECT.size.x)
-	draw_multiline_string(Ui.body, Vector2(MAT_RECT.position.x + 50.0, 266.0), "Quand un objet arrive en morceaux sur le tapis, clique dessus pour l'envoyer ici.", HORIZONTAL_ALIGNMENT_CENTER, MAT_RECT.size.x - 100.0, 18, -1, Sketch.INK_SOFT)
-	Sketch.text(self, "Stagiaires en attente : %d" % interns, Vector2(24.0, 30.0), 18, Sketch.INK_SOFT)
+	draw_multiline_string(Ui.body, Vector2(MAT_RECT.position.x + 50.0, 266.0), "Quand un objet arrive en morceaux sur le tapis, clique dessus pour l'envoyer ici.", HORIZONTAL_ALIGNMENT_CENTER, MAT_RECT.size.x - 100.0, 18, -1, Access.soft_col)
+	Sketch.text(self, "Stagiaires en attente : %d" % interns, Vector2(24.0, 30.0), 18, Access.soft_col)
 	_draw_interns(interns, false)
 
 
@@ -414,14 +415,14 @@ func _draw_work(interns: int) -> void:
 			draw_texture_rect_region(_tex, Rect2(SQ_ORIGIN, Vector2(SQ, SQ)), Rect2(UV0, Vector2(SQ, SQ)), Color(1, 1, 1, 0.16))
 		Sketch.rrect(self, Rect2(SQ_ORIGIN, Vector2(SQ, SQ)), 6.0, Sketch.CLEAR, Color(Sketch.ACCENT, 0.3), 1.6, 16.0)
 		Sketch.text(self, "Remets les morceaux en place (%d/%d)." % [placed_n, _n], Vector2(24.0, 30.0), 20, Sketch.INK)
-		Sketch.text(self, "Fais glisser chaque fragment sur son emplacement.", Vector2(24.0, 50.0), 16, Sketch.INK_SOFT)
+		Sketch.text(self, "Fais glisser chaque fragment sur son emplacement.", Vector2(24.0, 50.0), 16, Access.soft_col)
 		_draw_interns(interns, false)
 		return
 	# recollage en cours
 	var cost: BigNum = Game.repair_pn_cost(job)
 	var remain_s: float = Game.repair_duration(job) * (1.0 - progress)
 	Sketch.text(self, "Les stagiaires recollent…", Vector2(24.0, 30.0), 20, Sketch.INK)
-	Sketch.text(self, "Coût : %s PN  ·  Reste environ %s" % [cost.format(), _fmt_time(remain_s)], Vector2(24.0, 50.0), 16, Sketch.INK_SOFT)
+	Sketch.text(self, "Coût : %s PN  ·  Reste environ %s" % [cost.format(), _fmt_time(remain_s)], Vector2(24.0, 50.0), 16, Access.soft_col)
 	# barre façon tampon encreur
 	Sketch.rrect(self, BAR_RECT, 6.0, Sketch.CREAM, Sketch.INK, 2.2, 21.0)
 	var inner := Rect2(BAR_RECT.position + Vector2(5, 5), Vector2((BAR_RECT.size.x - 10.0) * progress, BAR_RECT.size.y - 10.0))
@@ -434,7 +435,7 @@ func _draw_work(interns: int) -> void:
 	Sketch.title(self, "%d %%" % int(progress * 100.0), Vector2(BAR_RECT.position.x, BAR_RECT.position.y + 17.0), 14, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, BAR_RECT.size.x)
 	var rest_cost: BigNum = cost.mul_f(1.0 - progress)
 	if progress < 1.0 and not Game.pn.gte(rest_cost):
-		Sketch.text(self, "Pas assez de poussière : les stagiaires recollent au ralenti.", Vector2(0.0, 526.0), 17, Sketch.STAMP, HORIZONTAL_ALIGNMENT_CENTER, VIEW_SIZE.x)
+		Sketch.text(self, "Pas assez de poussière : les stagiaires recollent au ralenti.", Vector2(0.0, 526.0), 17, Access.alert_col, HORIZONTAL_ALIGNMENT_CENTER, VIEW_SIZE.x)
 	_draw_interns(interns, true)
 
 
@@ -459,7 +460,7 @@ func _draw_interns(count: int, working: bool) -> void:
 			if int(_time * 0.5 + float(i) * 1.7) % 3 == 0:
 				var x2 := VIEW_SIZE.x * 0.5 + (float(i) - float(count - 1) * 0.5) * spacing
 				var bob := sin(_time * 2.0 + float(i)) * 3.0
-				draw_string(Ui.hand, Vector2(x2 + 12.0, 520.0 + bob), "z", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(Sketch.INK_SOFT, 0.7))
+				draw_string(Ui.hand, Vector2(x2 + 12.0, 520.0 + bob), "z", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Access.soft_col)
 
 
 func _draw_intern(feet: Vector2, idx: int, working: bool) -> void:
@@ -537,7 +538,7 @@ func _draw_sparkles() -> void:
 	if t > 0.9:
 		var a := clampf((t - 0.9) / 0.3, 0.0, 1.0) * clampf((DONE_DUR - t) / 0.5, 0.0, 1.0)
 		if a > 0.05:
-			Sketch.stamp(_fx, "RESTAURÉ", Vector2(560.0, 118.0), 20, Color(Sketch.STAMP, a), -0.12)
+			Sketch.stamp(_fx, "RESTAURÉ", Vector2(560.0, 118.0), 20, Color(Access.alert_col, a), -0.12)
 
 
 func _star(p: Vector2, r: float, col: Color) -> void:

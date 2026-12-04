@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var ink := Sketch.INK if not disabled else Sketch.INK_SOFT
+	var ink := Sketch.INK if not disabled else Access.soft_col
 	var fill := Sketch.CREAM
 	if accent:
 		fill = Sketch.ACCENT.lerp(Sketch.CREAM, 0.72)
@@ -73,11 +73,11 @@ func _draw() -> void:
 	if disabled:
 		fill = Sketch.PAPER_DARK
 	fill = fill.lightened(0.12 * _hover_t)
-	var lift := -2.0 * _hover_t + (2.0 if _down else 0.0)
+	var lift := (-2.0 * _hover_t + (2.0 if _down else 0.0)) * (0.0 if Access.reduced_motion else 1.0)
 	var r := Rect2(3.0, 3.0 + lift, size.x - 6.0, size.y - 8.0)
-	Sketch.rrect(self, r, 12.0, fill, Sketch.INK if not disabled else Sketch.INK_SOFT, 2.6, 120.0 + text.length())
+	Sketch.rrect(self, r, 12.0, fill, Sketch.INK if not disabled else Sketch.INK_SOFT, Access.line_w(2.6 if not disabled else 1.4), 120.0 + text.length())
 	if subtitle == "":
 		Sketch.title(self, text, Vector2(r.position.x, r.position.y + r.size.y * 0.5 + font_size * 0.36), font_size, ink, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	else:
 		Sketch.title(self, text, Vector2(r.position.x, r.position.y + 26.0), font_size, ink, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-		draw_string(Ui.body, Vector2(r.position.x, r.position.y + 48.0), subtitle, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, Sketch.INK_SOFT)
+		draw_string(Ui.body, Vector2(r.position.x, r.position.y + 48.0), subtitle, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, Access.soft_col)

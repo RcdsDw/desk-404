@@ -48,9 +48,9 @@ const ITEMS := [
 		"max_level": 5, "cost_base": 300.0, "cost_r": 3.0, "unlock_at": 150.0,
 		"effects": [{"stat": "mistake_penalty", "mode": "add", "per_level": -0.03}]},
 	{"id": "tampon_double", "category": "guichetier", "name": "Tampon double face",
-		"desc": "La récompense de chaque âme est multipliée par 1,2 par niveau.",
+		"desc": "La récompense de chaque âme est multipliée par 1,1 par niveau.",
 		"max_level": 8, "cost_base": 80.0, "cost_r": 3.0, "unlock_at": 40.0,
-		"effects": [{"stat": "reward_mult", "mode": "mul", "per_level": 1.2}]},
+		"effects": [{"stat": "reward_mult", "mode": "mul", "per_level": 1.1}]},
 	{"id": "encrier", "category": "guichetier", "name": "Encrier à débit rapide",
 		"desc": "Le combo de tampons monte d'un cran de plus par niveau.",
 		"max_level": 4, "cost_base": 500.0, "cost_r": 4.0, "unlock_at": 250.0,
@@ -68,9 +68,9 @@ const ITEMS := [
 		"max_level": 4, "cost_base": 200.0, "cost_r": 3.0, "unlock_at": 100.0,
 		"effects": [{"stat": "offline_eff", "mode": "add", "per_level": 0.05}]},
 	{"id": "chat", "category": "bureau", "name": "Chat de bureau",
-		"desc": "Récompense ×1,1 par niveau. À caresser (ça rapporte, un peu).",
+		"desc": "Récompense ×1,05 par niveau. À caresser (ça rapporte, un peu).",
 		"max_level": 3, "cost_base": 1500.0, "cost_r": 5.0, "unlock_at": 700.0,
-		"effects": [{"stat": "reward_mult", "mode": "mul", "per_level": 1.1}]},
+		"effects": [{"stat": "reward_mult", "mode": "mul", "per_level": 1.05}]},
 ]
 
 

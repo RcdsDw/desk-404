@@ -114,6 +114,6 @@ func _draw() -> void:
 			break
 		draw_string(Ui.body, Vector2(70.0, y), String(row[0]), HORIZONTAL_ALIGNMENT_LEFT, 360.0, 22, Color(Sketch.INK, a))
 		draw_string(Ui.title, Vector2(380.0, y), String(row[1]), HORIZONTAL_ALIGNMENT_RIGHT, 200.0, 22, Color(Sketch.INK, a))
-		draw_string(Ui.hand, Vector2(620.0, y), String(row[2]), HORIZONTAL_ALIGNMENT_LEFT, 600.0, 21, Color(Sketch.ACCENT, a))
+		draw_string(Ui.hand, Vector2(620.0, y), String(row[2]), HORIZONTAL_ALIGNMENT_LEFT, 600.0, 21, Color(Access.accent_col, a))
 		Sketch.line(self, Vector2(70.0, y + 9.0), Vector2(1210.0, y + 9.0), Color(Sketch.INK, 0.12 * a), 1.2, 180.0 + i, 0.5)
 		y += 36.0

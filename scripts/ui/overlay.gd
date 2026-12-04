@@ -5,9 +5,12 @@ extends Control
 
 signal closed
 
-const CLOSE_RECT := Rect2(736.0, 26.0, 108.0, 38.0)
+const CLOSE_RECT := Rect2(716.0, 24.0, 128.0, 42.0)
+const TITLE_X := 36.0
+const TITLE_MAX_W := 660.0       # le titre se réduit (30 → 22 px) pour ne jamais toucher « Fermer »
 
 var title_text: String = ""
+var title_fs: int = 30
 var _typer := Typewriter.new()
 var _close_hover: bool = false
 var _hover_t: float = 0.0
@@ -19,6 +22,9 @@ var _title_layer: DrawLayer
 
 func setup(title: String, view: Control) -> Overlay:
 	title_text = title
+	title_fs = 30
+	while title_fs > 22 and Ui.title.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x > TITLE_MAX_W:
+		title_fs -= 2
 	size = Vector2(880.0, 720.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
@@ -39,12 +45,12 @@ func open() -> void:
 	_closing = false
 	visible = true
 	modulate.a = 0.0
-	position.y = 14.0
+	position.y = 0.0 if Access.reduced_motion else 14.0
 	_typer.start(title_text, 0.3, 24.0)
 	Audio.sfx("whoosh")
 	_tween = create_tween().set_parallel(true)
-	_tween.tween_property(self, "modulate:a", 1.0, 0.25)
-	_tween.tween_property(self, "position:y", 0.0, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(self, "modulate:a", 1.0, Access.dur(0.25))
+	_tween.tween_property(self, "position:y", 0.0, Access.dur(0.3)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func close() -> void:
@@ -55,8 +61,8 @@ func close() -> void:
 	if _tween:
 		_tween.kill()
 	_tween = create_tween().set_parallel(true)
-	_tween.tween_property(self, "modulate:a", 0.0, 0.18)
-	_tween.tween_property(self, "position:y", 10.0, 0.18).set_trans(Tween.TRANS_SINE)
+	_tween.tween_property(self, "modulate:a", 0.0, Access.dur(0.18))
+	_tween.tween_property(self, "position:y", 0.0 if Access.reduced_motion else 10.0, Access.dur(0.18)).set_trans(Tween.TRANS_SINE)
 	_tween.chain().tween_callback(func() -> void:
 		visible = false
 		_closing = false
@@ -103,17 +109,18 @@ func _draw() -> void:
 ## Cadre de la feuille : dessiné une seule fois.
 func _paint_frame(ci: CanvasItem) -> void:
 	Sketch.rrect(ci, Rect2(12.0, 12.0, 856.0, 696.0), 14.0, Sketch.CREAM.lerp(Sketch.PAPER, 0.25), Sketch.INK, 3.0, 70.0)
-	Sketch.line(ci, Vector2(36.0, 72.0), Vector2(520.0, 72.0), Color(Sketch.INK, 0.5), 2.0, 71.0)
+	Sketch.line(ci, Vector2(36.0, 72.0), Vector2(520.0, 72.0), Color(Sketch.INK, 0.5), Access.line_w(2.0), 71.0)
 
 
 ## Titre tapé à la machine et bouton « Fermer » (animés).
 func _paint_title(ci: CanvasItem) -> void:
 	var typed := _typer.shown_text()
-	Sketch.title(ci, typed, Vector2(36.0, 58.0), 30, Sketch.INK)
+	Sketch.title(ci, typed, Vector2(TITLE_X, 58.0), title_fs, Access.ink_col)
 	# curseur de frappe qui clignote tant que le titre s'écrit
 	if not _typer.done and fmod(Time.get_ticks_msec() / 1000.0, 0.7) < 0.4:
-		var w := Ui.title.get_string_size(typed, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+		var w := Ui.title.get_string_size(typed, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x
 		ci.draw_rect(Rect2(38.0 + w, 36.0, 3.0, 26.0), Color(Sketch.INK, 0.6))
 	var fill := Sketch.PAPER_DARK.lerp(Sketch.CREAM.lightened(0.2), _hover_t)
 	Sketch.rrect(ci, CLOSE_RECT, 10.0, fill, Sketch.INK, 2.4, 72.0, false)
-	Sketch.text(ci, "Fermer", Vector2(CLOSE_RECT.position.x, CLOSE_RECT.position.y + 26.0), 20, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, CLOSE_RECT.size.x)
+	Sketch.text(ci, "Fermer", Vector2(CLOSE_RECT.position.x + 10.0, CLOSE_RECT.position.y + 28.0), 20, Access.ink_col)
+	Sketch.text(ci, "Échap", Vector2(CLOSE_RECT.end.x - 64.0, CLOSE_RECT.position.y + 27.0), 14, Access.soft_col, HORIZONTAL_ALIGNMENT_RIGHT, 54.0)

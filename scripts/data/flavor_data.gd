@@ -50,7 +50,7 @@ const UPGRADES := {
 	},
 	"tampon_double": {
 	 "name": "Tampon double face (recto-verso)",
-	 "desc": "Récompense de chaque âme ×1,2 par niveau. Deux fois plus de « ploc », c'est mathématique.",
+	 "desc": "Récompense de chaque âme ×1,1 par niveau. Un peu plus de « ploc » à chaque coup.",
 	 "flavor": "Les deux faces disent « Approuvé ». Personne n'a vérifié."
 	},
 	"encrier": {
@@ -75,7 +75,7 @@ const UPGRADES := {
 	},
 	"chat": {
 	 "name": "Chat de bureau, titulaire",
-	 "desc": "Récompense ×1,1 par niveau. À caresser : ça rapporte, un peu, et ça ronronne beaucoup.",
+	 "desc": "Récompense ×1,05 par niveau. À caresser : ça rapporte, un peu, et ça ronronne beaucoup.",
 	 "flavor": "Il ne travaille pas. Il supervise. Les deux sont rémunérés."
 	}
 }

@@ -132,7 +132,7 @@ func _draw() -> void:
 
 
 func _draw_header() -> void:
-	Sketch.title(self, "Poussière de Nostalgie", Vector2(MARGIN + 6.0, 36.0), 18, Sketch.INK_SOFT)
+	Sketch.title(self, "Poussière de Nostalgie", Vector2(MARGIN + 6.0, 36.0), 18, Access.soft_col)
 	Sketch.text(self, Game.pn.format() + " PN", Vector2(size.x - MARGIN - 6.0 - 300.0, 38.0), 26, Sketch.INK, HORIZONTAL_ALIGNMENT_RIGHT, 300.0)
 
 
@@ -145,27 +145,27 @@ func _draw_tabs() -> void:
 		var stroke := Sketch.ACCENT if active else Sketch.STONE
 		if i == _hover_tab and not active:
 			fill = Sketch.PAPER
-		Sketch.rrect(self, r, 6.0, fill, stroke, 2.6 if active else 1.8, 10.0 + i)
+		Sketch.rrect(self, r, 6.0, fill, stroke, 2.6 if active else 1.8, 10.0 + i, false)
 		var label := "Scellé" if sealed else TAB_LABELS[i]
-		var col := Sketch.INK if active else Sketch.INK_SOFT
+		var col := Sketch.INK if active else Access.soft_col
 		if sealed:
-			col = Color(Sketch.INK_SOFT, 0.7)
+			col = Access.soft_col
 		Sketch.title(self, label, Vector2(r.position.x, r.position.y + 23.0), 15, col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 
 
 func _draw_branch_title() -> void:
 	var b: Dictionary = SkillsData.BRANCHES[_branch]
 	Sketch.title(self, String(b["name"]), Vector2(MARGIN + 6.0, 112.0), 17, Sketch.INK)
-	Sketch.text(self, String(b["desc"]), Vector2(MARGIN + 6.0, 132.0), 15, Sketch.INK_SOFT)
+	Sketch.text(self, String(b["desc"]), Vector2(MARGIN + 6.0, 132.0), 15, Access.soft_col)
 	Sketch.line(self, Vector2(MARGIN + 6.0, 118.0), Vector2(size.x - MARGIN - 6.0, 118.0), Color(Sketch.INK_SOFT, 0.35), 1.2, 4.0, 0.8)
 
 
 func _draw_sealed() -> void:
 	var c := Vector2(size.x * 0.5, 270.0)
 	Sketch.stamp(self, "SCELLÉ", c, 30, Color(Sketch.STONE, 0.9), -0.06)
-	Sketch.text(self, "Dossier scellé : restaure 5 dossiers prioritaires", c + Vector2(-300.0, 70.0), 20, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
+	Sketch.text(self, "Dossier scellé : restaure 5 dossiers prioritaires", c + Vector2(-300.0, 70.0), 20, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
 	var done := mini(Game.dossiers_done.size(), SEAL_COUNT)
-	Sketch.text(self, "%d / %d restaurés" % [done, SEAL_COUNT], c + Vector2(-300.0, 98.0), 16, Color(Sketch.INK_SOFT, 0.7), HORIZONTAL_ALIGNMENT_CENTER, 600.0)
+	Sketch.text(self, "%d / %d restaurés" % [done, SEAL_COUNT], c + Vector2(-300.0, 98.0), 16, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
 
 
 func _draw_links() -> void:
@@ -206,13 +206,13 @@ func _draw_node(n: Dictionary) -> void:
 	var stroke := Sketch.INK
 	var w := 2.5
 	var name_col := Sketch.INK
-	var sub_col := Sketch.INK_SOFT
+	var sub_col: Color = Access.soft_col
 	if not avail:
 		fill = Sketch.PAPER_DARK
 		stroke = Sketch.STONE
 		w = 1.8
-		name_col = Color(Sketch.INK_SOFT, 0.75)
-		sub_col = Color(Sketch.INK_SOFT, 0.6)
+		name_col = Access.soft_col
+		sub_col = Access.soft_col
 	elif maxed:
 		fill = Sketch.PAPER
 	if hovered and avail and not maxed:
@@ -222,18 +222,18 @@ func _draw_node(n: Dictionary) -> void:
 		Sketch.rrect(self, r.grow(4.0), 8.0, Sketch.CLEAR, Color(Sketch.ACCENT, 0.7), 2.0, sd + 1.0)
 		stroke = Sketch.ACCENT
 		w = 3.0
-	Sketch.rrect(self, r, 6.0, fill, stroke, w, sd)
+	Sketch.rrect(self, r, 6.0, fill, stroke, w, sd, false)
 
 	Sketch.text(self, String(n["name"]), Vector2(r.position.x + 10.0, r.position.y + 22.0), 17, name_col)
 	Sketch.text(self, "Niv. %d/%d" % [lvl, max_lvl], Vector2(r.position.x + 10.0, r.position.y + 44.0), 15, sub_col)
 	if maxed:
-		Sketch.stamp(self, "COMPLET", Vector2(r.end.x - 52.0, r.end.y - 16.0), 11, Color(Sketch.ACCENT, 0.6), -0.07)
+		Sketch.stamp(self, "COMPLET", Vector2(r.end.x - 52.0, r.end.y - 16.0), 14, Access.accent_col, -0.07)
 	else:
 		var cost_col := sub_col
 		if avail and not buyable:
-			cost_col = Sketch.INK_SOFT
+			cost_col = Access.soft_col
 		elif buyable:
-			cost_col = Sketch.ACCENT
+			cost_col = Access.accent_col
 		Sketch.text(self, Game.skill_cost(id).format() + " PN", Vector2(r.position.x, r.position.y + 44.0), 15, cost_col, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 10.0)
 
 
@@ -242,7 +242,7 @@ func _draw_panel() -> void:
 	var x := PANEL.position.x + 16.0
 	var y := PANEL.position.y
 	if _hover_id == "" or not Game.branch_unlocked(_branch):
-		Sketch.text(self, "Survole une case pour lire la fiche. Clic gauche : acheter un niveau.", Vector2(x, y + 36.0), 17, Sketch.INK_SOFT)
+		Sketch.text(self, "Survole une case pour lire la fiche. Clic gauche : acheter un niveau.", Vector2(x, y + 36.0), 17, Access.soft_col)
 		return
 	var n: Dictionary = SkillsData.by_id(_hover_id)
 	if n.is_empty():
@@ -251,7 +251,7 @@ func _draw_panel() -> void:
 	var max_lvl := int(n["max_level"])
 	Sketch.title(self, String(n["name"]), Vector2(x, y + 26.0), 17, Sketch.INK)
 	Sketch.text(self, String(n["desc"]), Vector2(x, y + 50.0), 16, Sketch.INK)
-	Sketch.text(self, "Effet actuel : " + _effects_text(n, lvl), Vector2(x, y + 74.0), 16, Sketch.INK_SOFT)
+	Sketch.text(self, "Effet actuel : " + _effects_text(n, lvl), Vector2(x, y + 74.0), 16, Access.soft_col)
 	var last := ""
 	if lvl >= max_lvl:
 		last = "Niveau maximum atteint."
@@ -261,7 +261,7 @@ func _draw_panel() -> void:
 		last = "Prochain niveau : %s PN" % Game.skill_cost(_hover_id).format()
 		if not Game.can_buy_skill(_hover_id):
 			last += " (pas assez de Poussière)"
-	Sketch.text(self, last, Vector2(x, y + 98.0), 16, Sketch.ACCENT if Game.can_buy_skill(_hover_id) else Sketch.INK_SOFT)
+	Sketch.text(self, last, Vector2(x, y + 98.0), 16, Access.accent_col if Game.can_buy_skill(_hover_id) else Access.soft_col)
 
 
 func _requires_text(n: Dictionary) -> String:
