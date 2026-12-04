@@ -1,0 +1,295 @@
+class_name SkillTreeView
+extends Control
+## Arbre de compétences dessiné comme un organigramme sur feuille crème. Une branche affichée à la fois (onglets).
+
+const MARGIN := 18.0
+const TAB_Y := 52.0
+const TAB_H := 34.0
+const TAB_W := 190.0
+const TAB_GAP := 12.0
+const GRID_X := 56.0
+const GRID_Y := 142.0
+const CELL_W := 220.0
+const CELL_H := 54.0
+const PITCH_X := 250.0
+const PITCH_Y := 66.0
+const PANEL := Rect2(18.0, 474.0, 796.0, 128.0)
+const SEAL_COUNT := 5
+
+const TAB_LABELS: Array[String] = ["Logistique", "Bureaucratie", "Empathie", "Branche cachée"]
+
+# stat -> [libellé, type]. Types : pct (add affiché en %), num, mul, flag
+const STAT_INFO := {
+	"reveal_chance": ["de chances de révéler l'objet", "pct"],
+	"auto_pick_level": ["niveau de bras mécanique", "num"],
+	"spawn_delay_mult": ["sur le délai entre deux âmes", "mul"],
+	"grind_unclaimed": ["Flux Tendu", "flag"],
+	"offline_eff": ["d'efficacité hors-ligne", "pct"],
+	"compound_rate": ["de production par minute sans dépense", "pct"],
+	"double_stamp_chance": ["de chances de double tampon", "pct"],
+	"all_floors_bonus": ["de production par autre étage", "pct"],
+	"repair_cost_mult": ["sur le coût des réparations", "mul"],
+	"combo_max": ["au plafond du combo", "num"],
+	"rare_soul_chance": ["sur la chance de Dossier Prioritaire", "mul"],
+	"catharsis": ["Catharsis", "flag"],
+	"prod_mult": ["sur la production", "mul"],
+	"reward_mult": ["sur la récompense des âmes", "mul"],
+	"repair_speed_mult": ["sur la vitesse de réparation", "mul"],
+	"pn_gain_mult": ["sur la Poussière gagnée", "mul"],
+	"tk_gain_mult": ["sur les Tampons Karmiques", "mul"],
+}
+
+var _branch: int = 0
+var _hover_id: String = ""
+var _hover_tab: int = -1
+
+
+func _ready() -> void:
+	custom_minimum_size = Ui.VIEW_RECT.size
+	size = Ui.VIEW_RECT.size
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+func _process(_delta: float) -> void:
+	if is_visible_in_tree():
+		queue_redraw()
+
+
+# ---------------------------------------------------------------- géométrie
+
+func _tab_rect(i: int) -> Rect2:
+	return Rect2(MARGIN + 6.0 + i * (TAB_W + TAB_GAP), TAB_Y, TAB_W, TAB_H)
+
+
+func _cell_rect(n: Dictionary) -> Rect2:
+	var p: Vector2 = n["pos"]
+	return Rect2(GRID_X + p.x * PITCH_X, GRID_Y + p.y * PITCH_Y, CELL_W, CELL_H)
+
+
+func _node_at(pt: Vector2) -> String:
+	if not Game.branch_unlocked(_branch):
+		return ""
+	for n: Dictionary in SkillsData.nodes_of_branch(_branch):
+		if _cell_rect(n).has_point(pt):
+			return String(n["id"])
+	return ""
+
+
+func _tab_at(pt: Vector2) -> int:
+	for i in SkillsData.BRANCHES.size():
+		if _tab_rect(i).has_point(pt):
+			return i
+	return -1
+
+
+# ---------------------------------------------------------------- souris
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		_hover_id = _node_at(mm.position)
+		_hover_tab = _tab_at(mm.position)
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index != MOUSE_BUTTON_LEFT or not mb.pressed:
+			return
+		var t := _tab_at(mb.position)
+		if t >= 0:
+			if t != _branch:
+				_branch = t
+				_hover_id = ""
+				Audio.sfx("click")
+			return
+		var id := _node_at(mb.position)
+		if id == "":
+			return
+		if Game.buy_skill(id):
+			Audio.sfx("buy")
+		else:
+			Audio.sfx("error")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT:
+		_hover_id = ""
+		_hover_tab = -1
+
+
+# ---------------------------------------------------------------- dessin
+
+func _draw() -> void:
+	Sketch.rrect(self, Rect2(4.0, 4.0, size.x - 8.0, size.y - 8.0), 10.0, Sketch.CREAM, Sketch.INK_SOFT, 2.0, 3.0)
+	_draw_header()
+	_draw_tabs()
+	if Game.branch_unlocked(_branch):
+		_draw_branch_title()
+		_draw_links()
+		for n: Dictionary in SkillsData.nodes_of_branch(_branch):
+			_draw_node(n)
+	else:
+		_draw_sealed()
+	_draw_panel()
+
+
+func _draw_header() -> void:
+	Sketch.title(self, "Poussière de Nostalgie", Vector2(MARGIN + 6.0, 36.0), 18, Sketch.INK_SOFT)
+	Sketch.text(self, Game.pn.format() + " PN", Vector2(size.x - MARGIN - 6.0 - 300.0, 38.0), 26, Sketch.INK, HORIZONTAL_ALIGNMENT_RIGHT, 300.0)
+
+
+func _draw_tabs() -> void:
+	for i in SkillsData.BRANCHES.size():
+		var r := _tab_rect(i)
+		var active := i == _branch
+		var sealed := not Game.branch_unlocked(i)
+		var fill := Sketch.CREAM if active else Sketch.PAPER_DARK
+		var stroke := Sketch.ACCENT if active else Sketch.STONE
+		if i == _hover_tab and not active:
+			fill = Sketch.PAPER
+		Sketch.rrect(self, r, 6.0, fill, stroke, 2.6 if active else 1.8, 10.0 + i)
+		var label := "Scellé" if sealed else TAB_LABELS[i]
+		var col := Sketch.INK if active else Sketch.INK_SOFT
+		if sealed:
+			col = Color(Sketch.INK_SOFT, 0.7)
+		Sketch.title(self, label, Vector2(r.position.x, r.position.y + 23.0), 15, col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+
+
+func _draw_branch_title() -> void:
+	var b: Dictionary = SkillsData.BRANCHES[_branch]
+	Sketch.title(self, String(b["name"]), Vector2(MARGIN + 6.0, 112.0), 17, Sketch.INK)
+	Sketch.text(self, String(b["desc"]), Vector2(MARGIN + 6.0, 132.0), 15, Sketch.INK_SOFT)
+	Sketch.line(self, Vector2(MARGIN + 6.0, 118.0), Vector2(size.x - MARGIN - 6.0, 118.0), Color(Sketch.INK_SOFT, 0.35), 1.2, 4.0, 0.8)
+
+
+func _draw_sealed() -> void:
+	var c := Vector2(size.x * 0.5, 270.0)
+	Sketch.stamp(self, "SCELLÉ", c, 30, Color(Sketch.STONE, 0.9), -0.06)
+	Sketch.text(self, "Dossier scellé : restaure 5 dossiers prioritaires", c + Vector2(-300.0, 70.0), 20, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
+	var done := mini(Game.dossiers_done.size(), SEAL_COUNT)
+	Sketch.text(self, "%d / %d restaurés" % [done, SEAL_COUNT], c + Vector2(-300.0, 98.0), 16, Color(Sketch.INK_SOFT, 0.7), HORIZONTAL_ALIGNMENT_CENTER, 600.0)
+
+
+func _draw_links() -> void:
+	for n: Dictionary in SkillsData.nodes_of_branch(_branch):
+		var child := _cell_rect(n)
+		var reqs: Array = n["requires"]
+		for k in reqs.size():
+			var parent_node: Dictionary = SkillsData.by_id(String(reqs[k]))
+			if parent_node.is_empty():
+				continue
+			var parent := _cell_rect(parent_node)
+			var a := Vector2(parent.position.x + parent.size.x * 0.5, parent.end.y)
+			var b := Vector2(child.position.x + child.size.x * 0.5, child.position.y)
+			var done := Game.skill_level(String(reqs[k])) >= 1
+			var col := Color(Sketch.INK, 0.75) if done else Color(Sketch.STONE, 0.8)
+			var mid_y := b.y - 6.0
+			var sd := 20.0 + float(k)
+			if absf(a.x - b.x) < 1.0:
+				Sketch.line(self, a, b, col, 2.0, sd, 0.8)
+			else:
+				Sketch.line(self, a, Vector2(a.x, mid_y), col, 2.0, sd, 0.8)
+				Sketch.line(self, Vector2(a.x, mid_y), Vector2(b.x, mid_y), col, 2.0, sd + 3.0, 0.8)
+				Sketch.line(self, Vector2(b.x, mid_y), b, col, 2.0, sd + 5.0, 0.4)
+
+
+func _draw_node(n: Dictionary) -> void:
+	var id := String(n["id"])
+	var r := _cell_rect(n)
+	var lvl := Game.skill_level(id)
+	var max_lvl := int(n["max_level"])
+	var maxed := lvl >= max_lvl
+	var avail := Game.skill_available(id)
+	var buyable := Game.can_buy_skill(id)
+	var hovered := id == _hover_id
+	var sd := 30.0 + float(id.hash() % 50)
+
+	var fill := Sketch.CREAM
+	var stroke := Sketch.INK
+	var w := 2.5
+	var name_col := Sketch.INK
+	var sub_col := Sketch.INK_SOFT
+	if not avail:
+		fill = Sketch.PAPER_DARK
+		stroke = Sketch.STONE
+		w = 1.8
+		name_col = Color(Sketch.INK_SOFT, 0.75)
+		sub_col = Color(Sketch.INK_SOFT, 0.6)
+	elif maxed:
+		fill = Sketch.PAPER
+	if hovered and avail and not maxed:
+		fill = fill.lightened(0.25)
+
+	if buyable:
+		Sketch.rrect(self, r.grow(4.0), 8.0, Sketch.CLEAR, Color(Sketch.ACCENT, 0.7), 2.0, sd + 1.0)
+		stroke = Sketch.ACCENT
+		w = 3.0
+	Sketch.rrect(self, r, 6.0, fill, stroke, w, sd)
+
+	Sketch.text(self, String(n["name"]), Vector2(r.position.x + 10.0, r.position.y + 22.0), 17, name_col)
+	Sketch.text(self, "Niv. %d/%d" % [lvl, max_lvl], Vector2(r.position.x + 10.0, r.position.y + 44.0), 15, sub_col)
+	if maxed:
+		Sketch.stamp(self, "COMPLET", Vector2(r.end.x - 52.0, r.end.y - 16.0), 11, Color(Sketch.ACCENT, 0.6), -0.07)
+	else:
+		var cost_col := sub_col
+		if avail and not buyable:
+			cost_col = Sketch.INK_SOFT
+		elif buyable:
+			cost_col = Sketch.ACCENT
+		Sketch.text(self, Game.skill_cost(id).format() + " PN", Vector2(r.position.x, r.position.y + 44.0), 15, cost_col, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 10.0)
+
+
+func _draw_panel() -> void:
+	Sketch.rrect(self, PANEL, 8.0, Sketch.PAPER, Sketch.INK_SOFT, 1.8, 77.0)
+	var x := PANEL.position.x + 16.0
+	var y := PANEL.position.y
+	if _hover_id == "" or not Game.branch_unlocked(_branch):
+		Sketch.text(self, "Survole une case pour lire la fiche. Clic gauche : acheter un niveau.", Vector2(x, y + 36.0), 17, Sketch.INK_SOFT)
+		return
+	var n: Dictionary = SkillsData.by_id(_hover_id)
+	if n.is_empty():
+		return
+	var lvl := Game.skill_level(_hover_id)
+	var max_lvl := int(n["max_level"])
+	Sketch.title(self, String(n["name"]), Vector2(x, y + 26.0), 17, Sketch.INK)
+	Sketch.text(self, String(n["desc"]), Vector2(x, y + 50.0), 16, Sketch.INK)
+	Sketch.text(self, "Effet actuel : " + _effects_text(n, lvl), Vector2(x, y + 74.0), 16, Sketch.INK_SOFT)
+	var last := ""
+	if lvl >= max_lvl:
+		last = "Niveau maximum atteint."
+	elif not Game.skill_available(_hover_id):
+		last = "Verrouillé. Requiert : " + _requires_text(n)
+	else:
+		last = "Prochain niveau : %s PN" % Game.skill_cost(_hover_id).format()
+		if not Game.can_buy_skill(_hover_id):
+			last += " (pas assez de Poussière)"
+	Sketch.text(self, last, Vector2(x, y + 98.0), 16, Sketch.ACCENT if Game.can_buy_skill(_hover_id) else Sketch.INK_SOFT)
+
+
+func _requires_text(n: Dictionary) -> String:
+	var names: Array[String] = []
+	for rid in n["requires"]:
+		if Game.skill_level(String(rid)) < 1:
+			var rn: Dictionary = SkillsData.by_id(String(rid))
+			if not rn.is_empty():
+				names.append(String(rn["name"]))
+	return ", ".join(names) if not names.is_empty() else "une branche débloquée"
+
+
+func _effects_text(n: Dictionary, lvl: int) -> String:
+	if lvl <= 0:
+		return "aucun"
+	var parts: Array[String] = []
+	for e: Dictionary in n["effects"]:
+		var stat := String(e["stat"])
+		var info: Array = STAT_INFO.get(stat, [stat, "num"])
+		var v := float(e["per_level"])
+		var kind := String(info[1])
+		var label := String(info[0])
+		if kind == "flag":
+			parts.append(label + " actif")
+		elif String(e["mode"]) == "mul":
+			parts.append("×%.2f %s" % [pow(v, lvl), label])
+		elif kind == "pct":
+			parts.append("+%.0f %% %s" % [v * lvl * 100.0, label])
+		else:
+			parts.append("+%.0f %s" % [v * lvl, label])
+	return ", ".join(parts)

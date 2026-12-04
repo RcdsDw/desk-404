@@ -1,0 +1,237 @@
+class_name DossiersView
+extends Control
+## « Le classeur » : 15 fiches de dossier, panneau de détail au clic.
+
+const COLS := 5
+const ROWS := 3
+const GRID_TOP := 58.0
+const MARGIN := 20.0
+const GAP := 12.0
+const DETAIL_RECT := Rect2(96.0, 36.0, 640.0, 540.0)
+
+var _items: Array[ItemView] = []
+var _detail_item: ItemView
+var _hover: int = -1
+var _open: int = -1
+var _close_hover: bool = false
+var _body: Control
+var _scroll: float = 0.0
+var _max_scroll: float = 0.0
+
+
+func _init() -> void:
+	custom_minimum_size = Ui.VIEW_RECT.size
+	size = Ui.VIEW_RECT.size
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+func _ready() -> void:
+	for i: int in DossiersData.DOSSIERS.size():
+		var it := ItemView.new()
+		it.item_id = int(DossiersData.DOSSIERS[i]["id"])
+		it.show_label = false
+		it.scale = Vector2(0.55, 0.55)
+		it.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		it.visible = false
+		add_child(it)
+		_items.append(it)
+	_detail_item = ItemView.new()
+	_detail_item.show_label = false
+	_detail_item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_detail_item.visible = false
+	add_child(_detail_item)
+	_body = Control.new()
+	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_body.clip_contents = true
+	_body.position = Vector2(DETAIL_RECT.position.x + 8.0, DETAIL_RECT.position.y + 150.0)
+	_body.size = Vector2(DETAIL_RECT.size.x - 16.0, DETAIL_RECT.size.y - 150.0 - 84.0)
+	_body.visible = false
+	_body.draw.connect(_draw_body)
+	add_child(_body)
+
+
+func _card_rect(i: int) -> Rect2:
+	var w: float = floorf((size.x - 2.0 * MARGIN - float(COLS - 1) * GAP) / float(COLS))
+	var h: float = floorf((size.y - GRID_TOP - MARGIN - float(ROWS - 1) * GAP) / float(ROWS))
+	var cx: int = i % COLS
+	var cy: int = i / COLS
+	return Rect2(MARGIN + float(cx) * (w + GAP), GRID_TOP + float(cy) * (h + GAP), w, h)
+
+
+func _close_rect() -> Rect2:
+	return Rect2(DETAIL_RECT.end.x - 148.0, DETAIL_RECT.end.y - 58.0, 124.0, 38.0)
+
+
+func _done(i: int) -> bool:
+	return Game.dossier_done(int(DossiersData.DOSSIERS[i]["id"]))
+
+
+func _process(_delta: float) -> void:
+	var detail_open: bool = _open >= 0
+	for i: int in _items.size():
+		var show_it: bool = _done(i) and not detail_open
+		_items[i].visible = show_it
+		if show_it:
+			var r: Rect2 = _card_rect(i)
+			_items[i].position = Vector2(r.position.x + r.size.x * 0.5 - 33.0, r.position.y + 64.0 - 32.0)
+	_detail_item.visible = detail_open
+	_body.visible = detail_open
+	if detail_open:
+		_body.queue_redraw()
+	if detail_open:
+		_detail_item.item_id = int(DossiersData.DOSSIERS[_open]["id"])
+		_detail_item.position = Vector2(DETAIL_RECT.end.x - 160.0, DETAIL_RECT.position.y + 22.0)
+	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		var p: Vector2 = (event as InputEventMouseMotion).position
+		if _open >= 0:
+			_close_hover = _close_rect().has_point(p)
+			_hover = -1
+		else:
+			_hover = -1
+			for i: int in DossiersData.DOSSIERS.size():
+				if _card_rect(i).has_point(p) and _done(i):
+					_hover = i
+					break
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if (_hover >= 0 or _close_hover) else Control.CURSOR_ARROW
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and _open >= 0 and (mb.button_index == MOUSE_BUTTON_WHEEL_DOWN or mb.button_index == MOUSE_BUTTON_WHEEL_UP):
+			var dir: float = 1.0 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0
+			_scroll = clampf(_scroll + dir * 40.0, 0.0, _max_scroll)
+			return
+		if not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if _open >= 0:
+			if _close_rect().has_point(mb.position) or not DETAIL_RECT.has_point(mb.position):
+				_open = -1
+				_close_hover = false
+				_scroll = 0.0
+				Audio.sfx("click")
+			return
+		for i: int in DossiersData.DOSSIERS.size():
+			if _card_rect(i).has_point(mb.position) and _done(i):
+				_open = i
+				_scroll = 0.0
+				Audio.sfx("paper")
+				return
+
+
+func _draw() -> void:
+	Sketch.rrect(self, Rect2(2, 2, size.x - 4, size.y - 4), 10.0, Sketch.CREAM, Sketch.INK, 2.5, 3.0)
+	var total: int = DossiersData.DOSSIERS.size()
+	var n: int = 0
+	for i: int in total:
+		if _done(i):
+			n += 1
+	Sketch.text(self, "%d / %d restaurés" % [n, total], Vector2(size.x - MARGIN - 260.0, 36), 22, Sketch.INK, HORIZONTAL_ALIGNMENT_RIGHT, 260.0)
+	Sketch.line(self, Vector2(MARGIN, 46), Vector2(size.x - MARGIN, 46), Sketch.INK_SOFT, 1.5, 5.0)
+	for i: int in total:
+		_draw_card(i)
+	if _open >= 0:
+		_draw_detail(DossiersData.DOSSIERS[_open])
+
+
+func _draw_card(i: int) -> void:
+	var d: Dictionary = DossiersData.DOSSIERS[i]
+	var r: Rect2 = _card_rect(i)
+	var num: String = "Dossier #%03d" % int(d["number"])
+	var cx: float = r.position.x + r.size.x * 0.5
+	if _done(i):
+		var hot: bool = _hover == i
+		var stroke: Color = Sketch.ACCENT if hot else Sketch.INK
+		Sketch.rrect(self, r, 6.0, Sketch.CREAM if not hot else Sketch.PAPER, stroke, 3.0 if hot else 2.0, 10.0 + float(i))
+		Sketch.title(self, num, Vector2(r.position.x, r.position.y + 22), 15, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		Sketch.text(self, str(d["name"]), Vector2(r.position.x + 5.0, r.position.y + 122), 17, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10.0)
+		Sketch.text(self, str(d["job"]), Vector2(r.position.x + 5.0, r.position.y + 142), 15, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10.0)
+		Sketch.stamp(self, "RESTAURÉ", Vector2(cx, r.position.y + 156), 11, Sketch.STAMP, -0.1)
+	else:
+		Sketch.rrect(self, r, 6.0, Sketch.PAPER_DARK, Sketch.INK_SOFT, 1.8, 10.0 + float(i))
+		Sketch.title(self, num, Vector2(r.position.x, r.position.y + 22), 15, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		var c := Vector2(cx, r.position.y + 70)
+		var sil := Color(Sketch.STONE, 0.55)
+		Sketch.shape(self, Sketch.ellipse_pts(c + Vector2(0, 14), 26.0, 20.0), sil, Color(Sketch.INK_SOFT, 0.4), 1.5, 3.0 + float(i))
+		Sketch.circle(self, c + Vector2(0, -16), 13.0, sil, Color(Sketch.INK_SOFT, 0.4), 1.5, 4.0 + float(i))
+		Sketch.line(self, Vector2(r.position.x + 12, c.y + 2), Vector2(r.end.x - 12, c.y + 8), Color(Sketch.INK_SOFT, 0.6), 2.0, 7.0 + float(i))
+		Sketch.text(self, "Contenu scellé", Vector2(r.position.x + 5.0, r.position.y + 132), 17, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10.0)
+		Sketch.text(self, "À rendre à l'Atelier", Vector2(r.position.x + 5.0, r.position.y + 152), 14, Color(Sketch.INK_SOFT, 0.8), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10.0)
+
+
+func _draw_detail(d: Dictionary) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(Sketch.INK, 0.35))
+	var p: Rect2 = DETAIL_RECT
+	Sketch.rrect(self, p, 8.0, Sketch.CREAM, Sketch.ACCENT, 3.0, 23.0)
+	var x: float = p.position.x + 28.0
+	var y: float = p.position.y
+	Sketch.title(self, "DOSSIER #%03d" % int(d["number"]), Vector2(x, y + 34), 17, Sketch.INK_SOFT)
+	Sketch.text(self, str(d["name"]), Vector2(x, y + 72), 28, Sketch.INK, HORIZONTAL_ALIGNMENT_LEFT, p.size.x - 200.0)
+	Sketch.text(self, "%d ans · %s" % [int(d["age"]), str(d["job"])], Vector2(x, y + 100), 20, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_LEFT, p.size.x - 200.0)
+	var emo: Dictionary = ItemsData.EMOTIONS[int(d["emotion"])]
+	Sketch.circle(self, Vector2(x + 8, y + 122), 7.0, Color(emo["color"]), Sketch.INK_SOFT, 1.5, 5.0)
+	Sketch.text(self, "Émotion : %s" % str(emo["name"]), Vector2(x + 24, y + 128), 17, Sketch.INK)
+	Sketch.stamp(self, "RESTAURÉ", Vector2(p.end.x - 100.0, y + 160), 13, Sketch.STAMP, -0.1)
+	Sketch.line(self, Vector2(x, y + 146), Vector2(p.end.x - 28.0, y + 146), Sketch.INK_SOFT, 1.5, 9.0)
+	var bonus_rect := Rect2(x, p.end.y - 78.0, p.size.x - 200.0, 58.0)
+	Sketch.rrect(self, bonus_rect, 6.0, Sketch.PAPER, Sketch.INK_SOFT, 1.8, 31.0)
+	Sketch.title(self, "BONUS OBTENU", Vector2(bonus_rect.position.x + 12, bonus_rect.position.y + 20), 12, Sketch.INK_SOFT)
+	Sketch.text(self, str(d["bonus_text"]), Vector2(bonus_rect.position.x + 12, bonus_rect.position.y + 46), 20, Sketch.ACCENT, HORIZONTAL_ALIGNMENT_LEFT, bonus_rect.size.x - 24.0)
+	var cr: Rect2 = _close_rect()
+	Sketch.rrect(self, cr, 6.0, Sketch.ACCENT if _close_hover else Sketch.CREAM, Sketch.ACCENT, 2.2, 41.0)
+	Sketch.text(self, "Refermer", cr.position + Vector2(cr.size.x * 0.5, 26), 20, Sketch.CREAM if _close_hover else Sketch.ACCENT, HORIZONTAL_ALIGNMENT_CENTER, cr.size.x)
+
+
+## Partie défilante du détail : décès, épitaphe, fragments, post-it, relecture après le coffre.
+func _draw_body() -> void:
+	if _open < 0:
+		return
+	var d: Dictionary = DossiersData.DOSSIERS[_open]
+	var x: float = 20.0
+	var w: float = _body.size.x - 2.0 * x
+	var y: float = 22.0 - _scroll
+	Sketch.title(_body, "CAUSE DU DÉCÈS", Vector2(x, y), 12, Sketch.INK_SOFT)
+	y += 22.0
+	for line: String in Typewriter.wrap(Ui.body, str(d["death"]), 19, w):
+		Sketch.text(_body, line, Vector2(x, y), 19, Sketch.INK)
+		y += 23.0
+	Sketch.text(_body, "Objet perdu : %s" % str(d["item_name"]), Vector2(x, y + 4.0), 17, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_LEFT, w)
+	y += 30.0
+	for line: String in Typewriter.wrap(Ui.hand, "« %s »" % str(d["epitaph"]), 24, w):
+		_body.draw_string(Ui.hand, Vector2(x, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, Sketch.ACCENT)
+		y += 27.0
+	y += 4.0
+	Sketch.line(_body, Vector2(x, y), Vector2(x + w, y), Sketch.INK_SOFT, 1.5, 9.0)
+	y += 24.0
+	Sketch.title(_body, "FRAGMENTS DE VIE", Vector2(x, y), 12, Sketch.INK_SOFT)
+	y += 24.0
+	var fragments: Array = d["story"]
+	for k: int in fragments.size():
+		Sketch.circle(_body, Vector2(x + 4, y - 6), 3.0, Sketch.ACCENT, Sketch.ACCENT, 1.0, 2.0 + float(k))
+		for line: String in Typewriter.wrap(Ui.body, str(fragments[k]), 18, w - 18.0):
+			Sketch.text(_body, line, Vector2(x + 18, y), 18, Sketch.INK)
+			y += 22.0
+		y += 10.0
+	y += 4.0
+	var note_lines: PackedStringArray = Typewriter.wrap(Ui.hand, str(d["restored_line"]), 22, w - 28.0)
+	var note_h: float = 18.0 + 25.0 * float(note_lines.size())
+	Sketch.rrect(_body, Rect2(x, y, w, note_h), 3.0, Color(Sketch.GOLD, 0.3), Color(Sketch.GOLD, 0.9), 1.6, 51.0)
+	var ny: float = y + 24.0
+	for line: String in note_lines:
+		_body.draw_string(Ui.hand, Vector2(x + 14, ny), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 22, Sketch.INK)
+		ny += 25.0
+	y += note_h + 14.0
+	if Game.ending != "":
+		Sketch.line(_body, Vector2(x, y), Vector2(x + w, y), Sketch.INK_SOFT, 1.5, 13.0)
+		y += 22.0
+		Sketch.title(_body, "Relu après le coffre :", Vector2(x, y), 13, Sketch.ACCENT)
+		y += 24.0
+		for line: String in Typewriter.wrap(Ui.body, str(d["post_reveal"]), 18, w):
+			Sketch.text(_body, line, Vector2(x, y), 18, Sketch.INK)
+			y += 22.0
+		y += 8.0
+	_max_scroll = maxf(0.0, y + _scroll + 8.0 - _body.size.y)
+	_scroll = minf(_scroll, _max_scroll)
+	if _scroll < _max_scroll:
+		Sketch.text(_body, "Molette : lire la suite", Vector2(_body.size.x - 12.0, _body.size.y - 8.0), 15, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_RIGHT, 220.0)

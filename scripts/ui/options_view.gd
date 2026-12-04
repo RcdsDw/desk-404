@@ -1,0 +1,103 @@
+class_name OptionsView
+extends Control
+## Réglages : volumes, sauvegarde, statistiques.
+
+const SLIDERS := [["master", "Volume général"], ["sfx", "Effets sonores"], ["music", "Musique"]]
+const SAVE_BTN := Rect2(0.0, 280.0, 320.0, 48.0)
+const WIPE_BTN := Rect2(0.0, 344.0, 320.0, 48.0)
+const FULL_BTN := Rect2(0.0, 408.0, 320.0, 48.0)
+
+var _drag: String = ""
+var _wipe_armed: float = 0.0
+var _saved_flash: float = 0.0
+
+
+func _init() -> void:
+	size = Ui.VIEW_RECT.size
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+func _slider_rect(i: int) -> Rect2:
+	return Rect2(240.0, 70.0 + i * 56.0, 340.0, 20.0)
+
+
+func _process(delta: float) -> void:
+	_wipe_armed = maxf(_wipe_armed - delta, 0.0)
+	_saved_flash = maxf(_saved_flash - delta, 0.0)
+	queue_redraw()
+
+
+func _set_from_x(i: int, x: float) -> void:
+	var r := _slider_rect(i)
+	Audio.set_volume(SLIDERS[i][0], clampf((x - r.position.x) / r.size.x, 0.0, 1.0))
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			for i in SLIDERS.size():
+				if _slider_rect(i).grow(10.0).has_point(event.position):
+					_drag = SLIDERS[i][0]
+					_set_from_x(i, event.position.x)
+					return
+			if SAVE_BTN.has_point(event.position):
+				SaveManager.save_game()
+				_saved_flash = 2.0
+				Audio.sfx("stamp")
+			elif FULL_BTN.has_point(event.position):
+				SaveManager.toggle_fullscreen()
+				Audio.sfx("click")
+			elif WIPE_BTN.has_point(event.position):
+				if _wipe_armed <= 0.0:
+					_wipe_armed = 4.0
+					Audio.sfx("click")
+				else:
+					_wipe()
+		elif _drag != "":
+			_drag = ""
+			Audio.sfx("click")
+	elif event is InputEventMouseMotion and _drag != "":
+		for i in SLIDERS.size():
+			if SLIDERS[i][0] == _drag:
+				_set_from_x(i, event.position.x)
+
+
+func _wipe() -> void:
+	SaveManager.delete_save()
+	Game.from_dict({})
+	get_tree().reload_current_scene()
+
+
+func _draw() -> void:
+	var ink := Sketch.INK
+	Sketch.title(self, "Son", Vector2(0.0, 24.0), 22, ink)
+	for i in SLIDERS.size():
+		var r := _slider_rect(i)
+		var v := Audio.get_volume(SLIDERS[i][0])
+		Sketch.text(self, SLIDERS[i][1], Vector2(0.0, r.position.y + 17.0), 20, ink)
+		Sketch.rrect(self, r, 8.0, Sketch.PAPER_DARK, ink, 2.0, 90.0 + i)
+		if v > 0.01:
+			Sketch.rrect(self, Rect2(r.position, Vector2(maxf(r.size.x * v, 16.0), r.size.y)), 8.0, Sketch.ACCENT.lerp(Sketch.CREAM, 0.35), ink, 2.0, 95.0 + i)
+		Sketch.text(self, "%d %%" % roundi(v * 100.0), Vector2(r.end.x + 16.0, r.position.y + 17.0), 18, Sketch.INK_SOFT)
+
+	Sketch.title(self, "Partie", Vector2(0.0, 258.0), 22, ink)
+	Sketch.rrect(self, SAVE_BTN, 10.0, Sketch.CREAM, ink, 2.4, 100.0)
+	Sketch.text(self, "Sauvegardé !" if _saved_flash > 0.0 else "Sauvegarder maintenant", Vector2(SAVE_BTN.position.x, SAVE_BTN.position.y + 31.0), 20, ink, HORIZONTAL_ALIGNMENT_CENTER, SAVE_BTN.size.x)
+	Sketch.rrect(self, FULL_BTN, 10.0, Sketch.CREAM, ink, 2.4, 102.0)
+	var full_label := "Quitter le plein écran (F11)" if SaveManager.is_fullscreen() else "Plein écran (F11)"
+	Sketch.text(self, full_label, Vector2(FULL_BTN.position.x, FULL_BTN.position.y + 31.0), 20, ink, HORIZONTAL_ALIGNMENT_CENTER, FULL_BTN.size.x)
+	var armed := _wipe_armed > 0.0
+	Sketch.rrect(self, WIPE_BTN, 10.0, Sketch.STAMP.lerp(Sketch.CREAM, 0.7) if armed else Sketch.CREAM, Sketch.STAMP if armed else ink, 2.4, 101.0)
+	Sketch.text(self, "Confirmer : tout effacer ?" if armed else "Effacer la sauvegarde", Vector2(WIPE_BTN.position.x, WIPE_BTN.position.y + 31.0), 20, Sketch.STAMP if armed else ink, HORIZONTAL_ALIGNMENT_CENTER, WIPE_BTN.size.x)
+	Sketch.para(self, "La partie se sauvegarde toute seule toutes les 30 secondes et à la fermeture.", Vector2(0.0, 490.0), 17, 340.0, Sketch.INK_SOFT)
+
+	Sketch.title(self, "Dossier de service", Vector2(420.0, 258.0), 22, ink)
+	var lines := [
+		"Âmes servies : %d" % Game.souls_served,
+		"Objets restaurés : %d" % Game.jobs_done,
+		"Dossiers prioritaires : %d / %d" % [Game.dossiers_done.size(), DossiersData.DOSSIERS.size()],
+		"Éclats d'Éther cumulés : %s" % Game.ee_lifetime.format(),
+		"Tampons Karmiques : %d  (×%.2f)" % [Game.tk, Game.global_mult()],
+	]
+	for i in lines.size():
+		Sketch.text(self, lines[i], Vector2(420.0, 292.0 + i * 30.0), 19, ink)

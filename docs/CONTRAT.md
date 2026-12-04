@@ -1,0 +1,150 @@
+# Desk 404 — contrat d'architecture (partagé entre tous les contributeurs)
+
+Jeu idle chill, Godot 4.7 / GDScript typé, 1280×720, style **dessin au crayon désaturé**, ambiance
+bureaucratie mélancolique de l'au-delà. Tout est dessiné par code (`Sketch`), pas d'images importées.
+Langue de tous les textes joueur : **français**, ton sobre, phrases courtes, pas de blague forcée.
+
+## Direction artistique (règles dures)
+- Palette : constantes de `scripts/art/sketch.gd` (INK, INK_SOFT, PAPER, PAPER_DARK, CREAM, WOOD*, GOLD, STONE, SAGE,
+  DUST_BLUE, ACCENT, STAMP). **Aucune couleur vive en dur** : tout aplat reste désaturé (~30-45 %). Les auras
+  d'émotion sont dans `ItemsData.EMOTIONS`. `ACCENT` (violet ronéo) = sélection/boutons actifs/tampons ;
+  `STAMP` (rouge passé) = alertes et tampon uniquement, avec parcimonie.
+- Polices : `Ui.title` (Special Elite, machine à écrire : titres, tampons, étiquettes) ; `Ui.body`
+  (Patrick Hand : texte, nombres) ; `Ui.hand` (Caveat : annotations). Texte dessiné via `Sketch.text(...)`,
+  `Sketch.title(...)`, `Sketch.stamp(...)` ; jamais `ThemeDB.fallback_font`.
+- Dessin : `Sketch.shape/rrect/circle/line` (contours tremblés déterministes). Pour un petit rayon (<8) ou une
+  forme minuscule, éviter les polygones qui s'auto-intersectent (échec de triangulation). Jamais de doublons de
+  points consécutifs dans un polygone rempli.
+- Pas de dégradés décoratifs, pas d'ombres portées molles, pas de coins parfaitement droits sur les formulaires.
+
+## Fichiers et propriétaires
+Chaque contributeur n'écrit QUE dans ses fichiers. Besoin d'un changement ailleurs → le dire dans le rapport final.
+
+| Fichier(s) | Propriétaire |
+|---|---|
+| `scripts/autoload/game.gd`, `save_manager.gd`, `scripts/ui/counter.gd`, `floor_row.gd`, `main.gd`, `overlay.gd`, `scripts/data/floors_data.gd`, `project.godot` | intégrateur (lead) |
+| `scripts/autoload/audio.gd`, `tools/make_audio.py`, `audio/*` | audio |
+| `scripts/data/dossiers_data.gd`, `scripts/ui/dossiers_view.gd` | narration |
+| `scripts/ui/workshop_view.gd` | atelier |
+| `scripts/data/skills_data.gd`, `scripts/ui/skill_tree_view.gd` | compétences |
+| `scripts/ui/item_view.gd`, `spirit_view.gd`, `background.gd`, `scripts/data/items_data.gd` (couleurs seulement) | direction artistique |
+
+## Vues plein écran
+`DossiersView`, `SkillTreeView`, `WorkshopView` sont des `Control` (`class_name`) de taille `Ui.VIEW_RECT.size`
+(832×612), ajoutés par le lead dans un `Overlay` à la position `Ui.VIEW_RECT.position`. Elles dessinent leur propre
+fond (formulaire/feuille crème avec `Sketch.rrect`), gèrent leur propre souris, et se rafraîchissent via
+`_process` + `queue_redraw()` (les états viennent de `Game`). Le titre de l'écran et le bouton « Fermer » sont
+fournis par l'`Overlay`, pas par les vues.
+
+## API de `Game` (autoload) disponible pour tous
+```
+# Ressources (BigNum = scripts/core/big_num.gd : add, sub, mul_f, gte, format(), is_zero(), to_float())
+Game.ee: BigNum            # Éclats d'Éther
+Game.pn: BigNum            # Poussière de Nostalgie (monnaie de l'arbre de compétences + réparations)
+Game.tk: int               # Tampons Karmiques (prestige)
+
+# Stats (agrégées depuis compétences + dossiers)
+Game.stat(key: String) -> float
+
+# Compétences
+Game.skill_level(id: String) -> int
+Game.skill_cost(id: String) -> BigNum        # coût PN du prochain niveau
+Game.skill_available(id: String) -> bool     # branche débloquée ET prérequis remplis
+Game.can_buy_skill(id: String) -> bool       # available + niveau < max + PN suffisants
+Game.buy_skill(id: String) -> bool
+Game.branch_unlocked(branch: int) -> bool    # branches 0..2 toujours ; branche 3 (cachée) après 5 dossiers
+
+# Dossiers
+Game.dossier_done(id: int) -> bool
+Game.dossiers_done: Array[int]               # ids restaurés
+
+# Atelier (un seul travail à la fois)
+Game.current_job: Dictionary                 # {} si aucun. Clés : item_id:int, fragments:int (3..5), emotion:int,
+                                             #   dossier:int (-1 si objet ordinaire), placed:int, assembled:bool, progress:float 0..1
+Game.has_job() -> bool
+Game.job_piece_placed() -> void              # la vue appelle ceci à chaque fragment correctement posé
+Game.repair_pn_cost(job: Dictionary) -> BigNum   # PN consommés au total pour la réparation
+Game.repair_duration(job: Dictionary) -> float   # secondes pour 100 % (déjà divisé par stagiaires et compétences)
+Game.intern_count() -> int                   # niveau de l'Atelier = nombre de stagiaires squelettes
+# Réparation : dès que assembled == true, Game fait avancer progress en consommant les PN (le lead gère ça).
+# Signaux : Game.job_started(job), Game.repair_finished(job, summary: Dictionary{pn: BigNum, dossier: int})
+```
+
+## Stats (SEULES clés autorisées dans `skills_data.gd` et `dossiers_data.gd`)
+Un effet = `{"stat": clé, "mode": "add"|"mul", "per_level": float}` (compétence) ou `{"stat", "mode", "value"}` (dossier).
+`add` : stat += valeur×niveau. `mul` : stat *= valeur^niveau. Valeurs par défaut entre parenthèses.
+
+| clé | défaut | rôle |
+|---|---|---|
+| `prod_mult` | 1 | multiplicateur de production passive (EE/s) |
+| `reward_mult` | 1 | multiplicateur de la récompense des âmes servies à la main |
+| `offline_eff` | 0.20 | efficacité hors-ligne (max utile 1.20) |
+| `patience_grace` | 0 | secondes avant que l'impatience commence à monter |
+| `spawn_delay_mult` | 1 | multiplicateur du délai entre deux âmes (<1 = plus rapide) |
+| `reveal_chance` | 0 | chance (0..1) que l'objet de l'âme soit révélé d'office (Scanner d'Aura) |
+| `auto_pick_level` | 0 | >0 : un bras mécanique rend l'objet tout seul après `max(2, 12 − niveau)` s |
+| `repair_cost_mult` | 1 | multiplicateur du coût en PN des réparations |
+| `repair_speed_mult` | 1 | multiplicateur de vitesse de réparation |
+| `combo_max` | 1 | plafond du combo « Rythme du Tampon » (1 = pas de combo ; max prévu 5) |
+| `rare_soul_chance` | 0.06 | chance qu'une âme soit un Dossier Prioritaire (dès que l'Atelier est acheté) |
+| `double_stamp_chance` | 0 | chance qu'une âme compte double pour le prestige |
+| `grind_unclaimed` | 0 | >0 : Flux Tendu, une âme non servie après 10 s est broyée en PN |
+| `compound_rate` | 0 | bonus de production par minute sans dépenser d'EE (0.01 = +1 %/min, plafonné à +100 %) |
+| `all_floors_bonus` | 0 | bonus de production de chaque étage par AUTRE étage débloqué (0.25 = +25 %) |
+| `catharsis` | 0 | >0 : chaque objet restauré déclenche ×3 de production pendant 30 s |
+| `pn_gain_mult` | 1 | multiplicateur des PN gagnés |
+| `tk_gain_mult` | 1 | multiplicateur des TK gagnés au prestige |
+
+## Objets (ItemView / ItemsData)
+- Ids 0..7 : objets ordinaires (existants). Ids **100..114** : objets des 15 Dossiers Prioritaires :
+  100 montre à gousset arrêtée à 14h12 · 101 partition déchirée · 102 balle de tennis mâchouillée · 103 boussole
+  fêlée · 104 cerf-volant · 105 carnet de poèmes · 106 lunette d'astronome · 107 arrosoir · 108 gant de boxe ·
+  109 dé à coudre · 110 nez de clown · 111 appareil photo à soufflet · 112 harmonica · 113 bague · 114 lampe de poche.
+- `ItemView` : nœud 120×130, icône centrée en (60, 58) dans ±50 px. Propriétés : `item_id`, `dim`, `show_label`,
+  `broken: bool` (dessine des fissures et une légère inclinaison), `special: bool` (liseré doré discret : objet de
+  dossier). Pour un id ≥ 100 le libellé vient de `DossiersData`, sinon de `ItemsData.ITEMS`.
+- `SpiritView` : constantes `BODY_COUNT`, `EYE_COUNT`, `ACCESSORY_COUNT` (variété des âmes), `static dossier_look(id) -> Dictionary`, et `special: bool` (petit halo/étoile discret au-dessus de la tête : Dossier Prioritaire).
+
+## Audio (`Audio`, autoload)
+`Audio.sfx(name)` avec name ∈ `stamp` (clac sec du tampon), `pneu` (shhh-plop), `ting` (cristallin, restauration),
+`paper` (bruissement), `click` (UI), `buy` (achat), `error` (mauvais objet), `fusion`, `reveal` (bulle de pensée),
+`piece` (fragment posé), `type` (frappe de machine à écrire, variante aléatoire), `type_space`, `type_return` (retour de chariot + clochette), `whoosh` (ouverture d'écran), `hover`. `Audio.start_music()` (3 morceaux en boucle aléatoire + ambiance), `Audio.duck(on: bool)` (baisse la musique d'environ 4 dB quand un écran plein est ouvert), `Audio.set_volume(bus: String, v: float)` avec bus ∈ `master`,
+`sfx`, `music` (v ∈ 0..1), `Audio.get_volume(bus) -> float`. Les réglages sont persistés par `Audio` lui-même
+(`user://settings.cfg`).
+
+## Titres « machine à écrire »
+`Typewriter` (`scripts/ui/typewriter.gd`) écrit un texte lettre par lettre avec les sons `type`, `type_space`, `type_return`. Les titres importants en `Ui.title` (titres d'écrans, introduction, notes de service) l'utilisent ; le texte courant (Patrick Hand) s'affiche normalement.
+
+## Narration — contrats de données (v2)
+Référence créative : `docs/NARRATION.md` (la bible : ton, personnages, arc, révélation, fins). Tout texte joueur est en français.
+
+### Fiches d'âme ordinaires — `scripts/data/souls_lore.gd` (`class_name SoulsLore`)
+`static func generate(emotion: int, item_id: int, sd: int) -> Dictionary` — déterministe pour une même graine `sd`. Clés renvoyées :
+`name` (prénom + nom), `age` (int), `job` (métier ou condition), `death` (cause du décès, 1 phrase, humour noir ≤ 110 car.),
+`last_words` (dernière parole, ≤ 70 car.), `item_line` (lien avec l'objet perdu `item_id` 0..7, ≤ 110 car.),
+`broken_line` (remarque si l'objet est brisé, ≤ 90 car.), `serve_line` (note sèche du guichetier une fois l'âme servie, ≤ 90 car.).
+Les phrases doivent s'accorder au sexe du prénom (accords grammaticaux corrects) ; grands pools pour éviter les répétitions.
+
+### Notes de service — `scripts/data/memos_data.gd` (`class_name MemosData`)
+`const MEMOS := [{"id": "unique", "trigger": clé, "from": "expéditeur", "text": "…"}]` (≤ 170 car. par note).
+Plusieurs notes peuvent partager un `trigger` (on affiche d'abord les non vues). Clés de déclencheur (SEULES autorisées) :
+`start`, `idle_return` (retour après plus d'1 h d'absence), `souls_10`, `souls_50`, `souls_100`, `souls_250`, `souls_500`, `souls_1000`,
+`souls_2500`, `first_impatient`, `first_wrong`, `floor_0` … `floor_7` (premier achat de l'étage), `first_job` (premier objet brisé envoyé à
+l'Atelier), `repairs_10`, `repairs_50`, `dossier_1` … `dossier_15` (n-ième dossier restauré), `hidden_branch`, `first_skill`, `combo`,
+`chain`, `market`, `prestige_1`, `prestige_3`, `prestige_10`, `vault_ready` (les 15 dossiers sont restaurés), `ending_door`,
+`ending_director`, `cosmic_1`, `cosmic_3`, `random` (notes d'ambiance tirées de temps en temps ; en prévoir beaucoup).
+Étages : 0 Guichet, 1 Tri Magnétique, 2 Atelier, 3 Tubes Pneumatiques, 4 Archives, 5 Rêves Oubliés, 6 Amours Manquées, 7 Direction.
+
+### Dossiers Prioritaires — `scripts/data/dossiers_data.gd`
+Format existant conservé (id, number, name, job, emotion, item_name, story[3 fragments], bonus, bonus_text ; ne pas changer id/emotion/bonus).
+Champs ajoutés : `age` (int), `death` (cause du décès, humour noir ≤ 110 car.), `epitaph` (≤ 80 car.), `serve_line` (note sèche du
+guichetier quand l'âme est servie ≤ 90 car.), `restored_line` (pensée de Numéro 404 quand l'objet est restauré : le moment poignant, ≤ 150 car.), `post_reveal` (une phrase, ≤ 140 car., affichée dans le classeur UNIQUEMENT après la révélation du coffre : elle relit ce dossier à la lumière de la vérité ; pour le dossier n°404 elle prolonge la révélation).
+
+### Fin du jeu — `scripts/data/ending_data.gd` (`class_name EndingData`)
+```
+const SCENES := [{"title": "…", "lines": ["…", "…"]}]        # la révélation du coffre ; 7 à 10 scènes de 2 à 6 lignes (≤ 140 car.)
+const CHOICE := {"prompt": "…", "door": {"label": "Traverser la porte", "hint": "…"}, "director": {"label": "Devenir le Directeur", "hint": "…"}}
+const EPILOGUE_DOOR := ["…"]       const EPILOGUE_DIRECTOR := ["…"]
+const CREDITS := [{"role": "…", "name": "…"}]                 # générique, en clin d'œil à l'administration de l'au-delà
+const AUTHOR_LINE := "…"                                       # dernière ligne du générique
+```

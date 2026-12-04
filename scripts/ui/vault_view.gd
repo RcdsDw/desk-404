@@ -1,0 +1,101 @@
+class_name VaultView
+extends Control
+## Le coffre du Directeur. Il ne s'ouvre qu'une fois les 15 dossiers restaurés.
+
+signal request_ending(mode: String)
+
+const BTN_A := Rect2(266.0, 438.0, 300.0, 54.0)
+const BTN_B := Rect2(266.0, 504.0, 300.0, 54.0)
+
+var _hover: String = ""
+var _t: float = 0.0
+
+
+func _init() -> void:
+	size = Ui.VIEW_RECT.size
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	queue_redraw()
+
+
+func _buttons() -> Array:
+	var out: Array = []
+	if not Game.can_open_vault():
+		return out
+	if Game.ending == "":
+		out.append(["Ouvrir le coffre", "scenes", BTN_A])
+	else:
+		out.append(["Relire la révélation", "scenes", BTN_A])
+		if Game.ending == "door":
+			out.append(["Reprendre la décision", "choice", BTN_B])
+	return out
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_hover = ""
+		for b: Array in _buttons():
+			if (b[2] as Rect2).has_point(event.position):
+				_hover = b[1]
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		for b: Array in _buttons():
+			if (b[2] as Rect2).has_point(event.position):
+				Audio.sfx("click")
+				request_ending.emit(b[1])
+
+
+func _draw() -> void:
+	var ink := Sketch.INK
+	var ready := Game.can_open_vault()
+	var n := Game.dossiers_done.size()
+	var total := DossiersData.DOSSIERS.size()
+
+	# le coffre
+	var door := Rect2(266.0, 20.0, 300.0, 290.0)
+	Sketch.rrect(self, door, 16.0, Sketch.STONE, ink, 3.5, 150.0)
+	Sketch.rrect(self, door.grow(-18.0), 10.0, Sketch.STONE.lightened(0.08), ink, 2.0, 151.0)
+	var c := door.get_center() + Vector2(0.0, -10.0)
+	Sketch.circle(self, c, 70.0, Sketch.STONE.darkened(0.1), ink, 3.0, 152.0)
+	var spin := _t * 0.5 if ready else 0.0
+	for i in 12:
+		var a := TAU * i / 12.0 + spin
+		var d := Vector2(cos(a), sin(a))
+		draw_line(c + d * 52.0, c + d * 62.0, ink, 2.5, true)
+	draw_arc(c, 38.0, spin, spin + TAU * 0.8, 24, ink, 2.5, true)
+	Sketch.circle(self, c, 12.0, Sketch.GOLD if ready else Sketch.STONE.darkened(0.25), ink, 2.5, 153.0)
+	Sketch.rrect(self, Rect2(door.end.x - 54.0, door.position.y + 120.0, 30.0, 70.0), 8.0, Sketch.WOOD_DARK, ink, 2.5, 154.0)
+	if not ready:
+		Sketch.stamp(self, "SCELLÉ", Vector2(c.x, door.end.y - 26.0), 22, Sketch.STAMP, -0.06)
+
+	# état
+	var msg := ""
+	if Game.levels[Game.F_DIRECTION] < 1:
+		msg = "Achète le Bureau de la Direction : le coffre est dans la pièce du fond."
+	elif not ready:
+		msg = "Le coffre porte une étiquette : « Ne s'ouvre qu'après le dernier dossier. »"
+	elif Game.ending == "":
+		msg = "Les quinze dossiers sont restaurés. Quelque chose a cliqué à l'intérieur."
+	elif Game.ending == "door":
+		msg = "Tu as choisi de traverser la porte. Le coffre accepte les ripostes tardives."
+	else:
+		msg = "Tu es le Directeur. Le coffre est ouvert ; la lumière du guichet reste allumée."
+	var y := 346.0
+	for ln: String in Typewriter.wrap(Ui.body, msg, 20, 700.0):
+		Sketch.text(self, ln, Vector2(66.0, y), 20, ink)
+		y += 26.0
+
+	# progression des dossiers : une pastille par dossier
+	var px := 266.0
+	for i in total:
+		var done := i < n
+		Sketch.circle(self, Vector2(px + i * 20.0, 400.0), 7.0, Sketch.GOLD if done else Sketch.CLEAR, ink if done else Sketch.INK_SOFT, 1.8, 160.0 + i)
+	Sketch.text(self, "%d / %d" % [n, total], Vector2(266.0 + total * 20.0 + 4.0, 406.0), 18, Sketch.INK_SOFT)
+
+	for b: Array in _buttons():
+		var r: Rect2 = b[2]
+		var fill := Sketch.CREAM.lightened(0.2) if _hover == b[1] else Sketch.CREAM
+		Sketch.rrect(self, r, 12.0, fill, ink, 2.8, 170.0)
+		Sketch.title(self, String(b[0]), Vector2(r.position.x, r.position.y + 34.0), 17, ink, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)

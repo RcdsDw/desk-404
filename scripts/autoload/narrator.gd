@@ -1,0 +1,64 @@
+extends Node
+## Le Narrateur (autoload « Narrator ») : transforme les jalons du jeu (Game.event_fired) en notes de service,
+## et en glisse d'ambiance de temps en temps. L'UI affiche la note via le signal memo_posted.
+
+signal memo_posted(memo: Dictionary)
+
+const RANDOM_MIN := 300.0
+const RANDOM_MAX := 540.0
+const START_DELAY := 18.0
+const MIN_GAP := 20.0          # secondes minimum entre deux notes (évite l'empilement)
+
+var _random_timer: float = 360.0
+var _gap: float = 0.0
+var _queue: Array[Dictionary] = []
+
+
+func _ready() -> void:
+	Game.event_fired.connect(_on_event)
+	_random_timer = randf_range(RANDOM_MIN * 0.5, RANDOM_MAX * 0.5)
+	if SaveManager.offline_seconds > 3600.0:
+		Game.fire("idle_return", true)
+	if not "start" in Game.events_fired:
+		get_tree().create_timer(START_DELAY).timeout.connect(func() -> void: Game.fire("start"))
+
+
+func _process(delta: float) -> void:
+	_gap = maxf(_gap - delta, 0.0)
+	_random_timer -= delta
+	if _random_timer <= 0.0:
+		_random_timer = randf_range(RANDOM_MIN, RANDOM_MAX)
+		_on_event("random")
+	if _gap <= 0.0 and not _queue.is_empty():
+		_post(_queue.pop_front())
+
+
+func _on_event(key: String) -> void:
+	var memo := _pick(key)
+	if memo.is_empty():
+		return
+	if _gap > 0.0:
+		_queue.append(memo)
+		return
+	_post(memo)
+
+
+func _post(memo: Dictionary) -> void:
+	_gap = MIN_GAP
+	var id := String(memo["id"])
+	if not id in Game.memos_seen:
+		Game.memos_seen.append(id)
+	memo_posted.emit(memo)
+
+
+## Une note non vue pour ce déclencheur (au hasard parmi les non vues) ; pour « random », on recycle quand tout a été vu.
+func _pick(key: String) -> Dictionary:
+	var pool := MemosData.for_trigger(key)
+	if pool.is_empty():
+		return {}
+	var unseen := pool.filter(func(m: Dictionary) -> bool: return not String(m["id"]) in Game.memos_seen)
+	if not unseen.is_empty():
+		return unseen.pick_random()
+	if key == "random":
+		return pool.pick_random()
+	return {}

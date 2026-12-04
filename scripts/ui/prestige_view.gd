@@ -1,0 +1,82 @@
+class_name PrestigeView
+extends Control
+## Le Bureau de la Direction : réincarner l'immeuble contre des Tampons Karmiques.
+
+const BTN := Rect2(266.0, 470.0, 300.0, 60.0)
+
+var _hover: bool = false
+var _armed: float = 0.0
+var _flash: float = 0.0
+
+
+func _init() -> void:
+	size = Ui.VIEW_RECT.size
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+func _process(delta: float) -> void:
+	_armed = maxf(_armed - delta, 0.0)
+	_flash = maxf(_flash - delta, 0.0)
+	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_hover = BTN.has_point(event.position)
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if not BTN.has_point(event.position):
+			return
+		if not Game.can_prestige():
+			Audio.sfx("error")
+		elif _armed <= 0.0:
+			_armed = 4.0
+			Audio.sfx("click")
+		else:
+			_armed = 0.0
+			var gained := Game.prestige()
+			_flash = 3.0
+			Audio.sfx("stamp")
+			Audio.sfx("fusion")
+			if gained > 0:
+				SaveManager.save_game()
+
+
+func _draw() -> void:
+	var ink := Sketch.INK
+	var can := Game.can_prestige()
+	var gain := Game.tk_preview()
+	var mult_now := 1.0 + Game.tk * 0.05
+	var mult_next := 1.0 + (Game.tk + gain) * 0.05
+
+	Sketch.title(self, "Formulaire de réincarnation", Vector2(0.0, 24.0), 22, ink)
+	Sketch.para(self, "La Direction accepte de remettre l'immeuble à zéro. En échange, chaque Tampon Karmique ajoute +5 % de production, pour toujours.", Vector2(0.0, 56.0), 18, 800.0, Sketch.INK_SOFT)
+
+	# colonnes « Tu perds » / « Tu gardes »
+	Sketch.rrect(self, Rect2(0.0, 100.0, 400.0, 150.0), 10.0, Sketch.CREAM, ink, 2.4, 80.0)
+	Sketch.title(self, "Remis à zéro", Vector2(16.0, 128.0), 18, ink)
+	Sketch.text(self, "Éclats d'Éther\nTous les étages et leurs niveaux", Vector2(16.0, 154.0), 18, ink)
+	Sketch.rrect(self, Rect2(432.0, 100.0, 400.0, 150.0), 10.0, Sketch.CREAM, ink, 2.4, 81.0)
+	Sketch.title(self, "Conservé", Vector2(448.0, 128.0), 18, ink)
+	Sketch.text(self, "Poussière de Nostalgie\nCompétences et dossiers restaurés\nTampons Karmiques", Vector2(448.0, 154.0), 18, ink)
+
+	# bilan chiffré
+	Sketch.text(self, "Éclats d'Éther de cette vie : %s" % Game.ee_run.format(), Vector2(0.0, 296.0), 22, ink)
+	Sketch.text(self, "Tampons Karmiques actuels : %d  (×%.2f)" % [Game.tk, mult_now], Vector2(0.0, 332.0), 22, ink)
+	var gain_col := Sketch.ACCENT if can else Sketch.INK_SOFT
+	Sketch.text(self, "Tampons à gagner maintenant : +%d  (×%.2f ensuite)" % [gain, mult_next], Vector2(0.0, 368.0), 24, gain_col)
+	var note := "Gain = (EE de la vie ÷ 1 M) ^ 0,35, arrondi à l'inférieur."
+	if Game.levels[Game.F_DIRECTION] < 1:
+		note = "Achète le Bureau de la Direction pour pouvoir signer."
+	elif gain < 1:
+		note = "Il faut au moins 1 M d'Éclats d'Éther cumulés pour gagner un tampon."
+	Sketch.text(self, note, Vector2(0.0, 402.0), 18, Sketch.INK_SOFT)
+
+	# bouton tampon
+	var fill := Sketch.CREAM.lightened(0.2) if (_hover and can) else Sketch.CREAM
+	if not can:
+		fill = Sketch.PAPER_DARK
+	Sketch.rrect(self, BTN, 12.0, fill, Color(ink, 1.0 if can else 0.4), 3.0, 82.0)
+	var label := "Signer la réincarnation" if _armed <= 0.0 else "Confirmer : tout recommencer ?"
+	Sketch.title(self, label, Vector2(BTN.position.x, BTN.position.y + 37.0), 18, ink if can else Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, BTN.size.x)
+	if _flash > 0.0:
+		Sketch.stamp(self, "RÉINCARNÉ", Vector2(416.0, 580.0), 34, Sketch.STAMP, -0.08)
