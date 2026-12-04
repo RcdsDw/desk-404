@@ -447,6 +447,22 @@ const EGGS := {
 	 "Meilleur employé du bureau : zéro réclamation, zéro retard, mille siestes.",
 	 "Il rêve d'un poisson fantôme, énorme, qui se laisse faire. Il sourit dans son sommeil.",
 	 "Tu as dérangé le roi du bureau. Il t'accorde un ronron. Prends-le, c'est rare.",
-	 "Il t'a salué d'un battement de moustache. C'est presque un câlin."
+	 "Il t'a salué d'un battement de moustache. C'est presque un câlin.",
+	 "Il a vérifié ses moustaches : toutes en place. La journée peut commencer. Dans six heures.",
+	 "Un chat noir qui passe, c'est la poisse. Un chat noir qui dort, c'est un porte-bonheur.",
+	 "Il fait la sieste avec tant de talent que l'horloge en est jalouse.",
+	 "Il a rendez-vous avec une sieste importante. Il ne la manquerait pour rien au monde.",
+	 "Il pétrit l'air en dormant. Il prépare la pâte du paradis des croquettes.",
+	 "Son bilan de compétences : dormir, ronronner, surveiller les mouches. Excellent partout.",
+	 "Il refuse de se pousser. C'est l'horloge qui s'est adaptée.",
+	 "Sa queue pend et indique l'heure à sa façon : « bientôt le déjeuner ».",
+	 "Pas de poils, un halo. C'est plus chic, et ça ne laisse rien sur les dossiers.",
+	 "Pause café du chat : il dort sur l'horloge. Pause déjeuner du chat : idem.",
+	 "Il rêve qu'il chasse des dossiers. Il les attrape tous, il n'en fait rien. Parfait.",
+	 "Chat noir, horloge blanche, sieste en noir et blanc. Très chic.",
+	 "Écoute bien : il ronronne en 4/4. Un chat qui a le sens du rythme.",
+	 "Il a décidé qu'aujourd'hui était un jour à ne rien faire. Comme hier. Et demain.",
+	 "Un chat fantôme ne fait aucun bruit, dit-on. Lui fait « prrr » avec beaucoup de discrétion.",
+	 "Il a le meilleur poste de l'immeuble : vue sur tout, aucune responsabilité."
 	]
 }
