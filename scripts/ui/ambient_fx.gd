@@ -48,8 +48,52 @@ func _draw() -> void:
 	_draw_dust()
 	_draw_seconds()
 	_draw_neon()
+	_draw_ghost_cat()
 	if _fly_on:
 		_draw_flyer()
+
+
+## Un petit chat noir fantôme dort en rond sur le haut de l'horloge : il respire doucement, et rêve en « z ».
+func _draw_ghost_cat() -> void:
+	var c := Vector2(CLOCK_C.x, 36.0)               # posé sur le dessus de l'horloge (rayon 40 : sommet à y = 40)
+	var breathe := 1.0 + 0.07 * sin(_t * 1.4)
+	var body := Color(0.15, 0.15, 0.19, 0.93)
+	var rim := Color(0.62, 0.66, 0.74, 0.55)          # liseré clair : le chat noir reste visible sur le mur
+	# corps en boule : dessus rond, dessous qui s'effiloche comme un fantôme
+	var pts := PackedVector2Array()
+	for i in 13:
+		var a := PI + PI * i / 12.0
+		pts.append(c + Vector2(cos(a) * 25.0, sin(a) * 11.0 * breathe))
+	for j in 9:
+		var t := float(j) / 8.0
+		pts.append(c + Vector2(25.0 - 50.0 * t, 4.0 + sin(t * TAU * 2.0 + _t * 0.6) * 2.4))
+	draw_colored_polygon(pts, body)
+	var loop := pts.duplicate()
+	loop.append(pts[0])
+	draw_polyline(loop, rim, 1.4, true)
+	# tête blottie à gauche, oreilles pointues
+	var head := c + Vector2(-17.0, -3.0)
+	draw_colored_polygon(Sketch.ellipse_pts(head, 8.5, 7.5, 14), body)
+	draw_arc(head, 8.5, PI * 0.9, PI * 2.1, 12, rim, 1.2, true)
+	for ex in [-5.0, 5.0]:
+		var base := head + Vector2(ex, -5.0)
+		draw_colored_polygon(PackedVector2Array([base + Vector2(-3.5, 1.0), base + Vector2(ex * 0.35, -7.5), base + Vector2(3.5, 1.0)]), body)
+	# yeux fermés, petit museau
+	draw_arc(head + Vector2(-3.0, -0.5), 2.2, 0.15, PI - 0.15, 6, Color(Sketch.CREAM, 0.85), 1.4, true)
+	draw_arc(head + Vector2(3.5, -0.5), 2.2, 0.15, PI - 0.15, 6, Color(Sketch.CREAM, 0.85), 1.4, true)
+	draw_circle(head + Vector2(0.3, 2.6), 0.9, Color(Sketch.CREAM, 0.6))
+	# queue-volute qui retombe sur le côté de l'horloge
+	var tail := PackedVector2Array()
+	for k in 8:
+		var u := float(k) / 7.0
+		tail.append(c + Vector2(24.0 + 8.0 * sin(u * 2.6) + sin(_t * 0.9 + u * 3.0) * 1.2 * u, -2.0 + 26.0 * u))
+	draw_polyline(tail, body, 4.2, true)
+	draw_polyline(tail, Color(rim, 0.35), 1.0, true)
+	# Zzz qui montent et s'effacent
+	for k in 3:
+		var phase := fposmod(_t * 0.35 + k * 0.33, 1.0)
+		var zp := c + Vector2(-28.0 + phase * 14.0 + k * 4.0, -16.0 - phase * 18.0)
+		draw_string(Ui.hand, zp, "z", HORIZONTAL_ALIGNMENT_LEFT, -1, 12 + k * 3, Color(Sketch.INK, 0.75 * sin(phase * PI)))
 
 
 func _draw_glow() -> void:

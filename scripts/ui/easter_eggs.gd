@@ -63,6 +63,7 @@ func _ready() -> void:
 	# éléments du guichet et du HUD
 	add_hotspot("sign", Rect2(340.0, 484.0, 200.0, 42.0))
 	add_hotspot("stamp", Rect2(730.0, 378.0, 56.0, 48.0))
+	add_hotspot("ghost_cat", Rect2(780.0, 12.0, 70.0, 32.0))   # le chat noir fantôme qui dort sur l'horloge
 	add_hotspot("ee_counter", Rect2(32.0, 28.0, 300.0, 62.0))
 
 
@@ -88,7 +89,9 @@ func trigger(id: String, pos: Vector2) -> void:
 	_bubble_pos = pos
 	_bubble_rect = place_bubble(pos, bubble_size(_bubble_text), protected)
 	_bubble_t = 3.6 + _bubble_text.length() * 0.03
-	if Audio.has_method("sfx_pitch"):
+	if id == "ghost_cat":
+		Audio.sfx("purr")
+	elif Audio.has_method("sfx_pitch"):
 		Audio.sfx_pitch("squeak", randf_range(-3.0, 3.0))
 	else:
 		Audio.sfx("click")
