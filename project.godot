@@ -34,6 +34,7 @@ theme/custom_font="res://fonts/PatrickHand-Regular.ttf"
 
 [display]
 
+display_server/driver.linuxbsd="wayland"
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"

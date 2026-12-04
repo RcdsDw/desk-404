@@ -63,8 +63,13 @@ for c in "${CANDS[@]}"; do
 		kill -0 "$pid" 2>/dev/null || break
 	done
 	if [ -z "$line" ]; then
+		if kill -0 "$pid" 2>/dev/null; then
+			# Godot n'écrit pas toujours sa ligne de renderer dans le journal à temps : le processus vit, on le garde.
+			echo "  -> démarré ($name) ; F3 dans le jeu indique la carte graphique utilisée."
+			wait "$pid"
+			exit $?
+		fi
 		echo "  -> échec au démarrage (voir $log)"
-		kill "$pid" 2>/dev/null
 		continue
 	fi
 	echo "  -> $line"
