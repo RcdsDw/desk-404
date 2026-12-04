@@ -232,19 +232,21 @@ func _draw() -> void:
 			_draw_label(label, la)
 
 
-## Étiquette : plaquette crème arrondie sous l'objet, texte graphite 14 px (contraste ≥ 7:1), 2 lignes au plus.
+## Étiquette : texte graphite avec un léger contour clair sous l'objet, texte graphite 14 px (contraste ≥ 7:1), 2 lignes au plus.
 ## Largeur bornée à LABEL_MAX_W (< 120) : deux étiquettes voisines (pas ≥ 132 px) ne se touchent jamais.
 func _draw_label(label: String, alpha: float) -> void:
 	var lines := label_lines(label)
 	var rect := label_rect(lines, size.x)
-	var bg := Access.paper(Sketch.CREAM)
-	bg.a = alpha
-	var edge := Color(Sketch.STAMP.darkened(0.2), alpha) if flash > 0.01 else Color(Sketch.INK_SOFT, alpha)
-	Sketch.rrect(self, rect, 6.0, bg, edge, Access.line_w(1.6), 7.0 + float(item_id % 5), false)
+	var halo := Color(Access.paper(Sketch.CREAM), alpha)
+	var ink := Color(Access.text_col(Sketch.INK), alpha)
+	if flash > 0.01:
+		ink = Color(Sketch.STAMP.darkened(0.4), alpha)
 	var y := rect.position.y + 3.0
 	for ln: String in lines:
 		y += 17.0
-		draw_string(Ui.body, Vector2(rect.position.x, y - 3.0), ln, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, LABEL_FS, Color(Access.text_col(Sketch.INK), alpha))
+		var pos := Vector2(rect.position.x, y - 3.0)
+		draw_string_outline(Ui.body, pos, ln, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, LABEL_FS, 4, halo)
+		draw_string(Ui.body, pos, ln, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, LABEL_FS, ink)
 
 
 static func label_lines(label: String) -> PackedStringArray:

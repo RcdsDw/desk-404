@@ -822,12 +822,11 @@ func _draw_bubble() -> void:
 		y += 22.0
 
 
-## Tampon sur plaquette crème (le tampon seul serait illisible sur le bois du bureau).
+## Tampon avec un léger contour clair (plus de plaquette : le contour garde le texte lisible sur le bois).
 func _plaque_stamp(ci: CanvasItem, text: String, center: Vector2, fs: int, col: Color, angle: float) -> void:
 	var w := Ui.title.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 18.0
-	var h := fs + 12.0
 	ci.draw_set_transform(center, angle, Vector2.ONE)
-	Sketch.rrect(ci, Rect2(-w * 0.5 - 4.0, -h * 0.5 - 3.0, w + 8.0, h + 6.0), 6.0, Access.paper(Sketch.CREAM), Sketch.CLEAR, 0.0, 29.0, false)
+	ci.draw_string_outline(Ui.title, Vector2(-w * 0.5, fs * 0.36), text, HORIZONTAL_ALIGNMENT_CENTER, w, fs, 5, Access.paper(Sketch.CREAM))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	Sketch.stamp(ci, text, center, fs, col, angle)
 
