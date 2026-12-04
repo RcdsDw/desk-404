@@ -438,13 +438,15 @@ const EGGS := {
 	 "Il fait ronron. C'est la fin du mot, et le début de la sieste."
 	],
 	"ghost_cat": [
-	 "Il dort. Laisse-le, il est bien.",
-	 "Un ronron très lointain, comme venu de plus loin que cette pièce.",
-	 "Il a trouvé le meilleur endroit : en haut, au chaud, près du temps.",
-	 "Chut. Il rêve de quelque chose de doux.",
-	 "Il a ouvert un œil, t'a reconnu, et s'est rendormi tranquille.",
-	 "Ici, il n'a plus froid. Il dort autant qu'il veut.",
-	 "Il garde l'heure, à sa façon : en dormant dessus.",
-	 "Il ronronne. Tout va bien."
+	 "Il dort. Il a décidé que le monde pouvait se débrouiller sans lui. Il a raison.",
+	 "Il a neuf vies et il fait la sieste dans chacune. Une organisation exemplaire.",
+	 "Un chat fantôme qui dort : le seul métier où l'on est déjà expert.",
+	 "Il dort sur l'horloge. Résultat : l'heure ne bouge plus. Merci, monsieur le chat.",
+	 "Il ronronne si fort que les dossiers se rangent tout seuls. Presque.",
+	 "Il a ouvert un œil, t'a jugé digne de rester, et s'est rendormi. Honneur rare.",
+	 "Meilleur employé du bureau : zéro réclamation, zéro retard, mille siestes.",
+	 "Il rêve d'un poisson fantôme, énorme, qui se laisse faire. Il sourit dans son sommeil.",
+	 "Tu as dérangé le roi du bureau. Il t'accorde un ronron. Prends-le, c'est rare.",
+	 "Il t'a salué d'un battement de moustache. C'est presque un câlin."
 	]
 }
