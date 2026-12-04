@@ -9,8 +9,8 @@ const EMOTIONS := [
 	{"name": "Espoir", "color": Color("#93aa95")},
 ]
 
-## L'index de l'objet sert aussi à choisir son dessin dans ItemView (ids 0..27 ; les objets de dossier sont 100..114).
-## 7 objets par émotion : Joie (0), Regret (1), Fierté (2), Espoir (3).
+## L'index de l'objet sert aussi à choisir son dessin dans ItemView (ids 0..59 ; les objets de dossier sont 100..114).
+## 15 objets par émotion : Joie (0), Regret (1), Fierté (2), Espoir (3).
 const ITEMS := [
 	{"name": "Balle de tennis", "emotion": 0},        # 0
 	{"name": "Boîte à musique", "emotion": 0},        # 1
@@ -40,7 +40,40 @@ const ITEMS := [
 	{"name": "Billet de loterie", "emotion": 3},      # 25
 	{"name": "Bougie", "emotion": 3},                 # 26
 	{"name": "Carte au trésor", "emotion": 3},        # 27
+	{"name": "Cornet de glace", "emotion": 0},        # 28
+	{"name": "Singe à cymbales", "emotion": 0},       # 29
+	{"name": "Sifflet", "emotion": 0},                # 30
+	{"name": "Chapeau de fête", "emotion": 0},        # 31
+	{"name": "Marionnette", "emotion": 0},            # 32
+	{"name": "Boule à neige", "emotion": 0},          # 33
+	{"name": "Moulin à vent en papier", "emotion": 0},# 34
+	{"name": "Cartes à jouer", "emotion": 0},         # 35
+	{"name": "Bouquet séché", "emotion": 1},          # 36
+	{"name": "Gant dépareillé", "emotion": 1},        # 37
+	{"name": "Réveil arrêté", "emotion": 1},          # 38
+	{"name": "Ours en peluche usé", "emotion": 1},    # 39
+	{"name": "Pipe éteinte", "emotion": 1},           # 40
+	{"name": "Journal intime à cadenas", "emotion": 1},# 41
+	{"name": "Boîte de chocolats vide", "emotion": 1},# 42
+	{"name": "Pantoufle trouée", "emotion": 1},       # 43
+	{"name": "Épée de duelliste", "emotion": 2},      # 44
+	{"name": "Couronne en carton", "emotion": 2},     # 45
+	{"name": "Monocle", "emotion": 2},                # 46
+	{"name": "Chevalière", "emotion": 2},             # 47
+	{"name": "Premier roman", "emotion": 2},          # 48
+	{"name": "Sceau de cire", "emotion": 2},          # 49
+	{"name": "Palette de peintre", "emotion": 2},     # 50
+	{"name": "Blason", "emotion": 2},                 # 51
+	{"name": "Fer à cheval", "emotion": 3},           # 52
+	{"name": "Trèfle à quatre feuilles", "emotion": 3},# 53
+	{"name": "Étoile en papier", "emotion": 3},       # 54
+	{"name": "Mappemonde", "emotion": 3},             # 55
+	{"name": "Billet d'avion", "emotion": 3},         # 56
+	{"name": "Nid d'oiseau", "emotion": 3},           # 57
+	{"name": "Bouteille à la mer", "emotion": 3},     # 58
+	{"name": "Ancre", "emotion": 3},                  # 59
 ]
+
 
 
 static func items_for_emotion(emotion: int) -> Array:

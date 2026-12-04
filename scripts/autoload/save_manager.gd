@@ -12,12 +12,40 @@ const DISPLAY_PATH := "user://display.cfg"
 var offline_gain: BigNum = BigNum.zero()
 var offline_seconds: float = 0.0
 
+var slot: int = 0                 # emplacement en cours (0 : aucun, ex. dans les outils de test)
+var autosave_enabled: bool = false  # vrai uniquement pendant une partie (pas sur l'écran titre)
+var quality: int = 2        # qualité du dessin : 2 haute, 1 moyenne, 0 basse (voir Sketch.detail)
+var quality_user: bool = false   # vrai si le joueur a choisi la qualité (sinon : automatique selon le rendu)
 var _timer: float = 0.0
+var _bake_cfg: Variant = null   # « bake=false » dans display.cfg : interrupteur de secours de la cuisson des couches
 
 
 func _ready() -> void:
-	load_game()
+	SaveSlots.migrate_legacy()
 	_apply_saved_display()
+
+
+## Démarre une partie dans un emplacement : nouvelle partie (vierge) ou chargement.
+func start_slot(n: int, new_game: bool) -> void:
+	slot = n
+	save_path = SaveSlots.path(n)
+	Game.from_dict({})
+	offline_gain = BigNum.zero()
+	offline_seconds = 0.0
+	if new_game:
+		SaveSlots.delete(n)
+	else:
+		load_game()
+	SaveSlots.set_last_slot(n)
+	autosave_enabled = true
+	Narrator.reset()
+
+
+## Quitte la partie en cours en la sauvegardant.
+func leave_game() -> void:
+	if autosave_enabled:
+		save_game()
+	autosave_enabled = false
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -30,28 +58,51 @@ func is_fullscreen() -> bool:
 	return DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 
 
+func cycle_quality() -> void:
+	quality = (quality + 2) % 3   # 2 -> 1 -> 0 -> 2
+	quality_user = true
+	Sketch.apply_quality(quality)
+	_save_display_cfg()
+
+
+func _save_display_cfg() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("display", "fullscreen", is_fullscreen())
+	if quality_user:
+		cfg.set_value("display", "quality", quality)
+	if _bake_cfg != null:
+		cfg.set_value("display", "bake", _bake_cfg)
+	cfg.save(DISPLAY_PATH)
+
+
 func toggle_fullscreen() -> void:
 	var on := not is_fullscreen()
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
-	var cfg := ConfigFile.new()
-	cfg.set_value("display", "fullscreen", on)
-	cfg.save(DISPLAY_PATH)
+	_save_display_cfg()
 
 
 func _apply_saved_display() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(DISPLAY_PATH) == OK and bool(cfg.get_value("display", "fullscreen", false)):
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	if cfg.load(DISPLAY_PATH) == OK:
+		quality_user = cfg.has_section_key("display", "quality")
+		quality = clampi(int(cfg.get_value("display", "quality", 2)), 0, 2)
+		if cfg.has_section_key("display", "bake"):
+			_bake_cfg = bool(cfg.get_value("display", "bake"))
+			Sketch.bake_override = 1 if _bake_cfg else 0
+		if bool(cfg.get_value("display", "fullscreen", false)):
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
 func _process(delta: float) -> void:
+	if not autosave_enabled:
+		return
 	_timer += delta
 	if _timer >= AUTOSAVE_INTERVAL:
 		save_game()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	if autosave_enabled and (what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT):
 		save_game()
 
 

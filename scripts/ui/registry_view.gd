@@ -23,9 +23,9 @@ func _tab_rect(i: int) -> Rect2:
 	return Rect2(i * 260.0, TAB_Y, 250.0, 38.0)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if is_visible_in_tree():
-		queue_redraw()
+		Sketch.redraw_tick(self, delta)
 
 
 func _gui_input(event: InputEvent) -> void:

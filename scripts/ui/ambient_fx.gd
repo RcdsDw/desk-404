@@ -37,15 +37,30 @@ func _process(delta: float) -> void:
 		_fly_t = 0.0
 		_fly_kind = randi() % 2
 		_fly_y = randf_range(130.0, 360.0)
-	queue_redraw()
+	Sketch.redraw_tick(self, delta)
 
 
 func _draw() -> void:
+	_draw_glow()
 	_draw_dust()
 	_draw_seconds()
 	_draw_neon()
 	if _fly_on:
 		_draw_flyer()
+
+
+func _draw_glow() -> void:
+	# la lampe respire très lentement ; les étoiles de la fenêtre scintillent doucement
+	var k: float = 0.5 + 0.5 * sin(_t * 0.45)
+	draw_circle(Vector2(440.0, 86.0), 34.0, Color(0.98, 0.94, 0.78, 0.018 + 0.020 * k))
+	draw_circle(Vector2(440.0, 86.0), 20.0, Color(0.98, 0.94, 0.78, 0.030 + 0.030 * k))
+	var stars: Array[Vector2] = [Vector2(150, 192), Vector2(180, 208), Vector2(135, 236), Vector2(88, 252), Vector2(184, 244)]
+	for i in stars.size():
+		var a: float = 0.5 + 0.5 * sin(_t * 0.7 + i * 1.9)
+		var sz: float = 3.0 + 2.0 * a
+		var sc := Color(Sketch.CREAM, 0.15 + 0.5 * a)
+		draw_line(stars[i] + Vector2(-sz, 0.0), stars[i] + Vector2(sz, 0.0), sc, 1.2, true)
+		draw_line(stars[i] + Vector2(0.0, -sz), stars[i] + Vector2(0.0, sz), sc, 1.2, true)
 
 
 func _draw_dust() -> void:

@@ -4,6 +4,7 @@ extends Control
 ## le guichetier le retrouve sur un tapis roulant qui défile. Un objet brisé part à l'Atelier.
 
 signal job_sent
+signal egg_triggered(id: String, pos: Vector2)
 
 enum State { ENTERING, WAITING, REPAIRING, LEAVING }
 
@@ -13,12 +14,22 @@ const WRONG_PENALTY := 0.12      # part de la patience perdue à chaque mauvais 
 const INSIST_PENALTY := 0.15     # part de la patience perdue pour obtenir l'indice précis
 const SPIRIT_REST := Vector2(310.0, 95.0)
 const BELT := Rect2(40.0, 548.0, 800.0, 150.0)
-const BELT_INNER := Rect2(56.0, 562.0, 768.0, 122.0)
+const BELT_INNER := Rect2(176.0, 562.0, 648.0, 122.0)
+const HOUSING := Rect2(52.0, 556.0, 116.0, 134.0)
+const BUTTON_CENTER := Vector2(110.0, 623.0)
+const BUTTON_RADIUS := 40.0
+const ZONE_X := 500.0              # abscisse (écran) devant laquelle le bras attrape l'objet
+const ZONE_HALF := 20.0
 const ITEM_W := 120.0
 const MAX_BELT := 12
-const BUBBLE_X := 578.0
+const BUBBLE_X := 520.0          # bulle : x 520..756, donc ni l'horloge (x ≥ 770) ni l'affiche (x ≥ 776) ne sont recouvertes
 const BUBBLE_Y := 112.0
 const BUBBLE_W := 236.0
+const CARD_POS := Vector2(24.0, 162.0)   # fiche d'âme : bas ≤ 366, au-dessus du chat (oreilles à y = 372)
+const HINT_FS := 19
+const AVANCER_PLAQUE := Rect2(62.0, 666.0, 104.0, 21.0)
+const HINT_Y := 412.0                    # ligne de base de la consigne (plaquette y 388..416)
+const HINT_MAX_W := 416.0                # x 217..633 : entre la queue du chat (≤ 212) et l'encrier (≥ 640)
 const NO_CLUE_LINES := [
 	"Laissez-moi vous expliquer, d'abord.",
 	"Vous ne savez même pas ce que je cherche.",
@@ -28,6 +39,9 @@ const NO_CLUE_LINES := [
 var spirit: SpiritView
 var card: SoulCard
 var belt_clip: Control
+var hold_zone: Control
+var _static_layer: DrawLayer
+var _dyn_layer: DrawLayer
 var belt_items: Array[ItemView] = []
 var lore: Dictionary = {}
 var state: State = State.LEAVING
@@ -50,12 +64,32 @@ var _bubble_typer := Typewriter.new()
 var _temp_t: float = 0.0
 var _wait_time: float = 0.0
 var _impatient_fired: bool = false
-var _auto_t: float = 0.0
 var _belt_x := PackedFloat32Array()
 var _belt_n: int = 0
 var _belt_len: float = 900.0
-var _belt_speed: float = 40.0
+var _belt_v: float = 0.0           # vitesse actuelle du tapis (px/s), vers la vitesse visée
 var _belt_phase: float = 0.0
+var _hold_mouse: bool = false
+var _moved_once: bool = false
+var _ear_t: float = 0.0
+var _arm_tried: bool = false
+var _arm_drop: float = 0.0         # 0 bras relevé, 1 bras abaissé
+var _mutter_t: float = 8.0
+var _arm_grabbing: bool = false
+var _fast_t: float = 0.0
+var _fast_said: bool = false
+var _click_times: Array[float] = []
+var _press_count: int = 0
+var _belt_loop_on: bool = false
+var _bubble_drawn: bool = false
+var _was_holding: bool = false
+## Bas du mot de service (0 = pas de mot affiché) : la bulle de l'âme se place en dessous, jamais dessus.
+var avoid_top: float = 0.0
+var _acc_version: int = 0
+var _bubble_y: float = BUBBLE_Y
+var _decor_layer: DrawLayer
+var _cat_zone: Control
+var _cat_squish: float = 0.0       # petit écrasement du chat quand on le caresse
 var _tween: Tween
 
 
@@ -63,12 +97,22 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bubble_typer.silent = true
 
+	_static_layer = DrawLayer.new(_paint_static, true)   # couche fixe : cuite en texture quand le rendu est logiciel
+	_static_layer.size = size_hint()
+	add_child(_static_layer)
+	_decor_layer = DrawLayer.new(_paint_decor)
+	_decor_layer.size = size_hint()
+	add_child(_decor_layer)
+	_dyn_layer = DrawLayer.new(_paint_dynamic)
+	_dyn_layer.size = size_hint()
+	add_child(_dyn_layer)
+
 	spirit = SpiritView.new()
 	add_child(spirit)
 	spirit.pressed.connect(_on_spirit_pressed)
 
 	card = SoulCard.new()
-	card.position = Vector2(24.0, 170.0)
+	card.position = CARD_POS
 	add_child(card)
 
 	# Le tapis : un conteneur qui découpe ce qui dépasse, et des objets qui défilent.
@@ -87,13 +131,57 @@ func _ready() -> void:
 		belt_clip.add_child(v)
 		belt_items.append(v)
 
+	# zone du bouton « Avancer » : on le maintient pour faire défiler le tapis
+	hold_zone = Control.new()
+	hold_zone.position = BUTTON_CENTER - Vector2(BUTTON_RADIUS, BUTTON_RADIUS)
+	hold_zone.size = Vector2(BUTTON_RADIUS, BUTTON_RADIUS) * 2.0
+	hold_zone.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	hold_zone.gui_input.connect(_on_hold_input)
+	add_child(hold_zone)
+
+	# le chat de bureau se caresse
+	_cat_zone = Control.new()
+	_cat_zone.tooltip_text = "Le chat de bureau. Il aime qu'on le caresse."
+	_cat_zone.position = Vector2(100.0, 362.0)
+	_cat_zone.size = Vector2(112.0, 60.0)
+	_cat_zone.gui_input.connect(_on_cat_input)
+	_cat_zone.visible = Game.equip_level("chat") >= 1
+	add_child(_cat_zone)
+
+	Access.ensure_loaded()
 	Game.repair_finished.connect(_on_repair_finished)
+	Game.equipment_changed.connect(func() -> void:
+		_static_layer.queue_redraw()
+		_cat_zone.visible = Game.equip_level("chat") >= 1
+		_apply_labels())
+	_apply_labels()
 	_spawn(Game.has_job())
 
 
+func size_hint() -> Vector2:
+	return Vector2(880.0, 720.0)
+
+
+func _on_hold_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_hold_mouse = event.pressed
+		if event.pressed:
+			Audio.sfx("click")
+			_press_count += 1
+			if _press_count % 12 == 0:
+				egg_triggered.emit("belt_button", BUTTON_CENTER + Vector2(40.0, -60.0))
+
+
+func _is_holding() -> bool:
+	return _hold_mouse or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_RIGHT)
+
+
 func _process(delta: float) -> void:
-	_belt_phase = fposmod(_belt_phase - _belt_speed * delta, 40.0)
-	_move_belt(delta)
+	if _acc_version != Access.version:
+		_acc_version = Access.version
+		_static_layer.queue_redraw()
+		_decor_layer.queue_redraw()
+	_update_belt(delta)
 	_bubble_typer.tick(delta)
 	if _temp_t > 0.0:
 		_temp_t -= delta
@@ -110,18 +198,96 @@ func _process(delta: float) -> void:
 		if patience >= 1.0 and not _impatient_fired:
 			_impatient_fired = true
 			Game.fire("first_impatient")
-			_say_temp(ClueData.impatient_line(randi()), 4.0)
+			_say_temp(_line("impatient"), 4.0)
 		_tick_automation(delta)
-	queue_redraw()
+	_tick_banter(delta)
+	_dyn_layer.queue_redraw()
+	if not Access.reduced_motion and (Game.equip_level("plante") > 0 or Game.equip_level("mug") > 0 or Game.equip_level("chat") > 0):
+		_decor_layer.queue_redraw()
+	_bubble_y = move_toward(_bubble_y, maxf(BUBBLE_Y, avoid_top + 8.0), delta * (2000.0 if Access.reduced_motion else 420.0))
+	_cat_squish = move_toward(_cat_squish, 0.0, delta * 4.0)
+	var bubble_shown := bubble_k > 0.02 and _bubble_text != ""
+	if bubble_shown or _bubble_drawn:   # la bulle ne se redessine que quand elle existe ou vient de disparaître
+		queue_redraw()
+	_bubble_drawn = bubble_shown
 
 
-func _move_belt(delta: float) -> void:
+## Le tapis n'avance que si on tient le bouton (ou si l'entraînement automatique tourne).
+func _update_belt(delta: float) -> void:
+	var vmax := Game.belt_max_speed()
+	var holding := _is_holding()
+	if holding != _was_holding:
+		Audio.sfx("belt_start" if holding else "belt_stop")
+		_was_holding = holding
+	var target := vmax if holding else vmax * minf(Game.stat("belt_auto"), 1.0)
+	if target > 0.0:
+		_moved_once = true
+	_belt_v += (target - _belt_v) * minf(delta * Game.belt_accel_rate(), 1.0)
+	if absf(_belt_v) < 0.5 and target <= 0.0:
+		_belt_v = 0.0
+	_belt_phase = fposmod(_belt_phase - _belt_v * delta, 40.0)
+	Game.belt_distance += _belt_v * delta
+	var moving := _belt_v > 6.0
+	if Audio.has_method("belt_loop"):
+		if moving or _belt_loop_on:
+			Audio.belt_loop(moving, clampf(_belt_v / maxf(vmax, 1.0), 0.0, 1.0))
+		_belt_loop_on = moving
 	for i in _belt_n:
-		var x := _belt_x[i] - _belt_speed * delta
+		var x := _belt_x[i] - _belt_v * delta
 		if x < -ITEM_W:
 			x += _belt_len
 		_belt_x[i] = x
 		belt_items[i].position = Vector2(x, -4.0)
+	_arm_drop = move_toward(_arm_drop, 0.0, delta * 3.0)
+
+
+## L'âme bavarde : marmonne en attendant, râle quand le tapis file à toute vitesse.
+func _tick_banter(delta: float) -> void:
+	if _temp_t > 0.0:
+		return
+	if clue_level == 0 and bubble_k < 0.05:
+		_mutter_t -= delta
+		if _mutter_t <= 0.0:
+			_mutter_t = randf_range(7.0, 12.0)
+			_say_temp(BanterData.mutter_line(randi()), 3.4)
+	if _belt_v > Game.belt_max_speed() * 0.85 and Game.belt_max_speed() > 140.0:
+		_fast_t += delta
+		if _fast_t > 1.4 and not _fast_said:
+			_fast_said = true
+			_say_temp(BanterData.fast_line(randi()), 2.8)
+	else:
+		_fast_t = 0.0
+
+
+func _line(kind: String) -> String:
+	var sd := randi()
+	var banter := randf() < 0.5
+	match kind:
+		"wrong":
+			return BanterData.wrong_line(sd) if banter else ClueData.wrong_line(sd)
+		"impatient":
+			return BanterData.impatient_line(sd) if banter else ClueData.impatient_line(sd)
+		"waiting":
+			return BanterData.waiting_line(sd) if banter else ClueData.waiting_line(sd)
+		_:
+			return BanterData.thanks_line(sd) if banter else ClueData.thanks_line(sd)
+
+
+## Étiqueteuse : les noms d'objet restent affichés sans survol.
+func _apply_labels() -> void:
+	var on_hover := Game.stat("labels_always") <= 0.0
+	for v in belt_items:
+		v.set("label_on_hover", on_hover)
+
+
+func _on_cat_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_cat_squish = 1.0
+		Audio.sfx("purr")
+		var gain := Game.pet_cat()
+		egg_triggered.emit("pet_cat", Vector2(150.0, 350.0))
+		if not gain.is_zero():
+			_float_text("+%s EE" % gain.format(), Vector2(120.0, 330.0))
 
 
 func _tick_automation(delta: float) -> void:
@@ -129,18 +295,31 @@ func _tick_automation(delta: float) -> void:
 	if Game.stat("grind_unclaimed") > 0.0 and _wait_time >= GRIND_TIME + Game.stat("patience_grace"):
 		_grind()
 		return
-	# Bras mécaniques : attrapent l'objet tout seuls, mais lentement
-	var level := Game.stat("auto_pick_level")
-	if level > 0.0:
-		_auto_t += delta
-		if _auto_t >= maxf(4.0, 22.0 - 1.6 * level):
-			_auto_t = -9999.0
-			if clue_level == 0:
-				_give_clue(1)
-			for v in belt_items:
-				if v.visible and v.item_id == target_item:
+	# Cornet acoustique : l'âme est écoutée toute seule
+	var ear := Game.ear_delay()
+	if clue_level == 0:
+		_ear_t += delta
+		if ear > 0.0 and _ear_t >= ear:
+			_give_clue(1)
+	# Bras de saisie : attrape l'objet attendu quand il passe devant lui, avec une certaine fiabilité
+	var acc := Game.arm_accuracy()
+	if acc > 0.0 and clue_level >= 1 and _belt_v > 10.0:
+		for v in belt_items:
+			if not v.visible or v.item_id != target_item:
+				continue
+			var cx := belt_clip.position.x + v.position.x + ITEM_W * 0.5
+			if absf(cx - ZONE_X) <= ZONE_HALF and not _arm_tried:
+				_arm_tried = true
+				if randf() < acc:
+					_arm_drop = 1.0
+					Game.arm_grabs += 1
+					Audio.sfx("grab")
+					_arm_grabbing = true
 					_on_item_pressed(v)
-					break
+					_arm_grabbing = false
+			elif cx < ZONE_X - 140.0 or cx > ZONE_X + 140.0:
+				_arm_tried = false
+			break
 
 
 # --- Flux d'une âme ----------------------------------------------------------
@@ -192,7 +371,8 @@ func _spawn(resume: bool = false) -> void:
 	_clue_sd = randi()
 	_wait_time = 0.0
 	_impatient_fired = false
-	_auto_t = 0.0
+	_ear_t = 0.0
+	_arm_tried = false
 	spirit.modulate.a = 1.0
 	var look := SpiritView.dossier_look(dossier_id) if dossier_id >= 0 else {}
 	if look.is_empty():
@@ -204,13 +384,14 @@ func _spawn(resume: bool = false) -> void:
 	spirit.setup(spirit_emotion, look["body"], look["eyes"], look["accessory"], randf() * 100.0)
 	spirit.special = dossier_id >= 0
 	spirit.position = Vector2(-300.0, SPIRIT_REST.y)
+	card.emotion = spirit_emotion
 	_make_lore(resume)
 	_build_belt(resume and Game.has_job())
 
 	var d := maxf(Game.spawn_delay_mult(), 0.2)
 	state = State.ENTERING
 	_tween = create_tween()
-	_tween.tween_property(spirit, "position", SPIRIT_REST, 0.9 * d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(spirit, "position", SPIRIT_REST, Access.dur(0.9 * d)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	if resume and Game.has_job():
 		_tween.tween_callback(_enter_repairing)
 	else:
@@ -243,9 +424,8 @@ func _build_belt(without_target: bool) -> void:
 	picked.shuffle()
 
 	_belt_n = picked.size()
-	var spacing := maxf(132.0, 900.0 / maxf(_belt_n, 1))
+	var spacing := maxf(132.0, 800.0 / maxf(_belt_n, 1))
 	_belt_len = _belt_n * spacing
-	_belt_speed = Game.belt_speed()
 	var offset := randf() * spacing
 	for i in MAX_BELT:
 		var v := belt_items[i]
@@ -279,6 +459,10 @@ func _make_lore(resume: bool) -> void:
 
 func _arrived() -> void:
 	state = State.WAITING
+	_mutter_t = randf_range(6.0, 10.0)
+	_fast_t = 0.0
+	_fast_said = false
+	_say_temp(BanterData.arrival_line(randi()), 3.0)
 	# Scanners d'Aura : l'âme donne spontanément son indice précis, sans rien te coûter
 	if randf() < Game.stat("reveal_chance"):
 		_give_clue(2)
@@ -288,7 +472,7 @@ func _enter_repairing() -> void:
 	state = State.REPAIRING
 	clue_level = 2
 	card.inspected()
-	_say(ClueData.waiting_line(randi()))
+	_say(_line("waiting"))
 
 
 # --- Paroles de l'âme ----------------------------------------------------------
@@ -296,7 +480,9 @@ func _enter_repairing() -> void:
 func _say(text: String, speed: float = 42.0) -> void:
 	_bubble_text = text
 	_bubble_typer.start(text, 0.05, speed, false)
-	if bubble_k < 0.99:
+	if Access.reduced_motion:
+		bubble_k = 1.0
+	elif bubble_k < 0.99:
 		create_tween().tween_property(self, "bubble_k", 1.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
@@ -307,6 +493,9 @@ func _say_temp(text: String, secs: float) -> void:
 
 
 func _hide_bubble() -> void:
+	if Access.reduced_motion:
+		bubble_k = 0.0
+		return
 	create_tween().tween_property(self, "bubble_k", 0.0, 0.25)
 
 
@@ -322,11 +511,22 @@ func _give_clue(level: int) -> void:
 func _on_spirit_pressed() -> void:
 	if state != State.WAITING:
 		return
+	# trop de clics trop vite : il a des chatouilles
+	var now := Time.get_ticks_msec() / 1000.0
+	_click_times.append(now)
+	while not _click_times.is_empty() and now - _click_times[0] > 2.5:
+		_click_times.pop_front()
+	if _click_times.size() >= 7:
+		_click_times.clear()
+		Audio.sfx("giggle")
+		Game.tickles += 1
+		_say_temp(BanterData.tickle_line(randi()), 3.0)
+		return
 	if clue_level == 0:
 		_give_clue(1)
 	elif clue_level == 1:
 		# insister coûte de la patience : l'âme s'agace d'avoir à se répéter
-		_wait_time += PATIENCE_TIME * INSIST_PENALTY
+		_wait_time += PATIENCE_TIME * INSIST_PENALTY * Game.stat("insist_mult")
 		_give_clue(2)
 
 
@@ -342,18 +542,19 @@ func _on_item_pressed(view: ItemView) -> void:
 		return
 	if view.item_id != target_item:
 		mistakes += 1
+		Game.mistakes_total += 1
 		_wait_time += PATIENCE_TIME * WRONG_PENALTY
 		Game.combo = 0
 		Game.combo_timer = 0.0
 		_wiggle(view)
 		Audio.sfx("error")
 		Game.fire("first_wrong")
-		_say_temp(ClueData.wrong_line(randi()), 3.2)
+		_say_temp(_line("wrong"), 3.2)
 		return
 	if is_broken:
 		_break_and_send(view)
 	else:
-		_serve(1.0)
+		_serve(1.0, _arm_grabbing)
 
 
 ## L'objet attendu se brise dans les mains du guichetier (rien ne le signalait sur le tapis).
@@ -375,7 +576,7 @@ func _send_to_workshop() -> void:
 	Game.start_job(target_item, fragments, spirit_emotion, dossier_id)
 	_clue_text = ""
 	_temp_t = 0.0
-	_say(ClueData.waiting_line(randi()))
+	_say(_line("waiting"))
 	_float_text("Envoyé à l'Atelier", spirit.position + Vector2(40.0, 40.0))
 	job_sent.emit()
 
@@ -389,7 +590,7 @@ func _on_repair_finished(job: Dictionary, _summary: Dictionary) -> void:
 	_serve(extra)
 
 
-func _serve(extra: float) -> void:
+func _serve(extra: float, by_arm: bool = false) -> void:
 	state = State.LEAVING
 	var reward := Game.serve_soul({
 		"emotion": spirit_emotion, "impatient": patience >= 1.0, "extra": extra, "mistakes": mistakes,
@@ -400,14 +601,22 @@ func _serve(extra: float) -> void:
 		"name": lore.get("name", "?"), "job": lore.get("job", ""), "age": lore.get("age", 0),
 		"death": lore.get("death", ""), "serve_line": lore.get("serve_line", ""), "dossier": dossier_id >= 0,
 	})
+	Audio.sfx("pick")
 	Audio.sfx("stamp")
 	if Game.chain >= 1:
 		Audio.sfx("fusion")
 	_float_text("+%s EE" % reward.format(), spirit.position + Vector2(130.0, 40.0))
 	_clue_text = ""
 	_temp_t = 0.0
-	_say(ClueData.thanks_line(randi()))
-	_leave(1.5)
+	var quick := mistakes == 0 and _wait_time < 10.0 and randf() < 0.35
+	if by_arm:
+		_say(BanterData.grab_line(randi()))
+		get_tree().create_timer(1.3).timeout.connect(func() -> void:
+			if state == State.LEAVING:
+				_say(_line("thanks")))
+	else:
+		_say(BanterData.praise_line(randi()) if quick else _line("thanks"))
+	_leave(1.6)
 
 
 func _grind() -> void:
@@ -424,22 +633,25 @@ func _leave(pause: float) -> void:
 	_tween = create_tween()
 	_tween.tween_interval(pause * d)
 	_tween.tween_callback(_hide_bubble)
-	_tween.tween_property(spirit, "position", SPIRIT_REST + Vector2(170.0, -140.0), 0.9 * d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	_tween.parallel().tween_property(spirit, "modulate:a", 0.0, 0.9 * d)
+	_tween.tween_property(spirit, "position", SPIRIT_REST + Vector2(170.0, -140.0), Access.dur(0.9 * d)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_tween.parallel().tween_property(spirit, "modulate:a", 0.0, Access.dur(0.9 * d))
 	_tween.tween_interval(0.35 * d + 0.6)  # laisse le temps de lire la remarque du guichetier
 	_tween.tween_callback(_spawn)
 
 
 func _shake(node: Control, base_x: float) -> void:
+	if Access.reduced_motion:
+		return
 	var tw := create_tween()
 	for dx: float in [10.0, -10.0, 6.0, -6.0, 0.0]:
 		tw.tween_property(node, "position:x", base_x + dx, 0.05)
 
 
-func _wiggle(node: Control) -> void:
+## Le mauvais objet rougit un instant (les objets ne bougent jamais d'eux-mêmes) : flash dessiné par l'ItemView.
+func _wiggle(node: ItemView) -> void:
 	var tw := create_tween()
-	for a: float in [0.16, -0.16, 0.09, -0.09, 0.0]:
-		tw.tween_property(node, "rotation", a, 0.05)
+	tw.tween_property(node, "flash", 1.0, 0.08)
+	tw.tween_property(node, "flash", 0.0, 0.45)
 
 
 func _float_text(s: String, pos: Vector2) -> void:
@@ -448,63 +660,144 @@ func _float_text(s: String, pos: Vector2) -> void:
 	label.position = pos
 	label.z_index = 10
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("font", Ui.body)
 	label.add_theme_font_size_override("font_size", 30)
 	label.add_theme_color_override("font_color", Sketch.INK)
 	label.add_theme_color_override("font_outline_color", Sketch.CREAM)
 	label.add_theme_constant_override("outline_size", 8)
 	add_child(label)
 	var tw := create_tween()
-	tw.tween_property(label, "position:y", pos.y - 70.0, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if not Access.reduced_motion:
+		tw.tween_property(label, "position:y", pos.y - 70.0, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(label, "modulate:a", 0.0, 1.1).set_delay(0.4)
 	tw.tween_callback(label.queue_free)
 
 
-# --- Dessin (dessous des enfants) --------------------------------------------
+# --- Dessin -----------------------------------------------------------------------
 
 func _draw() -> void:
-	_draw_desk()
-	_draw_belt()
 	_draw_bubble()
-	_draw_status()
+
+
+## Décor fixe (dessiné une seule fois) : bureau, tapis, boîtier du bouton.
+func _paint_static(ci: CanvasItem) -> void:
+	Sketch.rrect(ci, Rect2(40.0, 430.0, 800.0, 112.0), 14.0, Sketch.WOOD, Sketch.INK, 3.0, 21.0)
+	Sketch.rrect(ci, Rect2(30.0, 418.0, 820.0, 26.0), 10.0, Sketch.WOOD_LIGHT, Sketch.INK, 3.0, 22.0)
+	# veinage du bois
+	for k in 7:
+		var y := 452.0 + k * 11.0
+		Sketch.line(ci, Vector2(64.0 + Sketch.noise(3.0, k) * 18.0, y), Vector2(816.0 - Sketch.noise(4.0, k) * 22.0, y + Sketch.noise(5.0, k) * 3.0), Color(Sketch.WOOD_DARK, 0.30), 1.4, 30.0 + k, 1.6)
+	Sketch.rrect(ci, Rect2(340.0, 484.0, 200.0, 42.0), 8.0, Sketch.CREAM, Sketch.INK, 2.5, 23.0)
+	Sketch.title(ci, "GUICHET 404", Vector2(340.0, 512.0), 21, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, 200.0)
+	# tampon et encreur
+	Sketch.rrect(ci, Rect2(640.0, 410.0, 74.0, 14.0), 5.0, Sketch.STONE.darkened(0.15), Sketch.INK, 2.2, 24.0)
+	Sketch.rrect(ci, Rect2(744.0, 380.0, 26.0, 40.0), 8.0, Sketch.WOOD_DARK, Sketch.INK, 2.2, 25.0)
+	Sketch.rrect(ci, Rect2(732.0, 412.0, 50.0, 12.0), 4.0, Sketch.ACCENT.lerp(Sketch.INK, 0.2), Sketch.INK, 2.2, 26.0)
+	# tapis : cadre, piste, boîtier du moteur
+	Sketch.rrect(ci, BELT, 22.0, Sketch.STONE, Sketch.INK, 3.0, 11.0)
+	Sketch.rrect(ci, BELT_INNER, 14.0, Sketch.STONE.darkened(0.12), Sketch.INK, 1.5, 12.0)
+	Sketch.rrect(ci, HOUSING, 16.0, Sketch.STONE.darkened(0.06), Sketch.INK, 2.4, 13.0)
+	for k in 4:
+		var by := HOUSING.position.y + 14.0 + k * 36.0
+		for sx in [HOUSING.position.x + 12.0, HOUSING.end.x - 12.0]:
+			ci.draw_circle(Vector2(sx, by), 2.4, Color(Sketch.INK, 0.55))
+
+
+## Éléments animés (peu de formes) : bouton, pointillés du tapis, bras, tampons d'état, consigne.
+func _paint_dynamic(ci: CanvasItem) -> void:
+	var holding := _is_holding()
+	var c := BUTTON_CENTER + Vector2(0.0, 4.0 if holding else 0.0)
+	Sketch.circle(ci, BUTTON_CENTER + Vector2(0.0, 6.0), BUTTON_RADIUS + 2.0, Color(Sketch.INK, 0.35), Sketch.CLEAR, 0.0, 41.0)
+	var face := Sketch.ACCENT.lerp(Sketch.CREAM, 0.55 if holding else 0.25)
+	Sketch.circle(ci, c, BUTTON_RADIUS, face, Sketch.INK, 3.0, 42.0)
+	# flèche « avancer » (vers la gauche : les objets défilent vers le moteur)
+	var arrow := PackedVector2Array([c + Vector2(-18.0, 0.0), c + Vector2(2.0, -14.0), c + Vector2(2.0, -5.0), c + Vector2(18.0, -5.0), c + Vector2(18.0, 5.0), c + Vector2(2.0, 5.0), c + Vector2(2.0, 14.0)])
+	ci.draw_colored_polygon(arrow, Color(Sketch.INK, 0.8))
+	var av := AVANCER_PLAQUE
+	Sketch.rrect(ci, av, 7.0, Access.paper(Sketch.CREAM), Sketch.INK_SOFT, Access.line_w(1.6), 27.0, false)
+	Sketch.text(ci, "Avancer", Vector2(av.position.x, av.end.y - 5.0), 16, Access.text_col(Sketch.INK), HORIZONTAL_ALIGNMENT_CENTER, av.size.x)
+	# jauge de vitesse
+	var frac := clampf(_belt_v / maxf(Game.belt_max_speed(), 1.0), 0.0, 1.0)
+	ci.draw_rect(Rect2(HOUSING.position.x + 14.0, HOUSING.position.y + 8.0, HOUSING.size.x - 28.0, 6.0), Color(Sketch.INK, 0.25))
+	ci.draw_rect(Rect2(HOUSING.position.x + 14.0, HOUSING.position.y + 8.0, (HOUSING.size.x - 28.0) * frac, 6.0), Sketch.ACCENT)
+
+	# pointillés qui défilent avec le tapis
+	var dash := Color(Sketch.INK, 0.35)
+	var x0 := BELT_INNER.position.x
+	for i in 20:
+		var x := x0 + i * 40.0 + _belt_phase
+		if x >= x0 and x + 16.0 <= BELT_INNER.end.x:
+			ci.draw_line(Vector2(x, 572.0), Vector2(x + 16.0, 572.0), dash, 3.0, true)
+			ci.draw_line(Vector2(x, 674.0), Vector2(x + 16.0, 674.0), dash, 3.0, true)
+
+	_paint_arm(ci)
+	_paint_status(ci)
 	var hint := ""
 	if state == State.WAITING:
-		match clue_level:
-			0:
-				hint = "Clique sur l'âme : elle dira ce qu'elle cherche"
-			1:
-				hint = "Choisis l'objet sur le tapis, ou insiste pour un indice précis"
-			_:
-				hint = "Trouve l'objet sur le tapis"
+		if clue_level == 0:
+			hint = "Clique sur l'âme : elle dira ce qu'elle cherche"
+		elif not _moved_once:
+			hint = "Maintiens le bouton (ou Espace) : le tapis avance"
+		elif clue_level == 1:
+			hint = "Trouve l'objet sur le tapis, ou insiste pour un indice précis"
+		else:
+			hint = "Trouve l'objet sur le tapis"
 	elif state == State.REPAIRING:
 		hint = "L'âme patiente pendant la réparation…"
 	if hint != "":
-		Sketch.text(self, hint, Vector2(190.0, 408.0), 21, Color(Sketch.INK, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 500.0)
+		var hw := minf(Ui.body.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, HINT_FS).x + 24.0, HINT_MAX_W)
+		var hr := Rect2(425.0 - hw * 0.5, HINT_Y - 24.0, hw, 28.0)
+		Sketch.rrect(ci, hr, 10.0, Access.paper(Sketch.CREAM), Sketch.INK_SOFT, Access.line_w(1.6), 28.0, false)
+		Sketch.text(ci, hint, Vector2(hr.position.x, HINT_Y - 4.0), HINT_FS, Access.text_col(Sketch.INK), HORIZONTAL_ALIGNMENT_CENTER, hw)
 
 
-func _draw_desk() -> void:
-	Sketch.rrect(self, Rect2(40.0, 430.0, 800.0, 112.0), 14.0, Sketch.WOOD, Sketch.INK, 3.0, 21.0)
-	Sketch.rrect(self, Rect2(30.0, 418.0, 820.0, 26.0), 10.0, Sketch.WOOD_LIGHT, Sketch.INK, 3.0, 22.0)
-	Sketch.line(self, Vector2(60.0, 470.0), Vector2(820.0, 470.0), Color(Sketch.WOOD_DARK, 0.6), 2.0, 3.0)
-	Sketch.rrect(self, Rect2(340.0, 484.0, 200.0, 42.0), 8.0, Sketch.CREAM, Sketch.INK, 2.5, 23.0)
-	Sketch.title(self, "GUICHET 404", Vector2(340.0, 512.0), 21, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, 200.0)
-	# tampon et encreur
-	Sketch.rrect(self, Rect2(640.0, 410.0, 74.0, 14.0), 5.0, Sketch.STONE.darkened(0.15), Sketch.INK, 2.2, 24.0)
-	Sketch.rrect(self, Rect2(744.0, 380.0, 26.0, 40.0), 8.0, Sketch.WOOD_DARK, Sketch.INK, 2.2, 25.0)
-	Sketch.rrect(self, Rect2(732.0, 412.0, 50.0, 12.0), 4.0, Sketch.ACCENT.lerp(Sketch.INK, 0.2), Sketch.INK, 2.2, 26.0)
+## Les objets de bureau achetés : plante, tasse qui fume, chat qui respire.
+func _paint_decor(ci: CanvasItem) -> void:
+	var t := 0.0 if Access.reduced_motion else Time.get_ticks_msec() / 1000.0
+	if Game.equip_level("plante") > 0:
+		var sway := sin(t * 1.1) * 2.5
+		for k in 4:
+			var ang := -0.9 + k * 0.6 + sway * 0.03
+			var leaf := Transform2D(ang, Vector2(84.0, 398.0)) * Sketch.ellipse_pts(Vector2(0.0, -15.0), 5.5, 15.0, 10)
+			Sketch.shape(ci, leaf, Sketch.SAGE.darkened(0.05 * k), Sketch.INK, 1.8, 50.0 + k, 0.3)
+		Sketch.rrect(ci, Rect2(70.0, 396.0, 28.0, 24.0), 5.0, Sketch.WOOD_DARK.lightened(0.1), Sketch.INK, 2.0, 55.0)
+	if Game.equip_level("mug") > 0:
+		Sketch.rrect(ci, Rect2(792.0, 398.0, 26.0, 22.0), 6.0, Sketch.CREAM, Sketch.INK, 2.0, 56.0)
+		ci.draw_arc(Vector2(819.0, 409.0), 6.0, -1.3, 1.3, 8, Color(Sketch.INK, 0.8), 2.4, true)
+		for k in 3:
+			var pts := PackedVector2Array()
+			for s in 7:
+				var yy := 392.0 - s * 6.0
+				pts.append(Vector2(800.0 + k * 7.0 + sin(t * 1.6 + s * 0.8 + k) * 2.4, yy))
+			ci.draw_polyline(pts, Color(1.0, 1.0, 0.96, 0.4 - k * 0.07), 2.0, true)
+	if Game.equip_level("chat") > 0:
+		var breathe := 1.0 + 0.045 * sin(t * 1.5)
+		var squish := 1.0 - 0.18 * _cat_squish
+		var body := Sketch.ellipse_pts(Vector2(150.0, 402.0 + (1.0 - squish) * 20.0), 40.0 * (2.0 - squish), 19.0 * breathe * squish, 18)
+		Sketch.shape(ci, body, Sketch.WOOD.darkened(0.1).lerp(Sketch.STONE, 0.4), Sketch.INK, 2.2, 60.0, 0.4)
+		Sketch.shape(ci, Sketch.ellipse_pts(Vector2(118.0, 392.0 + (1.0 - squish) * 14.0), 14.0, 12.0, 12), Sketch.WOOD.darkened(0.1).lerp(Sketch.STONE, 0.4), Sketch.INK, 2.0, 61.0, 0.3)
+		for ex in [-8.0, 8.0]:
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(118.0 + ex - 5.0, 384.0), Vector2(118.0 + ex, 372.0), Vector2(118.0 + ex + 5.0, 384.0)]), Sketch.WOOD.darkened(0.2).lerp(Sketch.STONE, 0.4))
+		ci.draw_arc(Vector2(114.0, 392.0), 3.0, 0.1, PI - 0.1, 6, Color(Sketch.INK, 0.8), 1.8, true)
+		ci.draw_arc(Vector2(124.0, 392.0), 3.0, 0.1, PI - 0.1, 6, Color(Sketch.INK, 0.8), 1.8, true)
+		ci.draw_polyline(PackedVector2Array([Vector2(188.0, 408.0), Vector2(204.0, 404.0 + sin(t * 1.2) * 3.0), Vector2(212.0, 392.0)]), Color(Sketch.INK, 0.7), 4.0, true)
 
 
-func _draw_belt() -> void:
-	Sketch.rrect(self, BELT, 22.0, Sketch.STONE, Sketch.INK, 3.0, 11.0)
-	Sketch.rrect(self, BELT_INNER, 16.0, Sketch.STONE.darkened(0.12), Sketch.INK, 1.5, 12.0)
-	var dash := Color(Sketch.INK, 0.35)
-	for i in 22:
-		var x := 56.0 + i * 40.0 + _belt_phase
-		if x >= 56.0 and x + 16.0 <= 824.0:
-			draw_line(Vector2(x, 572.0), Vector2(x + 16.0, 572.0), dash, 3.0, true)
-			draw_line(Vector2(x, 674.0), Vector2(x + 16.0, 674.0), dash, 3.0, true)
+func _paint_arm(ci: CanvasItem) -> void:
+	if Game.arm_accuracy() <= 0.0:
+		return
+	# rail fixé sous le bureau, bras qui descend pour attraper l'objet
+	ci.draw_line(Vector2(ZONE_X - 36.0, 543.0), Vector2(ZONE_X + 36.0, 543.0), Color(Sketch.INK, 0.8), 4.0, true)
+	var drop := 8.0 + 22.0 * _arm_drop
+	ci.draw_line(Vector2(ZONE_X, 543.0), Vector2(ZONE_X, 543.0 + drop), Color(Sketch.INK, 0.85), 4.0, true)
+	var claw_y := 543.0 + drop
+	ci.draw_polyline(PackedVector2Array([Vector2(ZONE_X - 12.0, claw_y + 12.0), Vector2(ZONE_X - 7.0, claw_y), Vector2(ZONE_X + 7.0, claw_y), Vector2(ZONE_X + 12.0, claw_y + 12.0)]), Color(Sketch.INK, 0.9), 3.5, true)
+	# repère de la zone de saisie sur le tapis
+	ci.draw_line(Vector2(ZONE_X - ZONE_HALF, 676.0), Vector2(ZONE_X - ZONE_HALF, 682.0), Color(Sketch.ACCENT, 0.7), 2.0, true)
+	ci.draw_line(Vector2(ZONE_X + ZONE_HALF, 676.0), Vector2(ZONE_X + ZONE_HALF, 682.0), Color(Sketch.ACCENT, 0.7), 2.0, true)
 
 
-## La bulle de l'âme : son texte s'écrit à mesure qu'elle parle.
+## La bulle de l'âme : son texte s'écrit à mesure qu'elle parle. Elle se place sous le mot de service s'il y en a un.
 func _draw_bubble() -> void:
 	if bubble_k <= 0.02 or _bubble_text == "":
 		return
@@ -512,37 +805,66 @@ func _draw_bubble() -> void:
 	var lines := Typewriter.wrap(Ui.body, _bubble_text, 18, inner)
 	var h := 26.0 + lines.size() * 22.0 + 12.0
 	var k := bubble_k
-	var rect := Rect2(BUBBLE_X, BUBBLE_Y, BUBBLE_W, h)
-	draw_circle(Vector2(566.0, BUBBLE_Y + h * 0.6 + 16.0) , 6.0 * k, Sketch.CREAM)
-	draw_circle(Vector2(555.0, BUBBLE_Y + h * 0.6 + 30.0), 4.0 * k, Sketch.CREAM)
+	var by := _bubble_y
+	var rect := Rect2(BUBBLE_X, by, BUBBLE_W, h)
+	draw_circle(Vector2(BUBBLE_X - 12.0, by + h * 0.6 + 16.0), 6.0 * k, Access.paper(Sketch.CREAM))
+	draw_circle(Vector2(BUBBLE_X - 23.0, by + h * 0.6 + 30.0), 4.0 * k, Access.paper(Sketch.CREAM))
 	var c := rect.get_center()
-	Sketch.rrect(self, Rect2(c - rect.size * 0.5 * k, rect.size * k), 16.0 * k, Sketch.CREAM, Sketch.INK, 2.6, 31.0)
+	Sketch.rrect(self, Rect2(c - rect.size * 0.5 * k, rect.size * k), 16.0 * k, Access.paper(Sketch.CREAM), Sketch.INK, Access.line_w(2.6), 31.0)
 	if k < 0.9:
 		return
 	var left := _bubble_typer.shown
-	var y := BUBBLE_Y + 28.0
+	var y := by + 28.0
 	for ln: String in lines:
 		if left > 0:
-			draw_string(Ui.body, Vector2(BUBBLE_X + 14.0, y), ln.substr(0, left), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Sketch.INK)
+			draw_string(Ui.body, Vector2(BUBBLE_X + 14.0, y), ln.substr(0, left), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Access.text_col(Sketch.INK))
 		left -= ln.length() + 1
 		y += 22.0
 
 
+## Tampon sur plaquette crème (le tampon seul serait illisible sur le bois du bureau).
+func _plaque_stamp(ci: CanvasItem, text: String, center: Vector2, fs: int, col: Color, angle: float) -> void:
+	var w := Ui.title.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 18.0
+	var h := fs + 12.0
+	ci.draw_set_transform(center, angle, Vector2.ONE)
+	Sketch.rrect(ci, Rect2(-w * 0.5 - 4.0, -h * 0.5 - 3.0, w + 8.0, h + 6.0), 6.0, Access.paper(Sketch.CREAM), Sketch.CLEAR, 0.0, 29.0, false)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Sketch.stamp(ci, text, center, fs, col, angle)
+
+
+## Rectangle (approximatif, non tourné) occupé par un tampon sur plaquette.
+static func stamp_rect(text: String, center: Vector2, fs: int) -> Rect2:
+	var w := Ui.title.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 26.0
+	var h := fs + 18.0
+	return Rect2(center - Vector2(w, h) * 0.5, Vector2(w, h))
+
+
+const COMBO_POS := Vector2(200.0, 468.0)
+const CHAIN_POS := Vector2(200.0, 510.0)
+const BUFF_POS := Vector2(690.0, 468.0)
+const MARKET_RECT := Rect2(556.0, 490.0, 196.0, 50.0)
+const EMOTION_INITIALS := ["J", "R", "F", "E"]
+
+
 ## Tampons d'état sur la face du bureau : rythme, affinité, bonus de restauration, bourse.
-func _draw_status() -> void:
-	var y := 506.0
+func _paint_status(ci: CanvasItem) -> void:
 	if Game.combo > 1:
-		Sketch.stamp(self, "Rythme ×%d" % Game.combo, Vector2(200.0, y), 20, Sketch.ACCENT, -0.04)
+		_plaque_stamp(ci, "Rythme ×%d" % Game.combo, COMBO_POS, 20, Sketch.ACCENT.darkened(0.3), -0.04)
 	if Game.chain >= 1:
-		Sketch.stamp(self, "Affinité ×%.1f" % (1.0 + 0.5 * Game.chain), Vector2(200.0, y + (30.0 if Game.combo > 1 else 0.0) - 4.0), 20, Sketch.STAMP, 0.03)
+		_plaque_stamp(ci, "Affinité ×%.1f" % (1.0 + 0.5 * Game.chain), CHAIN_POS, 20, Sketch.STAMP.darkened(0.4), 0.03)
 	if Game.buff_left > 0.0:
-		Sketch.stamp(self, "Restauré ×%d  %ds" % [int(Game.buff_mult_val), ceili(Game.buff_left)], Vector2(690.0, y - 20.0), 18, Sketch.ACCENT, 0.03)
+		_plaque_stamp(ci, "Restauré ×%d  %ds" % [int(Game.buff_mult_val), ceili(Game.buff_left)], BUFF_POS, 18, Sketch.ACCENT.darkened(0.3), 0.03)
 	if Game.levels[Game.F_MARKET] >= 1:
-		Sketch.text(self, "Bourse", Vector2(576.0, 530.0), 15, Sketch.INK_SOFT)
+		var m := MARKET_RECT
+		Sketch.rrect(ci, m, 8.0, Access.paper(Sketch.CREAM), Sketch.INK_SOFT, Access.line_w(1.6), 30.0, false)
+		Sketch.text(ci, "Bourse", Vector2(m.position.x + 8.0, m.position.y + 30.0), 16, Access.text_col(Sketch.INK))
 		for e in 4:
 			var v := Game.market_mult(e)
-			var h := 10.0 + (v - 0.5) * 22.0
+			var bh := clampf(6.0 + (v - 0.5) * 18.0, 6.0, 24.0)
 			var col: Color = ItemsData.EMOTIONS[e]["color"]
-			var r := Rect2(640.0 + e * 28.0, 530.0 - h, 18.0, h)
-			draw_rect(r, col)
-			draw_rect(r, Sketch.INK, false, 1.5)
+			var bx := m.position.x + 78.0 + e * 28.0
+			var r := Rect2(bx, m.position.y + 28.0 - bh, 18.0, bh)
+			ci.draw_rect(r, col)
+			ci.draw_rect(r, Sketch.INK, false, 1.5)
+			# initiale sous la barre : la couleur ne porte jamais seule l'information (Joie, Regret, Fierté, Espoir)
+			Sketch.text(ci, String(EMOTION_INITIALS[e]), Vector2(bx - 3.0, m.position.y + 44.0), 15, Access.text_col(Sketch.INK), HORIZONTAL_ALIGNMENT_CENTER, 24.0)

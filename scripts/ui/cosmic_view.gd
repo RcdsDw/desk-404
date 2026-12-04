@@ -19,9 +19,11 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
 	_armed = maxf(_armed - delta, 0.0)
 	_flash = maxf(_flash - delta, 0.0)
-	queue_redraw()
+	Sketch.redraw_tick(self, delta)
 
 
 func _row_rect(i: int) -> Rect2:

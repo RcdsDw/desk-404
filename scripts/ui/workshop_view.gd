@@ -47,6 +47,7 @@ var _sv: SubViewport
 var _tex: Texture2D
 var _frags_root: Node2D
 var _fx: Control
+var _rd_acc: float = 0.0
 var _frags: Array[Frag] = []
 var _drag: Frag = null
 var _grab_off: Vector2 = Vector2.ZERO
@@ -329,10 +330,15 @@ func _process(delta: float) -> void:
 			_rebuild(Game.current_job, false)
 	elif _state == State.WORK:
 		_clear()
-	for f in _frags:
-		f.queue_redraw()
-	_fx.queue_redraw()
-	queue_redraw()
+	if not is_visible_in_tree():
+		return
+	_rd_acc += delta
+	if _rd_acc >= Sketch.redraw_interval:   # 0 sur GPU : chaque image ; 20 Hz en rendu logiciel
+		_rd_acc = 0.0
+		for f in _frags:
+			f.queue_redraw()
+		_fx.queue_redraw()
+		queue_redraw()
 
 
 func _animate_done() -> void:

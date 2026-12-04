@@ -3,6 +3,7 @@ extends Node
 ## difficulté croissante, Tri Magnétique modéré (outil de dev, headless, sauvegarde isolée).
 
 func _ready() -> void:
+	Engine.time_scale = 3.0
 	SaveManager.save_path = "user://test_save.json"
 	Game.from_dict({})
 	var main: Node = load("res://scenes/main.tscn").instantiate()
@@ -41,7 +42,7 @@ func _ready() -> void:
 					problems += 1
 				count_sum += counter._belt_n
 				similar_sum += sim
-			print("âmes=%d tri=%d → objets sur le tapis: %.1f | intrus de même émotion: %.1f | vitesse %.0f px/s" % [souls, magnet, float(count_sum) / runs, float(similar_sum) / runs, Game.belt_speed()])
+			print("âmes=%d tri=%d → objets sur le tapis: %.1f | intrus de même émotion: %.1f | vitesse %.0f px/s" % [souls, magnet, float(count_sum) / runs, float(similar_sum) / runs, Game.belt_max_speed()])
 	# objet de dossier : il doit aussi se fondre dans le tapis
 	counter.target_item = 103
 	counter.spirit_emotion = 2
@@ -56,5 +57,59 @@ func _ready() -> void:
 			if v.broken or v.get("special") == true:
 				problems += 1
 	print("objet de dossier présent et sans marque: ", found)
+	# --- tapis à maintenir, moteur automatique, oreille et bras
+	Game.equipment = {}
+	Game.invalidate()
+	counter.target_item = 6
+	counter.spirit_emotion = 3
+	counter.dossier_id = -1
+	counter.is_broken = false
+	counter._build_belt(false)
+	counter.state = Counter.State.WAITING
+	counter.clue_level = 2
+	counter._clue_text = "indice"
+	counter._wait_time = 0.0
+	counter._hold_mouse = false
+	var x0: float = counter._belt_x[0]
+	await get_tree().create_timer(0.5).timeout
+	print("tapis immobile sans bouton: ", is_equal_approx(counter._belt_x[0], x0), " (vitesse ", snappedf(counter._belt_v, 0.1), ")")
+	counter._hold_mouse = true
+	await get_tree().create_timer(0.8).timeout
+	print("tapis qui avance en tenant le bouton: ", counter._belt_x[0] != x0, " | vitesse ", snappedf(counter._belt_v, 1.0), " px/s (max ", Game.belt_max_speed(), ")")
+	counter._hold_mouse = false
+	await get_tree().create_timer(2.5).timeout
+	print("arrêt après relâchement: vitesse ", snappedf(counter._belt_v, 0.1))
+	# achats d'équipement
+	Game.ee = BigNum.from_float(1.0e6)
+	print("achat moteur_vitesse: ", Game.buy_equip("moteur_vitesse"), " | vitesse max ", Game.belt_max_speed(), " (attendu 81) | coût suivant ", Game.equip_cost("moteur_vitesse").format())
+	Game.equipment["moteur_auto"] = 2
+	Game.equipment["oreille"] = 3
+	Game.equipment["bras"] = 8
+	Game.invalidate()
+	var v0: float = counter._belt_x[0]
+	await get_tree().create_timer(1.0).timeout
+	print("moteur auto 40 % sans rien tenir: avance=", counter._belt_x[0] != v0, " | vitesse ", snappedf(counter._belt_v, 1.0), " (visée ", snappedf(Game.belt_max_speed() * 0.4, 1.0), ") | fiabilité du bras ", snappedf(Game.arm_accuracy(), 0.01))
+	# oreille : l'âme est écoutée toute seule
+	counter.clue_level = 0
+	counter._ear_t = 0.0
+	await get_tree().create_timer(1.2).timeout
+	print("oreille niveau 3: indice donné tout seul → niveau ", counter.clue_level)
+	# bras : l'objet attendu passe devant le bras et est attrapé
+	Game.equipment["bras"] = 8
+	counter.state = Counter.State.WAITING
+	counter.clue_level = 2
+	var served_before := Game.souls_served
+	var target_view: ItemView = null
+	for v in counter.belt_items:
+		if v.visible and v.item_id == counter.target_item:
+			target_view = v
+	for t in 40:
+		counter._hold_mouse = true
+		counter._arm_tried = false
+		await get_tree().create_timer(0.5).timeout
+		if counter.state != Counter.State.WAITING:
+			break
+	print("bras: objet attrapé et âme servie: ", Game.souls_served > served_before or counter.state == Counter.State.LEAVING, " | état ", counter.state)
+	counter._hold_mouse = false
 	print("PROBLÈMES: ", problems)
 	get_tree().quit()

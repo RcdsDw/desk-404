@@ -50,9 +50,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if is_visible_in_tree():
-		queue_redraw()
+		Sketch.redraw_tick(self, delta)
 
 
 # ---------------------------------------------------------------- géométrie

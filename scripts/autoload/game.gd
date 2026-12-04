@@ -10,6 +10,7 @@ signal prestiged(tk_gained: int)
 signal cosmic_done(se_gained: int)
 signal event_fired(key: String)
 signal ending_chosen(choice: String)
+signal equipment_changed
 
 # Indices des étages (voir FloorsData.FLOORS)
 const F_COUNTER := 0
@@ -28,12 +29,15 @@ const STAT_DEFAULTS := {
 	"rare_soul_chance": 0.005, "double_stamp_chance": 0.0, "grind_unclaimed": 0.0,
 	"compound_rate": 0.0, "all_floors_bonus": 0.0, "catharsis": 0.0,
 	"pn_gain_mult": 1.0, "tk_gain_mult": 1.0,
+	"belt_speed_mult": 1.0, "belt_auto": 0.0, "belt_accel": 0.0, "ear_level": 0.0, "arm_level": 0.0,
+	"insist_mult": 1.0, "mistake_penalty": 0.2, "labels_always": 0.0,
 }
 const COMBO_WINDOW := 15.0
 const MARKET_PERIOD := 240.0
 const BROKEN_CHANCE := 0.22
 const HIDDEN_BRANCH_DOSSIERS := 5
 const COSMIC_TK_STEP := 20.0
+const BELT_BASE_SPEED := 60.0   # px/s, tapis tenu, sans amélioration
 const DOSSIER_PITY := 250      # un Dossier Prioritaire est garanti au bout de tant d'âmes ordinaires
 const RECENT_SOULS_MAX := 40
 const SOUL_MILESTONES := [10, 50, 100, 250, 500, 1000, 2500]
@@ -50,6 +54,8 @@ var se_lifetime: int = 0
 var prestige_count: int = 0
 var cosmic_count: int = 0
 var rules: Dictionary = {}               # id -> niveau
+var equipment: Dictionary = {}           # id -> niveau (améliorations du guichet, achetées en EE)
+var eggs_found: Array[String] = []       # curiosités découvertes sur l'interface
 var ending: String = ""                  # "", "door" ou "director"
 var memos_seen: Array[String] = []
 var events_fired: Array[String] = []
@@ -62,6 +68,14 @@ var souls_served: int = 0
 var jobs_done: int = 0
 var souls_since_dossier: int = 0
 var buy_amount: int = 1
+# statistiques de service (récapitulatif)
+var playtime: float = 0.0
+var mistakes_total: int = 0
+var best_combo: int = 0
+var cat_pets: int = 0
+var tickles: int = 0
+var arm_grabs: int = 0
+var belt_distance: float = 0.0     # pixels parcourus par le tapis
 
 # --- État de session (non sauvegardé) ----------------------------------------
 var unspent_secs: float = 0.0
@@ -73,6 +87,7 @@ var buff_left: float = 0.0
 var buff_mult_val: float = 1.0
 var play_clock: float = 0.0
 
+var cat_cooldown: float = 0.0            # délai avant de pouvoir caresser de nouveau le chat de bureau
 var _stats: Dictionary = {}
 var _stats_dirty: bool = true
 var _prod_cache: BigNum = BigNum.zero()
@@ -85,6 +100,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	play_clock += delta
+	if SaveManager.autosave_enabled:
+		playtime += delta
+	cat_cooldown = maxf(cat_cooldown - delta, 0.0)
 	unspent_secs += delta
 	if combo_timer > 0.0:
 		combo_timer -= delta
@@ -124,6 +142,12 @@ func _rebuild_stats() -> void:
 			continue
 		for fx: Dictionary in SkillsData.by_id(id).get("effects", []):
 			_apply_effect(fx["stat"], fx["mode"], float(fx["per_level"]), lvl)
+	for eid: String in equipment:
+		var el := int(equipment[eid])
+		if el <= 0:
+			continue
+		for fx: Dictionary in EquipmentData.by_id(eid).get("effects", []):
+			_apply_effect(fx["stat"], fx["mode"], float(fx["per_level"]), el)
 	for rid: String in rules:
 		var rl := int(rules[rid])
 		if rl <= 0:
@@ -271,6 +295,61 @@ func chain_cap() -> int:
 	return mini(2 + floori(levels[F_LOVE] / 5.0), 8)
 
 
+# --- Curiosités (easter eggs) et chat de bureau --------------------------------
+
+func egg_found(id: String) -> bool:
+	return id in eggs_found
+
+
+## Note une curiosité ; renvoie true si c'est la première fois (récompense : 10 s de production).
+func find_egg(id: String) -> bool:
+	if id in eggs_found:
+		return false
+	eggs_found.append(id)
+	add_ee(total_prod().mul_f(10.0).add(BigNum.from_float(5.0)))
+	return true
+
+
+## Caresse le chat de bureau : un peu d'EE, avec un délai de récupération.
+func pet_cat() -> BigNum:
+	if cat_cooldown > 0.0 or equip_level("chat") < 1:
+		return BigNum.zero()
+	cat_cooldown = 18.0
+	cat_pets += 1
+	var gain := total_prod().mul_f(4.0 * equip_level("chat")).add(BigNum.from_float(3.0 * equip_level("chat")))
+	add_ee(gain)
+	return gain
+
+
+# --- Équipement du guichet ---------------------------------------------------
+
+func equip_level(id: String) -> int:
+	return int(equipment.get(id, 0))
+
+
+func equip_cost(id: String) -> BigNum:
+	var e: Dictionary = EquipmentData.by_id(id)
+	if e.is_empty():
+		return BigNum.zero()
+	return BigNum.from_float(float(e["cost_base"]) * pow(float(e["cost_r"]), equip_level(id)))
+
+
+func can_buy_equip(id: String) -> bool:
+	var e: Dictionary = EquipmentData.by_id(id)
+	return not e.is_empty() and equip_level(id) < int(e["max_level"]) and ee.gte(equip_cost(id))
+
+
+func buy_equip(id: String) -> bool:
+	if not can_buy_equip(id):
+		return false
+	ee = ee.sub(equip_cost(id))
+	equipment[id] = equip_level(id) + 1
+	unspent_secs = 0.0
+	invalidate()
+	equipment_changed.emit()
+	return true
+
+
 # --- Compétences -------------------------------------------------------------
 
 func skill_level(id: String) -> int:
@@ -413,8 +492,34 @@ func belt_count() -> int:
 	return clampi(6 + floori(souls_served / 60.0), 6, 12)
 
 
-func belt_speed() -> float:
-	return lerpf(38.0, 80.0, progress_level())
+## Vitesse maximale du tapis (px/s) quand on tient le bouton.
+func belt_max_speed() -> float:
+	return BELT_BASE_SPEED * stat("belt_speed_mult")
+
+
+## Vitesse de réaction du tapis (plus grand = plus nerveux).
+func belt_accel_rate() -> float:
+	return lerpf(2.0, 12.0, clampf(stat("belt_accel") / 5.0, 0.0, 1.0))
+
+
+## Fiabilité du bras de saisie (0 sans bras).
+func arm_accuracy() -> float:
+	if stat("arm_level") < 1.0:
+		return 0.0
+	return clampf(0.30 + 0.08 * stat("arm_level") + 0.04 * stat("auto_pick_level"), 0.0, 0.97)
+
+
+## Délai avant que l'âme soit écoutée automatiquement (-1 : jamais).
+func ear_delay() -> float:
+	match int(stat("ear_level")):
+		0:
+			return -1.0
+		1:
+			return 4.0
+		2:
+			return 2.0
+		_:
+			return 0.6
 
 
 func similar_ratio() -> float:
@@ -449,7 +554,7 @@ func serve_soul(info: Dictionary) -> BigNum:
 	last_emotion = emotion
 
 	var mult := stat("reward_mult") * market_mult(emotion) * (1.0 + 0.5 * chain) * combo * float(info.get("extra", 1.0))
-	mult *= pow(0.8, int(info.get("mistakes", 0)))  # chaque erreur coûte 20 % de la récompense
+	mult *= pow(1.0 - clampf(stat("mistake_penalty"), 0.0, 0.5), int(info.get("mistakes", 0)))  # chaque erreur coûte 20 % de la récompense (moins avec l'assurance)
 	if bool(info.get("impatient", false)):
 		mult *= 0.5
 	var reward := base_soul_reward().mul_f(mult)
@@ -458,6 +563,7 @@ func serve_soul(info: Dictionary) -> BigNum:
 		ee_run = ee_run.add(reward)  # « double tamponnage » : compte double pour le prestige
 	souls_served += 1
 	souls_since_dossier += 1
+	best_combo = maxi(best_combo, combo)
 	if souls_served in SOUL_MILESTONES:
 		fire("souls_%d" % souls_served)
 	if combo >= 3:
@@ -625,12 +731,14 @@ func apply_offline(seconds: float) -> BigNum:
 func to_dict() -> Dictionary:
 	return {
 		"ee": ee.to_save(), "ee_run": ee_run.to_save(), "ee_lifetime": ee_lifetime.to_save(),
-		"pn": pn.to_save(), "tk": tk, "tk_cycle": tk_cycle, "se": se, "se_lifetime": se_lifetime,
+		"pn": pn.to_save(), "equipment": equipment, "eggs_found": eggs_found, "tk": tk, "tk_cycle": tk_cycle, "se": se, "se_lifetime": se_lifetime,
 		"prestige_count": prestige_count, "cosmic_count": cosmic_count, "rules": rules, "ending": ending,
 		"memos_seen": memos_seen, "events_fired": events_fired, "recent_souls": recent_souls,
 		"levels": levels, "skills": skills,
 		"dossiers_done": dossiers_done, "current_job": current_job,
-		"souls_served": souls_served, "jobs_done": jobs_done, "souls_since_dossier": souls_since_dossier, "buy_amount": buy_amount,
+		"souls_served": souls_served, "jobs_done": jobs_done, "souls_since_dossier": souls_since_dossier,
+		"playtime": playtime, "mistakes_total": mistakes_total, "best_combo": best_combo, "cat_pets": cat_pets,
+		"tickles": tickles, "arm_grabs": arm_grabs, "belt_distance": belt_distance, "buy_amount": buy_amount,
 	}
 
 
@@ -664,9 +772,24 @@ func from_dict(d: Dictionary) -> void:
 	souls_served = int(d.get("souls_served", 0))
 	jobs_done = int(d.get("jobs_done", 0))
 	souls_since_dossier = int(d.get("souls_since_dossier", 0))
+	playtime = float(d.get("playtime", 0.0))
+	mistakes_total = int(d.get("mistakes_total", 0))
+	best_combo = int(d.get("best_combo", 0))
+	cat_pets = int(d.get("cat_pets", 0))
+	tickles = int(d.get("tickles", 0))
+	arm_grabs = int(d.get("arm_grabs", 0))
+	belt_distance = float(d.get("belt_distance", 0.0))
 	var saved: Array = d.get("levels", [])
 	for i in levels.size():
 		levels[i] = int(saved[i]) if i < saved.size() else 0
+	eggs_found = []
+	for egg in d.get("eggs_found", []):
+		eggs_found.append(String(egg))
+	equipment = {}
+	var saved_equipment: Dictionary = d.get("equipment", {})
+	for eid: String in saved_equipment:
+		if not EquipmentData.by_id(eid).is_empty():
+			equipment[eid] = int(saved_equipment[eid])
 	skills = {}
 	var saved_skills: Dictionary = d.get("skills", {})
 	for id: String in saved_skills:

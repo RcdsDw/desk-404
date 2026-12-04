@@ -9,6 +9,8 @@ var index: int = 0
 var _hover_btn: bool = false
 var _bounce: float = 0.0
 var _hover_t: float = 0.0
+var _acc: float = 0.0
+var _key: String = ""
 
 
 func setup(i: int) -> void:
@@ -22,9 +24,31 @@ func setup(i: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if visible:
-		_hover_t = move_toward(_hover_t, 1.0 if _hover_btn else 0.0, delta * 9.0)
-		queue_redraw()
+	if not visible:
+		return
+	var prev_h := _hover_t
+	_hover_t = move_toward(_hover_t, 1.0 if _hover_btn else 0.0, delta * 9.0)
+	_acc += delta
+	# Redessin seulement quand quelque chose change : le dessin crayonné coûte cher (et plus encore en rendu logiciel).
+	if _hover_t != prev_h or _bounce > 0.001:
+		if _acc >= 0.033:
+			_acc = 0.0
+			queue_redraw()
+	elif _acc >= 0.2:
+		_acc = 0.0
+		var key := _state_key()
+		if key != _key:
+			_key = key
+			queue_redraw()
+
+
+## Signature de ce qui est affiché (les textes et l'état « achetable »).
+func _state_key() -> String:
+	if not Game.is_unlocked(index):
+		return "locked"
+	var count := Game.buy_amount
+	var cost := Game.floor_cost(index, count)
+	return "%d|%d|%s|%s|%s" % [Game.levels[index], count, Game.ee.gte(cost), cost.format(), Game.floor_prod(index).mul_f(Game.extra_mult()).format()]
 
 
 func _on_bought(i: int) -> void:

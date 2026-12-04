@@ -16,6 +16,13 @@ var _queue: Array[Dictionary] = []
 
 func _ready() -> void:
 	Game.event_fired.connect(_on_event)
+	_random_timer = randf_range(RANDOM_MIN * 0.5, RANDOM_MAX * 0.5)   # les notes démarrent avec reset(), à l'entrée en partie
+
+
+## Nouvelle partie ou chargement : on repart d'une file vide.
+func reset() -> void:
+	_queue.clear()
+	_gap = 0.0
 	_random_timer = randf_range(RANDOM_MIN * 0.5, RANDOM_MAX * 0.5)
 	if SaveManager.offline_seconds > 3600.0:
 		Game.fire("idle_return", true)
@@ -25,7 +32,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_gap = maxf(_gap - delta, 0.0)
-	_random_timer -= delta
+	if SaveManager.autosave_enabled:   # pas de notes d'ambiance sur l'écran titre
+		_random_timer -= delta
 	if _random_timer <= 0.0:
 		_random_timer = randf_range(RANDOM_MIN, RANDOM_MAX)
 		_on_event("random")

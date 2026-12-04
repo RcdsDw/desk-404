@@ -13,6 +13,8 @@ var _close_hover: bool = false
 var _hover_t: float = 0.0
 var _tween: Tween
 var _closing: bool = false
+var _frame_layer: DrawLayer
+var _title_layer: DrawLayer
 
 
 func setup(title: String, view: Control) -> Overlay:
@@ -20,6 +22,12 @@ func setup(title: String, view: Control) -> Overlay:
 	size = Vector2(880.0, 720.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
+	_frame_layer = DrawLayer.new(_paint_frame, true)
+	_frame_layer.size = size
+	add_child(_frame_layer)
+	_title_layer = DrawLayer.new(_paint_title)
+	_title_layer.size = size
+	add_child(_title_layer)
 	view.position = Ui.VIEW_RECT.position
 	add_child(view)
 	return self
@@ -85,19 +93,27 @@ func _process(delta: float) -> void:
 		return
 	_typer.tick(delta)
 	_hover_t = move_toward(_hover_t, 1.0 if _close_hover else 0.0, delta * 8.0)
-	queue_redraw()
+	_title_layer.queue_redraw()
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Sketch.PAPER)
-	Sketch.rrect(self, Rect2(12.0, 12.0, 856.0, 696.0), 14.0, Sketch.CREAM.lerp(Sketch.PAPER, 0.25), Sketch.INK, 3.0, 70.0)
+
+
+## Cadre de la feuille : dessiné une seule fois.
+func _paint_frame(ci: CanvasItem) -> void:
+	Sketch.rrect(ci, Rect2(12.0, 12.0, 856.0, 696.0), 14.0, Sketch.CREAM.lerp(Sketch.PAPER, 0.25), Sketch.INK, 3.0, 70.0)
+	Sketch.line(ci, Vector2(36.0, 72.0), Vector2(520.0, 72.0), Color(Sketch.INK, 0.5), 2.0, 71.0)
+
+
+## Titre tapé à la machine et bouton « Fermer » (animés).
+func _paint_title(ci: CanvasItem) -> void:
 	var typed := _typer.shown_text()
-	Sketch.title(self, typed, Vector2(36.0, 58.0), 30, Sketch.INK)
+	Sketch.title(ci, typed, Vector2(36.0, 58.0), 30, Sketch.INK)
 	# curseur de frappe qui clignote tant que le titre s'écrit
 	if not _typer.done and fmod(Time.get_ticks_msec() / 1000.0, 0.7) < 0.4:
 		var w := Ui.title.get_string_size(typed, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-		draw_rect(Rect2(38.0 + w, 36.0, 3.0, 26.0), Color(Sketch.INK, 0.6))
-	Sketch.line(self, Vector2(36.0, 72.0), Vector2(520.0, 72.0), Color(Sketch.INK, 0.5), 2.0, 71.0)
+		ci.draw_rect(Rect2(38.0 + w, 36.0, 3.0, 26.0), Color(Sketch.INK, 0.6))
 	var fill := Sketch.PAPER_DARK.lerp(Sketch.CREAM.lightened(0.2), _hover_t)
-	Sketch.rrect(self, CLOSE_RECT, 10.0, fill, Sketch.INK, 2.4, 72.0)
-	Sketch.text(self, "Fermer", Vector2(CLOSE_RECT.position.x, CLOSE_RECT.position.y + 26.0), 20, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, CLOSE_RECT.size.x)
+	Sketch.rrect(ci, CLOSE_RECT, 10.0, fill, Sketch.INK, 2.4, 72.0, false)
+	Sketch.text(ci, "Fermer", Vector2(CLOSE_RECT.position.x, CLOSE_RECT.position.y + 26.0), 20, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, CLOSE_RECT.size.x)

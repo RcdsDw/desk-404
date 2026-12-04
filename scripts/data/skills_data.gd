@@ -21,7 +21,7 @@ const NODES := [
 		"max_level": 4, "cost_base": 20.0, "cost_r": 2.2, "requires": ["scanner_aura"], "pos": Vector2(0, 1),
 		"effects": [{"stat": "spawn_delay_mult", "mode": "mul", "per_level": 0.840896}]},
 	{"id": "bras_meca", "branch": 0, "name": "Bras Mécaniques",
-		"desc": "Un bras attrape l'objet tout seul, mais lentement. Chaque niveau raccourcit son délai de 1,6 s.",
+		"desc": "Rend le Bras de saisie (équipement du guichet) plus fiable : +4 % par niveau.",
 		"max_level": 10, "cost_base": 25.0, "cost_r": 1.5, "requires": ["scanner_aura"], "pos": Vector2(1, 1),
 		"effects": [{"stat": "auto_pick_level", "mode": "add", "per_level": 1.0}]},
 	{"id": "courrier_express", "branch": 0, "name": "Courrier Express",

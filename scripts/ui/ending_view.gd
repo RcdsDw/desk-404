@@ -35,11 +35,14 @@ var _t: float = 0.0
 var _cursor: Vector2 = Vector2.ZERO
 
 
+const SOFT := Color("#3f4145")   # texte secondaire : ≥ 4,5:1 sur PAPER
+
+
 func _ready() -> void:
 	size = Vector2(1280.0, 720.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	modulate.a = 0.0
-	create_tween().tween_property(self, "modulate:a", 1.0, 0.9)
+	create_tween().tween_property(self, "modulate:a", 1.0, Access.dur(0.9))
 	Audio.duck(true)
 	if start_at == "choice":
 		_enter_choice()
@@ -99,9 +102,9 @@ func _next_scene() -> void:
 	if _scene_i + 1 < _story.size():
 		_busy = true
 		var tw := create_tween()
-		tw.tween_property(self, "_alpha", 0.0, 0.35)
+		tw.tween_property(self, "_alpha", 0.0, Access.dur(0.35))
 		tw.tween_callback(func() -> void: _begin_scene(_scene_i + 1))
-		tw.tween_property(self, "_alpha", 1.0, 0.35)
+		tw.tween_property(self, "_alpha", 1.0, Access.dur(0.35))
 		tw.tween_callback(func() -> void: _busy = false)
 		return
 	match _state:
@@ -149,7 +152,7 @@ func _leave() -> void:
 	_busy = true
 	Audio.duck(false)
 	var tw := create_tween()
-	tw.tween_property(self, "modulate:a", 0.0, 0.8)
+	tw.tween_property(self, "modulate:a", 0.0, Access.dur(0.8))
 	tw.tween_callback(func() -> void:
 		finished.emit()
 		queue_free())
@@ -168,6 +171,28 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 		return
+	_advance(event.position)
+
+
+## Clavier : Espace, Entrée ou flèche droite avancent ; 1 et 2 choisissent la porte ou le Directeur.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	match (event as InputEventKey).keycode:
+		KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_RIGHT:
+			_advance(Vector2(-1.0, -1.0))
+		KEY_1:
+			if _state == S.CHOICE and _choice_typer.done:
+				_choose("door")
+		KEY_2:
+			if _state == S.CHOICE and _choice_typer.done:
+				_choose("director")
+		_:
+			return
+	get_viewport().set_input_as_handled()
+
+
+func _advance(pos: Vector2) -> void:
 	match _state:
 		S.SCENES, S.EPILOGUE:
 			if _await_click:
@@ -180,9 +205,9 @@ func _gui_input(event: InputEvent) -> void:
 		S.CHOICE:
 			if not _choice_typer.done:
 				_choice_typer.finish()
-			elif DOOR_RECT.has_point(event.position):
+			elif DOOR_RECT.has_point(pos):
 				_choose("door")
-			elif DIRECTOR_RECT.has_point(event.position):
+			elif DIRECTOR_RECT.has_point(pos):
 				_choose("director")
 		S.CREDITS:
 			if _credits_end:
@@ -240,13 +265,13 @@ func _draw_story() -> void:
 	if _qi < _queue.size():
 		y = _draw_q(_queue[_qi], _typer.shown, y, true)
 	if _await_click and fmod(_t, 1.4) < 0.9:
-		Sketch.text(self, "Clique pour continuer", Vector2(0.0, 690.0), 18, _c(Color(Sketch.INK_SOFT, 0.8)), HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		Sketch.text(self, "Clique ou Espace pour continuer", Vector2(0.0, 690.0), 18, _c(SOFT), HORIZONTAL_ALIGNMENT_CENTER, size.x)
 
 
 func _draw_q(q: Dictionary, shown: int, y: float, current: bool) -> float:
 	var is_title: bool = q["kind"] == "title"
 	var fs := 30 if is_title else 22
-	var col := Sketch.INK if (is_title or current) else Color(Sketch.INK, 0.72)
+	var col := Sketch.INK if (is_title or current) else Sketch.INK.lerp(Sketch.PAPER, 0.2)
 	var y2 := _block(q["text"], shown, Ui.title, fs, col, y)
 	if current and not _typer.done and fmod(_t, 0.7) < 0.4:
 		draw_rect(Rect2(_cursor.x, _cursor.y - fs * 0.8, 3.0, fs), _c(Color(Sketch.INK, 0.6)))
@@ -267,12 +292,14 @@ func _draw_choice() -> void:
 
 func _draw_choice_card(r: Rect2, d: Dictionary, hover: bool) -> void:
 	var fill := Sketch.CREAM.lightened(0.25) if hover else Sketch.CREAM
-	Sketch.rrect(self, Rect2(r.position + Vector2(0.0, -4.0 if hover else 0.0), r.size), 12.0, fill, Sketch.INK, 3.0, 140.0 + r.position.x)
-	Sketch.title(self, String(d["label"]), Vector2(r.position.x + 24.0, r.position.y + 48.0 - (4.0 if hover else 0.0)), 25, Sketch.INK)
-	var hint_y := r.position.y + 84.0 - (4.0 if hover else 0.0)
+	var lift := 4.0 if (hover and not Access.reduced_motion) else 0.0
+	Sketch.rrect(self, Rect2(r.position + Vector2(0.0, -lift), r.size), 12.0, fill, Sketch.INK, 3.0, 140.0 + r.position.x)
+	Sketch.title(self, String(d["label"]), Vector2(r.position.x + 24.0, r.position.y + 48.0 - lift), 25, Sketch.INK)
+	var hint_y := r.position.y + 84.0 - lift
 	for ln: String in Typewriter.wrap(Ui.body, String(d["hint"]), 19, r.size.x - 48.0):
-		draw_string(Ui.body, Vector2(r.position.x + 24.0, hint_y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Sketch.INK_SOFT)
+		draw_string(Ui.body, Vector2(r.position.x + 24.0, hint_y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, SOFT)
 		hint_y += 24.0
+	Sketch.text(self, "Touche %d" % (1 if r == DOOR_RECT else 2), Vector2(r.position.x + 24.0, r.end.y - 14.0 - lift), 16, SOFT)
 
 
 func _draw_credits() -> void:
@@ -280,10 +307,10 @@ func _draw_credits() -> void:
 	Sketch.title(self, "Desk 404", Vector2(0.0, y), 54, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	y += 120.0
 	for e: Dictionary in EndingData.CREDITS:
-		Sketch.text(self, String(e["role"]), Vector2(0.0, y), 22, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		Sketch.text(self, String(e["role"]), Vector2(0.0, y), 22, SOFT, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		Sketch.title(self, String(e["name"]), Vector2(0.0, y + 34.0), 28, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		y += 104.0
 	y += 40.0
 	Sketch.title(self, String(EndingData.AUTHOR_LINE), Vector2(0.0, y), 24, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	if _credits_end and fmod(_t, 1.4) < 0.9:
-		Sketch.text(self, "Clique pour revenir au guichet", Vector2(0.0, 690.0), 18, Color(Sketch.INK_SOFT, 0.85), HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		Sketch.text(self, "Clique ou Espace pour revenir au guichet", Vector2(0.0, 690.0), 18, SOFT, HORIZONTAL_ALIGNMENT_CENTER, size.x)

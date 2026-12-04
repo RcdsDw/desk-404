@@ -154,3 +154,26 @@ const AUTHOR_LINE := "…"                                       # dernière lig
 - Objets ordinaires : ids 0..27 (`ItemsData.ITEMS`, 7 par émotion) ; objets de dossier : 100..114.
 - `ClueData` (`scripts/data/clues_data.gd`) : `static func clue(item_id: int, level: int, sd: int) -> String` (niveau 1 : vague ≤ 120 car. ; niveau 2 : précis ≤ 130 car. ; JAMAIS le nom de l'objet ni un synonyme direct ; humour noir ; ces lignes sont le principal vecteur comique du jeu), `wrong_line(sd)`, `impatient_line(sd)`, `waiting_line(sd)` (l'âme patiente pendant la réparation), `thanks_line(sd)` (ses derniers mots en partant) : ≤ 90 car. chacune, ≥ 60 variantes par pool. Déterministe pour une même graine.
 - `ItemView` : les noms d'objet ne s'affichent qu'au survol ; aucune marque ne doit distinguer l'objet attendu sur le tapis (ni fissures, ni liseré).
+
+## Objets v3 (60) et stats d'équipement
+- Objets ordinaires : ids 0..59 (15 par émotion, voir `ItemsData.ITEMS`) ; objets de dossier 100..114. Les ids 28..59 sont nouveaux : ils ont besoin d'une icône (ItemView) et de leurs indices (ClueData : 6 de niveau 1 + 5 de niveau 2 chacun).
+- Nouvelles stats (équipement du guichet, achetées en EE) : `belt_speed_mult` (1, vitesse du tapis tenu), `belt_auto` (0, fraction de la vitesse maximale appliquée sans rien tenir), `ear_level` (0, l'âme est écoutée automatiquement), `arm_level` (0, un bras attrape l'objet attendu quand il passe devant lui).
+- Le tapis n'avance QUE quand on maintient le bouton « Avancer » (ou Espace) ; le moteur auto le fait avancer lentement tout seul.
+
+## v4 : humour partout, améliorations visibles, « satisfaisant »
+Mot d'ordre du jeu : **satisfaisant** (visuel, sonore, humoristique), chill mais jamais cérémonieux : on rit souvent, petit.
+
+### `BanterData` (`scripts/data/banter_data.gd`) : le fantôme bavarde
+`static func arrival_line(sd) -> String` (salut en arrivant, drôle, ≤ 80 car.), `mutter_line(sd)` (marmonne en attendant : digressions, plaintes, souvenirs, ≤ 90), `fast_line(sd)` (réagit quand le tapis défile très vite, ≤ 80), `grab_line(sd)` (réagit quand le bras mécanique lui prend l'objet, ≤ 80), `tickle_line(sd)` (on clique trop vite sur lui, ≤ 70), `praise_line(sd)` (le bon objet est trouvé vite, ≤ 80), puis des pools SUPPLÉMENTAIRES `wrong_line`, `impatient_line`, `waiting_line`, `thanks_line` (≤ 90) qui complètent ceux de `ClueData`. ≥ 100 variantes par fonction. Déterministe pour une graine.
+
+### `FlavorData` (`scripts/data/flavor_data.gd`) : le ton de l'interface
+`UPGRADES` (dict id → {"name", "desc" ≤ 110 car. qui garde l'effet chiffré, "flavor" ≤ 90 car. : blague de bas de fiche}) pour les 15 améliorations de `EquipmentData` (ids : moteur_vitesse, roulements, moteur_auto, etiqueteuse, oreille, bras, chaise, fiches, assurance, tampon_double, encrier, cafetiere, plante, mug, chat), `FLOORS` (8 entrées {"name","desc"} drôles qui gardent l'effet chiffré), `NAV` (infobulles drôles par bouton), `BUY_LINES` (≥ 70, ≤ 70 car.), `HUD_CAPTIONS` (≥ 40, ≤ 40 car., sous-titres du compteur d'Éclats d'Éther), `EGGS` (dict id → tableau d'au moins 5 répliques qui s'enchaînent quand on reclique ; ids : clock, window, lamp, plant_wall, cabinet_left, cabinet_right, poster, sign, stamp, ee_counter, building_title, gear, pet_cat, desk_plant, desk_mug, belt_button, konami, word_chat).
+
+### Sons « satisfaisants »
+Croquants, doux, squishy, ronds : jamais secs ni stridents. API `Audio` inchangée + `Audio.belt_loop(active: bool, speed01: float)` (ronronnement du tapis quand on le tient) et `Audio.sfx_pitch(name, semitones)` (même son, plus aigu, pour les séries d'achats).
+
+### ItemView statique
+Les objets ne bougent jamais d'eux-mêmes (pas de flottement, pas de survol qui les soulève) : seul le tapis les porte. Le survol éclaircit légèrement et affiche le nom.
+
+### Décor : emplacements exposés
+`Background.HOTSPOTS: Dictionary` (id → Rect2 en coordonnées écran) pour les zones interactives : clock, window, lamp, plant_wall, cabinet_left, cabinet_right, poster. Ces rectangles doivent correspondre EXACTEMENT à ce qui est dessiné.

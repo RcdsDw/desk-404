@@ -6,6 +6,7 @@ const POOL_SIZE := 8
 const SFX_NAMES: Array[String] = [
 	"stamp", "pneu", "ting", "paper", "click", "buy", "error", "fusion", "reveal", "piece",
 	"type1", "type2", "type3", "type_space", "type_return", "whoosh", "hover",
+	"pick", "grab", "belt_start", "belt_stop", "purr", "egg", "giggle", "coin", "squeak", "plop2",
 ]
 const MUSIC_NAMES: Array[String] = ["music1", "music2", "music3"]
 const CROSSFADE := 4.0
@@ -21,6 +22,9 @@ var _fading: bool = false
 var _music_on: bool = false
 var _ambience_player: AudioStreamPlayer
 var _duck_db: float = 0.0
+var _belt_player: AudioStreamPlayer
+var _belt_active: bool = false
+var _belt_speed: float = 0.0
 var _duck_tween: Tween
 var _volumes: Dictionary = {"master": 0.8, "sfx": 0.8, "music": 0.5}
 var _bus_names: Dictionary = {"master": "Master", "sfx": "SFX", "music": "Music"}
@@ -56,7 +60,11 @@ func _ready() -> void:
 	_ambience_player.bus = "Music"
 	_ambience_player.volume_db = -12.0
 	add_child(_ambience_player)
-	set_process(false)
+	_belt_player = AudioStreamPlayer.new()
+	_belt_player.bus = "SFX"
+	_belt_player.volume_db = -60.0
+	add_child(_belt_player)
+	set_process(true)
 
 func _ensure_bus(bus_name: String) -> void:
 	if AudioServer.get_bus_index(bus_name) != -1:
@@ -86,6 +94,12 @@ func _loop_stream(path: String) -> AudioStream:
 	return stream
 
 func sfx(sfx_name: String) -> void:
+	_play_sfx(sfx_name, 0.0)
+
+func sfx_pitch(sfx_name: String, semitones: float) -> void:
+	_play_sfx(sfx_name, semitones)
+
+func _play_sfx(sfx_name: String, semitones: float) -> void:
 	var key: String = sfx_name
 	var spread: float = 0.04
 	if sfx_name == "type":
@@ -105,7 +119,7 @@ func sfx(sfx_name: String) -> void:
 	if player == null:
 		player = _pool[0]
 	player.stream = _sfx[key]
-	player.pitch_scale = randf_range(1.0 - spread, 1.0 + spread)
+	player.pitch_scale = randf_range(1.0 - spread, 1.0 + spread) * pow(2.0, semitones / 12.0)
 	player.play()
 
 func start_music() -> void:
@@ -119,7 +133,6 @@ func start_music() -> void:
 	if _tracks.is_empty():
 		return
 	_play_next(2.0)
-	set_process(true)
 
 func _pick_track() -> int:
 	if _tracks.size() == 1:
@@ -145,7 +158,32 @@ func _play_next(fade_time: float) -> void:
 		tw.chain().tween_callback(old.stop)
 	tw.chain().tween_callback(func() -> void: _fading = false)
 
-func _process(_delta: float) -> void:
+func belt_loop(active: bool, speed01: float) -> void:
+	_belt_active = active
+	_belt_speed = clampf(speed01, 0.0, 1.0)
+
+func _belt_tick(delta: float) -> void:
+	if _belt_player.stream == null:
+		if not _belt_active:
+			return
+		_belt_player.stream = _loop_stream("res://audio/belt_loop.wav")
+		if _belt_player.stream == null:
+			_belt_active = false
+			return
+	var k: float = 1.0 - exp(-8.0 * delta)
+	if _belt_active:
+		if not _belt_player.playing:
+			_belt_player.volume_db = -60.0
+			_belt_player.play()
+		_belt_player.volume_db = lerpf(_belt_player.volume_db, lerpf(-22.0, -6.0, _belt_speed), k)
+		_belt_player.pitch_scale = lerpf(_belt_player.pitch_scale, lerpf(0.8, 1.4, _belt_speed), k)
+	elif _belt_player.playing:
+		_belt_player.volume_db = lerpf(_belt_player.volume_db, -60.0, 1.0 - exp(-12.0 * delta))
+		if _belt_player.volume_db < -50.0:
+			_belt_player.stop()
+
+func _process(delta: float) -> void:
+	_belt_tick(delta)
 	if not _music_on or _fading:
 		return
 	var p: AudioStreamPlayer = _players[_cur]

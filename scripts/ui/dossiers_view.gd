@@ -66,7 +66,9 @@ func _done(i: int) -> bool:
 	return Game.dossier_done(int(DossiersData.DOSSIERS[i]["id"]))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
 	var detail_open: bool = _open >= 0
 	for i: int in _items.size():
 		var show_it: bool = _done(i) and not detail_open
@@ -77,11 +79,10 @@ func _process(_delta: float) -> void:
 	_detail_item.visible = detail_open
 	_body.visible = detail_open
 	if detail_open:
-		_body.queue_redraw()
-	if detail_open:
+		Sketch.redraw_tick(_body, delta)
 		_detail_item.item_id = int(DossiersData.DOSSIERS[_open]["id"])
 		_detail_item.position = Vector2(DETAIL_RECT.end.x - 160.0, DETAIL_RECT.position.y + 22.0)
-	queue_redraw()
+	Sketch.redraw_tick(self, delta)
 
 
 func _gui_input(event: InputEvent) -> void:

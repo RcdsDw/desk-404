@@ -7,6 +7,7 @@ import multiprocessing
 import os
 import random
 import struct
+import sys
 import wave
 
 SR = 44100
@@ -140,145 +141,282 @@ def midi(m):
     return 440.0 * 2 ** ((m - 69) / 12.0)
 
 
-# ---------- effets sonores ----------
+# ---------- effets sonores (palette : squishy, croquant, doux, rond) ----------
+def bl(f0, f1, gt, dur, tau, gain=1.0, attack=0.012, harm=None, vib=0.0, vibf=0.0):
+    """Bloop : frequence f0 -> f1 (constante de temps gt), decroissance tau, vibrato optionnel."""
+    n = int(dur * SR)
+    out = []
+    ph = 0.0
+    for i in range(n):
+        t = i / SR
+        f = f1 + (f0 - f1) * math.exp(-t / gt)
+        if vib:
+            f *= 1.0 + vib * math.sin(TAU * vibf * t)
+        ph += TAU * f / SR
+        sm = math.sin(ph)
+        if harm:
+            for k, a in harm:
+                sm += a * math.sin(k * ph)
+        out.append(sm * math.exp(-t / tau) * min(1.0, t / attack) * gain)
+    return out
+
+
+def grains(dur, count, gtau, rng, fc, skew=1.0):
+    """Texture croquante : petits grains de bruit filtre, amplitudes aleatoires."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    gl = int(gtau * 7 * SR) + 8
+    for _ in range(count):
+        g = burst(lp(noise(gl, rng), fc), gtau)
+        t = dur * 0.9 * rng.random() ** skew
+        mix_into(out, g, t, rng.uniform(0.25, 1.0))
+    return out
+
+
 def make_stamp():
     r = random.Random(1)
-    n = int(0.38 * SR)
-    x = [0.0] * n
-    mix_into(x, tone(90, 0.32, 0.075, 1.0, 0.012, f_end=46))
-    c = hp(lp(noise(n, r), 2200), 300)
-    mix_into(x, burst(c[:int(0.1 * SR)], 0.015), 0.004, 0.4)
-    p = lp(noise(n, r), 900)
-    mix_into(x, burst(p[:int(0.22 * SR)], 0.06), 0.0, 0.5)
-    return save_sfx("stamp", x, 0.5, 3200)
+    x = [0.0] * int(0.4 * SR)
+    mix_into(x, bl(120, 52, 0.05, 0.35, 0.09, 1.0, 0.012, [(2, 0.3)]))
+    mix_into(x, bl(340, 130, 0.03, 0.15, 0.04, 0.35, 0.012), 0.0)
+    mix_into(x, burst(lp(noise(int(0.25 * SR), r), 800), 0.05), 0.0, 0.5)
+    mix_into(x, grains(0.15, 10, 0.004, r, 2000), 0.02, 0.2)
+    return save_sfx("stamp", x, 0.5, 3000, 0.012)
 
 
 def make_pneu():
     r = random.Random(2)
     n = int(0.85 * SR)
     x = [0.0] * n
-    sh = hp(lp(noise(n, r), 2400), 450)
+    sh = hp(lp(noise(n, r), 2000), 400)
     rise = int(0.45 * SR)
     for i in range(rise + int(0.06 * SR)):
         e = math.sin(i / rise * math.pi / 2) ** 2 if i < rise else math.exp(-(i - rise) / SR / 0.02)
-        x[i] += sh[i] * e * 0.5
-    mix_into(x, tone(400, 0.3, 0.07, 1.0, 0.012, f_end=170, harm=[(2, 0.15)]), 0.5, 0.8)
-    return save_sfx("pneu", x, 0.5, 3500)
+        x[i] += sh[i] * e * 0.4
+    mix_into(x, bl(200, 520, 0.03, 0.25, 0.06, 1.0, 0.012, [(2, 0.15)]), 0.5, 0.9)
+    mix_into(x, bl(300, 700, 0.025, 0.15, 0.035, 0.4, 0.012), 0.6, 1.0)
+    return save_sfx("pneu", x, 0.5, 3200)
 
 
 def make_ting():
-    f = 1175.0
     x = [0.0] * int(1.1 * SR)
-    for ratio, tau, g in ((1.0, 0.35, 1.0), (2.76, 0.18, 0.3), (5.4, 0.08, 0.08)):
-        mix_into(x, tone(f * ratio, 1.1, tau, g, 0.01))
-    return save_sfx("ting", x, 0.5, 5000, 0.012, 0.08)
+    for ratio, tau, g in ((1.0, 0.4, 1.0), (2.4, 0.2, 0.22), (4.1, 0.08, 0.06)):
+        mix_into(x, tone(1047.0 * ratio, 1.1, tau, g, 0.012))
+    mix_into(x, bl(300, 520, 0.02, 0.1, 0.03, 0.3), 0.0)
+    return save_sfx("ting", x, 0.5, 4200, 0.012, 0.1)
 
 
 def make_paper():
     r = random.Random(3)
-    n = int(0.6 * SR)
-    base = hp(lp(noise(n, r), 4500), 1200)
-    mod = [abs(v) for v in lp(noise(n, r), 40)]
+    n = int(0.55 * SR)
+    g = grains(0.55, 90, 0.005, r, 2800, 1.0)
+    base = lp(noise(n, r), 2200)
+    mod = [abs(v) for v in lp(noise(n, r), 30)]
     m = max(mod)
-    x = [base[i] * (mod[i] / m) ** 1.5 * math.sin(math.pi * i / n) ** 1.5 for i in range(n)]
-    return save_sfx("paper", x, 0.45, 3800, 0.015, 0.06)
+    x = [(g[i] + 0.15 * base[i] * mod[i] / m) * math.sin(math.pi * i / n) ** 1.2 for i in range(n)]
+    return save_sfx("paper", x, 0.45, 3200, 0.015, 0.06)
 
 
 def make_click():
-    r = random.Random(4)
-    n = int(0.07 * SR)
-    x = [0.0] * n
-    mix_into(x, burst(lp(noise(n, r), 3000), 0.008), 0, 0.4)
-    mix_into(x, tone(1300, 0.07, 0.014, 0.6, 0.008))
-    return save_sfx("click", x, 0.3, 3800, 0.008, 0.02)
+    x = bl(260, 620, 0.015, 0.07, 0.022, 1.0, 0.01, [(2, 0.2)])
+    return save_sfx("click", x, 0.3, 3500, 0.01, 0.02)
 
 
 def make_buy():
-    x = [0.0] * int(0.55 * SR)
-    h = [(2, 0.2), (3, 0.05)]
-    mix_into(x, tone(659.3, 0.4, 0.14, 0.8, 0.012, harm=h), 0.0)
-    mix_into(x, tone(880.0, 0.45, 0.17, 1.0, 0.012, harm=h), 0.13)
-    return save_sfx("buy", x, 0.45, 4500, 0.012, 0.08)
+    r = random.Random(14)
+    x = [0.0] * int(0.8 * SR)
+    for k, f in enumerate((523.3, 659.3, 784.0)):
+        t = 0.1 * k
+        mix_into(x, bl(f * 0.85, f, 0.012, 0.2, 0.06, 0.8, 0.012, [(2, 0.2)]), t)
+        mix_into(x, grains(0.06, 5, 0.003, r, 2500), t, 0.15)
+    mix_into(x, bl(900, 1046.5, 0.01, 0.5, 0.2, 1.0, 0.012, [(2, 0.18), (3, 0.05)]), 0.34)
+    return save_sfx("buy", x, 0.5, 4000, 0.012, 0.1)
 
 
 def make_error():
-    x = tone(300, 0.38, 0.1, 1.0, 0.015, f_end=185, harm=[(2, 0.25), (3, 0.1)])
-    return save_sfx("error", x, 0.45, 2500, 0.015, 0.06)
+    x = bl(300, 105, 0.07, 0.38, 0.14, 1.0, 0.015, [(2, 0.3)], 0.03, 9)
+    mix_into(x, bl(500, 200, 0.03, 0.1, 0.03, 0.3, 0.012), 0.0)
+    return save_sfx("error", x, 0.5, 2200, 0.015, 0.06)
 
 
 def make_fusion():
     x = [0.0] * int(1.2 * SR)
     for k, m in enumerate((57, 60, 64, 69)):
-        mix_into(x, tone(midi(m), 1.1, 0.5, 0.8, 0.03, harm=[(2, 0.25), (3, 0.08)]), 0.1 * k)
-    return save_sfx("fusion", x, 0.5, 4500, 0.02, 0.1)
+        f = midi(m)
+        mix_into(x, bl(f * 0.8, f, 0.04, 1.0, 0.5, 0.8, 0.03, [(2, 0.25), (3, 0.06)]), 0.1 * k)
+    return save_sfx("fusion", x, 0.5, 3800, 0.02, 0.1)
 
 
 def make_reveal():
-    x = tone(380, 0.3, 0.12, 1.0, 0.015, f_end=950, harm=[(2, 0.12)])
-    return save_sfx("reveal", x, 0.45, 4000, 0.015, 0.06)
+    x = bl(240, 820, 0.07, 0.32, 0.12, 1.0, 0.015, [(2, 0.12)])
+    mix_into(x, bl(360, 1000, 0.05, 0.2, 0.06, 0.4, 0.012), 0.09)
+    return save_sfx("reveal", x, 0.5, 3600, 0.015, 0.06)
 
 
 def make_piece():
     r = random.Random(5)
-    n = int(0.16 * SR)
-    x = [0.0] * n
-    mix_into(x, tone(680, 0.16, 0.022, 1.0, 0.01, f_end=540))
-    mix_into(x, tone(1100, 0.1, 0.014, 0.25, 0.01))
-    mix_into(x, burst(lp(noise(n, r), 2200), 0.008), 0, 0.3)
-    return save_sfx("piece", x, 0.45, 3500, 0.01, 0.04)
+    x = [0.0] * int(0.16 * SR)
+    mix_into(x, grains(0.14, 16, 0.004, r, 2600, 1.5), 0.0, 0.7)
+    mix_into(x, bl(330, 190, 0.02, 0.14, 0.03, 0.8, 0.01), 0.0)
+    return save_sfx("piece", x, 0.45, 3200, 0.01, 0.04)
 
 
 def make_type(name, seed, f_body, f_lever):
     r = random.Random(seed)
-    n = int(0.085 * SR)
-    x = [0.0] * n
-    mix_into(x, tone(f_body, 0.085, 0.014, 1.0, 0.008, f_end=f_body * 0.7))
-    c = hp(lp(noise(n, r), 2400), 400)
-    mix_into(x, burst(c, 0.007), 0.0, 0.35)
-    lv = hp(lp(noise(n, r), 1800), 900)
-    mix_into(x, burst(lv[:int(0.05 * SR)], 0.01), 0.028, 0.35)
-    mix_into(x, tone(f_lever, 0.05, 0.01, 0.15, 0.008), 0.028)
-    return save_sfx(name, x, 0.32, 3500, 0.008, 0.03)
+    x = [0.0] * int(0.085 * SR)
+    mix_into(x, bl(f_body * 1.4, f_body, 0.012, 0.085, 0.022, 1.0, 0.009, [(2, 0.25)]))
+    mix_into(x, burst(lp(noise(int(0.06 * SR), r), f_lever * 0.7), 0.008), 0.02, 0.25)
+    return save_sfx(name, x, 0.32, 2800, 0.009, 0.03)
 
 
 def make_type_space():
     r = random.Random(9)
-    n = int(0.11 * SR)
-    x = [0.0] * n
-    mix_into(x, tone(120, 0.11, 0.03, 1.0, 0.01, f_end=75))
-    mix_into(x, burst(lp(noise(n, r), 1200), 0.012), 0.0, 0.5)
-    return save_sfx("type_space", x, 0.35, 2200, 0.01, 0.04)
+    x = [0.0] * int(0.11 * SR)
+    mix_into(x, bl(150, 80, 0.025, 0.11, 0.035, 1.0, 0.01, [(2, 0.2)]))
+    mix_into(x, burst(lp(noise(int(0.06 * SR), r), 900), 0.01), 0.0, 0.3)
+    return save_sfx("type_space", x, 0.35, 2000, 0.01, 0.04)
 
 
 def make_type_return():
     r = random.Random(10)
     n = int(0.75 * SR)
     x = [0.0] * n
-    sl = hp(lp(noise(int(0.3 * SR), r), 1800), 400)
+    sl = hp(lp(noise(int(0.3 * SR), r), 1500), 300)
     for i in range(len(sl)):
         t = i / SR
-        sl[i] *= (0.6 + 0.4 * math.sin(TAU * 38 * t)) * math.sin(math.pi * i / len(sl)) ** 2
-    mix_into(x, sl, 0.0, 0.5)
-    for ratio, tau, g in ((1.0, 0.25, 1.0), (2.76, 0.12, 0.25)):
-        mix_into(x, tone(1568 * ratio, 0.5, tau, g, 0.01), 0.27, 0.8)
-    return save_sfx("type_return", x, 0.4, 4500, 0.012, 0.08)
+        sl[i] *= (0.6 + 0.4 * math.sin(TAU * 32 * t)) * math.sin(math.pi * i / len(sl)) ** 2
+    mix_into(x, sl, 0.0, 0.4)
+    for ratio, tau, g in ((1.0, 0.28, 1.0), (2.4, 0.12, 0.18)):
+        mix_into(x, tone(1319 * ratio, 0.5, tau, g, 0.012), 0.27, 0.8)
+    return save_sfx("type_return", x, 0.4, 3800, 0.012, 0.08)
 
 
 def make_whoosh():
     r = random.Random(12)
     n = int(0.35 * SR)
-    sh = hp(lp(noise(n, r), 2200), 300)
+    sh = hp(lp(noise(n, r), 2000), 300)
     x = [sh[i] * math.sin(math.pi * i / n) ** 2 for i in range(n)]
-    return save_sfx("whoosh", x, 0.3, 2500, 0.05, 0.12)
+    return save_sfx("whoosh", x, 0.3, 2400, 0.05, 0.12)
 
 
 def make_hover():
-    r = random.Random(13)
-    n = int(0.04 * SR)
+    x = bl(600, 1000, 0.01, 0.04, 0.012, 1.0, 0.008)
+    return save_sfx("hover", x, 0.12, 3000, 0.008, 0.015)
+
+
+def make_pick():
+    x = [0.0] * int(0.55 * SR)
+    mix_into(x, bl(520, 170, 0.03, 0.2, 0.05, 1.0, 0.012, [(2, 0.2)]))
+    mix_into(x, tone(1568, 0.45, 0.16, 0.6, 0.012, harm=[(2.0, 0.1)]), 0.1)
+    return save_sfx("pick", x, 0.5, 3800, 0.012, 0.08)
+
+
+def make_grab():
+    n = int(0.55 * SR)
     x = [0.0] * n
-    mix_into(x, tone(1500, 0.04, 0.008, 1.0, 0.008))
-    mix_into(x, burst(lp(noise(n, r), 3000), 0.004), 0, 0.2)
-    return save_sfx("hover", x, 0.12, 3500, 0.008, 0.015)
+    mix_into(x, bl(170, 70, 0.03, 0.2, 0.06, 1.0, 0.012, [(2, 0.2)]))
+    sp = []
+    ph = 0.0
+    for i in range(int(0.4 * SR)):
+        t = i / SR
+        ph += TAU * (240 + 70 * math.sin(TAU * 13 * t) * math.exp(-t / 0.15)) / SR
+        sp.append(math.sin(ph) * math.exp(-t / 0.15) * min(1.0, t / 0.015))
+    mix_into(x, sp, 0.08, 0.5)
+    return save_sfx("grab", x, 0.5, 2600, 0.012, 0.06)
+
+
+def _belt(name, rising, seed):
+    r = random.Random(seed)
+    n = int(0.6 * SR)
+    fr = hp(lp(noise(n, r), 900), 120)
+    x = []
+    ph = 0.0
+    for i in range(n):
+        t = i / SR
+        p = i / n
+        e = math.sin(p * math.pi / 2) ** 2 if rising else math.cos(p * math.pi / 2) ** 2
+        f = (50 + 40 * p) if rising else (90 - 45 * p)
+        ph += TAU * f / SR
+        roll = 0.7 + 0.3 * math.sin(TAU * (14 + 10 * (p if rising else 1 - p)) * t)
+        x.append((fr[i] * roll * 0.8 + math.sin(ph) * 0.35) * e)
+    return save_sfx(name, x, 0.4, 1600, 0.03, 0.08)
+
+
+def make_belt_start():
+    return _belt("belt_start", True, 15)
+
+
+def make_belt_stop():
+    return _belt("belt_stop", False, 16)
+
+
+def make_purr():
+    r = random.Random(17)
+    n = SR
+    base = lp(hp(noise(n, r), 60), 450)
+    x = []
+    for i in range(n):
+        t = i / SR
+        m = (0.55 + 0.45 * math.sin(TAU * 25 * t)) ** 1.5
+        x.append(base[i] * m + 0.3 * math.sin(TAU * 50 * t) * m)
+    return save_sfx("purr", x, 0.35, 900, 0.1, 0.1)
+
+
+def make_egg():
+    x = [0.0] * int(0.7 * SR)
+    for k, (f, d) in enumerate(((659.3, 0.2), (784.0, 0.2), (1046.5, 0.35))):
+        mix_into(x, bl(f * 0.8, f, 0.015, d + 0.1, 0.1 if k < 2 else 0.2, 0.9, 0.012, [(2, 0.2)]), 0.13 * k)
+    return save_sfx("egg", x, 0.5, 3800, 0.012, 0.1)
+
+
+def make_giggle():
+    x = [0.0] * int(0.4 * SR)
+    for k in range(4):
+        f = 620 + 60 * (k % 2) + 20 * k
+        mix_into(x, bl(f * 0.85, f, 0.02, 0.1, 0.04, 0.9 - 0.12 * k, 0.012, [(2, 0.4), (3, 0.15)], 0.02, 18), 0.085 * k)
+    return save_sfx("giggle", x, 0.35, 2800, 0.012, 0.05)
+
+
+def make_coin():
+    r = random.Random(18)
+    x = [0.0] * int(0.4 * SR)
+    mix_into(x, grains(0.08, 8, 0.003, r, 3000), 0.0, 0.3)
+    mix_into(x, bl(800, 988, 0.01, 0.2, 0.07, 0.8, 0.01, [(2, 0.2)]), 0.0)
+    mix_into(x, bl(1100, 1319, 0.01, 0.3, 0.12, 1.0, 0.01, [(2, 0.15)]), 0.09)
+    return save_sfx("coin", x, 0.45, 4000, 0.01, 0.08)
+
+
+def make_squeak():
+    n = int(0.2 * SR)
+    x = []
+    ph = 0.0
+    for i in range(n):
+        t = i / SR
+        p = i / n
+        f = (800 + 700 * p ** 0.7) * (1 + 0.04 * math.sin(TAU * 38 * t))
+        ph += TAU * f / SR
+        x.append((math.sin(ph) + 0.3 * math.sin(2 * ph)) * math.sin(math.pi * p) ** 0.7)
+    return save_sfx("squeak", x, 0.35, 3200, 0.015, 0.05)
+
+
+def make_plop2():
+    x = [0.0] * int(0.28 * SR)
+    mix_into(x, bl(160, 400, 0.02, 0.2, 0.06, 1.0, 0.012, [(2, 0.15)]))
+    mix_into(x, bl(280, 620, 0.02, 0.12, 0.035, 0.4, 0.012), 0.07)
+    return save_sfx("plop2", x, 0.45, 3200, 0.012, 0.05)
+
+
+def make_belt_loop():
+    r = random.Random(19)
+    n = int(1.2 * SR)
+    f = int(0.2 * SR)
+    fr = hp(lp(noise(n + f, r), 520), 90)
+    fr = xfade_loop(fr, n)
+    x = []
+    for i in range(n):
+        t = i / SR
+        roll = 0.75 + 0.25 * math.sin(TAU * 10 * t) + 0.1 * math.sin(TAU * 25 * t + 1)
+        x.append(fr[i] * roll + 0.35 * math.sin(TAU * 60 * t))
+    return write_wav("belt_loop", normalize(x, 0.4))
 
 
 # ---------- musique ----------
@@ -432,7 +570,9 @@ def write_final_loop(name, x):
 
 
 SFX_JOBS = ["stamp", "pneu", "ting", "paper", "click", "buy", "error", "fusion", "reveal",
-            "piece", "type_space", "type_return", "whoosh", "hover", "type1", "type2", "type3"]
+            "piece", "type_space", "type_return", "whoosh", "hover", "type1", "type2", "type3",
+            "pick", "grab", "belt_start", "belt_stop", "purr", "egg", "giggle", "coin", "squeak",
+            "plop2"]
 
 
 def run_job(job):
@@ -443,6 +583,9 @@ def run_job(job):
     if job == "ambience":
         SR = 22050
         return make_ambience()
+    if job == "belt_loop":
+        SR = 22050
+        return make_belt_loop()
     SR = 44100
     if job.startswith("type") and job[-1].isdigit():
         k = int(job[-1])
@@ -451,7 +594,9 @@ def run_job(job):
 
 
 if __name__ == "__main__":
-    jobs = ["music1", "music2", "music3", "ambience"] + SFX_JOBS
+    jobs = SFX_JOBS + ["belt_loop"]
+    if "--all" in sys.argv:
+        jobs = ["music1", "music2", "music3", "ambience"] + jobs
     with multiprocessing.Pool(6) as pool:
         for line in pool.imap_unordered(run_job, jobs):
             print(line, flush=True)

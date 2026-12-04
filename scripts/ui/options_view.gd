@@ -6,6 +6,9 @@ const SLIDERS := [["master", "Volume général"], ["sfx", "Effets sonores"], ["m
 const SAVE_BTN := Rect2(0.0, 280.0, 320.0, 48.0)
 const WIPE_BTN := Rect2(0.0, 344.0, 320.0, 48.0)
 const FULL_BTN := Rect2(0.0, 408.0, 320.0, 48.0)
+const QUAL_BTN := Rect2(0.0, 472.0, 320.0, 48.0)
+const CONTRAST_BTN := Rect2(420.0, 440.0, 330.0, 48.0)
+const MOTION_BTN := Rect2(420.0, 504.0, 330.0, 48.0)
 
 var _drag: String = ""
 var _wipe_armed: float = 0.0
@@ -22,9 +25,11 @@ func _slider_rect(i: int) -> Rect2:
 
 
 func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
 	_wipe_armed = maxf(_wipe_armed - delta, 0.0)
 	_saved_flash = maxf(_saved_flash - delta, 0.0)
-	queue_redraw()
+	Sketch.redraw_tick(self, delta)
 
 
 func _set_from_x(i: int, x: float) -> void:
@@ -44,10 +49,19 @@ func _gui_input(event: InputEvent) -> void:
 				SaveManager.save_game()
 				_saved_flash = 2.0
 				Audio.sfx("stamp")
+			elif CONTRAST_BTN.has_point(event.position):
+				Access.set_high_contrast(not Access.high_contrast)
+				Audio.sfx("click")
+			elif MOTION_BTN.has_point(event.position):
+				Access.set_reduced_motion(not Access.reduced_motion)
+				Audio.sfx("click")
+			elif QUAL_BTN.has_point(event.position):
+				SaveManager.cycle_quality()
+				Audio.sfx("click")
 			elif FULL_BTN.has_point(event.position):
 				SaveManager.toggle_fullscreen()
 				Audio.sfx("click")
-			elif WIPE_BTN.has_point(event.position):
+			elif WIPE_BTN.has_point(event.position) and SaveManager.autosave_enabled:
 				if _wipe_armed <= 0.0:
 					_wipe_armed = 4.0
 					Audio.sfx("click")
@@ -62,10 +76,17 @@ func _gui_input(event: InputEvent) -> void:
 				_set_from_x(i, event.position.x)
 
 
+## Supprime la partie en cours (son emplacement) et retourne à l'écran titre.
 func _wipe() -> void:
-	SaveManager.delete_save()
+	var n := SaveManager.slot
+	SaveManager.autosave_enabled = false
+	if n > 0:
+		SaveSlots.delete(n)
+	else:
+		SaveManager.delete_save()
 	Game.from_dict({})
-	get_tree().reload_current_scene()
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
 
 
 func _draw() -> void:
@@ -86,10 +107,18 @@ func _draw() -> void:
 	Sketch.rrect(self, FULL_BTN, 10.0, Sketch.CREAM, ink, 2.4, 102.0)
 	var full_label := "Quitter le plein écran (F11)" if SaveManager.is_fullscreen() else "Plein écran (F11)"
 	Sketch.text(self, full_label, Vector2(FULL_BTN.position.x, FULL_BTN.position.y + 31.0), 20, ink, HORIZONTAL_ALIGNMENT_CENTER, FULL_BTN.size.x)
-	var armed := _wipe_armed > 0.0
-	Sketch.rrect(self, WIPE_BTN, 10.0, Sketch.STAMP.lerp(Sketch.CREAM, 0.7) if armed else Sketch.CREAM, Sketch.STAMP if armed else ink, 2.4, 101.0)
-	Sketch.text(self, "Confirmer : tout effacer ?" if armed else "Effacer la sauvegarde", Vector2(WIPE_BTN.position.x, WIPE_BTN.position.y + 31.0), 20, Sketch.STAMP if armed else ink, HORIZONTAL_ALIGNMENT_CENTER, WIPE_BTN.size.x)
-	Sketch.para(self, "La partie se sauvegarde toute seule toutes les 30 secondes et à la fermeture.", Vector2(0.0, 490.0), 17, 340.0, Sketch.INK_SOFT)
+	Sketch.rrect(self, QUAL_BTN, 10.0, Sketch.CREAM, ink, 2.4, 103.0, false)
+	Sketch.rrect(self, CONTRAST_BTN, 10.0, Sketch.CREAM, ink, 2.4, 104.0, false)
+	Sketch.text(self, "Contraste élevé : %s" % ("oui" if Access.high_contrast else "non"), Vector2(CONTRAST_BTN.position.x, CONTRAST_BTN.position.y + 31.0), 20, ink, HORIZONTAL_ALIGNMENT_CENTER, CONTRAST_BTN.size.x)
+	Sketch.rrect(self, MOTION_BTN, 10.0, Sketch.CREAM, ink, 2.4, 105.0, false)
+	Sketch.text(self, "Mouvements réduits : %s" % ("oui" if Access.reduced_motion else "non"), Vector2(MOTION_BTN.position.x, MOTION_BTN.position.y + 31.0), 20, ink, HORIZONTAL_ALIGNMENT_CENTER, MOTION_BTN.size.x)
+	var q_names := ["Basse", "Moyenne", "Haute"]
+	Sketch.text(self, "Qualité du dessin : %s" % q_names[SaveManager.quality], Vector2(QUAL_BTN.position.x, QUAL_BTN.position.y + 31.0), 20, ink, HORIZONTAL_ALIGNMENT_CENTER, QUAL_BTN.size.x)
+	if SaveManager.autosave_enabled:   # le bouton n'existe qu'en partie (sur l'écran titre, on supprime depuis la liste des parties)
+		var armed := _wipe_armed > 0.0
+		Sketch.rrect(self, WIPE_BTN, 10.0, Sketch.STAMP.lerp(Sketch.CREAM, 0.7) if armed else Sketch.CREAM, Sketch.STAMP if armed else ink, 2.4, 101.0)
+		Sketch.text(self, "Confirmer : tout effacer ?" if armed else "Effacer cette partie", Vector2(WIPE_BTN.position.x, WIPE_BTN.position.y + 31.0), 20, Sketch.STAMP if armed else ink, HORIZONTAL_ALIGNMENT_CENTER, WIPE_BTN.size.x)
+	Sketch.para(self, "La partie se sauvegarde toute seule toutes les 30 secondes et à la fermeture.", Vector2(0.0, 560.0), 17, 340.0, Sketch.INK_SOFT)
 
 	Sketch.title(self, "Dossier de service", Vector2(420.0, 258.0), 22, ink)
 	var lines := [

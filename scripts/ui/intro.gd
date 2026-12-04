@@ -11,6 +11,8 @@ const LINES := [
 	"Matricule : 404.",
 ]
 
+const SOFT := Color("#3f4145")   # texte secondaire : ≥ 4,5:1 sur PAPER
+
 var _typer := Typewriter.new()
 var _line: int = 0
 var _wait: float = 0.0
@@ -53,12 +55,18 @@ func _gui_input(event: InputEvent) -> void:
 		_leave()
 
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
+		_leave()
+		get_viewport().set_input_as_handled()
+
+
 func _leave() -> void:
 	if _fading:
 		return
 	_fading = true
 	var tw := create_tween()
-	tw.tween_property(self, "modulate:a", 0.0, 0.9)
+	tw.tween_property(self, "modulate:a", 0.0, Access.dur(0.9))
 	tw.tween_callback(func() -> void:
 		finished.emit()
 		queue_free())
@@ -77,9 +85,9 @@ func _draw() -> void:
 			break
 		var big := i == 0
 		var fs := 30 if big else 24
-		Sketch.title(self, shown, Vector2(x, y), fs, Sketch.INK if big else Sketch.INK_SOFT)
+		Sketch.title(self, shown, Vector2(x, y), fs, Sketch.INK if big else SOFT)
 		if i == _line - 1 and not _typer.done:
 			var w := Ui.title.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			draw_rect(Rect2(x + 3.0 + w, y - fs * 0.8, 3.0, fs), Color(Sketch.INK, 0.6))
 		y += 50.0 if big else 38.0
-	Sketch.text(self, "Clique pour passer", Vector2(0.0, 690.0), 16, Color(Sketch.INK_SOFT, 0.7), HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	Sketch.text(self, "Clique ou Espace pour passer", Vector2(0.0, 690.0), 16, SOFT, HORIZONTAL_ALIGNMENT_CENTER, size.x)
