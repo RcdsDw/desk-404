@@ -364,9 +364,6 @@ func _refresh_upgrades() -> void:
 	var tab: Button = _tab_buttons["Améliorations"]
 	tab.text = "Améliorations !" if affordable and _tab != "Améliorations" else "Améliorations"
 	tab.add_theme_color_override("font_color", ALERT if affordable and _tab != "Améliorations" else INK)
-	if affordable and not "tip_upgrades" in Game.events_fired:
-		Game.fire("tip_upgrades")
-		_show_toast("Un moteur de tapis est en vente dans l'onglet « Améliorations », en haut à droite.", 9.0, "Astuce")
 
 
 func _on_bought(play_sound: bool = true) -> void:

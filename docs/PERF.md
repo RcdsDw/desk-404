@@ -9,6 +9,19 @@ Sketch ne sont pas seules en cause, les gros aplats plein écran (grain de papie
 dégradé) comptent beaucoup. Le banc headless ne mesure pas les pixels : tout ce qui suit réduit à la fois les commandes ET les
 surfaces rasterisées, mais le gain réel en FPS doit être confirmé chez le client (F3).
 
+## Mise à jour 4 déc. : cause du « Couches cuites : non » et mesures réelles
+- **Cause** : `SaveManager` n'appelait plus `Sketch.detect_renderer()` (la détection avait disparu lors de la refonte des emplacements de
+  sauvegarde) : qualité 2, cuisson coupée, même sous llvmpipe. Rétabli dans `SaveManager._tune_for_renderer()` (qualité 1 + cuisson + échelle
+  « viewport » en rendu logiciel, sauf qualité choisie par le joueur). Le journal affiche `[Desk404] Rendu : ... logiciel=true | qualité | cuisson`.
+- **Mesure réelle avec pixels** (sans toucher à l'écran) : Xvfb + llvmpipe. Xvfb n'étant pas installé : `apt-get download xvfb`, `dpkg -x` dans un
+  dossier temporaire, puis `Xvfb :99 -screen 0 1280x720x24 &` et `DISPLAY=:99 godot --path . --display-driver x11 --rendering-driver opengl3
+  res://dev/fps_bench.tscn` (`-- quality=2 bake=0 soft=0` = ancien comportement). `dev/fps_floor.tscn` mesure le plancher, `dev/fps_probe.tscn` les draw calls par nœud.
+- **Coût d'un pixel en logiciel** : image vide ≈ 6,5 ms ; chaque plein écran empilé coûte 4 (opaque, sans mélange) à 9 ms (texture mélangée). Pour 60 FPS il faut
+  environ 1,3 écran de pixels par image : fusionner les couches statiques et réduire leur rect à leur contenu reste le chantier suivant.
+- **Fait** : `BakedLayer.opaque` (le décor est copié sans mélange), `FloorRow` cuit en texture (`DrawLayer` + `_paint_row`).
+- **FPS (Xvfb, machine un peu chargée)** : début 11,8 → 37 ; belle partie 10,6 → 43 ; Atelier 7,5 → 22 ; Registre 9 → 31 ; Réglages 8 → 27.
+- **Reste** : objets du tapis (≈ 7 ms), liste d'améliorations, couches du comptoir à rétrécir, fusion des couches statiques (zone propre à l'agent art pour les objets).
+
 ## Comment savoir si le jeu utilise la carte graphique (non-spécialistes)
 1. Lancer le jeu puis appuyer sur F3 (cadre en haut à gauche, à ajouter à la scène par le lead : `add_child(FpsOverlay.new())`).
    La ligne « GPU : » donne le nom de la carte utilisée. Si elle contient `llvmpipe`, `softpipe` ou `swrast`, le cadre affiche en

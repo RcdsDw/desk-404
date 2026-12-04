@@ -90,4 +90,3 @@ func _draw() -> void:
 			var w := Ui.title.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			draw_rect(Rect2(x + 3.0 + w, y - fs * 0.8, 3.0, fs), Color(Sketch.INK, 0.6))
 		y += 50.0 if big else 38.0
-	Sketch.text(self, "Clique ou Espace pour passer", Vector2(0.0, 690.0), 16, SOFT, HORIZONTAL_ALIGNMENT_CENTER, size.x)

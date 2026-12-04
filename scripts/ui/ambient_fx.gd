@@ -71,13 +71,15 @@ func _draw_ghost_cat() -> void:
 	var loop := pts.duplicate()
 	loop.append(pts[0])
 	draw_polyline(loop, rim, 1.4, true)
-	# tête blottie à gauche, oreilles pointues
-	var head := c + Vector2(-17.0, -3.0)
-	draw_colored_polygon(Sketch.ellipse_pts(head, 8.5, 7.5, 14), body)
-	draw_arc(head, 8.5, PI * 0.9, PI * 2.1, 12, rim, 1.2, true)
-	for ex in [-5.0, 5.0]:
-		var base := head + Vector2(ex, -5.0)
-		draw_colored_polygon(PackedVector2Array([base + Vector2(-3.5, 1.0), base + Vector2(ex * 0.35, -7.5), base + Vector2(3.5, 1.0)]), body)
+	# tête blottie à gauche, oreilles pointues bien dégagées (contour clair pour les détacher du corps)
+	var head := c + Vector2(-17.0, -4.0)
+	for ex in [-5.5, 5.5]:
+		var base := head + Vector2(ex, -4.0)
+		var ear := PackedVector2Array([base + Vector2(-4.5, 2.0), base + Vector2(ex * 0.3, -9.0), base + Vector2(4.5, 2.0)])
+		draw_colored_polygon(ear, body)
+		draw_polyline(PackedVector2Array([ear[0], ear[1], ear[2]]), rim, 1.2, true)
+	draw_colored_polygon(Sketch.ellipse_pts(head, 9.5, 8.5, 16), body)
+	draw_arc(head, 9.5, PI * 0.8, PI * 2.2, 14, rim, 1.2, true)
 	# yeux fermés, petit museau
 	draw_arc(head + Vector2(-3.0, -0.5), 2.2, 0.15, PI - 0.15, 6, Color(Sketch.CREAM, 0.85), 1.4, true)
 	draw_arc(head + Vector2(3.5, -0.5), 2.2, 0.15, PI - 0.15, 6, Color(Sketch.CREAM, 0.85), 1.4, true)

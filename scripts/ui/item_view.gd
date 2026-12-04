@@ -103,17 +103,17 @@ func _chaikin(pts: PackedVector2Array, closed: bool) -> PackedVector2Array:
 			var b := pts[(i + 1) % n]
 			if a.distance_to(b) < 0.01:
 				continue
-			out.append(a.lerp(b, 0.22))
-			out.append(a.lerp(b, 0.78))
+			out.append(a.lerp(b, 0.1))
+			out.append(a.lerp(b, 0.9))
 	else:
 		out.append(pts[0])
 		for i in n - 1:
 			var a2 := pts[i]
 			var b2 := pts[i + 1]
 			if i > 0:
-				out.append(a2.lerp(b2, 0.22))
+				out.append(a2.lerp(b2, 0.1))
 			if i < n - 2:
-				out.append(a2.lerp(b2, 0.78))
+				out.append(a2.lerp(b2, 0.9))
 		out.append(pts[n - 1])
 	if out.size() < 3:
 		return pts

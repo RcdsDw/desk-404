@@ -713,9 +713,6 @@ func _paint_dynamic(ci: CanvasItem) -> void:
 	# flèche « avancer » (vers la gauche : les objets défilent vers le moteur)
 	var arrow := PackedVector2Array([c + Vector2(-18.0, 0.0), c + Vector2(2.0, -14.0), c + Vector2(2.0, -5.0), c + Vector2(18.0, -5.0), c + Vector2(18.0, 5.0), c + Vector2(2.0, 5.0), c + Vector2(2.0, 14.0)])
 	ci.draw_colored_polygon(arrow, Color(Sketch.INK, 0.8))
-	var av := AVANCER_PLAQUE
-	Sketch.rrect(ci, av, 7.0, Access.paper(Sketch.CREAM), Sketch.INK_SOFT, Access.line_w(1.6), 27.0, false)
-	Sketch.text(ci, "Avancer", Vector2(av.position.x, av.end.y - 5.0), 16, Access.text_col(Sketch.INK), HORIZONTAL_ALIGNMENT_CENTER, av.size.x)
 	# jauge de vitesse
 	var frac := clampf(_belt_v / maxf(Game.belt_max_speed(), 1.0), 0.0, 1.0)
 	ci.draw_rect(Rect2(HOUSING.position.x + 14.0, HOUSING.position.y + 8.0, HOUSING.size.x - 28.0, 6.0), Color(Sketch.INK, 0.25))
@@ -732,23 +729,6 @@ func _paint_dynamic(ci: CanvasItem) -> void:
 
 	_paint_arm(ci)
 	_paint_status(ci)
-	var hint := ""
-	if state == State.WAITING:
-		if clue_level == 0:
-			hint = "Clique sur l'âme : elle dira ce qu'elle cherche"
-		elif not _moved_once:
-			hint = "Maintiens le bouton (ou Espace) : le tapis avance"
-		elif clue_level == 1:
-			hint = "Trouve l'objet sur le tapis, ou insiste pour un indice précis"
-		else:
-			hint = "Trouve l'objet sur le tapis"
-	elif state == State.REPAIRING:
-		hint = "L'âme patiente pendant la réparation…"
-	if hint != "":
-		var hw := minf(Ui.body.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, HINT_FS).x + 24.0, HINT_MAX_W)
-		var hr := Rect2(425.0 - hw * 0.5, HINT_Y - 24.0, hw, 28.0)
-		Sketch.rrect(ci, hr, 10.0, Access.paper(Sketch.CREAM), Sketch.INK_SOFT, Access.line_w(1.6), 28.0, false)
-		Sketch.text(ci, hint, Vector2(hr.position.x, HINT_Y - 4.0), HINT_FS, Access.text_col(Sketch.INK), HORIZONTAL_ALIGNMENT_CENTER, hw)
 
 
 ## Les objets de bureau achetés : plante, tasse qui fume, chat qui respire.

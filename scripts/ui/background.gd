@@ -32,6 +32,7 @@ func _ready() -> void:
 	# Le décor ne change jamais : en rendu logiciel (ou qualité <= 1) on le cuit dans une texture (1 quad au lieu de ~250 primitives
 	# plein écran rasterisées à chaque image). Le dessin vectoriel reste visible tant que la texture n'est pas prête.
 	var layer := BakedLayer.new(_make_art, Vector2(1280.0, 720.0))
+	layer.opaque = true   # le mur couvre tout l'écran : copie sans mélange
 	layer.baked.connect(_on_baked)
 	add_child(layer)
 

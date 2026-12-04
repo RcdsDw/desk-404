@@ -26,11 +26,15 @@ static func noise(sd: float, i: int) -> float:
 	return fposmod(sin(sd * 12.9898 + float(i) * 78.233) * 43758.5453, 1.0) - 0.5
 
 
+## Part du tremblement conservée (0..1) : les formes restent franches, seul le trait garde un léger irrégulier.
+const JITTER_SCALE := 0.4
+
+
 static func jitter(pts: PackedVector2Array, sd: float, amp: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	out.resize(pts.size())
 	for i in pts.size():
-		out[i] = pts[i] + Vector2(noise(sd, i * 2), noise(sd, i * 2 + 1)) * 2.0 * amp
+		out[i] = pts[i] + Vector2(noise(sd, i * 2), noise(sd, i * 2 + 1)) * 2.0 * amp * JITTER_SCALE
 	return out
 
 
@@ -299,7 +303,7 @@ static func shape(ci: CanvasItem, pts: PackedVector2Array, fill: Color = CLEAR, 
 	if stats_on:
 		_cnt(ci, 4)
 	if soft and closed and detail >= 1 and pts.size() >= 3 and pts.size() <= 16 and _min_side(pts) >= 12.0:
-		pts = _chaikin(pts, 0.2)   # (pas sur les petites formes : points quasi confondus => échec de triangulation)
+		pts = _chaikin(pts, 0.1)   # (pas sur les petites formes : points quasi confondus => échec de triangulation)
 	# contour doux : teinte foncée de l'aplat plutôt que graphite pur
 	var ink_default := stroke.is_equal_approx(INK)
 	if soft and fill.a > 0.5 and ink_default:

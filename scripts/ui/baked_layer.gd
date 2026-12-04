@@ -10,6 +10,8 @@ signal baked
 signal failed
 
 var factory: Callable = Callable()
+## Vrai si l'art est entièrement opaque (aucun pixel transparent) : la texture est alors copiée sans mélange (moins cher en rendu logiciel).
+var opaque: bool = false
 
 var _vp: SubViewport
 var _tex: TextureRect
@@ -17,6 +19,7 @@ var _state: int = 0   # 0 inactif, 1 attend le dessin du nœud, 2 attend le rend
 var _frames: int = 0
 
 static var _mat: CanvasItemMaterial
+static var _mat_opaque: ShaderMaterial
 static var _check_ok: bool = false
 
 
@@ -56,7 +59,7 @@ func _ready() -> void:
 		_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
 	_tex = TextureRect.new()
 	_tex.texture = _vp.get_texture()
-	_tex.material = _mat
+	_tex.material = _opaque_material() if opaque else _mat
 	_tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_tex.stretch_mode = TextureRect.STRETCH_SCALE
@@ -88,6 +91,15 @@ func _process(_delta: float) -> void:
 		_tex.visible = true
 		_state = 3
 		baked.emit()
+
+
+static func _opaque_material() -> ShaderMaterial:
+	if _mat_opaque == null:
+		var sh := Shader.new()
+		sh.code = "shader_type canvas_item;\nrender_mode blend_disabled;\nvoid fragment() { COLOR = vec4(texture(TEXTURE, UV).rgb, 1.0); }"
+		_mat_opaque = ShaderMaterial.new()
+		_mat_opaque.shader = sh
+	return _mat_opaque
 
 
 ## Contrôle de la 1re cuisson du jeu : l'image doit contenir des pixels (sinon le pilote ne gère pas ce chemin).

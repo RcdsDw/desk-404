@@ -23,6 +23,7 @@ var _bake_cfg: Variant = null   # « bake=false » dans display.cfg : interrupte
 func _ready() -> void:
 	SaveSlots.migrate_legacy()
 	_apply_saved_display()
+	_tune_for_renderer()
 
 
 ## Démarre une partie dans un emplacement : nouvelle partie (vierge) ou chargement.
@@ -79,6 +80,22 @@ func toggle_fullscreen() -> void:
 	var on := not is_fullscreen()
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
 	_save_display_cfg()
+
+
+## Détecte le rendu logiciel (llvmpipe...) et règle qualité, cuisson des couches et mode d'échelle en conséquence.
+## Qualité : choix du joueur (display.cfg) s'il existe, sinon moyenne (1) en rendu logiciel, haute (2) sur une vraie carte.
+func _tune_for_renderer() -> void:
+	Sketch.detect_renderer()
+	var soft := Sketch.software_render
+	if not quality_user:
+		quality = 1 if soft else 2
+	Sketch.apply_quality(quality)
+	if soft and DisplayServer.get_name() != "headless":
+		# rendu interne toujours en 1280x720, même en plein écran (beaucoup moins de pixels à remplir)
+		get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	print("[Desk404] Rendu : %s | pilote %s | logiciel=%s | qualité=%d | cuisson=%s" % [
+		RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_driver_name(),
+		soft, quality, Sketch.bake_static])
 
 
 func _apply_saved_display() -> void:
