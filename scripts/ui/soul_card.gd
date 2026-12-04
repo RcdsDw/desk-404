@@ -97,8 +97,6 @@ const SOFT := Color("#3f4145")
 ## En-tête : numéro + émotion en toutes lettres. Une fois servie, forme courte (le tampon occupe le coin).
 func header_text() -> String:
 	var emo := ""
-	if emotion >= 0 and emotion < ItemsData.EMOTIONS.size():
-		emo = " · " + String(ItemsData.EMOTIONS[emotion]["name"])
 	if stage >= 2:
 		return ("Dossier n° %03d" % number if is_dossier else "Âme n° %06d" % number) + emo
 	return ("Dossier prioritaire n° %03d" % number if is_dossier else "Fiche d'âme n° %06d" % number) + emo

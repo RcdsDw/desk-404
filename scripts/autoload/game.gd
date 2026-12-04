@@ -251,6 +251,26 @@ func floor_cost(i: int, count: int) -> BigNum:
 	return BigNum.pow10(log10_cost)
 
 
+## Nombre de niveaux achetés d'un coup : le lot choisi, ou (mode Max = 0) le plus grand nombre abordable (au moins 1).
+func buy_count(i: int) -> int:
+	if buy_amount > 0:
+		return buy_amount
+	if not is_unlocked(i) or not ee.gte(floor_cost(i, 1)):
+		return 1
+	var lo := 1
+	var hi := 2
+	while hi < 100000 and ee.gte(floor_cost(i, hi)):
+		lo = hi
+		hi *= 2
+	while hi - lo > 1:
+		var mid := (lo + hi) / 2
+		if ee.gte(floor_cost(i, mid)):
+			lo = mid
+		else:
+			hi = mid
+	return lo
+
+
 func can_buy(i: int, count: int) -> bool:
 	return is_unlocked(i) and ee.gte(floor_cost(i, count))
 
@@ -810,5 +830,5 @@ func from_dict(d: Dictionary) -> void:
 			"progress": float(job.get("progress", 0.0)),
 		}
 	var amount := int(d.get("buy_amount", 1))
-	buy_amount = amount if amount in [1, 10, 100] else 1
+	buy_amount = amount if amount in [0, 1, 10, 100] else 1
 	invalidate()

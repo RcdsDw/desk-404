@@ -147,11 +147,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if action.begins_with("tab:"):
 		_select_tab(action.substr(4))
 	elif action == "amount":
-		var amounts := [1, 10, 100]
-		var nxt: int = amounts[(amounts.find(Game.buy_amount) + 1) % 3]
+		var amounts := [1, 10, 100, 0]
+		var nxt: int = amounts[(amounts.find(Game.buy_amount) + 1) % 4]
 		Game.buy_amount = nxt
 		for b in _amount_buttons:
-			b.button_pressed = b.text == "×%d" % nxt
+			b.button_pressed = b.text == _amount_label(nxt)
 		Audio.sfx("click")
 	elif _overlays.has(action) and (not _nav.has(action) or (_nav[action] as Button).visible):
 		if (_overlays[action] as Overlay).visible:
@@ -270,7 +270,7 @@ func _build_building() -> void:
 
 	var group := ButtonGroup.new()
 	var x := 902.0
-	for amount in [1, 10, 100]:
+	for amount in [1, 10, 100, 0]:
 		_amount_button(amount, x, group)
 		x += 64.0
 
@@ -402,14 +402,18 @@ func _on_egg_discovered(_id: String, count: int, total: int) -> void:
 	_show_toast("Curiosité n°%d sur %d. Bien vu : une poignée d'Éclats en cadeau." % [count, total], 6.0, "Trouvaille")
 
 
+func _amount_label(amount: int) -> String:
+	return "Max" if amount == 0 else "×%d" % amount
+
+
 func _amount_button(amount: int, x: float, group: ButtonGroup) -> void:
 	var b := Button.new()
-	b.text = "×%d" % amount
+	b.text = _amount_label(amount)
 	b.toggle_mode = true
 	b.button_group = group
 	b.position = Vector2(x, 54.0)
 	b.size = Vector2(58.0, 32.0)
-	b.tooltip_text = "Acheter %d niveau(x) à la fois  [touche X : change le lot]" % amount
+	b.tooltip_text = ("Acheter autant que possible" if amount == 0 else "Acheter %d niveau(x) à la fois" % amount) + "  [touche X : change le lot]"
 	_style_button(b, 16, Sketch.CREAM, Sketch.ACCENT.lerp(Sketch.CREAM, 0.55))
 	add_child(b)
 	_amount_buttons.append(b)

@@ -50,7 +50,7 @@ func _process(delta: float) -> void:
 func _state_key() -> String:
 	if not Game.is_unlocked(index):
 		return "locked"
-	var count := Game.buy_amount
+	var count := Game.buy_count(index)
 	var cost := Game.floor_cost(index, count)
 	return "%d|%d|%s|%s|%s" % [Game.levels[index], count, Game.ee.gte(cost), cost.format(), Game.floor_prod(index).mul_f(Game.extra_mult()).format()]
 
@@ -69,7 +69,7 @@ func _gui_input(event: InputEvent) -> void:
 			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if inside else Control.CURSOR_ARROW
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if BTN.has_point(event.position):
-			if Game.buy(index, Game.buy_amount):
+			if Game.buy(index, Game.buy_count(index)):
 				Audio.sfx("buy")
 			else:
 				Audio.sfx("error")
@@ -94,7 +94,7 @@ func _paint_row(ci: CanvasItem) -> void:
 		return
 
 	var lvl := Game.levels[index]
-	var count := Game.buy_amount
+	var count := Game.buy_count(index)
 	var cost := Game.floor_cost(index, count)
 	var afford := Game.ee.gte(cost)
 
@@ -112,7 +112,7 @@ func _paint_row(ci: CanvasItem) -> void:
 	if afford:
 		btn_fill = btn_fill.lightened(0.15 * _hover_t)
 	Sketch.rrect(ci, BTN, 12.0, btn_fill, ink, Access.line_w(3.2 if afford else 1.6), 50.0 + index, false)
-	Sketch.text(ci, "Acheter ×%d" % count, Vector2(BTN.position.x, BTN.position.y + 22.0), 17, ink, HORIZONTAL_ALIGNMENT_CENTER, BTN.size.x)
+	Sketch.text(ci, ("Acheter ×%d" % count) if Game.buy_amount > 0 else ("Max ×%d" % count), Vector2(BTN.position.x, BTN.position.y + 22.0), 17, ink, HORIZONTAL_ALIGNMENT_CENTER, BTN.size.x)
 	var cost_col := ink if afford else Access.alert_col
 	Sketch.text(ci, "%s EE" % cost.format(), Vector2(BTN.position.x, BTN.position.y + 43.0), 17, cost_col, HORIZONTAL_ALIGNMENT_CENTER, BTN.size.x)
 
