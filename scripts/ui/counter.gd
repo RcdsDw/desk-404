@@ -1,42 +1,67 @@
 class_name Counter
 extends Control
-## Le guichet : une âme à la fois. On l'inspecte (clic), puis on lui rend son objet sur le tapis.
-## Un objet brisé part à l'Atelier ; l'âme patiente (sans s'impatienter) jusqu'à la réparation.
+## Le guichet : une âme à la fois. Elle décrit l'objet qu'elle a perdu (indices, pas d'image) ;
+## le guichetier le retrouve sur un tapis roulant qui défile. Un objet brisé part à l'Atelier.
 
 signal job_sent
 
 enum State { ENTERING, WAITING, REPAIRING, LEAVING }
 
-const PATIENCE_TIME := 18.0
-const GRIND_TIME := 10.0
+const PATIENCE_TIME := 30.0
+const GRIND_TIME := 16.0
+const WRONG_PENALTY := 0.12      # part de la patience perdue à chaque mauvais objet
+const INSIST_PENALTY := 0.15     # part de la patience perdue pour obtenir l'indice précis
 const SPIRIT_REST := Vector2(310.0, 95.0)
-const BUBBLE_CENTER := Vector2(680.0, 165.0)
 const BELT := Rect2(40.0, 548.0, 800.0, 150.0)
-const BELT_CENTERS := [155.0, 345.0, 535.0, 725.0]
+const BELT_INNER := Rect2(56.0, 562.0, 768.0, 122.0)
+const ITEM_W := 120.0
+const MAX_BELT := 12
+const BUBBLE_X := 578.0
+const BUBBLE_Y := 112.0
+const BUBBLE_W := 236.0
+const NO_CLUE_LINES := [
+	"Laissez-moi vous expliquer, d'abord.",
+	"Vous ne savez même pas ce que je cherche.",
+	"Écoutez-moi avant de fouiller dans mes affaires.",
+]
 
 var spirit: SpiritView
-var bubble_item: ItemView
 var card: SoulCard
-var lore: Dictionary = {}
+var belt_clip: Control
 var belt_items: Array[ItemView] = []
+var lore: Dictionary = {}
 var state: State = State.LEAVING
 var target_item: int = 0
 var dossier_id: int = -1
 var is_broken: bool = false
 var spirit_emotion: int = 0
-var revealed: bool = false
+var clue_level: int = 0             # 0 rien dit, 1 indice vague, 2 indice précis
+var mistakes: int = 0
 var patience: float = 0.0
 var bubble_k: float = 0.0
+var revealed: bool:
+	get:
+		return clue_level >= 1
 
+var _clue_sd: int = 0
+var _clue_text: String = ""
+var _bubble_text: String = ""
+var _bubble_typer := Typewriter.new()
+var _temp_t: float = 0.0
 var _wait_time: float = 0.0
 var _impatient_fired: bool = false
 var _auto_t: float = 0.0
+var _belt_x := PackedFloat32Array()
+var _belt_n: int = 0
+var _belt_len: float = 900.0
+var _belt_speed: float = 40.0
 var _belt_phase: float = 0.0
 var _tween: Tween
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bubble_typer.silent = true
 
 	spirit = SpiritView.new()
 	add_child(spirit)
@@ -46,19 +71,20 @@ func _ready() -> void:
 	card.position = Vector2(24.0, 170.0)
 	add_child(card)
 
-	bubble_item = ItemView.new()
-	bubble_item.show_label = false
-	bubble_item.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bubble_item.pivot_offset = Vector2(60.0, 58.0)
-	bubble_item.position = BUBBLE_CENTER - Vector2(60.0, 58.0)
-	bubble_item.visible = false
-	add_child(bubble_item)
-
-	for i in 4:
+	# Le tapis : un conteneur qui découpe ce qui dépasse, et des objets qui défilent.
+	belt_clip = Control.new()
+	belt_clip.position = BELT_INNER.position
+	belt_clip.size = BELT_INNER.size
+	belt_clip.clip_contents = true
+	belt_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(belt_clip)
+	_belt_x.resize(MAX_BELT)
+	for i in MAX_BELT:
 		var v := ItemView.new()
-		v.position = Vector2(BELT_CENTERS[i] - 60.0, 548.0)
+		v.set("label_on_hover", true)   # le nom de l'objet n'apparaît qu'au survol
+		v.pivot_offset = Vector2(60.0, 58.0)
 		v.pressed.connect(_on_item_pressed.bind(v))
-		add_child(v)
+		belt_clip.add_child(v)
 		belt_items.append(v)
 
 	Game.repair_finished.connect(_on_repair_finished)
@@ -66,7 +92,16 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_belt_phase = fmod(_belt_phase + delta * 30.0, 40.0)
+	_belt_phase = fposmod(_belt_phase - _belt_speed * delta, 40.0)
+	_move_belt(delta)
+	_bubble_typer.tick(delta)
+	if _temp_t > 0.0:
+		_temp_t -= delta
+		if _temp_t <= 0.0:
+			if _clue_text != "":
+				_say(_clue_text, 90.0)
+			elif state == State.WAITING:
+				_hide_bubble()
 	if state == State.WAITING:
 		_wait_time += delta
 		var grace := Game.stat("patience_grace")
@@ -75,10 +110,18 @@ func _process(delta: float) -> void:
 		if patience >= 1.0 and not _impatient_fired:
 			_impatient_fired = true
 			Game.fire("first_impatient")
+			_say_temp(ClueData.impatient_line(randi()), 4.0)
 		_tick_automation(delta)
-	bubble_item.scale = Vector2.ONE * bubble_k
-	bubble_item.visible = bubble_k > 0.02
 	queue_redraw()
+
+
+func _move_belt(delta: float) -> void:
+	for i in _belt_n:
+		var x := _belt_x[i] - _belt_speed * delta
+		if x < -ITEM_W:
+			x += _belt_len
+		_belt_x[i] = x
+		belt_items[i].position = Vector2(x, -4.0)
 
 
 func _tick_automation(delta: float) -> void:
@@ -86,14 +129,14 @@ func _tick_automation(delta: float) -> void:
 	if Game.stat("grind_unclaimed") > 0.0 and _wait_time >= GRIND_TIME + Game.stat("patience_grace"):
 		_grind()
 		return
-	# Bras mécaniques : rendent l'objet tout seuls
+	# Bras mécaniques : attrapent l'objet tout seuls, mais lentement
 	var level := Game.stat("auto_pick_level")
 	if level > 0.0:
 		_auto_t += delta
-		if _auto_t >= maxf(2.0, 12.0 - level):
+		if _auto_t >= maxf(4.0, 22.0 - 1.6 * level):
 			_auto_t = -9999.0
-			if not revealed:
-				_on_spirit_pressed()
+			if clue_level == 0:
+				_give_clue(1)
 			for v in belt_items:
 				if v.visible and v.item_id == target_item:
 					_on_item_pressed(v)
@@ -129,7 +172,7 @@ func _spawn(resume: bool = false) -> void:
 		var workshop := Game.levels[Game.F_WORKSHOP] >= 1
 		var nxt := DossiersData.next_undone(Game.dossiers_done)
 		spirit_emotion = _pick_emotion()
-		if workshop and not nxt.is_empty() and randf() < Game.stat("rare_soul_chance"):
+		if workshop and not nxt.is_empty() and (Game.souls_since_dossier >= Game.DOSSIER_PITY or randf() < Game.stat("rare_soul_chance")):
 			dossier_id = int(nxt["id"])
 			spirit_emotion = int(nxt["emotion"])
 			target_item = dossier_id
@@ -139,9 +182,14 @@ func _spawn(resume: bool = false) -> void:
 			target_item = int(pool.pick_random())
 			is_broken = workshop and randf() < Game.BROKEN_CHANCE
 
-	revealed = false
+	clue_level = 0
+	mistakes = 0
 	patience = 0.0
 	bubble_k = 0.0
+	_bubble_text = ""
+	_clue_text = ""
+	_temp_t = 0.0
+	_clue_sd = randi()
 	_wait_time = 0.0
 	_impatient_fired = false
 	_auto_t = 0.0
@@ -155,38 +203,66 @@ func _spawn(resume: bool = false) -> void:
 		}
 	spirit.setup(spirit_emotion, look["body"], look["eyes"], look["accessory"], randf() * 100.0)
 	spirit.special = dossier_id >= 0
-	_make_lore(resume)
 	spirit.position = Vector2(-300.0, SPIRIT_REST.y)
-
-	var ids: Array = [target_item]
-	var others: Array = range(ItemsData.ITEMS.size())
-	others.erase(target_item)
-	others.shuffle()
-	ids.append_array(others.slice(0, 3))
-	ids.shuffle()
-	var sorting := Game.levels[Game.F_SORT] >= 1  # Tri Magnétique : les objets hors-émotion s'estompent
-	for i in 4:
-		var v := belt_items[i]
-		var id: int = ids[i]
-		v.visible = true
-		v.item_id = id
-		v.dim = sorting and _item_emotion(id) != spirit_emotion
-		v.broken = is_broken and id == target_item
-		v.special = dossier_id >= 0 and id == target_item
-		v.position.x = BELT_CENTERS[i] - 60.0
+	_make_lore(resume)
+	_build_belt(resume and Game.has_job())
 
 	var d := maxf(Game.spawn_delay_mult(), 0.2)
+	state = State.ENTERING
 	_tween = create_tween()
 	_tween.tween_property(spirit, "position", SPIRIT_REST, 0.9 * d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	if resume and Game.has_job():
-		state = State.ENTERING
 		_tween.tween_callback(_enter_repairing)
-		return
-	state = State.ENTERING
-	_tween.tween_callback(_arrived)
+	else:
+		_tween.tween_callback(_arrived)
 
 
-## Génère la fiche de l'âme (ordinaire ou Dossier Prioritaire) et l'affiche sur la fiche du guichet.
+## Compose le tapis : l'objet attendu noyé parmi des intrus, de plus en plus ressemblants quand on avance.
+func _build_belt(without_target: bool) -> void:
+	var n := Game.belt_count()
+	var decoys_needed := n - 1
+	var similar: Array = []
+	var others: Array = []
+	for id in ItemsData.ITEMS.size():
+		if id == target_item:
+			continue
+		if _item_emotion(id) == spirit_emotion:
+			similar.append(id)
+		else:
+			others.append(id)
+	similar.shuffle()
+	others.shuffle()
+	var want_similar := mini(roundi(decoys_needed * Game.similar_ratio()), similar.size())
+	var picked: Array = similar.slice(0, want_similar)
+	var far: Array = others.slice(0, decoys_needed - picked.size())
+	# Tri Magnétique : retire quelques intrus sans rapport avec l'émotion
+	var removed := mini(Game.magnet_removal(decoys_needed), far.size())
+	picked.append_array(far.slice(removed))
+	if not without_target:
+		picked.append(target_item)
+	picked.shuffle()
+
+	_belt_n = picked.size()
+	var spacing := maxf(132.0, 900.0 / maxf(_belt_n, 1))
+	_belt_len = _belt_n * spacing
+	_belt_speed = Game.belt_speed()
+	var offset := randf() * spacing
+	for i in MAX_BELT:
+		var v := belt_items[i]
+		v.rotation = 0.0
+		if i < _belt_n:
+			v.visible = true
+			v.item_id = picked[i]
+			v.broken = false
+			v.special = false
+			v.dim = false
+			_belt_x[i] = fposmod(offset + i * spacing, _belt_len) - ITEM_W * 0.5
+			v.position = Vector2(_belt_x[i], -4.0)
+		else:
+			v.visible = false
+
+
+## Génère la fiche de l'âme (ordinaire ou Dossier Prioritaire).
 func _make_lore(resume: bool) -> void:
 	if dossier_id >= 0:
 		var d := DossiersData.by_id(dossier_id)
@@ -203,63 +279,103 @@ func _make_lore(resume: bool) -> void:
 
 func _arrived() -> void:
 	state = State.WAITING
+	# Scanners d'Aura : l'âme donne spontanément son indice précis, sans rien te coûter
 	if randf() < Game.stat("reveal_chance"):
-		_on_spirit_pressed()
+		_give_clue(2)
 
 
 func _enter_repairing() -> void:
 	state = State.REPAIRING
-	revealed = true
+	clue_level = 2
 	card.inspected()
-	bubble_item.item_id = target_item
-	bubble_item.broken = true
-	_pop_bubble()
-	for v in belt_items:
-		if v.item_id == target_item:
-			v.visible = false
+	_say(ClueData.waiting_line(randi()))
 
 
-func _pop_bubble() -> void:
-	var tw := create_tween()
-	tw.tween_property(self, "bubble_k", 1.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+# --- Paroles de l'âme ----------------------------------------------------------
+
+func _say(text: String, speed: float = 42.0) -> void:
+	_bubble_text = text
+	_bubble_typer.start(text, 0.05, speed, false)
+	if bubble_k < 0.99:
+		create_tween().tween_property(self, "bubble_k", 1.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Réplique passagère (réaction) ; l'indice reprend ensuite sa place.
+func _say_temp(text: String, secs: float) -> void:
+	_temp_t = secs
+	_say(text)
+
+
+func _hide_bubble() -> void:
+	create_tween().tween_property(self, "bubble_k", 0.0, 0.25)
+
+
+func _give_clue(level: int) -> void:
+	clue_level = level
+	_clue_text = ClueData.clue(target_item, level, _clue_sd + level * 977)
+	_temp_t = 0.0
+	_say(_clue_text)
+	card.inspected()
+	Audio.sfx("reveal")
 
 
 func _on_spirit_pressed() -> void:
-	if state != State.WAITING or revealed:
+	if state != State.WAITING:
 		return
-	revealed = true
-	card.inspected()
-	bubble_item.item_id = target_item
-	bubble_item.broken = is_broken
-	bubble_item.special = dossier_id >= 0
-	Audio.sfx("reveal")
-	_pop_bubble()
+	if clue_level == 0:
+		_give_clue(1)
+	elif clue_level == 1:
+		# insister coûte de la patience : l'âme s'agace d'avoir à se répéter
+		_wait_time += PATIENCE_TIME * INSIST_PENALTY
+		_give_clue(2)
 
+
+# --- Choix de l'objet -----------------------------------------------------------
 
 func _on_item_pressed(view: ItemView) -> void:
 	if state != State.WAITING:
 		return
-	if not revealed:
+	if clue_level == 0:
 		_shake(spirit, SPIRIT_REST.x)
 		Audio.sfx("error")
+		_say_temp(String(NO_CLUE_LINES.pick_random()), 2.6)
 		return
 	if view.item_id != target_item:
-		_shake(view, view.position.x)
+		mistakes += 1
+		_wait_time += PATIENCE_TIME * WRONG_PENALTY
+		Game.combo = 0
+		Game.combo_timer = 0.0
+		_wiggle(view)
 		Audio.sfx("error")
 		Game.fire("first_wrong")
+		_say_temp(ClueData.wrong_line(randi()), 3.2)
 		return
 	if is_broken:
-		_send_to_workshop(view)
+		_break_and_send(view)
 	else:
 		_serve(1.0)
 
 
-func _send_to_workshop(view: ItemView) -> void:
+## L'objet attendu se brise dans les mains du guichetier (rien ne le signalait sur le tapis).
+func _break_and_send(view: ItemView) -> void:
 	state = State.REPAIRING
-	view.visible = false
+	view.broken = true
+	Audio.sfx("piece")
+	_float_text("Il se brise !", Vector2(BELT_INNER.position.x + view.position.x, 500.0))
+	var tw := create_tween()
+	tw.tween_interval(0.8)
+	tw.tween_callback(func() -> void:
+		view.visible = false
+		_send_to_workshop())
+
+
+func _send_to_workshop() -> void:
 	var fragments := randi_range(3, 5)
 	Audio.sfx("pneu")
 	Game.start_job(target_item, fragments, spirit_emotion, dossier_id)
+	_clue_text = ""
+	_temp_t = 0.0
+	_say(ClueData.waiting_line(randi()))
 	_float_text("Envoyé à l'Atelier", spirit.position + Vector2(40.0, 40.0))
 	job_sent.emit()
 
@@ -270,14 +386,13 @@ func _on_repair_finished(job: Dictionary, _summary: Dictionary) -> void:
 	var extra := 1.0 + 0.5 * int(job["fragments"])
 	if int(job["dossier"]) >= 0:
 		extra *= 2.0
-	bubble_item.broken = false
 	_serve(extra)
 
 
 func _serve(extra: float) -> void:
 	state = State.LEAVING
 	var reward := Game.serve_soul({
-		"emotion": spirit_emotion, "impatient": patience >= 1.0, "extra": extra,
+		"emotion": spirit_emotion, "impatient": patience >= 1.0, "extra": extra, "mistakes": mistakes,
 	})
 	spirit.happy = true
 	card.served()
@@ -289,22 +404,26 @@ func _serve(extra: float) -> void:
 	if Game.chain >= 1:
 		Audio.sfx("fusion")
 	_float_text("+%s EE" % reward.format(), spirit.position + Vector2(130.0, 40.0))
-	_leave(0.7)
+	_clue_text = ""
+	_temp_t = 0.0
+	_say(ClueData.thanks_line(randi()))
+	_leave(1.5)
 
 
 func _grind() -> void:
 	state = State.LEAVING
 	var gain := Game.grind_soul()
 	_float_text("+%s PN" % gain.format(), spirit.position + Vector2(130.0, 40.0))
+	_clue_text = ""
+	_hide_bubble()
 	_leave(0.2)
 
 
 func _leave(pause: float) -> void:
 	var d := maxf(Game.spawn_delay_mult(), 0.2)
-	var tw := create_tween()
-	tw.tween_property(self, "bubble_k", 0.0, 0.25)
 	_tween = create_tween()
 	_tween.tween_interval(pause * d)
+	_tween.tween_callback(_hide_bubble)
 	_tween.tween_property(spirit, "position", SPIRIT_REST + Vector2(170.0, -140.0), 0.9 * d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	_tween.parallel().tween_property(spirit, "modulate:a", 0.0, 0.9 * d)
 	_tween.tween_interval(0.35 * d + 0.6)  # laisse le temps de lire la remarque du guichetier
@@ -315,6 +434,12 @@ func _shake(node: Control, base_x: float) -> void:
 	var tw := create_tween()
 	for dx: float in [10.0, -10.0, 6.0, -6.0, 0.0]:
 		tw.tween_property(node, "position:x", base_x + dx, 0.05)
+
+
+func _wiggle(node: Control) -> void:
+	var tw := create_tween()
+	for a: float in [0.16, -0.16, 0.09, -0.09, 0.0]:
+		tw.tween_property(node, "rotation", a, 0.05)
 
 
 func _float_text(s: String, pos: Vector2) -> void:
@@ -343,13 +468,17 @@ func _draw() -> void:
 	_draw_status()
 	var hint := ""
 	if state == State.WAITING:
-		hint = "Clique sur l'âme pour l'inspecter" if not revealed else "Trouve son objet sur le tapis"
-		if revealed and is_broken:
-			hint = "Objet brisé : envoie-le à l'Atelier"
+		match clue_level:
+			0:
+				hint = "Clique sur l'âme : elle dira ce qu'elle cherche"
+			1:
+				hint = "Choisis l'objet sur le tapis, ou insiste pour un indice précis"
+			_:
+				hint = "Trouve l'objet sur le tapis"
 	elif state == State.REPAIRING:
 		hint = "L'âme patiente pendant la réparation…"
 	if hint != "":
-		Sketch.text(self, hint, Vector2(240.0, 408.0), 22, Color(Sketch.INK, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 400.0)
+		Sketch.text(self, hint, Vector2(190.0, 408.0), 21, Color(Sketch.INK, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 500.0)
 
 
 func _draw_desk() -> void:
@@ -366,7 +495,7 @@ func _draw_desk() -> void:
 
 func _draw_belt() -> void:
 	Sketch.rrect(self, BELT, 22.0, Sketch.STONE, Sketch.INK, 3.0, 11.0)
-	Sketch.rrect(self, Rect2(56.0, 562.0, 768.0, 122.0), 16.0, Sketch.STONE.darkened(0.12), Sketch.INK, 1.5, 12.0)
+	Sketch.rrect(self, BELT_INNER, 16.0, Sketch.STONE.darkened(0.12), Sketch.INK, 1.5, 12.0)
 	var dash := Color(Sketch.INK, 0.35)
 	for i in 22:
 		var x := 56.0 + i * 40.0 + _belt_phase
@@ -375,13 +504,28 @@ func _draw_belt() -> void:
 			draw_line(Vector2(x, 674.0), Vector2(x + 16.0, 674.0), dash, 3.0, true)
 
 
+## La bulle de l'âme : son texte s'écrit à mesure qu'elle parle.
 func _draw_bubble() -> void:
-	if bubble_k <= 0.02:
+	if bubble_k <= 0.02 or _bubble_text == "":
 		return
+	var inner := BUBBLE_W - 28.0
+	var lines := Typewriter.wrap(Ui.body, _bubble_text, 18, inner)
+	var h := 26.0 + lines.size() * 22.0 + 12.0
 	var k := bubble_k
-	draw_circle(Vector2(590.0, 245.0), 6.0 * k, Sketch.CREAM)
-	draw_circle(Vector2(616.0, 222.0), 10.0 * k, Sketch.CREAM)
-	Sketch.shape(self, Sketch.ellipse_pts(BUBBLE_CENTER, 92.0 * k, 78.0 * k, 26), Sketch.CREAM, Sketch.INK, 2.6, 31.0)
+	var rect := Rect2(BUBBLE_X, BUBBLE_Y, BUBBLE_W, h)
+	draw_circle(Vector2(566.0, BUBBLE_Y + h * 0.6 + 16.0) , 6.0 * k, Sketch.CREAM)
+	draw_circle(Vector2(555.0, BUBBLE_Y + h * 0.6 + 30.0), 4.0 * k, Sketch.CREAM)
+	var c := rect.get_center()
+	Sketch.rrect(self, Rect2(c - rect.size * 0.5 * k, rect.size * k), 16.0 * k, Sketch.CREAM, Sketch.INK, 2.6, 31.0)
+	if k < 0.9:
+		return
+	var left := _bubble_typer.shown
+	var y := BUBBLE_Y + 28.0
+	for ln: String in lines:
+		if left > 0:
+			draw_string(Ui.body, Vector2(BUBBLE_X + 14.0, y), ln.substr(0, left), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Sketch.INK)
+		left -= ln.length() + 1
+		y += 22.0
 
 
 ## Tampons d'état sur la face du bureau : rythme, affinité, bonus de restauration, bourse.

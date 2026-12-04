@@ -2,6 +2,8 @@ extends Node
 ## Mesure que les textes générés tiennent dans leurs cadres, avec les vraies polices (outil de dev, headless).
 
 func _ready() -> void:
+	SaveManager.save_path = "user://test_save.json"
+	Game.from_dict({})
 	# 1) fiches d'âme : hauteur de la fiche à la plus petite taille (étape « servie », contenu maximal)
 	var card := SoulCard.new()
 	var worst := 0.0
@@ -79,4 +81,22 @@ func _ready() -> void:
 		var h := 14.0 + 22.0 + Typewriter.wrap(Ui.body, m["text"], 17, MemoSlip.W - 28.0).size() * 21.0 + 14.0
 		slip_max = maxf(slip_max, h)
 	print("notes: ", memos_n, " | mot le plus haut: ", snappedf(slip_max, 1.0), " px (descend jusqu'à y=", snappedf(slip_max + 6.0, 1.0), ")")
+	# 5) bulles de l'âme : hauteur max (largeur 208 px, 18 px) ; elle part de y=112
+	var bubble_max := 0.0
+	var ids: Array = range(ItemsData.ITEMS.size())
+	for d: Dictionary in DossiersData.DOSSIERS:
+		ids.append(int(d["id"]))
+	var empty_clues := 0
+	for id in ids:
+		for lvl in [1, 2]:
+			for sd in 12:
+				var txt := ClueData.clue(id, lvl, sd * 101)
+				if txt == "":
+					empty_clues += 1
+				var h := 26.0 + Typewriter.wrap(Ui.body, txt, 18, Counter.BUBBLE_W - 28.0).size() * 22.0 + 12.0
+				bubble_max = maxf(bubble_max, h)
+	for sd in 80:
+		for txt in [ClueData.wrong_line(sd), ClueData.impatient_line(sd), ClueData.waiting_line(sd), ClueData.thanks_line(sd)]:
+			bubble_max = maxf(bubble_max, 26.0 + Typewriter.wrap(Ui.body, txt, 18, Counter.BUBBLE_W - 28.0).size() * 22.0 + 12.0)
+	print("bulle la plus haute: ", snappedf(bubble_max, 1.0), " px → bas à y=", snappedf(Counter.BUBBLE_Y + bubble_max, 1.0), " (bureau à 418) | indices vides: ", empty_clues)
 	get_tree().quit()

@@ -4,6 +4,8 @@ func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec).timeout
 
 func _ready() -> void:
+	SaveManager.save_path = "user://test_save.json"
+	Game.from_dict({})
 	await get_tree().process_frame
 	var save: Node = SaveManager
 	var game: Node = Game
@@ -17,21 +19,28 @@ func _ready() -> void:
 	add_child(main)
 	var counter: Counter = main._counter
 	await _wait(1.0)
-	# force une âme de dossier brisée
+	# force une âme de dossier brisée : indice, puis le bon objet sur le tapis
 	game.dossiers_done = [] as Array[int]
 	counter.dossier_id = 100
 	counter.target_item = 100
 	counter.is_broken = true
 	counter.spirit_emotion = 1
 	counter.state = Counter.State.WAITING
-	for v in counter.belt_items:
-		v.item_id = 100
-		v.broken = true
-		break
 	counter.belt_items[0].item_id = 100
-	counter._on_spirit_pressed()
-	print("révélé: ", counter.revealed)
+	counter.belt_items[0].visible = true
 	counter._on_item_pressed(counter.belt_items[0])
+	print("choix sans indice refusé: ", counter.state == Counter.State.WAITING, " | état=", counter.state)
+	counter._on_spirit_pressed()
+	print("indice 1: niveau=", counter.clue_level, " | texte: ", counter._clue_text)
+	counter._on_spirit_pressed()
+	print("indice 2 (coûte de la patience): niveau=", counter.clue_level, " | wait=", snappedf(counter._wait_time, 0.1))
+	var wrong := counter.belt_items[1]
+	wrong.item_id = 3
+	var before: float = counter._wait_time
+	counter._on_item_pressed(wrong)
+	print("mauvais objet: erreurs=", counter.mistakes, " | patience ajoutée=", snappedf(counter._wait_time - before, 0.1))
+	counter._on_item_pressed(counter.belt_items[0])
+	await _wait(1.3)
 	print("job créé: ", game.has_job(), " état=", counter.state, " dossier=", game.current_job.get("dossier"))
 	var frags: int = game.current_job["fragments"]
 	for k in frags:

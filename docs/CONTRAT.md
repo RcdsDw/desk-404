@@ -148,3 +148,9 @@ const EPILOGUE_DOOR := ["…"]       const EPILOGUE_DIRECTOR := ["…"]
 const CREDITS := [{"role": "…", "name": "…"}]                 # générique, en clin d'œil à l'administration de l'au-delà
 const AUTHOR_LINE := "…"                                       # dernière ligne du générique
 ```
+
+## Boucle de jeu v2 : le fantôme parle (indices), le tapis défile
+- L'âme ne montre plus son objet : elle le DÉCRIT dans une bulle (texte tapé). Un clic sur l'âme donne l'indice 1 (vague, drôle) ; un second clic donne l'indice 2 (précis, drôle) au prix d'un peu de patience. Le joueur choisit l'objet sur un tapis roulant qui défile (6 à 12 objets selon l'avancée). Mauvais objet : l'âme réagit par une réplique, la patience monte et la récompense baisse.
+- Objets ordinaires : ids 0..27 (`ItemsData.ITEMS`, 7 par émotion) ; objets de dossier : 100..114.
+- `ClueData` (`scripts/data/clues_data.gd`) : `static func clue(item_id: int, level: int, sd: int) -> String` (niveau 1 : vague ≤ 120 car. ; niveau 2 : précis ≤ 130 car. ; JAMAIS le nom de l'objet ni un synonyme direct ; humour noir ; ces lignes sont le principal vecteur comique du jeu), `wrong_line(sd)`, `impatient_line(sd)`, `waiting_line(sd)` (l'âme patiente pendant la réparation), `thanks_line(sd)` (ses derniers mots en partant) : ≤ 90 car. chacune, ≥ 60 variantes par pool. Déterministe pour une même graine.
+- `ItemView` : les noms d'objet ne s'affichent qu'au survol ; aucune marque ne doit distinguer l'objet attendu sur le tapis (ni fissures, ni liseré).

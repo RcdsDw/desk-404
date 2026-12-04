@@ -2,6 +2,8 @@ extends Node
 ## Vérifie que tous les sons se chargent et que l'API Audio tient (outil de dev).
 
 func _ready() -> void:
+	SaveManager.save_path = "user://test_save.json"
+	Game.from_dict({})
 	var names := ["stamp", "pneu", "ting", "paper", "click", "buy", "error", "fusion", "reveal", "piece",
 		"type", "type_space", "type_return", "whoosh", "hover"]
 	for n in names:

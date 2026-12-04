@@ -2,7 +2,8 @@ extends Node
 ## Sauvegarde JSON dans user:// (autoload « SaveManager »).
 ## Le format est versionné : à chaque évolution, ajouter une étape dans _migrate().
 
-const SAVE_PATH := "user://save.json"
+## Chemin de la sauvegarde. Les outils de test le redirigent vers un autre fichier pour ne jamais toucher à la vraie partie.
+var save_path: String = "user://save.json"
 const SAVE_VERSION := 1
 const AUTOSAVE_INTERVAL := 30.0
 const DISPLAY_PATH := "user://display.cfg"
@@ -60,20 +61,20 @@ func save_game() -> void:
 	data["version"] = SAVE_VERSION
 	data["saved_at"] = Time.get_unix_time_from_system()
 	# On écrit dans un fichier temporaire puis on renomme : pas de sauvegarde corrompue si crash.
-	var tmp_path := SAVE_PATH + ".tmp"
+	var tmp_path := save_path + ".tmp"
 	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
 	if file == null:
 		push_warning("Sauvegarde impossible : %s" % error_string(FileAccess.get_open_error()))
 		return
 	file.store_string(JSON.stringify(data, "\t"))
 	file.close()
-	DirAccess.rename_absolute(tmp_path, SAVE_PATH)
+	DirAccess.rename_absolute(tmp_path, save_path)
 
 
 func load_game() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+	if not FileAccess.file_exists(save_path):
 		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
 	if not parsed is Dictionary:
 		push_warning("Sauvegarde illisible, ignorée.")
 		return
@@ -92,4 +93,4 @@ func _migrate(data: Dictionary) -> Dictionary:
 
 
 func delete_save() -> void:
-	DirAccess.remove_absolute(SAVE_PATH)
+	DirAccess.remove_absolute(save_path)

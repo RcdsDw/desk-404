@@ -134,10 +134,10 @@ static func title(ci: CanvasItem, s: String, pos: Vector2, font_size: int, col: 
 
 
 ## Tampon : cadre rectangulaire légèrement incliné + texte machine à écrire, façon tampon encreur.
-static func stamp(ci: CanvasItem, s: String, center: Vector2, font_size: int, col: Color = STAMP, angle: float = -0.05) -> void:
+static func stamp(ci: CanvasItem, s: String, center: Vector2, font_size: int, col: Color = STAMP, angle: float = -0.05, zoom: float = 1.0) -> void:
 	var w := Ui.title.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 18.0
 	var h := font_size + 12.0
-	ci.draw_set_transform(center, angle, Vector2.ONE)
+	ci.draw_set_transform(center, angle, Vector2(zoom, zoom))
 	rrect(ci, Rect2(-w * 0.5, -h * 0.5, w, h), 4.0, CLEAR, Color(col, 0.85), 2.4, 61.0)
 	ci.draw_string(Ui.title, Vector2(-w * 0.5, font_size * 0.36), s, HORIZONTAL_ALIGNMENT_CENTER, w, font_size, Color(col, 0.9))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -15,6 +15,7 @@ var stage: int = 0              # 0 arrivée, 1 inspectée, 2 servie
 
 var _serve_typer := Typewriter.new()
 var _tween: Tween
+var _stamp_k: float = 0.0       # 0 = pas de tampon, 1 = posé
 
 
 func _init() -> void:
@@ -30,6 +31,7 @@ func show_for(d: Dictionary, n: int, dossier: bool, broken: bool, inspected: boo
 	is_broken = broken
 	stage = 1 if inspected else 0
 	_serve_typer.start("", 0.0)
+	_stamp_k = 0.0
 	if _tween:
 		_tween.kill()
 	modulate.a = 0.0
@@ -47,6 +49,10 @@ func inspected() -> void:
 func served() -> void:
 	stage = 2
 	_serve_typer.start(String(data.get("serve_line", "")), 0.6, 40.0, false)
+	# le tampon s'abat : grand puis il se pose
+	var tw := create_tween()
+	tw.tween_interval(0.25)
+	tw.tween_property(self, "_stamp_k", 1.0, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _process(delta: float) -> void:
@@ -125,5 +131,7 @@ func _draw() -> void:
 			y += Ui.hand.get_height(fs + 4) * 0.9
 			draw_string(Ui.hand, Vector2(x, y - 4.0), part, HORIZONTAL_ALIGNMENT_LEFT, -1, fs + 4, Sketch.ACCENT)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		Sketch.stamp(self, "Classé", Vector2(CARD_W * 0.5 + 60.0, h - 22.0), 15, Sketch.STAMP, -0.12)
+		if _stamp_k > 0.0:
+			var zoom := lerpf(1.9, 1.0, clampf(_stamp_k, 0.0, 1.0))
+			Sketch.stamp(self, "CLASSÉ", Vector2(CARD_W * 0.5 + 18.0, h - 34.0), 27, Sketch.STAMP.darkened(0.12), -0.2, zoom)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

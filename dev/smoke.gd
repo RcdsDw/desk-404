@@ -6,6 +6,8 @@ var _frame: int = 0
 
 
 func _ready() -> void:
+	SaveManager.save_path = "user://test_save.json"
+	Game.from_dict({})
 	SaveManager.set_process(false)
 	Game.ee_lifetime = BigNum.from_float(1.0)  # évite la carte d'introduction
 	_main = load("res://scenes/main.tscn").instantiate()

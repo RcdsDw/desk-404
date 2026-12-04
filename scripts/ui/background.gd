@@ -52,8 +52,6 @@ func _draw_extras() -> void:
 	Sketch.title(self, "Veuillez", Vector2(poster.position.x, 164), 12, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, poster.size.x)
 	Sketch.title(self, "patienter", Vector2(poster.position.x, 182), 12, Sketch.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, poster.size.x)
 	Sketch.line(self, Vector2(784, 246), Vector2(826, 246), Sketch.INK_SOFT, 1.2, 124.0, 0.3)
-	# tampon très atténué près de la fenêtre
-	Sketch.stamp(self, "ARCHIVÉ", Vector2(250, 240), 14, Color(Sketch.STAMP, 0.28), -0.12)
 
 
 func _draw_lamp() -> void:

@@ -18,6 +18,8 @@ func _wait(s: float) -> void:
 
 
 func _ready() -> void:
+	SaveManager.save_path = "user://test_save.json"
+	Game.from_dict({})
 	Engine.time_scale = 8.0
 	SaveManager.set_process(false)
 	_main = load("res://scenes/main.tscn").instantiate()

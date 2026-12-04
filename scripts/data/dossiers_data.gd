@@ -87,7 +87,7 @@ const DOSSIERS := [
 			"Il avait repéré une comète absente des catalogues et lui avait donné le nom de sa femme. Elle a protesté, flattée.",
 			"Elle repasse dans soixante-quatre ans. Il comptait être à l'heure. Il a laissé une lampe à la lucarne pour qu'elle retrouve la maison.",
 		],
-		"bonus": {"stat": "reveal_chance", "mode": "add", "value": 0.08}, "bonus_text": "+8 % d'objets révélés d'office"},
+		"bonus": {"stat": "reveal_chance", "mode": "add", "value": 0.05}, "bonus_text": "+5 % de chances d'indice précis offert"},
 	{"id": 107, "number": 294, "name": "Mireille Aubrac", "job": "Jardinière", "age": 79, "emotion": 0, "item_name": "Arrosoir cabossé",
 		"death": "Piquée par une abeille qu'elle avait elle-même invitée. Elle a jugé que c'était de bonne guerre.",
 		"epitaph": "Elle plantait un rang de trop.",

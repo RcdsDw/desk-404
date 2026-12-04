@@ -13,15 +13,15 @@ const BRANCHES := [
 const NODES := [
 	# --- Branche 0 : Logistique & Automatisation ---
 	{"id": "scanner_aura", "branch": 0, "name": "Scanners d'Aura",
-		"desc": "+20 % de chances de révéler l'objet de l'âme avant qu'elle ne parle.",
+		"desc": "+10 % de chances que l'âme donne d'elle-même son indice précis, sans te coûter de patience.",
 		"max_level": 5, "cost_base": 5.0, "cost_r": 1.6, "requires": [], "pos": Vector2(0, 0),
-		"effects": [{"stat": "reveal_chance", "mode": "add", "per_level": 0.2}]},
+		"effects": [{"stat": "reveal_chance", "mode": "add", "per_level": 0.1}]},
 	{"id": "tubes_pneu", "branch": 0, "name": "Tubes Pneumatiques",
 		"desc": "Les âmes arrivent plus vite : -16 % de délai par niveau (moitié moins au total).",
 		"max_level": 4, "cost_base": 20.0, "cost_r": 2.2, "requires": ["scanner_aura"], "pos": Vector2(0, 1),
 		"effects": [{"stat": "spawn_delay_mult", "mode": "mul", "per_level": 0.840896}]},
 	{"id": "bras_meca", "branch": 0, "name": "Bras Mécaniques",
-		"desc": "Un bras rend l'objet tout seul. Chaque niveau raccourcit son délai d'une seconde.",
+		"desc": "Un bras attrape l'objet tout seul, mais lentement. Chaque niveau raccourcit son délai de 1,6 s.",
 		"max_level": 10, "cost_base": 25.0, "cost_r": 1.5, "requires": ["scanner_aura"], "pos": Vector2(1, 1),
 		"effects": [{"stat": "auto_pick_level", "mode": "add", "per_level": 1.0}]},
 	{"id": "courrier_express", "branch": 0, "name": "Courrier Express",

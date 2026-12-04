@@ -25,7 +25,7 @@ const STAT_DEFAULTS := {
 	"prod_mult": 1.0, "reward_mult": 1.0, "offline_eff": 0.20, "patience_grace": 0.0,
 	"spawn_delay_mult": 1.0, "reveal_chance": 0.0, "auto_pick_level": 0.0,
 	"repair_cost_mult": 1.0, "repair_speed_mult": 1.0, "combo_max": 1.0,
-	"rare_soul_chance": 0.06, "double_stamp_chance": 0.0, "grind_unclaimed": 0.0,
+	"rare_soul_chance": 0.005, "double_stamp_chance": 0.0, "grind_unclaimed": 0.0,
 	"compound_rate": 0.0, "all_floors_bonus": 0.0, "catharsis": 0.0,
 	"pn_gain_mult": 1.0, "tk_gain_mult": 1.0,
 }
@@ -34,6 +34,7 @@ const MARKET_PERIOD := 240.0
 const BROKEN_CHANCE := 0.22
 const HIDDEN_BRANCH_DOSSIERS := 5
 const COSMIC_TK_STEP := 20.0
+const DOSSIER_PITY := 250      # un Dossier Prioritaire est garanti au bout de tant d'âmes ordinaires
 const RECENT_SOULS_MAX := 40
 const SOUL_MILESTONES := [10, 50, 100, 250, 500, 1000, 2500]
 
@@ -59,6 +60,7 @@ var dossiers_done: Array[int] = []
 var current_job: Dictionary = {}
 var souls_served: int = 0
 var jobs_done: int = 0
+var souls_since_dossier: int = 0
 var buy_amount: int = 1
 
 # --- État de session (non sauvegardé) ----------------------------------------
@@ -216,7 +218,7 @@ func is_unlocked(i: int) -> bool:
 func floor_cost(i: int, count: int) -> BigNum:
 	var data: Dictionary = FloorsData.FLOORS[i]
 	var r: float = data["cost_r"]
-	var base: float = data["base_cost"]
+	var base: float = float(data["base_cost"]) * FloorsData.COST_SCALE
 	var log10_cost := log(base) / BigNum.LN10 \
 		+ levels[i] * log(r) / BigNum.LN10 \
 		+ log((pow(r, count) - 1.0) / (r - 1.0)) / BigNum.LN10
@@ -379,6 +381,8 @@ func _finish_repair() -> void:
 	jobs_done += 1
 	if jobs_done in [10, 50]:
 		fire("repairs_%d" % jobs_done)
+	if dossier >= 0:
+		souls_since_dossier = 0
 	if dossier >= 0 and not dossier_done(dossier):
 		dossiers_done.append(dossier)
 		invalidate()
@@ -400,9 +404,34 @@ func _finish_repair() -> void:
 
 # --- Guichet -----------------------------------------------------------------
 
+## Difficulté du tapis : plus on a servi d'âmes, plus il y a d'objets, plus il défile vite, plus les intrus ressemblent à l'objet.
+func progress_level() -> float:
+	return clampf(souls_served / 400.0, 0.0, 1.0)
+
+
+func belt_count() -> int:
+	return clampi(6 + floori(souls_served / 60.0), 6, 12)
+
+
+func belt_speed() -> float:
+	return lerpf(38.0, 80.0, progress_level())
+
+
+func similar_ratio() -> float:
+	return lerpf(0.25, 0.7, progress_level())
+
+
+## Nombre d'intrus que le Tri Magnétique retire du tapis (jamais plus de 40 %).
+func magnet_removal(decoys: int) -> int:
+	var lvl := levels[F_SORT]
+	if lvl < 1:
+		return 0
+	return mini(1 + floori(lvl / 3.0), floori(decoys * 0.4))
+
+
 ## Récompense de base d'une âme : 1 EE + ~2 s de production.
 func base_soul_reward() -> BigNum:
-	return BigNum.from_float(1.0).mul_f(global_mult()).add(total_prod().mul_f(2.0))
+	return BigNum.from_float(2.0).mul_f(global_mult()).add(total_prod().mul_f(2.0))
 
 
 ## Sert une âme à la main. info : {emotion:int, impatient:bool, extra:float}.
@@ -420,6 +449,7 @@ func serve_soul(info: Dictionary) -> BigNum:
 	last_emotion = emotion
 
 	var mult := stat("reward_mult") * market_mult(emotion) * (1.0 + 0.5 * chain) * combo * float(info.get("extra", 1.0))
+	mult *= pow(0.8, int(info.get("mistakes", 0)))  # chaque erreur coûte 20 % de la récompense
 	if bool(info.get("impatient", false)):
 		mult *= 0.5
 	var reward := base_soul_reward().mul_f(mult)
@@ -427,6 +457,7 @@ func serve_soul(info: Dictionary) -> BigNum:
 	if randf() < stat("double_stamp_chance"):
 		ee_run = ee_run.add(reward)  # « double tamponnage » : compte double pour le prestige
 	souls_served += 1
+	souls_since_dossier += 1
 	if souls_served in SOUL_MILESTONES:
 		fire("souls_%d" % souls_served)
 	if combo >= 3:
@@ -599,7 +630,7 @@ func to_dict() -> Dictionary:
 		"memos_seen": memos_seen, "events_fired": events_fired, "recent_souls": recent_souls,
 		"levels": levels, "skills": skills,
 		"dossiers_done": dossiers_done, "current_job": current_job,
-		"souls_served": souls_served, "jobs_done": jobs_done, "buy_amount": buy_amount,
+		"souls_served": souls_served, "jobs_done": jobs_done, "souls_since_dossier": souls_since_dossier, "buy_amount": buy_amount,
 	}
 
 
@@ -632,6 +663,7 @@ func from_dict(d: Dictionary) -> void:
 			recent_souls.append(entry)
 	souls_served = int(d.get("souls_served", 0))
 	jobs_done = int(d.get("jobs_done", 0))
+	souls_since_dossier = int(d.get("souls_since_dossier", 0))
 	var saved: Array = d.get("levels", [])
 	for i in levels.size():
 		levels[i] = int(saved[i]) if i < saved.size() else 0
