@@ -25,7 +25,7 @@ const ARRIVAL := [
 	"Bonjour. Je suis l'objet de votre prochaine journée difficile.",
 	"Hé ho ! Vous êtes vivant ? Non ? Parfait, on est entre nous.",
 	"J'ai perdu quelque chose en route. Un détail. Une vie, par exemple.",
-	"Hello. J'ai appris ce mot en 1987 et je n'ai pas osé le resservir.",
+	"Salut. J'ai appris ce mot en 1987 et je n'ai pas osé le resservir.",
 	"Je suis venu en avance. Le décès, lui, était en retard.",
 	"Bonjour, c'est pour un objet. Avec poignée, de préférence.",
 	"Bonsoir ! J'espère que je ne dérange pas votre pause. Elle dure depuis quand ?",
@@ -126,7 +126,7 @@ const ARRIVAL := [
 	"Bonsoir. J'ai glissé sur un détail. Je suis donc ici pour un détail.",
 	"Je viens pour un objet perdu. Et pour une explication, mais je vois que non.",
 	"Ah, un comptoir. Je m'y appuie. Ça tient ? Ça tient. Je traverse un peu.",
-	"Je cherche mon objet. Cinq lettres, commence par « mal », finit par « heur ».",
+	"Je cherche mon objet. Sept lettres, commence par « mal », finit par « heur ».",
 	"Bonjour ! Je suis mort d'une cause idiote. On en reparlera, ça vous fera rire.",
 	"Salut ! Je viens de comprendre que je n'ai plus à payer d'impôts. Beau jour.",
 	"Bonjour. C'est la première fois que je meurs, soyez indulgent.",
@@ -152,16 +152,16 @@ const MUTTER := [
 	"Une fois, j'ai gagné un concours de plus gros navet. Je n'ai jamais osé le dire.",
 	"Le guichetier a des lunettes. Il les remonte toujours au mauvais moment.",
 	"J'espérais un paradis avec des étagères, pas un guichet avec des numéros.",
-	"Mon médecin m'avait dit « un peu de repos ». Voilà, je me repose.",
+	"Ma grand-mère m'avait dit « un peu de repos ». Voilà, je me repose.",
 	"Je ne suis pas pressé, mais je ne suis pas patient. Ça n'aide personne.",
 	"J'ai passé ma vie à chercher mes clés. Voilà, mon éternité est tracée.",
 	"On m'a dit que les morts ne s'ennuient pas. Je vérifie.",
 	"Ma sœur faisait des gâteaux au poisson. On l'a laissée vivre longtemps, par politesse.",
 	"Le plafond a une fissure en forme de lapin. Je la regarde depuis une heure.",
 	"Quand j'étais petit, je voulais être objet trouvé. Je suis devenu fantôme. C'est voisin.",
-	"Mon voisin du dessus faisait du bruit. Maintenant, c'est moi qui fais du bruit. Karma.",
+	"Mon voisin du dessus faisait du bruit. Maintenant, c'est moi qui fais du bruit. Justice.",
 	"On dit que la vie est un long fleuve. Le mien avait un barrage.",
-	"Je sens mon rhume revenir. J'ai pourtant plus de nez. Il est fort, ce rhume.",
+	"Je sens mon rhume revenir. Je n'ai pourtant plus de nez. Il est fort, ce rhume.",
 	"Si on m'avait dit qu'il y aurait des formulaires, je serais resté vivant.",
 	"J'ai dîné de pâtes pendant quarante ans. Je les regrette. Sans fierté.",
 	"Le guichetier a un air de famille avec mon percepteur. Un air pas du tout rassurant.",
@@ -189,7 +189,7 @@ const MUTTER := [
 	"Je n'ai jamais aimé les lundis. Ici, c'est lundi toute la semaine, apparemment.",
 	"On dit que la lumière au bout du tunnel est belle. Moi, j'ai pris le tunnel d'à côté.",
 	"Mon voisin avait un perroquet qui disait « bientôt ». Il avait raison.",
-	"Je me suis inscrit à la salle de sport la veille. Cette tombe, c'est mon remboursement.",
+	"Je me suis inscrit à la salle de sport la veille. Ce guichet, c'est mon remboursement.",
 	"J'ai toujours voulu avoir une grande bibliothèque. J'ai eu une grande file d'attente.",
 	"Dans ma famille, on est tous morts ici. On se retrouve mieux que dans les mariages.",
 	"On m'avait promis que je ne sentirais rien. Je sens surtout le courant d'air.",
@@ -348,7 +348,7 @@ const FAST := [
 	"Je parie que le tapis est dopé. Il y a un truc.",
 	"Il a fait trois tours et ma tête, quatre.",
 	"Tiens, une brosse à dents ! Et déjà plus de brosse à dents.",
-	"On dirait mon rythme cardiaque. Ah non, j'en ai plus.",
+	"On dirait mon rythme cardiaque. Ah non, je n'en ai plus.",
 	"Je ne pensais pas qu'on pouvait aller si vite en restant sur place.",
 	"Zip ! Un truc rose. Zop ! Un truc rond. Ça m'amuse, en fait.",
 	"Un peu plus et mon objet repart d'où il est venu.",
@@ -439,13 +439,13 @@ const GRAB := [
 	"Il est parti avec mon objet. J'espère qu'il l'a bien traité.",
 	"Un bras sans corps. Voilà l'au-delà : tout est détaché.",
 	"Je ne l'ai pas vu venir. Comme le reste de ma vie.",
-	"Il l'a embarqué comme un huissier. Sans un mot, sans un tampon.",
+	"Il l'a embarqué comme un déménageur. Sans un mot, sans un tampon.",
 	"Ça me rappelle mon ex-femme. Elle aussi, elle prenait tout.",
 	"On ne touche pas à mon objet ! … Je dis ça, c'est déjà fait.",
 	"C'est efficace, c'est propre, c'est sans âme. Une belle administration.",
 	"Hmm. Le bras est trop poli pour être honnête.",
 	"Qu'est-ce qu'il va en faire ? Je préfère ne pas savoir.",
-	"Mon objet vient de partir en voyage. J'ai pas eu le temps de lui dire au revoir.",
+	"Mon objet vient de partir en voyage. Je n'ai pas eu le temps de lui dire au revoir.",
 	"Bien joué, le bras. Si j'avais des mains, je serais jaloux.",
 	"Ah, ça y est. Je suis dépossédé. Ça me rappelle ma vie.",
 	"Le bras a gagné. Je n'ai pas lutté, je suis un lâche, mais avec panache.",
@@ -453,11 +453,11 @@ const GRAB := [
 	"Waouh. Un geste d'artiste. Ou de cambrioleur. Du talent, en tout cas.",
 	"Ça sent le grand savoir-faire. Et le bras bien huilé.",
 	"Ah ! Mon objet, mon bel objet, adieu ! Ça m'apprendra à regarder ailleurs.",
-	"Quelle poigne ! Il aurait fait un excellent notaire.",
+	"Quelle poigne ! Il aurait fait un excellent portier.",
 	"Eh bien, voilà. Je n'ai plus rien à tenir. Même pas à dire.",
 	"Il ne prend rien d'autre que ce qu'on lui donne. C'est ce que je me dis.",
 	"Mon objet part bien accompagné. Il a l'air content, le bras.",
-	"Ma main droite voulait le retenir. Elle a rien fait. Elle n'existe plus.",
+	"Ma main droite voulait le retenir. Elle n'a rien fait. Elle n'existe plus.",
 	"C'est violent, ce bras. Mais courtois dans la violence.",
 	"Je regrette déjà. Je regrette mon objet. Je regrette tout.",
 	"Un bras comme ça, on voudrait l'avoir à la maison. Pour les courses.",
@@ -510,7 +510,7 @@ const GRAB := [
 	"Hé là, rendez-moi mon objet ! … Ah, c'est vous qui le demandiez. Pardon.",
 	"Le bras est rapide, sûr de lui, et sans commentaire. J'aurais voulu être lui.",
 	"J'ai à peine eu le temps de cligner. L'objet, lui, a eu le temps de partir.",
-	"Dans ma tête, je lui ai dit : « Bon voyage. » Il m'a pas répondu.",
+	"Dans ma tête, je lui ai dit : « Bon voyage. » Il ne m'a pas répondu.",
 	"Le bras hésite, puis il prend. Comme moi devant un dessert.",
 	"Il l'a pris comme on prend un ticket. Sans y penser.",
 	"Vous êtes sûr que ce n'est pas un voleur professionnel ?",
@@ -518,7 +518,7 @@ const GRAB := [
 	"Tout est dans la main. Surtout quand c'est un bras.",
 	"Et voilà, plus de souvenir, plus de poids. Je suis un nuage heureux.",
 	"Le bras me laisse les mains vides. Il aurait pu laisser un mot.",
-	"Ma belle-mère avait la même technique. Elle sourit en prenant.",
+	"Ma tante avait la même technique. Elle sourit en prenant.",
 	"Ce bras a des principes. Il prend tout, sans distinction.",
 	"Si c'est pour le garder, qu'on me le dise. J'accepte.",
 	"Ça aurait pu être pire : il aurait pu prendre ma casquette.",
@@ -553,7 +553,7 @@ const GRAB := [
 	"Il ne m'a même pas laissé le temps de lui dire où il habite.",
 	"Un bras qui vole, c'est un bras de fer avec le destin. Je perds.",
 	"Vous voyez, je n'ai rien dit. Je suis un fantôme discret, mais indigné.",
-	"Il prend ce qu'il veut. Comme une belle-famille.",
+	"Il prend ce qu'il veut. Comme un héritier.",
 	"Eh bien, c'est mieux que mes cambriolages : celui-là au moins est propre.",
 	"Il est parti en silence. Ça, c'est de l'éducation.",
 	"J'aurais dû mettre un cadenas. Ou un chat.",
@@ -591,7 +591,7 @@ const TICKLE := [
 	"Ça pique, ça gratte, ça glisse. Je suis un peu mort de rire.",
 	"Arrêtez de me titiller. Je suis un fantôme respectable.",
 	"Ouf, ça passe. Non ! Ça reprend !",
-	"J'aurais jamais cru rire un jour. Là, je l'ai fait.",
+	"Je n'aurais jamais cru rire un jour. Là, je l'ai fait.",
 	"Ce n'est pas en m'agitant que vous trouverez l'objet.",
 	"Ça suffit ! Mon suaire va se plisser.",
 	"Ho ! Je me tords ! Même ma tête s'est tordue.",
@@ -747,7 +747,7 @@ const PRAISE := [
 	"Du lourd, du solide. Vous avez le geste sûr.",
 	"C'est exactement lui. Je le reconnais à son poids de mélancolie.",
 	"Ça fait chaud au cœur. À ce qui m'en reste.",
-	"Quelle précision ! On pourrait vous mettre dans un horloge.",
+	"Quelle précision ! On pourrait vous mettre dans une horloge.",
 	"Ah, je me sens compris. Ça ne m'était pas arrivé depuis ma mort.",
 	"Impeccable. Je vais devoir vous trouver un défaut.",
 	"Quelle rapidité ! Même mon avocat va jalouser.",
@@ -757,7 +757,7 @@ const PRAISE := [
 	"C'est mon objet, c'est mon trésor, c'est mon ticket de sortie. Merci.",
 	"Je pensais attendre toute l'éternité. Vous m'en avez épargné la moitié.",
 	"Du beau travail. J'en parlerai à mes petits-enfants. S'ils m'écoutent.",
-	"Vous êtes plus vif que mon médecin. Il est vrai que c'était un bas niveau.",
+	"Vous êtes plus vif que mon facteur. Il est vrai que c'était un bas niveau.",
 	"Un coup d'œil, un clic, c'est fait. Si seulement la vie était ainsi.",
 	"Je suis conquis. Même mon drap frémit d'enthousiasme.",
 	"Il est même un peu plus beau que dans mes souvenirs.",
@@ -829,7 +829,7 @@ const WRONG := [
 	"Vous êtes sûr d'avoir un diplôme ? Un vrai, pas en carton ?",
 	"Je n'ai jamais vu ça de ma vie. Ni de ma mort.",
 	"Avec un peu de bonne volonté, on peut penser que c'est pareil. Je n'en ai pas.",
-	"C'est drôle, mais ce n'est pas lui. J'ai ri, ça compte pas.",
+	"C'est drôle, mais ce n'est pas lui. J'ai ri, ça ne compte pas.",
 	"Ce n'est pas lui. Pourtant, il avait mon air, le coquin.",
 	"Ça n'a rien à voir. Et pourtant, je vous trouve sympathique.",
 	"Je ne vous en veux pas. Je vous plains juste un peu.",
@@ -949,7 +949,7 @@ const WRONG := [
 	"Je lui trouve un petit air de ressemblance. Mais je suis très bon public.",
 	"Si c'était une enquête, je dirais que vous avez le mauvais suspect.",
 	"C'est un objet charmant. Ce n'est pas le mien. Je le dis en vous regardant dans les yeux.",
-	"Vous venez de me tendre une erreur avec un joli noeud.",
+	"Vous venez de me tendre une erreur avec un joli nœud.",
 	"Non. J'ai toujours dit non à ce genre de proposition. Même vivant.",
 	"Ce n'est pas lui. Il manque quelque chose. Je ne sais pas quoi. Le reste, peut-être.",
 	"Ça n'a rien à voir avec ce que je cherche. Ni avec ce que je pense.",
@@ -1034,7 +1034,7 @@ const IMPATIENT := [
 	"Chaque seconde qui passe, mon objet vieillit. Pourtant il est déjà ancien.",
 	"J'ai l'âge de mes artères, et elles me disent d'avancer.",
 	"Vous êtes en train de gagner du temps. Contre qui ?",
-	"On parie ? Dix éclats d'éther que vous trouvez dans les cinq secondes.",
+	"On parie ? Dix Éclats d'Éther que vous trouvez dans les cinq secondes.",
 	"Avec respect, mais avec beaucoup de poids : accélérez.",
 	"Si vous traînez, je prends le tapis et j'y vais moi-même.",
 	"Ça va bientôt faire un siècle. Ce n'est pas un reproche, c'est une date.",
@@ -1064,7 +1064,7 @@ const IMPATIENT := [
 	"Un guichetier lent, c'est comme un thé froid : ça a l'air bien, mais bof.",
 	"Ça vient ? Ça vient ? Ça ne vient pas ? D'accord.",
 	"Si vous le faites exprès pour me taquiner, c'est réussi.",
-	"Soyez gentil, un peu de nerf. J'en ai plus, il faudra le mien.",
+	"Soyez gentil, un peu de nerf. Je n'en ai plus, il faudra le vôtre.",
 	"Je donnerais mon deuxième prénom pour que ça avance.",
 	"Ça se prolonge. Comme les adieux à ma belle-famille.",
 	"Je suis le suivant, le précédent et le dernier. Rendez-moi mon objet.",
@@ -1091,7 +1091,7 @@ const IMPATIENT := [
 	"Le temps, ça ne se rattrape pas. Mais ça s'accélère, avec un peu de bonne volonté.",
 	"Regardez ma tête : c'est celle de quelqu'un qui attend depuis trop longtemps.",
 	"Voulez-vous que je vous aide ? Je dirais « là » et ça irait plus vite.",
-	"Chaque seconde de réflexion coûte une année de purgatoire. Je dis ça au hasard.",
+	"Chaque seconde de réflexion coûte une année d'attente. Je dis ça au hasard.",
 	"Je ne dis pas que ça traîne. Je dis que la poussière a eu le temps de s'installer.",
 	"J'ai le teint qui passe de blême à verdâtre. Ce n'est pas une fatigue, c'est l'attente.",
 	"Pardon, vous dormez ? Parce que moi, c'est plus possible.",
@@ -1199,7 +1199,7 @@ const WAITING := [
 	"Parfois, j'ai peur qu'ils le gardent. Je me fais des idées. C'est la colle.",
 	"Je regarde la porte de l'Atelier. Elle a l'air de me regarder aussi.",
 	"Ils sont drôles, ces squelettes. Ils parlent beaucoup. Ça fait du bruit dans les os.",
-	"Je suis venu pour récupérer un objet. Je repars avec un peu d'espoir. C'est un bon deal.",
+	"Je suis venu pour récupérer un objet. Je repars avec un peu d'espoir. C'est une bonne affaire.",
 	"Je m'invente une histoire. Mon objet est un chevalier blessé. Il reviendra vainqueur.",
 	"Je songe à écrire à ma tante. Elle est morte, mais elle aime les lettres.",
 	"Je ne suis pas inquiet. Je répète « je ne suis pas inquiet » jusqu'à y croire.",
@@ -1230,6 +1230,21 @@ const WAITING := [
 	"Ça fait comme chez le médecin : on sait pas quand ça finit, mais on garde son air digne.",
 	"Je regarde l'horloge. Elle fait semblant de m'écouter.",
 	"Un des squelettes m'a demandé si j'avais l'heure. Il n'a pas attendu la réponse.",
+	"Ils collent mon objet. Je préfère ne pas savoir avec quoi.",
+	"Le squelette m'a demandé de ne pas respirer sur la colle. Facile.",
+	"Je regarde l'horloge. Elle me regarde. Match nul à 4h04.",
+	"Si ça met plus longtemps que ma vie, je réclame.",
+	"Un stagiaire siffle en travaillant. Sans lèvres. J'admire.",
+	"Je crois qu'ils parlent de moi. Ils chuchotent « fragile ». Merci.",
+	"La colle sèche. Moi aussi, mais personne ne s'en occupe.",
+	"On m'a donné un numéro. C'est le seul objet que je n'aie pas perdu.",
+	"Je fais les cent pas. Sans pas. C'est un exercice de style.",
+	"Entre nous, je préfère l'attente. Après, il faut y aller.",
+	"L'Atelier sent le bois et l'espoir. L'espoir est un peu humide.",
+	"Je rends hommage à la patience du guichetier. Il ne sait pas qu'il en a.",
+	"J'ai posé une question au plafond. Il a pris son temps.",
+	"Quelqu'un a laissé la lampe allumée près de moi. Je ne dis rien. Je reste.",
+	"Bientôt. Ici, ça veut dire : pas maintenant, mais on y pense.",
 ]
 
 const THANKS := [
@@ -1248,7 +1263,7 @@ const THANKS := [
 	"Ciao, le guichet. Ne changez rien. Surtout pas le tiroir qui coince.",
 	"J'ai passé un bon moment. Mon dernier remonte à 1962.",
 	"Je m'en vais pour de bon. Ou pour de mal. On verra.",
-	"Au revoir. Si vous voyez ma belle-mère, ne lui dites rien.",
+	"Au revoir. Si vous voyez mon voisin, ne lui dites rien.",
 	"Je vous quitte. Avec un peu de remords et beaucoup de tendresse.",
 	"Merci d'avoir cherché. Merci d'avoir trouvé. Merci d'avoir tenu bon.",
 	"Je vous laisse mon meilleur souvenir. Il est un peu abîmé.",
@@ -1366,6 +1381,105 @@ const THANKS := [
 ]
 
 
+## --- Fantômes de dossier : pools sobres, sans les tropes des pools génériques (belle-famille, médecin, notaire...). ---
+## Tous les dossiers tirent dans DOSSIER_POOLS ; Barnabé (102) et Léo (104) ont leurs propres répliques (DOSSIER_SPECIAL).
+const DOSSIER_ARRIVAL := [
+	"Bonsoir. Je viens pour mon objet.",
+	"Je suis arrivé tard. Je m'en excuse.",
+	"C'est ici qu'on rend les choses ? Merci.",
+	"Il y avait de la lumière. Je suis entré.",
+	"Pardon du dérangement. Je ne savais pas où aller.",
+	"Je cherche quelque chose qui m'appartient. Je le reconnaîtrai.",
+]
+const DOSSIER_MUTTER := [
+	"Je regarde la lampe. Elle ne bouge pas. Ça fait du bien.",
+	"Ici, on parle bas. Je trouve ça poli.",
+	"Je ne suis pas pressé. Enfin, je ne le suis plus.",
+	"Il y a quelqu'un derrière le guichet. C'est déjà beaucoup.",
+]
+const DOSSIER_FAST := [
+	"Doucement, s'il vous plaît. Je veux le voir passer.",
+	"Je ne reconnais plus rien, tout va trop vite.",
+	"Un peu plus lentement. Il ne se cache pas, il attend.",
+]
+const DOSSIER_GRAB := [
+	"Il l'a pris avec douceur. Merci.",
+	"Je l'ai vu partir dans le bras. Ça ira.",
+	"C'est le bon. Il ne s'est pas trompé.",
+]
+const DOSSIER_TICKLE := [
+	"Oh. Je ne m'y attendais pas.",
+	"Vous m'avez fait sourire. Merci.",
+	"Ça faisait longtemps qu'on ne m'avait pas touché l'épaule.",
+]
+const DOSSIER_PRAISE := [
+	"C'est lui. Merci de l'avoir reconnu.",
+	"Vous avez trouvé sans hésiter. Je m'en souviendrai.",
+	"Exactement celui-là. Je n'espérais plus.",
+]
+const DOSSIER_WRONG := [
+	"Non, ce n'est pas celui-là. Ce n'est pas grave. Cherchons encore.",
+	"Pas celui-ci. Regardez bien, il est là.",
+	"Ce n'est pas lui. Prenez votre temps.",
+]
+const DOSSIER_IMPATIENT := [
+	"Je peux attendre. Mais pas trop longtemps, je crois.",
+	"Je commence à me demander si je suis en retard.",
+	"Encore un instant ? Je ne voudrais pas déranger.",
+]
+const DOSSIER_WAITING := [
+	"Je regarde la lampe pendant que vous réparez. Prenez votre temps.",
+	"J'entends le travail. C'est rassurant.",
+	"Je reste là. Je sais attendre.",
+]
+const DOSSIER_THANKS := [
+	"Merci. Je peux y aller, maintenant.",
+	"Merci de m'avoir attendu.",
+	"C'est tout ce que je voulais. Merci.",
+]
+
+const DOSSIER_POOLS := {
+	"arrival": DOSSIER_ARRIVAL, "mutter": DOSSIER_MUTTER, "fast": DOSSIER_FAST, "grab": DOSSIER_GRAB,
+	"tickle": DOSSIER_TICKLE, "praise": DOSSIER_PRAISE, "wrong": DOSSIER_WRONG, "impatient": DOSSIER_IMPATIENT,
+	"waiting": DOSSIER_WAITING, "thanks": DOSSIER_THANKS,
+}
+
+## Répliques propres à un dossier (id d'objet 100..114) : remplacent le pool commun pour le type de réplique donné.
+const DOSSIER_SPECIAL := {
+	102: {   # Barnabé, chien : peu de mots, de la patience
+		"arrival": ["Ouaf. (Il s'assoit devant le guichet.)", "Ouaf. (Il cherche quelqu'un des yeux.)", "(Il renifle le comptoir, puis la lampe.)"],
+		"mutter": ["(Il regarde la porte.)", "Ouaf, doucement. Pour lui-même.", "(Sa queue balaie le sol, une fois.)"],
+		"fast": ["(Il suit le tapis des yeux, la tête de droite à gauche.)", "Ouaf ? (Il penche la tête.)"],
+		"grab": ["(Il suit la balle des yeux. Il ne bouge pas.)", "Ouaf. (Il a vu où elle va.)"],
+		"tickle": ["(Il se roule sur le dos. Un petit cri heureux.)", "Ouaf ! (Sa queue bat deux fois.)", "(Il remue tout l'arrière-train.)"],
+		"praise": ["Ouaf ! (La balle. C'est la balle.)", "(Il aboie une fois, très fort, puis se rassoit.)"],
+		"wrong": ["(Il renifle, puis secoue la tête.)", "Ouaf. (Pas celle-là. Il le sait.)"],
+		"impatient": ["(Il gémit tout bas. Il reste assis.)", "(Ses oreilles s'abaissent, il ne bouge pas.)"],
+		"waiting": ["(Il s'allonge près de la lampe, le museau sur les pattes.)", "(Il attend. Il sait faire.)"],
+		"thanks": ["Ouaf. (Il vous lèche la main, qui n'est pas là.)", "(Il part, la balle entre les dents, sans se retourner.)", "Ouaf. (Merci. Il attendait quelqu'un.)"],
+	},
+	104: {   # Léo, neuf ans : jamais de blague sur sa mort, seulement le goûter
+		"arrival": ["Bonjour. J'ai pas fini mon goûter.", "Bonjour ! Mon cerf-volant s'est échappé. Vous l'avez vu ?", "Vous avez une tartine ? Non ? C'est pas grave."],
+		"mutter": ["J'avais deux carrés de chocolat. Je les avais gardés pour après.", "Il y avait une tartine sur la table. Elle est restée là-bas.", "Il vole haut, mon cerf-volant. Plus haut que la maison."],
+		"fast": ["Ça va vite ! Comme quand on court dans le champ.", "Doucement ! Je veux voir passer le mien."],
+		"grab": ["Il l'a pris ! Il a de grandes mains, le bras.", "Oh ! Il lui a dit au revoir ?"],
+		"tickle": ["Hi hi ! Arrêtez ! Hi !", "Ça chatouille ! Je vais pas finir mon goûter.", "Encore ! Non, pas encore ! Si, encore !"],
+		"praise": ["C'est le mien ! C'est le mien !", "Vous l'avez trouvé tout de suite ! Je dirai à ma mère."],
+		"wrong": ["Non, c'est pas lui. Le mien a une longue queue.", "Pas celui-là. Le mien est fait avec un sac."],
+		"impatient": ["C'est long. Mon goûter va refroidir.", "On peut se dépêcher ? Mon goûter m'attend."],
+		"waiting": ["Je regarde pas, je regarde pas. Je regarde un peu.", "Vous allez le réparer comme il faut ? Avec le fil ?"],
+		"thanks": ["Merci ! Je vais finir mon goûter.", "Merci ! Au revoir ! (Il court. Il ne se retourne pas.)", "Merci. Il y a de la lumière à la cuisine ? Alors j'y vais."],
+	},
+}
+
+## Accueil du tout premier fantôme (souls_served == 0) : explique le jeu en trois phrases (<= 150 car.).
+const WELCOME := "Bonjour, stagiaire. Je cherche un objet : écoute mes indices, tiens « Avancer » pour faire défiler le tapis, puis clique le bon."
+
+
+static func welcome_line() -> String:
+	return WELCOME
+
+
 static func _pick(pool: Array, sd: int, salt: int) -> String:
 	if pool.is_empty():
 		return ""
@@ -1422,3 +1536,30 @@ static func waiting_line(sd: int) -> String:
 
 static func thanks_line(sd: int) -> String:
 	return _pick(THANKS, sd, 29)
+
+
+## Réplique d'un fantôme de dossier (dossier_id 100..114) : pool dédié, jamais les pools génériques.
+## kind : arrival, mutter, fast, grab, tickle, praise, wrong, impatient, waiting, thanks.
+static func dossier_line(kind: String, dossier_id: int, sd: int) -> String:
+	var special: Dictionary = DOSSIER_SPECIAL.get(dossier_id, {})
+	var pool: Array = special.get(kind, DOSSIER_POOLS.get(kind, []))
+	return _pick(pool, sd, hash(kind))
+
+
+## Réplique d'ambiance du guichet : pool de dossier si dossier_id >= 0, pool générique sinon (arrival, mutter, fast, grab, tickle, praise).
+static func line(kind: String, dossier_id: int, sd: int) -> String:
+	if dossier_id >= 0:
+		return dossier_line(kind, dossier_id, sd)
+	match kind:
+		"arrival":
+			return arrival_line(sd)
+		"mutter":
+			return mutter_line(sd)
+		"fast":
+			return fast_line(sd)
+		"grab":
+			return grab_line(sd)
+		"tickle":
+			return tickle_line(sd)
+		_:
+			return praise_line(sd)

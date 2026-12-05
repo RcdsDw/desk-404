@@ -79,9 +79,13 @@ var _arm_grabbing: bool = false
 var _fast_t: float = 0.0
 var _fast_said: bool = false
 var _click_times: Array[float] = []
+var _nudge_ms: int = -100000     # dernier retour léger d'un clic sur l'âme hors attente (pas de spam)
 var _press_count: int = 0
 var _belt_loop_on: bool = false
 var _bubble_drawn: bool = false
+var _dyn_acc: float = 0.0          # PERF : cadence de la couche dynamique à l'arrêt
+var _dyn_holding: bool = false
+var _decor_acc: float = 0.0        # PERF : cadence du décor animé (plante, mug, chat)
 var _was_holding: bool = false
 ## Bas du mot de service (0 = pas de mot affiché) : la bulle de l'âme se place en dessous, jamais dessus.
 var avoid_top: float = 0.0
@@ -127,6 +131,7 @@ func _ready() -> void:
 	for i in MAX_BELT:
 		var v := ItemView.new()
 		v.set("label_on_hover", true)   # le nom de l'objet n'apparaît qu'au survol
+		v.bake_cache = true   # PERF : icône cuite en texture (rendu logiciel / qualité <= 1), 1 quad par objet au lieu de ~15 formes
 		v.pivot_offset = Vector2(60.0, 58.0)
 		v.pressed.connect(_on_item_pressed.bind(v))
 		belt_clip.add_child(v)
@@ -175,7 +180,8 @@ func _on_hold_input(event: InputEvent) -> void:
 
 
 func _is_holding() -> bool:
-	return _hold_mouse or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_RIGHT)
+	# un écran plein navigué au clavier (Ui.kb_busy) garde Espace et → pour lui : le tapis ne doit pas avancer derrière
+	return _hold_mouse or (not Ui.kb_busy() and (Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_RIGHT)))
 
 
 func _process(delta: float) -> void:
@@ -203,8 +209,19 @@ func _process(delta: float) -> void:
 			_say_temp(_line("impatient"), 4.0)
 		_tick_automation(delta)
 	_tick_banter(delta)
-	_dyn_layer.queue_redraw()
-	if not Access.reduced_motion and (Game.equip_level("plante") > 0 or Game.equip_level("mug") > 0 or Game.equip_level("chat") > 0):
+	# PERF : la couche dynamique (bouton, jauge, pointillés, tampons, bourse) ne change à chaque image que si le tapis bouge ;
+	# à l'arrêt (cas courant d'un idle) on la rafraîchit à 10 Hz (tampons d'état, compte à rebours, bourse).
+	_dyn_acc += delta
+	var holding_now := _is_holding()
+	if _belt_v != 0.0 or _arm_drop > 0.0 or holding_now != _dyn_holding or _dyn_acc >= 0.1:
+		_dyn_acc = 0.0
+		_dyn_holding = holding_now
+		_dyn_layer.queue_redraw()
+	# décor animé lentement (balancement, vapeur, respiration) : 20 Hz suffisent ; image par image seulement pendant la caresse du chat
+	_decor_acc += delta
+	if not Access.reduced_motion and (Game.equip_level("plante") > 0 or Game.equip_level("mug") > 0 or Game.equip_level("chat") > 0) \
+			and (_decor_acc >= 0.05 or _cat_squish > 0.0):
+		_decor_acc = 0.0
 		_decor_layer.queue_redraw()
 	_bubble_y = move_toward(_bubble_y, maxf(BUBBLE_Y, avoid_top + 8.0), delta * (2000.0 if Access.reduced_motion else 420.0))
 	_cat_squish = move_toward(_cat_squish, 0.0, delta * 4.0)
@@ -251,18 +268,20 @@ func _tick_banter(delta: float) -> void:
 		_mutter_t -= delta
 		if _mutter_t <= 0.0:
 			_mutter_t = randf_range(7.0, 12.0)
-			_say_temp(BanterData.mutter_line(randi()), 3.4)
+			_say_temp(BanterData.line("mutter", dossier_id, randi()), 3.4)
 	if _belt_v > Game.belt_max_speed() * 0.85 and Game.belt_max_speed() > 140.0:
 		_fast_t += delta
 		if _fast_t > 1.4 and not _fast_said:
 			_fast_said = true
-			_say_temp(BanterData.fast_line(randi()), 2.8)
+			_say_temp(BanterData.line("fast", dossier_id, randi()), 2.8)
 	else:
 		_fast_t = 0.0
 
 
 func _line(kind: String) -> String:
 	var sd := randi()
+	if dossier_id >= 0:   # fantôme de dossier : pool dédié, sobre
+		return BanterData.dossier_line(kind, dossier_id, sd)
 	var banter := randf() < 0.5
 	match kind:
 		"wrong":
@@ -464,13 +483,21 @@ func _arrived() -> void:
 	_mutter_t = randf_range(6.0, 10.0)
 	_fast_t = 0.0
 	_fast_said = false
-	_say_temp(BanterData.arrival_line(randi()), 3.0)
+	var first_soul: bool = Game.souls_served == 0
+	if first_soul:
+		_say_temp(BanterData.welcome_line(), 8.0)
+	else:
+		_say_temp(BanterData.line("arrival", dossier_id, randi()), 3.0)
 	# Scanners d'Aura : l'âme donne spontanément son indice précis, sans rien te coûter
 	if randf() < Game.stat("reveal_chance"):
 		_give_clue(2)
 
 
 func _enter_repairing() -> void:
+	if not Game.has_job():
+		# la réparation s'est terminée (ou le prestige a effacé le travail) pendant l'entrée de l'âme : ne pas rester bloqué
+		_serve(1.0)
+		return
 	state = State.REPAIRING
 	clue_level = 2
 	card.inspected()
@@ -512,6 +539,13 @@ func _give_clue(level: int) -> void:
 
 func _on_spirit_pressed() -> void:
 	if state != State.WAITING:
+		# retour léger : un petit son doux, et un sursaut seulement si l'âme est posée (pas pendant son entrée/sortie)
+		var t_ms := Time.get_ticks_msec()
+		if t_ms - _nudge_ms >= 700:
+			_nudge_ms = t_ms
+			Audio.sfx("hover")
+			if state == State.REPAIRING:
+				_shake(spirit, SPIRIT_REST.x)
 		return
 	# trop de clics trop vite : il a des chatouilles
 	var now := Time.get_ticks_msec() / 1000.0
@@ -522,7 +556,7 @@ func _on_spirit_pressed() -> void:
 		_click_times.clear()
 		Audio.sfx("giggle")
 		Game.tickles += 1
-		_say_temp(BanterData.tickle_line(randi()), 3.0)
+		_say_temp(BanterData.line("tickle", dossier_id, randi()), 3.0)
 		return
 	if clue_level == 0:
 		_give_clue(1)
@@ -625,12 +659,12 @@ func _serve(extra: float, by_arm: bool = false) -> void:
 	_temp_t = 0.0
 	var quick := mistakes == 0 and _wait_time < 10.0 and randf() < 0.35
 	if by_arm:
-		_say(BanterData.grab_line(randi()))
+		_say(BanterData.line("grab", dossier_id, randi()))
 		get_tree().create_timer(1.3).timeout.connect(func() -> void:
 			if state == State.LEAVING:
 				_say(_line("thanks")))
 	else:
-		_say(BanterData.praise_line(randi()) if quick else _line("thanks"))
+		_say(BanterData.line("praise", dossier_id, randi()) if quick else _line("thanks"))
 	_leave(1.6)
 
 
@@ -744,6 +778,34 @@ func _paint_dynamic(ci: CanvasItem) -> void:
 
 	_paint_arm(ci)
 	_paint_status(ci)
+	_paint_guidance(ci)
+
+
+## Étiquette « Avancer » sous le bouton rond, et consigne des trois premières âmes (quoi faire maintenant).
+## Sans cela, la première minute n'explique ni qu'il faut cliquer sur l'âme, ni que le tapis ne bouge qu'en tenant le bouton.
+func _paint_guidance(ci: CanvasItem) -> void:
+	Sketch.rrect(ci, AVANCER_PLAQUE, 5.0, Access.paper(Sketch.CREAM), Sketch.INK_SOFT, Access.line_w(1.4), 33.0, false)
+	Sketch.text_fit(ci, "Avancer", AVANCER_PLAQUE.get_center().x, AVANCER_PLAQUE.end.y - 5.0, 16, AVANCER_PLAQUE.size.x - 10.0, Access.text_col(Sketch.INK))
+	var hint := _hint_text()
+	if hint == "":
+		return
+	var inner := HINT_MAX_W - 24.0
+	var fs := Sketch.fit_size(Ui.body, hint, HINT_FS, inner)
+	var w := Ui.body.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 24.0
+	var r := Rect2(217.0 + (HINT_MAX_W - w) * 0.5, 388.0, w, 28.0)
+	Sketch.rrect(ci, r, 8.0, Access.paper(Sketch.CREAM), Sketch.INK, Access.line_w(2.0), 34.0, false)
+	Sketch.text(ci, hint, Vector2(r.position.x + 12.0, 408.0), fs, Access.text_col(Sketch.INK))
+
+
+## Texte de la consigne selon l'avancée de la première minute (vide dès la 4e âme servie).
+func _hint_text() -> String:
+	if Game.souls_served >= 3 or state != State.WAITING:
+		return ""
+	if clue_level == 0:
+		return "Clique sur l'âme pour l'écouter."
+	if not _moved_once:
+		return "Tiens le bouton rond (ou Espace) : le tapis défile."
+	return "Clique sur l'objet qu'elle décrit."
 
 
 ## Les objets de bureau achetés : plante, tasse qui fume, chat qui respire.

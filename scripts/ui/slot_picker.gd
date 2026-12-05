@@ -101,7 +101,7 @@ func _on_delete(n: int) -> void:
 		return
 	_armed = "del%d" % n
 	_armed_until = Time.get_ticks_msec() + 3000
-	_deletes[n - 1].set_label("Sûr ?")
+	_deletes[n - 1].set_label("Confirmer")
 
 
 func _process(_delta: float) -> void:

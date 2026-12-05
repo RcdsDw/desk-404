@@ -15,6 +15,7 @@ var _slip: MemoSlip
 var _rows: Array[FloorRow] = []
 var _upgrade_rows: Array[UpgradeRow] = []
 var _upgrade_headers: Dictionary = {}     # id de catégorie -> Control
+var _upgrade_intro: Control = null        # texte d'introduction de l'onglet Améliorations (disparaît au premier achat)
 var _floor_scroll: ScrollContainer
 var _upgrade_scroll: ScrollContainer
 var _tab_buttons: Dictionary = {}
@@ -302,12 +303,13 @@ func _build_building() -> void:
 	ubox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_upgrade_scroll.add_child(ubox)
 	var intro_text := "Ici, tu achètes du matériel avec des Éclats d'Éther, gagnés en servant les âmes. Chaque niveau acheté t'aide pour de bon : tapis plus rapide, âmes plus patientes, meilleures récompenses. Survole une ligne pour le détail."
-	var intro_lines: PackedStringArray = Typewriter.wrap(Ui.body, intro_text, 14, 340.0)
+	var intro_lines: PackedStringArray = Typewriter.wrap(Ui.body, intro_text, 16, 344.0)
 	var intro := DrawLayer.new(func(ci: CanvasItem) -> void:
 		for k in intro_lines.size():
-			Sketch.text(ci, intro_lines[k], Vector2(8.0, 16.0 + 17.0 * k), 14, Access.soft_col))
-	intro.custom_minimum_size = Vector2(364.0, 12.0 + 17.0 * intro_lines.size())
+			Sketch.text(ci, intro_lines[k], Vector2(8.0, 17.0 + 20.0 * k), 16, Access.ink_col))
+	intro.custom_minimum_size = Vector2(364.0, 8.0 + 20.0 * intro_lines.size())
 	ubox.add_child(intro)
+	_upgrade_intro = intro
 	for cat: Dictionary in EquipmentData.CATEGORIES:
 		var header := DrawLayer.new(func(ci: CanvasItem) -> void:
 			Sketch.title(ci, String(cat["name"]), Vector2(8.0, 20.0), 15, Sketch.ACCENT)
@@ -331,7 +333,7 @@ var _gear_clicks: int = 0
 func _make_scroll() -> ScrollContainer:
 	var sc := ScrollContainer.new()
 	sc.position = Vector2(896.0, 92.0)
-	sc.size = Vector2(376.0, 504.0)
+	sc.size = Vector2(376.0, 492.0)   # finit à y 584 : le tampon « À RÉPARER » (y 586..608) ne recouvre plus la liste
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	add_child(sc)
@@ -366,8 +368,11 @@ func _update_rows() -> void:
 func _refresh_upgrades() -> void:
 	var affordable := false
 	var shown: Dictionary = {}
+	var any_bought := false
 	for row in _upgrade_rows:
 		var e: Dictionary = EquipmentData.by_id(row.id)
+		if Game.equip_level(row.id) > 0:
+			any_bought = true
 		var show := Game.equip_level(row.id) > 0 or Game.ee_lifetime.gte(BigNum.from_float(float(e["unlock_at"])))
 		row.visible = show
 		if show:
@@ -376,6 +381,8 @@ func _refresh_upgrades() -> void:
 				affordable = true
 	for cat_id: String in _upgrade_headers:
 		(_upgrade_headers[cat_id] as Control).visible = shown.has(cat_id)
+	if _upgrade_intro != null:
+		_upgrade_intro.visible = not any_bought   # l'explication n'a plus d'utilité une fois le premier achat fait
 	var tab: Button = _tab_buttons["Améliorations"]
 	tab.text = "Améliorations !" if affordable and _tab != "Améliorations" else "Améliorations"
 	tab.add_theme_color_override("font_color", ALERT if affordable and _tab != "Améliorations" else INK)
@@ -467,7 +474,7 @@ func _make_atelier_badge(b: Button) -> void:
 	var badge := Control.new()
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.size = Vector2(100.0, 22.0)
-	badge.position = Vector2(NAV_SIZE.x - 104.0, -17.0)
+	badge.position = Vector2(NAV_SIZE.x - 104.0, -18.0)   # y 586..608 (écran) : sous la liste d'étages (qui finit à 586), sur le bord du bouton
 	badge.pivot_offset = badge.size * 0.5
 	badge.visible = false
 	badge.draw.connect(func() -> void:

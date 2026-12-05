@@ -60,6 +60,7 @@ func open() -> void:
 	visible = true
 	get_tree().paused = true
 	_disarm()
+	_resume.grab_focus()   # Entrée reprend la partie
 	Audio.sfx("paper")
 	Audio.duck(true)
 

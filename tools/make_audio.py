@@ -97,17 +97,28 @@ def write_wav(name, x):
         name, len(x) / SR, max(abs(v) for v in x), max_step(x), len(data) // 1024)
 
 
-def save_sfx(name, x, peak=0.5, fc=4200, fin=0.010, fout=0.03):
-    """Passe-bas doux (deux poles), attaque lissee, pic limite, saut max < 0.12."""
-    # Douceur homogene : coupure aiguë plafonnee, attaque >= 12 ms (pas de clic), pic plafonne
-    fc = min(fc, 3000)
-    peak = min(peak, 0.38)
+RMS_STD = 0.09   # niveau RMS commun des effets (-21 dBFS) : evite les sons nettement plus forts que d'autres
+PEAK_MAX = 0.45
+
+
+def rms_of(x):
+    return math.sqrt(sum(v * v for v in x) / len(x)) or 1e-9
+
+
+def save_sfx(name, x, peak=0.5, fc=4200, fin=0.010, fout=0.03, rms=RMS_STD):
+    """Passe-bas doux (3 poles), attaque lissee, niveau RMS homogene (rms), pic plafonne, saut max < 0.10.
+    `peak` n'est plus qu'un plafond de pic ; `rms` fixe le volume percu (plus bas = son discret)."""
+    # Douceur homogene : coupure aigue plafonnee, attaque >= 12 ms (pas de clic), fin >= 40 ms
+    fc = min(fc, 2800)
+    peak = min(peak, PEAK_MAX)
     fin = max(fin, 0.012)
     fout = max(fout, 0.04)
     while True:
-        y = lp(lp(x, fc), fc)
-        y = fade(normalize(y, peak), fin, fout)
-        if max_step(y) < 0.11 or fc < 700:
+        y = lp(lp(lp(x, fc * 1.4), fc), fc)
+        y = normalize(y, 1.0)
+        g = min(rms / rms_of(y), peak)
+        y = fade([v * g for v in y], fin, fout)
+        if max_step(y) < 0.10 or fc < 700:
             break
         fc *= 0.88
     return write_wav(name, y)
@@ -185,7 +196,7 @@ def make_stamp():
     mix_into(x, bl(340, 130, 0.03, 0.15, 0.04, 0.35, 0.012), 0.0)
     mix_into(x, burst(lp(noise(int(0.25 * SR), r), 800), 0.05), 0.0, 0.5)
     mix_into(x, grains(0.15, 10, 0.004, r, 2000), 0.02, 0.2)
-    return save_sfx("stamp", x, 0.5, 3000, 0.012)
+    return save_sfx("stamp", x, 0.5, 2600, 0.012, rms=0.08)
 
 
 def make_pneu():
@@ -199,7 +210,7 @@ def make_pneu():
         x[i] += sh[i] * e * 0.4
     mix_into(x, bl(200, 520, 0.03, 0.25, 0.06, 1.0, 0.012, [(2, 0.15)]), 0.5, 0.9)
     mix_into(x, bl(300, 700, 0.025, 0.15, 0.035, 0.4, 0.012), 0.6, 1.0)
-    return save_sfx("pneu", x, 0.5, 3200)
+    return save_sfx("pneu", x, 0.5, 2600, rms=0.07)
 
 
 def make_ting():
@@ -207,7 +218,7 @@ def make_ting():
     for ratio, tau, g in ((1.0, 0.4, 1.0), (2.4, 0.2, 0.22), (4.1, 0.08, 0.06)):
         mix_into(x, tone(880.0 * ratio, 1.1, tau, g * (0.5 if ratio > 1 else 1.0), 0.012))
     mix_into(x, bl(300, 520, 0.02, 0.1, 0.03, 0.3), 0.0)
-    return save_sfx("ting", x, 0.5, 4200, 0.012, 0.1)
+    return save_sfx("ting", x, 0.5, 2600, 0.012, 0.1, rms=0.085)
 
 
 def make_paper():
@@ -218,12 +229,12 @@ def make_paper():
     mod = [abs(v) for v in lp(noise(n, r), 30)]
     m = max(mod)
     x = [(g[i] + 0.15 * base[i] * mod[i] / m) * math.sin(math.pi * i / n) ** 1.2 for i in range(n)]
-    return save_sfx("paper", x, 0.45, 3200, 0.015, 0.06)
+    return save_sfx("paper", x, 0.45, 2200, 0.015, 0.06, rms=0.06)
 
 
 def make_click():
     x = bl(260, 620, 0.015, 0.07, 0.022, 1.0, 0.01, [(2, 0.2)])
-    return save_sfx("click", x, 0.3, 3500, 0.01, 0.02)
+    return save_sfx("click", x, 0.3, 2600, 0.012, 0.04, rms=0.07)
 
 
 def make_buy():
@@ -234,13 +245,13 @@ def make_buy():
         mix_into(x, bl(f * 0.85, f, 0.012, 0.2, 0.06, 0.8, 0.012, [(2, 0.2)]), t)
         mix_into(x, grains(0.06, 5, 0.003, r, 2500), t, 0.15)
     mix_into(x, bl(900, 1046.5, 0.01, 0.5, 0.2, 1.0, 0.012, [(2, 0.18), (3, 0.05)]), 0.34)
-    return save_sfx("buy", x, 0.5, 4000, 0.012, 0.1)
+    return save_sfx("buy", x, 0.5, 2600, 0.012, 0.1)
 
 
 def make_error():
     x = bl(300, 105, 0.07, 0.38, 0.14, 1.0, 0.015, [(2, 0.3)], 0.03, 9)
     mix_into(x, bl(500, 200, 0.03, 0.1, 0.03, 0.3, 0.012), 0.0)
-    return save_sfx("error", x, 0.5, 2200, 0.015, 0.06)
+    return save_sfx("error", x, 0.5, 2000, 0.015, 0.06, rms=0.085)
 
 
 def make_fusion():
@@ -254,7 +265,7 @@ def make_fusion():
 def make_reveal():
     x = bl(240, 820, 0.07, 0.32, 0.12, 1.0, 0.015, [(2, 0.12)])
     mix_into(x, bl(360, 1000, 0.05, 0.2, 0.06, 0.4, 0.012), 0.09)
-    return save_sfx("reveal", x, 0.5, 3600, 0.015, 0.06)
+    return save_sfx("reveal", x, 0.5, 2600, 0.015, 0.06, rms=0.08)
 
 
 def make_piece():
@@ -262,7 +273,7 @@ def make_piece():
     x = [0.0] * int(0.16 * SR)
     mix_into(x, grains(0.14, 16, 0.004, r, 2600, 1.5), 0.0, 0.7)
     mix_into(x, bl(330, 190, 0.02, 0.14, 0.03, 0.8, 0.01), 0.0)
-    return save_sfx("piece", x, 0.45, 3200, 0.01, 0.04)
+    return save_sfx("piece", x, 0.45, 2400, 0.012, 0.04, rms=0.08)
 
 
 def make_type(name, seed, f_body, f_lever):
@@ -270,7 +281,7 @@ def make_type(name, seed, f_body, f_lever):
     x = [0.0] * int(0.085 * SR)
     mix_into(x, bl(f_body * 1.4, f_body, 0.012, 0.085, 0.022, 1.0, 0.009, [(2, 0.25)]))
     mix_into(x, burst(lp(noise(int(0.06 * SR), r), f_lever * 0.7), 0.008), 0.02, 0.25)
-    return save_sfx(name, x, 0.32, 2800, 0.009, 0.03)
+    return save_sfx(name, x, 0.32, 2400, 0.012, 0.04, rms=0.075)
 
 
 def make_type_space():
@@ -278,7 +289,7 @@ def make_type_space():
     x = [0.0] * int(0.11 * SR)
     mix_into(x, bl(150, 80, 0.025, 0.11, 0.035, 1.0, 0.01, [(2, 0.2)]))
     mix_into(x, burst(lp(noise(int(0.06 * SR), r), 900), 0.01), 0.0, 0.3)
-    return save_sfx("type_space", x, 0.35, 2000, 0.01, 0.04)
+    return save_sfx("type_space", x, 0.35, 1800, 0.012, 0.04, rms=0.075)
 
 
 def make_type_return():
@@ -292,7 +303,7 @@ def make_type_return():
     mix_into(x, sl, 0.0, 0.4)
     for ratio, tau, g in ((1.0, 0.28, 1.0), (2.4, 0.12, 0.18)):
         mix_into(x, tone(1319 * ratio, 0.5, tau, g, 0.012), 0.27, 0.8)
-    return save_sfx("type_return", x, 0.4, 3800, 0.012, 0.08)
+    return save_sfx("type_return", x, 0.4, 2400, 0.012, 0.08, rms=0.08)
 
 
 def make_whoosh():
@@ -300,19 +311,19 @@ def make_whoosh():
     n = int(0.35 * SR)
     sh = hp(lp(noise(n, r), 2000), 300)
     x = [sh[i] * math.sin(math.pi * i / n) ** 2 for i in range(n)]
-    return save_sfx("whoosh", x, 0.3, 2400, 0.05, 0.12)
+    return save_sfx("whoosh", x, 0.3, 1800, 0.05, 0.12, rms=0.05)
 
 
 def make_hover():
     x = bl(420, 640, 0.01, 0.05, 0.015, 1.0, 0.012)
-    return save_sfx("hover", x, 0.1, 2200, 0.012, 0.02)
+    return save_sfx("hover", x, 0.1, 2000, 0.012, 0.04, rms=0.03)
 
 
 def make_pick():
     x = [0.0] * int(0.55 * SR)
     mix_into(x, bl(520, 170, 0.03, 0.2, 0.05, 1.0, 0.012, [(2, 0.2)]))
     mix_into(x, tone(1568, 0.45, 0.16, 0.6, 0.012, harm=[(2.0, 0.1)]), 0.1)
-    return save_sfx("pick", x, 0.5, 3800, 0.012, 0.08)
+    return save_sfx("pick", x, 0.5, 2600, 0.012, 0.08)
 
 
 def make_grab():
@@ -343,7 +354,7 @@ def _belt(name, rising, seed):
         ph += TAU * f / SR
         roll = 0.85 + 0.15 * math.sin(TAU * (6 + 4 * (p if rising else 1 - p)) * t)
         x.append((fr[i] * roll * 2.5 + math.sin(ph) * 0.3) * e)
-    return save_sfx(name, x, 0.3, 700, 0.06, 0.12)
+    return save_sfx(name, x, 0.3, 700, 0.06, 0.12, rms=0.06)
 
 
 def make_belt_start():
@@ -363,14 +374,14 @@ def make_purr():
         t = i / SR
         m = (0.55 + 0.45 * math.sin(TAU * 25 * t)) ** 1.5
         x.append(base[i] * m + 0.3 * math.sin(TAU * 50 * t) * m)
-    return save_sfx("purr", x, 0.35, 900, 0.1, 0.1)
+    return save_sfx("purr", x, 0.35, 900, 0.1, 0.1, rms=0.08)
 
 
 def make_egg():
     x = [0.0] * int(0.7 * SR)
     for k, (f, d) in enumerate(((659.3, 0.2), (784.0, 0.2), (1046.5, 0.35))):
         mix_into(x, bl(f * 0.8, f, 0.015, d + 0.1, 0.1 if k < 2 else 0.2, 0.9, 0.012, [(2, 0.2)]), 0.13 * k)
-    return save_sfx("egg", x, 0.5, 3800, 0.012, 0.1)
+    return save_sfx("egg", x, 0.5, 2600, 0.012, 0.1)
 
 
 def make_giggle():
@@ -378,7 +389,7 @@ def make_giggle():
     for k in range(4):
         f = 620 + 60 * (k % 2) + 20 * k
         mix_into(x, bl(f * 0.85, f, 0.02, 0.1, 0.04, 0.9 - 0.12 * k, 0.012, [(2, 0.4), (3, 0.15)], 0.02, 18), 0.085 * k)
-    return save_sfx("giggle", x, 0.35, 2800, 0.012, 0.05)
+    return save_sfx("giggle", x, 0.35, 2400, 0.012, 0.05, rms=0.08)
 
 
 def make_coin():
@@ -387,7 +398,7 @@ def make_coin():
     mix_into(x, grains(0.08, 8, 0.003, r, 3000), 0.0, 0.3)
     mix_into(x, bl(800, 988, 0.01, 0.2, 0.07, 0.8, 0.01, [(2, 0.2)]), 0.0)
     mix_into(x, bl(1100, 1319, 0.01, 0.3, 0.12, 1.0, 0.01, [(2, 0.15)]), 0.09)
-    return save_sfx("coin", x, 0.45, 4000, 0.01, 0.08)
+    return save_sfx("coin", x, 0.45, 2500, 0.012, 0.08, rms=0.085)
 
 
 def make_squeak():
@@ -400,14 +411,14 @@ def make_squeak():
         f = (560 + 380 * p ** 0.7) * (1 + 0.03 * math.sin(TAU * 30 * t))
         ph += TAU * f / SR
         x.append((math.sin(ph) + 0.3 * math.sin(2 * ph)) * math.sin(math.pi * p) ** 0.7)
-    return save_sfx("squeak", x, 0.35, 3200, 0.015, 0.05)
+    return save_sfx("squeak", x, 0.35, 2200, 0.015, 0.05, rms=0.075)
 
 
 def make_plop2():
     x = [0.0] * int(0.28 * SR)
     mix_into(x, bl(160, 400, 0.02, 0.2, 0.06, 1.0, 0.012, [(2, 0.15)]))
     mix_into(x, bl(280, 620, 0.02, 0.12, 0.035, 0.4, 0.012), 0.07)
-    return save_sfx("plop2", x, 0.45, 3200, 0.012, 0.05)
+    return save_sfx("plop2", x, 0.45, 2400, 0.012, 0.05)
 
 
 def make_belt_loop():
@@ -541,7 +552,10 @@ def make_music(name):
 
 
 def write_final(name, x):
-    x = fade(normalize(x, 0.5), 0.05, 1.5)
+    # Les 3 morceaux au meme niveau RMS (-22 dBFS), pic plafonne a 0.6 ; fondu d'entree 0,25 s (pas de clic)
+    x = normalize(x, 1.0)
+    g = min(0.08 / rms_of(x), 0.6)
+    x = fade([v * g for v in x], 0.25, 1.5)
     return write_wav(name, x)
 
 
@@ -559,7 +573,7 @@ def make_ambience():
     hiss = xfade_loop(lp(noise(n + f, r), 1800), n)
     x = [a + b * 0.04 for a, b in zip(x, hiss)]
     tn = hp(lp(noise(int(0.08 * SR), r), 3000), 600)
-    tic = burst(tn, 0.006)
+    tic = fade(burst(tn, 0.006), 0.003, 0.02)   # attaque 3 ms : plus de clic sec
     for s in range(20):
         mix_into(x, tic, s + 0.5, 0.07 if s % 2 == 0 else 0.05)
         mix_into(x, tone(900 if s % 2 == 0 else 750, 0.05, 0.008, 0.015, 0.004), s + 0.5)
@@ -577,7 +591,10 @@ def make_ambience():
 
 
 def write_final_loop(name, x):
-    return write_wav(name, normalize(x, 0.3))
+    # Ambiance : RMS fixe (-24 dBFS) plutot que le pic (les tics dominaient le pic et rendaient le fond trop bas)
+    x = normalize(x, 1.0)
+    g = min(0.063 / rms_of(x), 0.6)
+    return write_wav(name, [v * g for v in x])
 
 
 SFX_JOBS = ["stamp", "pneu", "ting", "paper", "click", "buy", "error", "fusion", "reveal",

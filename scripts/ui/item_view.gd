@@ -15,13 +15,14 @@ var item_id: int = 0:
 		if value == item_id:
 			return   # rien ne change : pas de redessin
 		item_id = value
-		queue_redraw()
+		_invalidate()
 var dim: bool = false:
 	set(value):
 		if value == dim:
 			return   # rien ne change : pas de redessin
 		dim = value
 		self_modulate = Color(1, 1, 1, 0.35 if dim else 1.0)
+		_sync_layer()
 var show_label: bool = true:
 	set(value):
 		if value == show_label:
@@ -39,19 +40,36 @@ var broken: bool = false:
 		if value == broken:
 			return   # rien ne change : pas de redessin
 		broken = value
-		queue_redraw()
+		_invalidate()
 var special: bool = false:
 	set(value):
 		if value == special:
 			return   # rien ne change : pas de redessin
 		special = value
-		queue_redraw()
+		_invalidate()
 
 ## Flash de « mauvais objet » (0..1) : dessiné par l'ItemView, indépendant du survol (ne touche pas à `modulate`).
 var flash: float = 0.0:
 	set(value):
+		if is_equal_approx(value, flash):
+			return   # rien ne change : pas de redessin
 		flash = value
+		_sync_layer()
 		queue_redraw()
+
+## PERF : les objets du tapis activent ce mode. Quand `Sketch.bake_static` est vrai (rendu logiciel ou qualité <= 1), l'icône est
+## cuite UNE fois dans une texture (BakedLayer) : l'objet coûte 1 quad par image au lieu de ~15 formes rasterisées. Les calques
+## de survol / flash / étiquette restent dessinés par-dessus en vectoriel. Sinon, ou en headless, rien ne change (dessin vectoriel).
+var bake_cache: bool = false:
+	set(value):
+		if value == bake_cache:
+			return
+		bake_cache = value
+		_invalidate()
+var _baked: bool = false
+var _layer: BakedLayer = null
+var _bake_pending: bool = false
+var _bake_src: bool = false   # vrai pour l'instance interne dessinée dans la texture cuite (détail riche, gratuit : dessiné une fois)
 
 const LABEL_FS := 14
 const LABEL_MAX_W := 128.0   # < 132 (pas minimal entre deux objets) : deux plaquettes voisines ne se touchent jamais
@@ -71,12 +89,74 @@ func _init() -> void:
 
 func _on_mouse_entered() -> void:
 	_hovering = true   # léger éclaircissement dessiné dans _draw, rien ne bouge
+	_sync_layer()
 	queue_redraw()
 
 
 func _on_mouse_exited() -> void:
 	_hovering = false
+	_sync_layer()
 	queue_redraw()
+
+
+## Changement d'état de l'icône : redessin vectoriel immédiat (repli) et, en mode `bake_cache`, nouvelle cuisson (une par image au plus).
+func _invalidate() -> void:
+	_baked = false
+	queue_redraw()
+	if _layer != null:
+		_layer.queue_free()
+		_layer = null
+	if bake_cache and not _bake_pending and is_inside_tree():
+		_bake_pending = true
+		_rebuild_bake.call_deferred()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE and bake_cache and _layer == null and not _bake_pending:
+		_bake_pending = true
+		_rebuild_bake.call_deferred()
+
+
+func _rebuild_bake() -> void:
+	_bake_pending = false
+	if not bake_cache or _layer != null or not is_inside_tree() or not BakedLayer.available():
+		return
+	var layer := BakedLayer.new(_make_art.bind(item_id, broken, special), Vector2(120.0, 130.0))
+	layer.show_behind_parent = true   # l'icône cuite passe sous le survol / flash / étiquette dessinés par le parent
+	layer.baked.connect(_on_layer_baked.bind(layer))
+	_layer = layer
+	add_child(layer)
+	_sync_layer()
+
+
+static func _make_art(id: int, br: bool, sp: bool) -> Control:
+	var a := ItemView.new()
+	a._bake_src = true
+	a.item_id = id
+	a.broken = br
+	a.special = sp
+	a.show_label = false
+	a.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return a
+
+
+func _on_layer_baked(layer: BakedLayer) -> void:
+	if layer != _layer:
+		return
+	_baked = true
+	queue_redraw()   # le parent cesse de dessiner l'icône
+
+
+## Survol = léger éclaircissement, flash = teinte rouge : appliqués à la texture cuite par `modulate` (le dessin vectoriel le fait lui-même).
+func _sync_layer() -> void:
+	if _layer == null:
+		return
+	var m := Color(1, 1, 1, 0.35 if dim else 1.0)
+	if _hovering:
+		m = Color(m.r * 1.12, m.g * 1.12, m.b * 1.10, m.a)
+	if flash > 0.01:
+		m = Color(m.r, m.g * (1.0 - 0.35 * flash), m.b * (1.0 - 0.35 * flash), m.a)
+	_layer.modulate = m
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -126,6 +206,18 @@ func _rd(r: Rect2, rad: float, fill: Color = Sketch.CLEAR, stroke: Color = Sketc
 
 
 func _draw() -> void:
+	if not _baked:   # icône cuite en texture : le parent ne dessine plus que survol / flash / étiquette
+		if _bake_src:
+			var old := Sketch.detail
+			Sketch.detail = Sketch.bake_detail()   # détail riche : dessiné une seule fois
+			_draw_art()
+			Sketch.detail = old
+		else:
+			_draw_art()
+	_draw_overlay()
+
+
+func _draw_art() -> void:
 	var tilt: float = TILT if broken else 0.0
 	# ombre au sol douce (3 ellipses empilées)
 	draw_set_transform(Vector2(size.x * 0.5, 58.0), 0.0, Vector2.ONE)
@@ -217,7 +309,11 @@ func _draw() -> void:
 		for k in 24:
 			var a0: float = TAU * k / 24.0
 			draw_arc(Vector2(size.x * 0.5, 58.0), 56.0, a0, a0 + TAU / 40.0, 4, Color(Sketch.GOLD, 0.6), 2.0, true)
-	if _hovering:
+
+
+## Calques légers au-dessus de l'icône : survol, flash d'erreur, étiquette (jamais cuits : ils changent).
+func _draw_overlay() -> void:
+	if _hovering and not _baked:
 		Sketch.rrect(self, Rect2(8.0, 6.0, size.x - 16.0, 104.0), 14.0, Color(1.0, 1.0, 0.95, 0.16), Sketch.CLEAR, 0.0, 3.0, false)
 	if flash > 0.01:
 		Sketch.rrect(self, Rect2(8.0, 6.0, size.x - 16.0, 104.0), 14.0, Color(Sketch.STAMP, 0.38 * flash), Sketch.CLEAR, 0.0, 4.0, false)
@@ -1028,17 +1124,23 @@ func _shift(pts: PackedVector2Array, off: Vector2) -> PackedVector2Array:
 
 ## Hachures parallèles de crayon : n traits partant de points répartis entre a et b, chacun de vecteur d.
 func _hatch(a: Vector2, b: Vector2, n: int, d: Vector2, col: Color = Color(Sketch.INK, 0.22), w: float = 1.1) -> void:
+	var seg := PackedVector2Array()   # une seule commande de dessin pour tous les traits
 	for k in n:
 		var p := a.lerp(b, (float(k) + 0.5) / float(n))
-		draw_line(p, p + d, col, w, true)
+		seg.append(p)
+		seg.append(p + d)
+	draw_multiline(seg, col, w, true)
 
 
 ## Bande de hachures radiales (ombre au bord d'un rond), entre les rayons r0 et r1, angles a0..a1.
 func _arc_hatch(c: Vector2, r0: float, r1: float, a0: float, a1: float, n: int, col: Color = Color(Sketch.INK, 0.2)) -> void:
+	var seg := PackedVector2Array()
 	for k in n:
 		var a: float = lerpf(a0, a1, (float(k) + 0.5) / float(n))
 		var dir := Vector2(cos(a), sin(a))
-		draw_line(c + dir * r0, c + dir * r1, col, 1.1, true)
+		seg.append(c + dir * r0)
+		seg.append(c + dir * r1)
+	draw_multiline(seg, col, 1.1, true)
 
 
 func _draw_touch() -> void:

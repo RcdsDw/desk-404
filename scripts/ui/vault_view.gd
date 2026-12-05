@@ -9,11 +9,13 @@ const BTN_B := Rect2(266.0, 504.0, 300.0, 54.0)
 
 var _hover: String = ""
 var _t: float = 0.0
+var _kb: int = -1   # index dans `_buttons()` sous le clavier (-1 : anneau caché)
 
 
 func _init() -> void:
 	size = Ui.VIEW_RECT.size
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	Ui.kb_enable(self)
 
 
 func _process(delta: float) -> void:
@@ -37,12 +39,27 @@ func _buttons() -> Array:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
+	if event is InputEventKey:
+		var btns := _buttons()
+		var rects: Array = []
+		for b: Array in btns:
+			rects.append(b[2])
+		var res := Ui.kb_nav(event, rects, _kb)
+		if res.y == Ui.KB_IGNORED:
+			return
+		accept_event()
+		_kb = res.x
+		if res.y >= 0 and res.y < btns.size():
+			Audio.sfx("click")
+			request_ending.emit(btns[res.y][1])
+		queue_redraw()
+	elif event is InputEventMouseMotion:
 		_hover = ""
 		for b: Array in _buttons():
 			if (b[2] as Rect2).has_point(event.position):
 				_hover = b[1]
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_kb = -1
 		for b: Array in _buttons():
 			if (b[2] as Rect2).has_point(event.position):
 				Audio.sfx("click")
@@ -96,8 +113,12 @@ func _draw() -> void:
 		Sketch.circle(self, Vector2(px + i * 20.0, 400.0), 7.0, Sketch.GOLD if done else Sketch.CLEAR, ink if done else Sketch.INK_SOFT, 1.8, 160.0 + i)
 	Sketch.text(self, "%d / %d" % [n, total], Vector2(266.0 + total * 20.0 + 4.0, 406.0), 18, Access.soft_col)
 
-	for b: Array in _buttons():
+	var drawn := _buttons()
+	for k in drawn.size():
+		var b: Array = drawn[k]
 		var r: Rect2 = b[2]
+		if k == _kb and has_focus():
+			Ui.focus_ring(self, r, 12.0, 171.0)
 		var fill := Sketch.CREAM.lightened(0.2) if _hover == b[1] else Sketch.CREAM
 		Sketch.rrect(self, r, 12.0, fill, ink, 2.8, 170.0)
 		Sketch.title(self, String(b[0]), Vector2(r.position.x, r.position.y + 34.0), 17, ink, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)

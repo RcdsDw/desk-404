@@ -14,7 +14,7 @@ const L1 := {
 		"Elle a connu plus de rebonds que moi de promotions.",
 	],
 	1: [
-		"Une manivelle, et elle joue toujours le même air. Comme ma belle-mère, mais sans reproche.",
+		"Une manivelle, et elle joue toujours le même air. Comme mon voisin, mais sans reproche.",
 		"Elle ne connaît qu'une chanson et la finit en ralentissant. Je m'y reconnais.",
 		"Un couvercle, une manivelle, une danseuse minuscule qui tourne sans jamais avoir mal aux pieds.",
 		"Mécanique et sentimentale : on la remonte, elle pleure, on la remonte. Un mariage, en somme.",
@@ -223,8 +223,8 @@ const L1 := {
 	],
 	27: [
 		"Un grand X, une rose des vents, un bord brûlé. Je l'ai suivie jusqu'au bout de la rue. Le butin était le chat.",
-		"Ça indique un endroit où l'on n'ira pas. Un peu comme le week-end chez ma belle-mère.",
-		"Un bout de papier jauni qui promet beaucoup. Mon banquier m'a fait la même chose.",
+		"Ça indique un endroit où l'on n'ira pas. Un peu comme le dimanche chez ma belle-mère.",
+		"Un bout de papier jauni qui promet beaucoup. Mon horoscope m'a fait la même chose.",
 		"Le papier est brûlé sur les bords, pour faire vrai. Je l'ai fait moi-même, avec une allumette et une grande confiance.",
 		"On la déplie, on tourne la tête, on la retourne. Au bout d'une heure, on retourne surtout chez soi.",
 		"Un X marque l'endroit. Je l'ai dessiné à plusieurs endroits, par prudence et par arithmétique.",
@@ -239,7 +239,7 @@ const L1 := {
 	],
 	29: [
 		"Il tape, il grimace, il tape. Un collègue idéal : zéro réunion, zéro avis, énormément de bruit.",
-		"Ma belle-mère l'a offert à mon fils pour se venger de moi. Elle a réussi en trois semaines.",
+		"Ma tante l'a offert à mon fils pour se venger de moi. Elle a réussi en trois semaines.",
 		"Poil synthétique, regard fixe, deux disques de métal. Il applaudissait tout, même ma sieste.",
 		"Une clé dans le dos, et ça se met à applaudir n'importe quoi. Je connais des gens qui font pareil, sans la clé.",
 		"Le voisin d'en dessous l'a entendu cent fois. Il a fini par l'aimer : il a cessé de monter se plaindre.",
@@ -255,7 +255,7 @@ const L1 := {
 	],
 	31: [
 		"Pointu, doré, un élastique qui m'a coupé le menton toute la soirée. Je n'ai rien dit : c'était mon anniversaire.",
-		"Un cône en carton qui transforme un adulte sérieux en licorne. Mon banquier m'a vu avec. Il m'a quand même prêté.",
+		"Un cône en carton qui transforme un adulte sérieux en licorne. Mon voisin m'a vu avec. Il m'a quand même salué.",
 		"L'élastique claque sous le menton, le cône penche, et tout le monde fait semblant que c'est élégant.",
 		"Les gens sérieux le portaient de travers à minuit, quand le gâteau avait tout pardonné.",
 		"Un triangle brillant qui rend les dignitaires ridicules. J'en ai vu plusieurs. Aucun n'a protesté.",
@@ -270,7 +270,7 @@ const L1 := {
 		"On me dit : « Qui tire les ficelles ? » Je réponds : moi. On ne me demande jamais pour quoi faire.",
 	],
 	33: [
-		"On la secoue et il se passe quelque chose. Mon médecin dit que c'est un tic. Je dis que c'est de la météo portative.",
+		"On la secoue et il se passe quelque chose. Ma sœur dit que c'est un tic. Je dis que c'est de la météo portative.",
 		"Un petit village sous verre où il est toujours décembre. J'y habiterais, mais les voisins sont minuscules.",
 		"Je l'ai rapportée d'un voyage où j'ai surtout acheté des souvenirs. Elle est le seul qui m'ait resservi.",
 		"Dedans, c'est toujours calme, joli et immobile. Dehors, c'est ma famille. Je préfère rester dedans.",
@@ -313,7 +313,7 @@ const L1 := {
 		"Il n'a pas sonné ce matin-là. Il s'est tu avant moi. Un collègue loyal, jusqu'au bout.",
 		"Il me hurlait dessus à six heures depuis trente ans. Le jour où il s'est tu, j'ai dormi. Je l'ai regretté.",
 		"J'ai appuyé sur le bouton du dessus quarante mille fois. Je ne lui ai jamais donné raison.",
-		"Deux chiffres rouges qui clignotent, comme s'il y avait urgence. Il y a eu une urgence, il ne l'a pas annoncée.",
+		"Deux cloches et un marteau qui tremblent, comme s'il y avait urgence. Il y a eu une urgence, il ne l'a pas annoncée.",
 		"Il ne s'est jamais trompé d'heure. Il s'est figé sur la mauvaise. C'est de l'obstination, pas de l'erreur.",
 		"Il me détestait le matin et il me manque le soir. Une relation, quoi.",
 	],
@@ -418,7 +418,7 @@ const L1 := {
 		"Il atteste que mes aïeux ont fait quelque chose. Ils ont surtout fait des enfants, c'est de là que vient l'honneur.",
 		"Peint sur du bois, accroché dans l'escalier, il rappelle à chaque visiteur que je descends de quelqu'un.",
 		"Mon grand-oncle l'a obtenu en prêtant de l'argent à un monsieur important. Jamais remboursé, mais il a eu le dessin.",
-		"On le met sur l'entrée, sur la vaisselle, sur la tombe. Ça ne cesse pas d'impressionner les huissiers.",
+		"On le met sur l'entrée, sur la vaisselle, sur la tombe. Ça ne cesse pas d'impressionner les visiteurs.",
 		"Les couleurs signifient quelque chose, je crois : c'est ma tante qui sait, et elle ne me parle plus.",
 	],
 	52: [
@@ -560,7 +560,7 @@ const L1 := {
 	109: [
 		"Un petit casque pour le bout du doigt, face aux aiguilles. Mon doigt a failli l'enregistrer comme ami.",
 		"J'en avais deux : un pour moi, un pour une amie partie la première. Je les portais chacun son tour.",
-		"Il protège, il ne parle pas, il est percé de partout. Ça me rappelle ma belle-sœur.",
+		"Il protège, il ne parle pas, il est percé de partout. Ça me rappelle un cousin.",
 		"J'ai cousu trois robes de mariée sans être invitée aux noces. Je préférais les coulisses, et ça, c'était mon armure.",
 		"Tout petit, tout dur, tout rond : l'objet le plus modeste de la maison. Il a fini l'ourlet en dernier.",
 		"Une couronne en métal pour un seul doigt. Je ne régnais pas, je reprisais.",
@@ -600,7 +600,7 @@ const L1 := {
 	114: [
 		"Je faisais ma ronde avec ça dans un grand bâtiment vide. Une porte grinçait. Je ne l'ai jamais huilée, par fidélité.",
 		"Je versais un thé pour deux. Le second refroidissait à son rythme. Ça éclairait la scène, sans commentaire.",
-		"Je changeais une ampoule dans un escalier quand elle m'a lâché. La neuve éclairait très bien la scène.",
+		"Je changeais une ampoule dans un escalier quand ça m'a lâché. La neuve éclairait très bien la scène.",
 		"Les piles changent toujours sans que je sache qui. Je n'ai jamais posé la question.",
 		"Quand tout s'éteint, c'est la seule chose que je tienne droite. Elle pointe où je regarde, je regarde où elle veut.",
 		"Ça éclaire un rond devant soi, pas plus, et ça suffit : le reste, c'est l'affaire des autres.",
@@ -722,9 +722,9 @@ const L2 := {
 	],
 	16: [
 		"Une anse, un récipient creux pour le thé du matin, avec un petit morceau en moins au bord. Je la tenais à deux mains.",
-		"Porcelaine blanche, anse, un éclat sur le rebord. Le café du matin s'y servait. Je buvais toujours du côté intact.",
+		"Porcelaine blanche, anse, un éclat sur le rebord. Le thé du matin s'y servait. Je buvais toujours du côté intact.",
 		"Je la remplissais de thé chaud et la tenais à deux mains. Le bord est ébréché. J'ai évité ce côté pendant vingt ans.",
-		"Une anse, du chaud, une ébréchure. Elle a servi le café le plus triste et le plus doux de la cuisine.",
+		"Une anse, du chaud, une ébréchure. Elle a servi le thé le plus triste et le plus doux de la cuisine.",
 		"Le récipient du petit-déjeuner, en porcelaine : un coin de bord est parti, mais le thé n'en a jamais fait de reproche.",
 	],
 	17: [
@@ -869,9 +869,9 @@ const L2 := {
 	],
 	37: [
 		"Un fourreau de laine pour une main, cinq doigts vides, un pouce à part. Son jumeau est resté dans un bus depuis un hiver.",
-		"Ce qu'on enfile quand il gèle : celui-ci est le gauche, un peu large. Le droit voyage dans un train, et ne reviendra pas.",
-		"En cuir fourré, rapporté de la gare dans ma poche, seul. Je l'ai posé sur le radiateur. Il n'a pas eu de nouvelles du reste.",
-		"Il tient chaud à la moitié d'une paire de mains : doigts longs, poignet tricoté, pouce à part. L'autre est resté sur un banc.",
+		"Ce qu'on enfile quand il gèle : celui-ci est le gauche, un peu large. Le droit voyage dans un bus, et ne reviendra pas.",
+		"En laine fourrée, rapporté de la gare dans ma poche, seul. Je l'ai posé sur le radiateur. Il n'a pas eu de nouvelles du reste.",
+		"Il tient chaud à la moitié d'une paire de mains : doigts longs, poignet tricoté, pouce à part. L'autre est resté sur la banquette d'un bus.",
 		"Un vêtement de main, orphelin, qui garde la forme de cinq doigts. Je le sors chaque hiver, au cas où l'autre reviendrait.",
 	],
 	38: [
@@ -956,7 +956,7 @@ const L2 := {
 		"On approche un bâtonnet rouge de la flamme, on laisse tomber une goutte sur le pli, on presse. Mes initiales s'y inscrivent.",
 		"La marque rouge qui ferme une lettre : un disque brillant, des lettres en relief, pressé avec un petit tampon à manche.",
 		"Une goutte rouge fondue, une empreinte gravée, une lettre qu'on ne lit qu'après avoir brisé la goutte. Mon courrier officiel.",
-		"Pour fermer une lettre à l'ancienne : un bâton rouge à fondre, un poinçon gravé à mes initiales. Dix points de prestige.",
+		"Pour fermer une lettre à l'ancienne : un bâton rouge à fondre, un poinçon gravé à mes initiales. Le prestige, c'est le bruit sec.",
 	],
 	50: [
 		"Une planche de bois ovale avec un trou pour le pouce, couverte de tubes écrasés et de couleurs séchées. L'atelier sent l'huile.",
@@ -1122,7 +1122,7 @@ const L2 := {
 	113: [
 		"Petit cercle d'or glissé à l'annulaire le jour de la noce. Le mien a une jumelle qui attend, à l'heure, à l'église.",
 		"Un anneau d'or qu'on échange le jour du « oui ». J'ai glissé sur un confetti la veille. Sa jumelle attend à l'église.",
-		"Un cercle d'or à passer au doigt de celle qu'on épouse. Je l'ai cherchée jusqu'à minuit. Sa jumelle est à l'heure.",
+		"Un cercle d'or à passer au doigt de la personne qu'on épouse. Je l'ai cherchée jusqu'à minuit. Sa jumelle est à l'heure.",
 		"Fine, ronde, en or, on se la passe le jour de la noce. Elle tourne un peu sur le doigt, comme si quelqu'un hésitait encore.",
 		"Au doigt de la main gauche, on s'engage avec. J'ai répété mon « oui » devant un chauffeur de taxi, qui a pleuré.",
 	],
@@ -1130,7 +1130,7 @@ const L2 := {
 		"Tube de métal, bouton à glissière, faisceau jaune pour les rondes de nuit. Je l'ai laissée à quelqu'un : « Merci de veiller. »",
 		"On l'allume en poussant un bouton, elle éclaire trois pas devant. Je la tenais pendant ma ronde. Quelqu'un reprendra la ronde.",
 		"Piles neuves, quelqu'un les a payées. Boîtier de métal, bouton, faisceau : mon outil de veilleur. Je l'ai laissée avec un mot.",
-		"Elle éclaire un cercle devant soi, dans l'escalier, le couloir. Je la tenais droite. J'ai laissé : « Sa lumière est à vous. »",
+		"Elle éclaire un cercle devant soi, dans l'escalier, le couloir. Je la tenais droite. J'ai laissé : « Sa lampe est à vous. »",
 		"Je la tenais pour changer une ampoule dans un escalier. Un tube de métal à piles qui éclaire le noir. Quelqu'un la tiendra.",
 	],
 }
@@ -1280,7 +1280,7 @@ const WAITING := [
 	"Dites-leur de ne pas le serrer trop fort. Il est fragile, comme moi.",
 	"Aucune inquiétude. Je tiens simplement le mur.",
 	"Les squelettes ont des mains habiles. Étonnant, pour des os.",
-	"J'ai le temps. Je l'ai retrouvé dans ma poche, avec les clefs.",
+	"J'ai le temps. Je l'ai retrouvé dans ma poche, avec les clés.",
 	"Je ne dis rien. Mais je pense très fort : « Faites attention. »",
 	"Un petit point de colle, un autre point, et ça ira mieux. Comme moi, un jour.",
 	"Je les entends discuter. L'un dit « tiens ». L'autre dit « pas comme ça ».",
@@ -1318,7 +1318,7 @@ const THANKS := [
 	"Il est comme avant. Moi, non. Mais lui, oui.",
 	"Je vous laisse un pourboire d'éternité. Gardez la monnaie.",
 	"Au revoir. Ne me suivez pas, vous êtes encore de service.",
-	"Merci. C'était bien. N'allez pas le dire à ma belle-mère.",
+	"Merci. C'était bien. N'allez pas le dire à mes voisins.",
 	"Vous êtes un bon guichetier. Je n'ai pas beaucoup de points de comparaison.",
 	"Plus de poids, plus de souci. Merci pour le régime.",
 	"Ça fait du bien, quelqu'un qui vous attend quelque part, même au guichet.",

@@ -184,8 +184,12 @@ func invalidate() -> void:
 
 # --- Production --------------------------------------------------------------
 
+## Bonus de production par Tampon Karmique (+3 %, ramené de 5 % après simulation : le 1er prestige donnait ×5,5).
+const TK_BONUS := 0.03
+
+
 func global_mult() -> float:
-	return 1.0 + tk * 0.05
+	return 1.0 + tk * TK_BONUS
 
 
 func tier_mult(n: int) -> float:
@@ -373,6 +377,7 @@ func buy_equip(id: String) -> bool:
 	unspent_secs = 0.0
 	invalidate()
 	equipment_changed.emit()
+	fire("equip_" + id)   # notes de service liées à l'achat (une fois par amélioration)
 	return true
 
 
@@ -532,7 +537,7 @@ func _tick_repair(delta: float) -> void:
 		return
 	var rate := delta / repair_duration(current_job)
 	if _repair_funded():
-		pn = pn.sub(BigNum.from_float(repair_pn_cost(current_job).to_float() * rate))
+		pn = pn.sub(BigNum.from_float(repair_pn_cost(current_job).to_float() * minf(rate, 1.0 - float(current_job["progress"]))))
 		current_job["progress"] = float(current_job["progress"]) + rate
 	else:
 		current_job["progress"] = float(current_job["progress"]) + rate * 0.25  # recollage au ralenti, sans PN
@@ -894,6 +899,7 @@ func from_dict(d: Dictionary) -> void:
 	for did in d.get("dossiers_done", []):
 		dossiers_done.append(int(did))
 	current_job = {}
+	_auto_t = 0.0
 	var job: Dictionary = d.get("current_job", {})
 	if not job.is_empty():
 		current_job = {

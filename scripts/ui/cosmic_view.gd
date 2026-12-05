@@ -4,18 +4,23 @@ extends Control
 ## puis les dépenser en règles permanentes.
 
 const CYCLE_BTN := Rect2(500.0, 34.0, 332.0, 62.0)
-const ROW_TOP := 140.0
-const ROW_H := 60.0
+const ROW_TOP := 124.0
+const ROW_H := 64.0          # 7 règles : 124 + 6 × 68 + 64 = 596 (cadre de la vue : 612)
 const ROW_GAP := 4.0
+const DESC_FS := 16          # description de règle : 16 px, interligne 20 px (1,25), 2 lignes max
+const DESC_LH := 20.0
+const DESC_W := 560.0
 
 var _hover: String = ""
 var _armed: float = 0.0
 var _flash: float = 0.0
+var _kb: int = -1   # 0 : bouton du cycle ; 1 + i : bouton d'achat de la règle i (-1 : anneau caché)
 
 
 func _init() -> void:
 	size = Ui.VIEW_RECT.size
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	Ui.kb_enable(self)
 
 
 func _process(delta: float) -> void:
@@ -32,11 +37,35 @@ func _row_rect(i: int) -> Rect2:
 
 func _buy_rect(i: int) -> Rect2:
 	var r := _row_rect(i)
-	return Rect2(r.end.x - 150.0, r.position.y + 10.0, 138.0, 40.0)
+	return Rect2(r.end.x - 150.0, r.position.y + 12.0, 138.0, 40.0)
+
+
+## Rectangles navigables au clavier : le cycle, puis le bouton d'achat de chaque règle.
+func _kb_rects() -> Array:
+	var out: Array = [CYCLE_BTN]
+	for i in RulesData.RULES.size():
+		out.append(_buy_rect(i))
+	return out
+
+
+func _buy_rule(i: int) -> void:
+	var id: String = RulesData.RULES[i]["id"]
+	Audio.sfx("buy" if Game.buy_rule(id) else "error")
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
+	if event is InputEventKey:
+		var res := Ui.kb_nav(event, _kb_rects(), _kb)
+		if res.y == Ui.KB_IGNORED:
+			return
+		accept_event()
+		_kb = res.x
+		if res.y == 0:
+			_on_cycle()
+		elif res.y > 0:
+			_buy_rule(res.y - 1)
+		queue_redraw()
+	elif event is InputEventMouseMotion:
 		_hover = ""
 		if CYCLE_BTN.has_point(event.position):
 			_hover = "cycle"
@@ -44,13 +73,13 @@ func _gui_input(event: InputEvent) -> void:
 			if _buy_rect(i).has_point(event.position):
 				_hover = "rule_%d" % i
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_kb = -1
 		if CYCLE_BTN.has_point(event.position):
 			_on_cycle()
 			return
 		for i in RulesData.RULES.size():
 			if _buy_rect(i).has_point(event.position):
-				var id: String = RulesData.RULES[i]["id"]
-				Audio.sfx("buy" if Game.buy_rule(id) else "error")
+				_buy_rule(i)
 
 
 func _on_cycle() -> void:
@@ -78,7 +107,7 @@ func _draw() -> void:
 	var note := "Un cycle remet à zéro l'immeuble ET les Tampons Karmiques. Les règles ci-dessous restent."
 	if gain < 1:
 		note = "Il faut 20 Tampons Karmiques gagnés dans le cycle pour obtenir un premier Sceau."
-	Sketch.text(self, note, Vector2(0.0, 118.0), 16, Access.soft_col)
+	Sketch.text(self, note, Vector2(0.0, 112.0), 16, Access.soft_col)
 
 	var can := Game.can_cosmic()
 	var fill := Sketch.CREAM.lightened(0.2) if (_hover == "cycle" and can) else Sketch.CREAM
@@ -95,21 +124,25 @@ func _draw() -> void:
 		var lvl := Game.rule_level(id)
 		var maxed := lvl >= int(rule["max_level"])
 		Sketch.rrect(self, r.grow(-2.0), 9.0, Sketch.CREAM, ink, 2.0, 190.0 + i)
-		Sketch.text(self, String(rule["name"]), Vector2(14.0, r.position.y + 24.0), 20, ink)
-		var ly := r.position.y + 42.0
-		var lines := Typewriter.wrap(Ui.body, String(rule["desc"]), 14, 560.0)
+		Sketch.text(self, String(rule["name"]), Vector2(14.0, r.position.y + 19.0), 19, ink)
+		var ly := r.position.y + 37.0
+		var lines := Typewriter.wrap(Ui.body, String(rule["desc"]), DESC_FS, DESC_W)
 		for k in mini(lines.size(), 2):
-			Sketch.text(self, lines[k], Vector2(14.0, ly), 14, Access.soft_col)
-			ly += 14.0
-		Sketch.text(self, "%d / %d" % [lvl, int(rule["max_level"])], Vector2(r.end.x - 230.0, r.position.y + 36.0), 18, ink, HORIZONTAL_ALIGNMENT_RIGHT, 64.0)
+			Sketch.text(self, lines[k], Vector2(14.0, ly), DESC_FS, Access.soft_col)
+			ly += DESC_LH
+		Sketch.text(self, "%d / %d" % [lvl, int(rule["max_level"])], Vector2(r.end.x - 230.0, r.position.y + 38.0), 18, ink, HORIZONTAL_ALIGNMENT_RIGHT, 64.0)
 		var b := _buy_rect(i)
 		var can_buy := Game.can_buy_rule(id)
 		var bfill := Sketch.SAGE.lerp(Sketch.CREAM, 0.35) if can_buy else Sketch.PAPER_DARK
 		if can_buy and _hover == "rule_%d" % i:
 			bfill = bfill.lightened(0.15)
 		Sketch.rrect(self, b, 9.0, bfill, ink, 2.2, 200.0 + i)
-		var txt := "Maximum" if maxed else "%d SE" % Game.rule_cost(id)
-		Sketch.text(self, txt, Vector2(b.position.x, b.position.y + 27.0), 18, ink if (can_buy or maxed) else Access.alert_col, HORIZONTAL_ALIGNMENT_CENTER, b.size.x)
+		var cost := Game.rule_cost(id)
+		var txt := "Maximum" if maxed else "%d Sceau%s" % [cost, "x" if cost > 1 else ""]   # jamais « SE » abrégé
+		Sketch.text_fit(self, txt, b.position.x + b.size.x * 0.5, b.position.y + 27.0, 18, b.size.x - 14.0, ink if (can_buy or maxed) else Access.alert_col)
 
+	if _kb >= 0 and has_focus():
+		var kr: Rect2 = CYCLE_BTN if _kb == 0 else _buy_rect(_kb - 1)
+		Ui.focus_ring(self, kr, 12.0 if _kb == 0 else 9.0, 210.0 + _kb)
 	if _flash > 0.0:
 		Sketch.stamp(self, "CYCLE ACCOMPLI", Vector2(size.x * 0.5, 80.0), 30, Access.alert_col, -0.06)

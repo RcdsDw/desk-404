@@ -54,8 +54,22 @@ func tick(delta: float) -> bool:
 	return progressed
 
 
+## Typographie française, à l'AFFICHAGE seulement (les données restent avec des espaces ordinaires) : espace insécable
+## U+00A0 avant « ; : ? ! » et à l'intérieur des « guillemets », pour qu'un signe ne passe jamais seul en début de ligne.
+## U+00A0 et non U+202F : Patrick Hand, Special Elite et Caveat contiennent U+00A0 mais pas U+202F (vérifié dans leur table cmap).
+static func nbsp(s: String) -> String:
+	if not " " in s:
+		return s
+	var out := s
+	for mark: String in [";", ":", "?", "!"]:
+		out = out.replace(" " + mark, " " + mark)
+	return out.replace("« ", "« ").replace(" »", " »")
+
+
 ## Découpe un texte en lignes de largeur maximale `width` (pour dessiner du texte tapé sans que les mots sautent).
+## Passe par nbsp() : chemin commun des bulles, fiches, notes et écrans.
 static func wrap(font: Font, s: String, font_size: int, width: float) -> PackedStringArray:
+	s = nbsp(s)
 	var lines := PackedStringArray()
 	for para in s.split("\n"):
 		var cur := ""

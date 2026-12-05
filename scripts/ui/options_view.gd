@@ -22,12 +22,14 @@ const KEYS := [
 	["D", "Dossiers"],
 	["R", "Direction"],
 	["O", "Réglages"],
+	["Flèches, Entrée ou Espace", "Dans un écran : choisir, valider (← → : volume)"],
 	["Échap", "Fermer l'écran ouvert, ou menu pause"],
 	["F11", "Plein écran"],
 	["F3", "Images par seconde et carte graphique"],
 ]
 
 var _page: int = 0
+var _kb: int = -1              # élément sous le clavier dans `_kb_list()` (-1 : anneau caché)
 
 var _drag: String = ""
 var _wipe_armed: float = 0.0
@@ -37,10 +39,107 @@ var _saved_flash: float = 0.0
 func _init() -> void:
 	size = Ui.VIEW_RECT.size
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	Ui.kb_enable(self)
 
 
 func _slider_rect(i: int) -> Rect2:
 	return Rect2(240.0, 70.0 + i * 56.0, 340.0, 20.0)
+
+
+## Éléments navigables au clavier : [id, rect]. Les onglets d'abord (leurs index ne changent pas d'une page à l'autre).
+func _kb_list() -> Array:
+	var out: Array = [["tab0", TAB_SETTINGS], ["tab1", TAB_KEYS]]
+	if _page == 1:
+		return out
+	for i in SLIDERS.size():
+		out.append(["slider:%d" % i, _slider_rect(i).grow(5.0)])
+	out.append(["save", SAVE_BTN])
+	out.append(["full", FULL_BTN])
+	out.append(["qual", QUAL_BTN])
+	if SaveManager.autosave_enabled:
+		out.append(["wipe", WIPE_BTN])
+	out.append(["contrast", CONTRAST_BTN])
+	out.append(["motion", MOTION_BTN])
+	return out
+
+
+## Bouton (hors onglets et curseurs) sous la souris ; "" si aucun.
+func _button_at(pt: Vector2) -> String:
+	for it: Array in _kb_list():
+		var id := String(it[0])
+		if not (id.begins_with("tab") or id.begins_with("slider")) and (it[1] as Rect2).has_point(pt):
+			return id
+	return ""
+
+
+## Action d'un onglet ou d'un bouton (souris et clavier).
+func _press(id: String) -> void:
+	match id:
+		"tab0":
+			_page = 0
+			Audio.sfx("click")
+		"tab1":
+			_page = 1
+			Audio.sfx("click")
+		"save":
+			SaveManager.save_game()
+			_saved_flash = 2.0
+			Audio.sfx("stamp")
+		"contrast":
+			Access.set_high_contrast(not Access.high_contrast)
+			Audio.sfx("click")
+		"motion":
+			Access.set_reduced_motion(not Access.reduced_motion)
+			Audio.sfx("click")
+		"qual":
+			SaveManager.cycle_quality()
+			Audio.sfx("click")
+		"full":
+			SaveManager.toggle_fullscreen()
+			Audio.sfx("click")
+		"wipe":
+			if _wipe_armed <= 0.0:
+				_wipe_armed = 4.0
+				Audio.sfx("click")
+			else:
+				_wipe()
+
+
+## Clavier : flèches (← → règlent un curseur de volume), Entrée / Espace valident.
+func _on_key(event: InputEvent) -> void:
+	var list := _kb_list()
+	var dir := Ui.kb_dir(event)
+	if dir.x != 0.0 and _kb >= 0 and _kb < list.size() and String(list[_kb][0]).begins_with("slider:"):
+		var bus: String = SLIDERS[int(String(list[_kb][0]).substr(7))][0]
+		Audio.set_volume(bus, clampf(Audio.get_volume(bus) + dir.x * 0.05, 0.0, 1.0))
+		Audio.sfx("click")
+		accept_event()
+		queue_redraw()
+		return
+	var rects: Array = []
+	for it: Array in list:
+		rects.append(it[1])
+	var res := Ui.kb_nav(event, rects, _kb)
+	if res.y == Ui.KB_IGNORED:
+		return
+	accept_event()
+	_kb = res.x
+	if res.y >= 0:
+		var id := String(list[res.y][0])
+		if id == "tab0":
+			_kb = 0
+		elif id == "tab1":
+			_kb = 1
+		_press(id)
+	queue_redraw()
+
+
+func _draw_kb_ring() -> void:
+	if _kb < 0 or not has_focus():
+		return
+	var list := _kb_list()
+	if _kb < list.size():
+		Ui.focus_ring(self, list[_kb][1], 10.0, 140.0 + _kb)
 
 
 func _process(delta: float) -> void:
@@ -57,7 +156,12 @@ func _set_from_x(i: int, x: float) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		_on_key(event)
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_kb = -1   # la souris reprend la main : l'anneau de focus disparaît
 		if event.pressed and TAB_SETTINGS.has_point(event.position):
 			_page = 0
 			Audio.sfx("click")
@@ -74,28 +178,9 @@ func _gui_input(event: InputEvent) -> void:
 					_drag = SLIDERS[i][0]
 					_set_from_x(i, event.position.x)
 					return
-			if SAVE_BTN.has_point(event.position):
-				SaveManager.save_game()
-				_saved_flash = 2.0
-				Audio.sfx("stamp")
-			elif CONTRAST_BTN.has_point(event.position):
-				Access.set_high_contrast(not Access.high_contrast)
-				Audio.sfx("click")
-			elif MOTION_BTN.has_point(event.position):
-				Access.set_reduced_motion(not Access.reduced_motion)
-				Audio.sfx("click")
-			elif QUAL_BTN.has_point(event.position):
-				SaveManager.cycle_quality()
-				Audio.sfx("click")
-			elif FULL_BTN.has_point(event.position):
-				SaveManager.toggle_fullscreen()
-				Audio.sfx("click")
-			elif WIPE_BTN.has_point(event.position) and SaveManager.autosave_enabled:
-				if _wipe_armed <= 0.0:
-					_wipe_armed = 4.0
-					Audio.sfx("click")
-				else:
-					_wipe()
+			var hit := _button_at(event.position)
+			if hit != "":
+				_press(hit)
 		elif _drag != "":
 			_drag = ""
 			Audio.sfx("click")
@@ -128,13 +213,13 @@ func _draw_tabs(ink: Color) -> void:
 
 func _draw_keys(ink: Color) -> void:
 	Sketch.title(self, "Touches", Vector2(0.0, 24.0), 22, ink)
-	var y := 78.0
+	var y := 70.0   # 14 lignes au pas de 38 px : la dernière finit à y 572, la note à y 594 (la vue mesure 612)
 	for row: Array in KEYS:
-		Sketch.rrect(self, Rect2(0.0, y - 28.0, 250.0, 38.0), 8.0, Sketch.CREAM, ink, 2.0, 120.0 + y, false)
+		Sketch.rrect(self, Rect2(0.0, y - 26.0, 250.0, 34.0), 8.0, Sketch.CREAM, ink, 2.0, 120.0 + y, false)
 		Sketch.text_fit(self, String(row[0]), 125.0, y - 2.0, 19, 234.0, ink)
 		Sketch.text(self, String(row[1]), Vector2(274.0, y - 2.0), 20, ink)
-		y += 44.0
-	Sketch.text(self, "Les touches ne sont pas modifiables. La souris fait le reste.", Vector2(0.0, y + 14.0), 18, Access.soft_col)
+		y += 38.0
+	Sketch.text(self, "Les touches ne sont pas modifiables. La souris fait le reste.", Vector2(0.0, y - 8.0), 18, Access.soft_col)
 
 
 func _draw() -> void:
@@ -142,6 +227,7 @@ func _draw() -> void:
 	_draw_tabs(ink)
 	if _page == 1:
 		_draw_keys(ink)
+		_draw_kb_ring()
 		return
 	Sketch.title(self, "Son", Vector2(0.0, 24.0), 22, ink)
 	for i in SLIDERS.size():
@@ -182,3 +268,4 @@ func _draw() -> void:
 	]
 	for i in lines.size():
 		Sketch.text(self, lines[i], Vector2(420.0, 292.0 + i * 30.0), 19, ink)
+	_draw_kb_ring()

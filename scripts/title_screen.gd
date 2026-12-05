@@ -84,6 +84,8 @@ func _build_menu() -> void:
 	quit_btn.danger = true
 	quit_btn.pressed.connect(func() -> void: get_tree().quit())
 	_add_button(quit_btn, x, y + 330.0)
+	# clavier : le premier bouton utile a le focus (Entrée), Tab passe aux suivants
+	(new_btn if _continue.disabled else _continue).grab_focus.call_deferred()
 
 
 func _add_button(b: PaperButton, x: float, y: float, h: float = 58.0) -> void:

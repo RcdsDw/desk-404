@@ -21,6 +21,7 @@ var _from: String = ""
 var _body: String = ""
 var _typer := Typewriter.new()
 var _tween: Tween
+var _closing: bool = false
 var _h: float = 80.0
 var _lines := PackedStringArray()   # texte déjà découpé (calculé une fois par note, pas à chaque image)
 var _slide: float = 0.0:          # 0 = rangé hors de l'écran, 1 = posé
@@ -30,10 +31,24 @@ var _slide: float = 0.0:          # 0 = rangé hors de l'écran, 1 = posé
 
 
 func _init() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP   # un clic sur la note la referme (elle ne bloque rien d'autre : invisible = pas de souris)
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	size = Vector2(W, 80.0)
 	visible = false
 	_place()
+
+
+## Un clic gauche sur la note la range tout de suite (glissement court, ou d'un coup en mouvements réduits).
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and visible and not _closing:
+		_closing = true
+		accept_event()
+		Audio.sfx("paper")
+		if _tween:
+			_tween.kill()
+		_tween = create_tween()
+		_tween.tween_property(self, "_slide", 0.0, Access.dur(0.3)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_tween.tween_callback(func() -> void: visible = false)
 
 
 func _rest_pos() -> Vector2:
@@ -64,6 +79,7 @@ func show_memo(from_text: String, body: String, hold: float = 8.0) -> void:
 	_h = height_for(from_text, body)
 	size = Vector2(W, _h)
 	_typer.start(body, 0.55, 36.0, false)
+	_closing = false
 	if _tween:
 		_tween.kill()
 	visible = true

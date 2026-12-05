@@ -30,7 +30,7 @@ const RULES := [
 	},
 	{
 		"id": "poussiere_abondante", "name": "Poussière abondante",
-		"desc": "+25 % de Poussière de Nostalgie gagnée, par niveau.",
+		"desc": "+25 % de Poussière de nostalgie gagnée, par niveau.",
 		"max_level": 5, "cost_base": 1.0, "cost_r": 1.7,
 		"effects": [{"stat": "pn_gain_mult", "mode": "mul", "per_level": 1.25}],
 	},

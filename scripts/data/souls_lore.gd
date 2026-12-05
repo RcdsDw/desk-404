@@ -24,7 +24,7 @@ const FIRST_F := [
 	"Amara", "Zainab", "Ngozi", "Thérèse", "Berthe", "Lucette", "Marguerite", "Huguette", "Georgette", "Denise",
 	"Monique", "Nicole", "Chantal", "Sylvie", "Sandrine", "Nathalie", "Stéphanie", "Laetitia", "Aurélie", "Camille",
 	"Margaux", "Chloé", "Manon", "Jade", "Louise", "Alice", "Juliette", "Capucine", "Solène", "Élodie",
-	"Agathe", "Blanche", "Clémence", "Eugénie", "Félicie", "Gabrielle", "Héloïse", "Isabelle", "Jacqueline", "Lucienne",
+	"Agathe", "Blanche", "Clémence", "Eugénie", "Fanny", "Gabrielle", "Héloïse", "Isabelle", "Jacqueline", "Lucienne",
 	"Madeleine", "Ninon", "Ophélie", "Pénélope", "Quitterie", "Rolande", "Sabine", "Tatiana", "Ursule", "Violette",
 	"Wanda", "Yolande", "Zélie", "Bérénice", "Cécile", "Delphine", "Edwige", "Francine", "Gwenaëlle", "Hortense",
 	"Irène", "Justine", "Katia", "Lina", "Maëlle", "Nelly", "Océane", "Pauline", "Rita", "Sofia",
@@ -32,7 +32,7 @@ const FIRST_F := [
 const FIRST_M := [
 	"Marcel", "Gaston", "Basile", "Lucien", "Roger", "Mourad", "Raymond", "Fernand", "Armand", "Lionel",
 	"Jean-Paul", "Pierre", "Jacques", "André", "Albert", "Maurice", "Henri", "Édouard", "Théodore", "Casimir",
-	"Ernest", "Félix", "Gérard", "Hervé", "Jérôme", "Kévin", "Ludovic", "Nicolas", "Olivier", "Patrick",
+	"Ernest", "Fabien", "Gérard", "Hervé", "Jérôme", "Kévin", "Ludovic", "Nicolas", "Olivier", "Patrick",
 	"Quentin", "Rémi", "Sébastien", "Thibault", "Valentin", "Yannick", "Zacharie", "Abdel", "Karim", "Youssef",
 	"Omar", "Idriss", "Samir", "Rachid", "Amadou", "Moussa", "Kofi", "Chinedu", "Tomasz", "Piotr",
 	"Dmitri", "Ivan", "Boris", "Stefan", "Luca", "Matteo", "Paolo", "Giuseppe", "Enzo", "Carlos",
@@ -164,7 +164,7 @@ const JOB_DEATHS := {
 		"Mort{|e} pendant le pot de départ d'un collègue. L'invité d'honneur a trouvé ça classe.",
 		"Mort{|e} en cherchant la salle de réunion, étage 3, porte B, qui n'existait pas.",
 		"Enseveli{|e} sous une étagère d'archives. Classé{|e} sans suite, au sens propre.",
-		"Mort{|e} en relisant le même e-mail pour la douzième fois, sans l'envoyer.",
+		"Mort{|e} en relisant le même courriel pour la douzième fois, sans l'envoyer.",
 		"Mort{|e} en attendant l'accusé de réception de sa propre démission.",
 		"Mort{|e} en cherchant un trombone dans un tiroir de trois cents trombones.",
 	],
@@ -484,7 +484,7 @@ const DEATHS := [
 	"Mort{|e} en bricolant un dimanche, jour où même les marteaux se reposent.",
 	# Technologie
 	"Mort{|e} en cherchant du réseau, debout sur une chaise, au sommet de la colline.",
-	"Tombé{|e} en reculant pour la photo de groupe, à l'instant précis du « Cheese ».",
+	"Tombé{|e} en reculant pour la photo de groupe, à l'instant précis du « Ouistiti ».",
 	"A cliqué sur « Accepter tous les cookies ». Le goûter qui a suivi a été fatal.",
 	"Mort{|e} devant un écran qui demandait de prouver qu'{il|elle} n'était pas un robot.",
 	"Mort{|e} en essayant de redémarrer la box. Elle, elle a redémarré.",
@@ -576,7 +576,7 @@ const DEATHS := [
 	"Mort{|e} dans la file de la prise de sang. Il restait quatre personnes.",
 	"Mort{|e} en attendant le rappel du cabinet, qui avait promis « sous 48 heures ».",
 	"Mort{|e} dans l'ascenseur de la clinique, au moment d'appuyer sur « Étage 3 ».",
-	"Mort{|e} après un contrôle où tout allait bien. Le médecin n'en est pas revenu.",
+	"Mort{|e} après un contrôle où tout allait bien. Personne n'en est revenu.",
 	# Vieillesse
 	"o:Mort{|e} dans son fauteuil, un mardi, entre deux mots croisés. Le dernier était « terminus ».",
 	"o:Parti{|e} dans son sommeil, en plein rêve de vacances. Sans impatience.",
@@ -586,7 +586,7 @@ const DEATHS := [
 	"o:S'est éteint{|e} en douceur, un dimanche, après avoir demandé qui avait gagné aux cartes.",
 	"o:Parti{|e} en paix à l'heure de la sieste, le journal ouvert à la page des mots fléchés.",
 	"o:Mort{|e} à l'âge où l'on a le droit de tout dire, et de tout oublier.",
-	"o:Décédé{|e} de vieillesse, avec quelques années de retard sur son planning.",
+	"o:Décédé{|e} de vieillesse, avec quelques années de retard sur son calendrier.",
 	"o:Mort{|e} après un testament de huit pages, dont la dernière n'a pas été lue.",
 	# Jeunesse
 	"y:Mort{|e} en cherchant le selfie « tout à fait naturel » au bord d'un escalier.",
@@ -744,7 +744,7 @@ const ITEM_LINES := [
 		"{Il|Elle} la consultait avant chaque rendez-vous, puis y arrivait quand même en retard.",
 		"Le verre est fêlé depuis un jour où {il|elle} a tardé à répondre. Personne n'a revu la suite.",
 		"Elle indique l'heure d'un dîner qui devait avoir lieu. {Il|Elle} y pensait en la remontant.",
-		"Son tic-tac suivait {il|elle} aux repas de famille. Depuis, les repas se passent d'horloge.",
+		"Son tic-tac suivait {lui|elle} aux repas de famille. Depuis, les repas se passent d'horloge.",
 	],
 	[ # 3 Lettre (Regret)
 		"La lettre disait : « Je passe dimanche. » Elle n'a jamais été postée.",
@@ -792,7 +792,7 @@ const ITEM_LINES := [
 		"{Il|Elle} l'avait laissée sous le pot de fleurs, pour que quelqu'un puisse entrer le jour venu.",
 		"Une clé neuve, encore brillante. Aucune serrure n'est encore au courant.",
 		"Clé d'une cabane de jardin où {il|elle} préparait un grand projet. Le projet avait des plans.",
-		"Elle suivait {il|elle} de trousseau en trousseau, en attendant la bonne porte.",
+		"Elle suivait {lui|elle} de trousseau en trousseau, en attendant la bonne porte.",
 	],
 	[ # 7 Pousse (Espoir)
 		"Une pousse dans un pot de yaourt. {Il|Elle} lui parlait chaque matin. Elle a levé la tête.",

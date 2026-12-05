@@ -112,6 +112,7 @@ Un effet = `{"stat": clé, "mode": "add"|"mul", "per_level": float}` (compétenc
 `piece` (fragment posé), `type` (frappe de machine à écrire, variante aléatoire), `type_space`, `type_return` (retour de chariot + clochette), `whoosh` (ouverture d'écran), `hover`. `Audio.start_music()` (3 morceaux en boucle aléatoire + ambiance), `Audio.duck(on: bool)` (baisse la musique d'environ 4 dB quand un écran plein est ouvert), `Audio.set_volume(bus: String, v: float)` avec bus ∈ `master`,
 `sfx`, `music` (v ∈ 0..1), `Audio.get_volume(bus) -> float`. Les réglages sont persistés par `Audio` lui-même
 (`user://settings.cfg`).
+Mixage : bus `SFX` (compresseur doux), `Music`, `Ambience` (envoyé vers `Music`, donc suit le curseur Musique et le ducking), limiteur dur sur `Master` (plafond -1 dB). `Audio` filtre les rafales : délai minimal par son (`MIN_GAP_BY`) et voix max par son (`MAX_VOICES_BY`) ; il joue aussi tout seul un `fusion` après `Game.dossier_restored`. Les .wav sont calés sur un RMS commun (`make_audio.py`, `RMS_STD`).
 
 ## Titres « machine à écrire »
 `Typewriter` (`scripts/ui/typewriter.gd`) écrit un texte lettre par lettre avec les sons `type`, `type_space`, `type_return`. Les titres importants en `Ui.title` (titres d'écrans, introduction, notes de service) l'utilisent ; le texte courant (Patrick Hand) s'affiche normalement.

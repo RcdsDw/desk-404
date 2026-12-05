@@ -14,6 +14,8 @@ var _detail_item: ItemView
 var _hover: int = -1
 var _open: int = -1
 var _close_hover: bool = false
+var _kb: int = -1         # fiche sous le clavier
+var _kb_keys: bool = false   # true : on navigue au clavier (anneau visible : sur la fiche, ou sur « Refermer » si le détail est ouvert)
 var _body: Control
 var _scroll: float = 0.0
 var _max_scroll: float = 0.0
@@ -23,6 +25,7 @@ func _init() -> void:
 	custom_minimum_size = Ui.VIEW_RECT.size
 	size = Ui.VIEW_RECT.size
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	Ui.kb_enable(self)
 
 
 func _ready() -> void:
@@ -85,7 +88,48 @@ func _process(delta: float) -> void:
 	Sketch.redraw_tick(self, delta)
 
 
+func _close_detail() -> void:
+	_open = -1
+	_close_hover = false
+	_scroll = 0.0
+	Audio.sfx("click")
+
+
+## Clavier : flèches entre les fiches restaurées, Entrée / Espace ouvre ; détail ouvert : ↑ ↓ font défiler, Entrée referme.
+func _on_key(event: InputEvent) -> void:
+	var dir := Ui.kb_dir(event)
+	var acc := Ui.kb_accept(event)
+	if dir == Vector2.ZERO and not acc:
+		return
+	accept_event()
+	if _open >= 0:
+		if not _kb_keys:
+			_kb_keys = true   # première touche : l'anneau apparaît sur « Refermer »
+		elif acc:
+			_close_detail()
+		elif dir.y != 0.0:
+			_scroll = clampf(_scroll + dir.y * 40.0, 0.0, _max_scroll)
+		queue_redraw()
+		return
+	var rects: Array = []
+	for i: int in DossiersData.DOSSIERS.size():
+		rects.append(_card_rect(i) if _done(i) else Rect2())
+	var res := Ui.kb_nav(event, rects, _kb if _kb_keys else -1)
+	_kb_keys = true
+	_kb = res.x
+	if res.y >= 0:
+		_open = res.y
+		_scroll = 0.0
+		Audio.sfx("paper")
+	queue_redraw()
+
+
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		_on_key(event)
+		return
+	if event is InputEventMouseButton and event.pressed:
+		_kb_keys = false   # la souris reprend la main : l'anneau de focus disparaît
 	if event is InputEventMouseMotion:
 		var p: Vector2 = (event as InputEventMouseMotion).position
 		if _open >= 0:
@@ -107,7 +151,8 @@ func _gui_input(event: InputEvent) -> void:
 		if not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
 			return
 		if _open >= 0:
-			if _close_rect().has_point(mb.position) or not DETAIL_RECT.has_point(mb.position):
+			# fermeture : « Refermer », ou un clic franchement hors du panneau (marge de 14 px : le bord et son contour tremblé ne ferment pas)
+			if _close_rect().has_point(mb.position) or not DETAIL_RECT.grow(14.0).has_point(mb.position):
 				_open = -1
 				_close_hover = false
 				_scroll = 0.0
@@ -132,6 +177,8 @@ func _draw() -> void:
 	Sketch.line(self, Vector2(MARGIN, 46), Vector2(size.x - MARGIN, 46), Sketch.INK_SOFT, 1.5, 5.0)
 	for i: int in total:
 		_draw_card(i)
+	if _kb_keys and _open < 0 and _kb >= 0 and _kb < total and _done(_kb) and has_focus():
+		Ui.focus_ring(self, _card_rect(_kb), 7.0, 131.0 + float(_kb))
 	if _open >= 0:
 		_draw_detail(DossiersData.DOSSIERS[_open])
 
@@ -182,6 +229,8 @@ func _draw_detail(d: Dictionary) -> void:
 	var cr: Rect2 = _close_rect()
 	Sketch.rrect(self, cr, 6.0, Sketch.ACCENT if _close_hover else Sketch.CREAM, Sketch.ACCENT, 2.2, 41.0)
 	Sketch.text_fit(self, "Refermer", cr.position.x + cr.size.x * 0.5, cr.position.y + cr.size.y * 0.5 + 7.0, 20, cr.size.x - 24.0, Sketch.CREAM if _close_hover else Access.accent_col)
+	if _kb_keys and has_focus():
+		Ui.focus_ring(self, cr, 6.0, 132.0)
 
 
 ## Partie défilante du détail : décès, épitaphe, fragments, post-it, relecture après le coffre.

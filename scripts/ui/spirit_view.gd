@@ -52,6 +52,7 @@ var patience: float = 0.0
 var happy: bool = false
 var special: bool = false
 var _t: float = 0.0
+var _rd: float = 0.0
 var _sp: Array = SPECS[0]
 
 
@@ -97,7 +98,21 @@ func setup(emo: int, b: int, e: int, a: int, sd: float) -> void:
 func _process(delta: float) -> void:
 	if not Access.reduced_motion:   # mouvements réduits : le spectre ne flotte ni ne se balance
 		_t += delta
-	Sketch.redraw_tick(self, delta)
+	# PERF : mouvement le plus rapide = bouche qui parle (sin(6t)) : 30 Hz (20 Hz en rendu logiciel) sont imperceptibles et divisent
+	# par 2 le coût GDScript du _draw (~150 commandes) sur GPU.
+	_rd += delta
+	if _rd >= maxf(Sketch.redraw_interval, 0.033):
+		_rd = 0.0
+		queue_redraw()
+
+
+## Zone cliquable = la silhouette (corps le plus haut : bas à y ≈ 275) : pas le reste du cadre 260×340, qui déborde
+## sur le bureau et sur la plaquette de consigne (écran y 388..416 = local 293..321).
+const CLICK_RECT := Rect2(30.0, 0.0, 200.0, 282.0)
+
+
+func _has_point(point: Vector2) -> bool:
+	return CLICK_RECT.has_point(point)
 
 
 func _gui_input(event: InputEvent) -> void:

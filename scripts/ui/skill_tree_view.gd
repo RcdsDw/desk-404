@@ -42,12 +42,15 @@ const STAT_INFO := {
 var _branch: int = 0
 var _hover_id: String = ""
 var _hover_tab: int = -1
+var _kb: int = -1            # élément sous le clavier dans `_kb_list()` (onglets d'abord, puis cases de la branche)
+var _kb_keys: bool = false   # true : on navigue au clavier (anneau visible, fiche de la case sous le clavier)
 
 
 func _ready() -> void:
 	custom_minimum_size = Ui.VIEW_RECT.size
 	size = Ui.VIEW_RECT.size
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	Ui.kb_enable(self)
 
 
 func _process(delta: float) -> void:
@@ -82,9 +85,62 @@ func _tab_at(pt: Vector2) -> int:
 	return -1
 
 
+# ---------------------------------------------------------------- clavier
+
+## Éléments navigables : [id, rect] ; id = "tab:<i>" ou "node:<id>" (cases de la branche affichée, si elle est débloquée).
+func _kb_list() -> Array:
+	var out: Array = []
+	for i in SkillsData.BRANCHES.size():
+		out.append(["tab:%d" % i, _tab_rect(i)])
+	if Game.branch_unlocked(_branch):
+		for n: Dictionary in SkillsData.nodes_of_branch(_branch):
+			out.append(["node:" + String(n["id"]), _cell_rect(n)])
+	return out
+
+
+## Id de la case sous le clavier ("" si l'anneau est caché ou sur un onglet).
+func _kb_node_id() -> String:
+	if not _kb_keys:
+		return ""
+	var list := _kb_list()
+	if _kb < 0 or _kb >= list.size():
+		return ""
+	var id := String(list[_kb][0])
+	return id.substr(5) if id.begins_with("node:") else ""
+
+
+func _on_key(event: InputEvent) -> void:
+	var list := _kb_list()
+	var rects: Array = []
+	for it: Array in list:
+		rects.append(it[1])
+	var res := Ui.kb_nav(event, rects, _kb if _kb_keys else -1)
+	if res.y == Ui.KB_IGNORED:
+		return
+	accept_event()
+	_kb_keys = true
+	_kb = res.x
+	_hover_id = ""   # la fiche en bas suit le clavier, plus la dernière case survolée
+	if res.y >= 0:
+		var id := String(list[res.y][0])
+		if id.begins_with("tab:"):
+			var t := int(id.substr(4))
+			if t != _branch:
+				_branch = t
+				Audio.sfx("click")
+		else:
+			Audio.sfx("buy" if Game.buy_skill(id.substr(5)) else "error")
+	queue_redraw()
+
+
 # ---------------------------------------------------------------- souris
 
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		_on_key(event)
+		return
+	if event is InputEventMouseButton and event.pressed:
+		_kb_keys = false   # la souris reprend la main : l'anneau de focus disparaît
 	if event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		_hover_id = _node_at(mm.position)
@@ -128,12 +184,27 @@ func _draw() -> void:
 			_draw_node(n)
 	else:
 		_draw_sealed()
+	# fiche du bas : la case survolée, sinon celle qui a le focus clavier (le détail s'affiche aussi au focus)
+	var mouse_id := _hover_id
+	if _hover_id == "":
+		_hover_id = _kb_node_id()
 	_draw_panel()
+	_hover_id = mouse_id
+	if _kb_keys and has_focus():
+		var list := _kb_list()
+		if _kb >= 0 and _kb < list.size():
+			var kr: Rect2 = list[_kb][1]
+			if _kb >= SkillsData.BRANCHES.size():
+				kr = kr.grow(3.0)   # case : un cran au-delà du halo « achetable » (grow 4)
+			Ui.focus_ring(self, kr, 8.0, 90.0 + _kb)
 
 
 func _draw_header() -> void:
 	Sketch.title(self, "Poussière de nostalgie en stock", Vector2(MARGIN + 6.0, 36.0), 18, Access.soft_col)
-	Sketch.text(self, Game.pn.format() + " Poussière de nostalgie", Vector2(size.x - MARGIN - 6.0 - 300.0, 38.0), 26, Sketch.INK, HORIZONTAL_ALIGNMENT_RIGHT, 300.0)
+	# largeur 420 (le titre à gauche s'arrête vers x 360) et réduction si le nombre est très grand : jamais de débord à droite
+	var stock := Game.pn.format() + " Poussière de nostalgie"
+	var stock_fs := Sketch.fit_size(Ui.body, stock, 26, 420.0)
+	Sketch.text(self, stock, Vector2(size.x - MARGIN - 6.0 - 420.0, 38.0), stock_fs, Sketch.INK, HORIZONTAL_ALIGNMENT_RIGHT, 420.0)
 
 
 func _draw_tabs() -> void:
@@ -245,7 +316,7 @@ func _draw_panel() -> void:
 		var intro: Array[String] = [
 			"Les compétences s'achètent avec la Poussière de nostalgie, gagnée en réparant des objets à l'Atelier.",
 			"Chaque niveau acheté améliore ton bureau pour toujours, même après une réincarnation.",
-			"Survole une case pour lire sa fiche. Clic gauche : acheter un niveau.",
+			"Survole une case (ou choisis-la avec les flèches) pour lire sa fiche. Clic gauche ou Entrée : acheter un niveau.",
 		]
 		for k in intro.size():
 			Sketch.text(self, intro[k], Vector2(x, y + 36.0 + 28.0 * k), Sketch.fit_size(Ui.body, intro[k], 17, PANEL.size.x - 32.0), Access.soft_col)
@@ -256,8 +327,11 @@ func _draw_panel() -> void:
 	var lvl := Game.skill_level(_hover_id)
 	var max_lvl := int(n["max_level"])
 	Sketch.title(self, String(n["name"]), Vector2(x, y + 26.0), 17, Sketch.INK)
-	Sketch.text(self, String(n["desc"]), Vector2(x, y + 50.0), 16, Sketch.INK)
-	Sketch.text(self, "Effet actuel : " + _effects_text(n, lvl), Vector2(x, y + 74.0), 16, Access.soft_col)
+	# chaque ligne se réduit (jusqu'à 13 px) plutôt que de déborder du cadre (764 px utiles)
+	var desc := String(n["desc"])
+	Sketch.text(self, desc, Vector2(x, y + 50.0), Sketch.fit_size(Ui.body, desc, 16, PANEL.size.x - 32.0, 13), Sketch.INK)
+	var eff := "Effet actuel : " + _effects_text(n, lvl)
+	Sketch.text(self, eff, Vector2(x, y + 74.0), Sketch.fit_size(Ui.body, eff, 16, PANEL.size.x - 32.0, 13), Access.soft_col)
 	var last := ""
 	if lvl >= max_lvl:
 		last = "Niveau maximum atteint."

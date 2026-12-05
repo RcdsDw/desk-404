@@ -30,6 +30,7 @@ class Frag extends Node2D:
 	var centroid: Vector2 = Vector2.ZERO
 	var placed: bool = false
 	var near: bool = false
+	var selected: bool = false   # fragment choisi au clavier (anneau de focus)
 	var edge_a: float = 0.45
 	var art: Polygon2D
 	var back: Polygon2D
@@ -40,6 +41,8 @@ class Frag extends Node2D:
 		var col := Color(Sketch.ACCENT, 0.9) if near else Color(Sketch.INK_SOFT, edge_a)
 		if edge_a > 0.01 or near:
 			draw_polyline(loop, col, 2.0, true)
+		if selected and not placed:
+			draw_polyline(loop, Sketch.ACCENT.darkened(0.35), 4.5, true)
 
 
 var _state: State = State.EMPTY
@@ -52,9 +55,11 @@ var _tex: Texture2D
 var _frags_root: Node2D
 var _fx: Control
 var _rd_acc: float = 0.0
+var _sv_age: int = 0
 var _frags: Array[Frag] = []
 var _drag: Frag = null
 var _grab_off: Vector2 = Vector2.ZERO
+var _kb_frag: Frag = null   # fragment choisi au clavier (alternative au glisser-déposer)
 
 
 func _init() -> void:
@@ -62,6 +67,7 @@ func _init() -> void:
 	size = VIEW_SIZE
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	Ui.kb_enable(self)
 
 
 func _ready() -> void:
@@ -95,6 +101,13 @@ func _on_piece_auto(_job: Dictionary) -> void:
 			_set_placed(f, false)
 			Audio.sfx("piece")
 			return
+	# seul le fragment tenu à la souris reste : on le pose (Game l'a déjà compté), sinon la vue resterait en retard sur le compte
+	if _drag != null and is_instance_valid(_drag) and not _drag.placed:
+		var held := _drag
+		_drag = null
+		held.near = false
+		_set_placed(held, false)
+		Audio.sfx("piece")
 
 
 func _on_repair_finished(job: Dictionary, _summary: Dictionary) -> void:
@@ -110,6 +123,7 @@ func _on_repair_finished(job: Dictionary, _summary: Dictionary) -> void:
 
 func _clear() -> void:
 	_drag = null
+	_kb_frag = null
 	for f in _frags:
 		if is_instance_valid(f):
 			f.queue_free()
@@ -142,6 +156,7 @@ func _rebuild(job: Dictionary, all_placed: bool) -> void:
 	_sv.transparent_bg = true
 	_sv.disable_3d = true
 	_sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_sv_age = 0
 	var iv := ItemView.new()
 	iv.item_id = _item_id
 	iv.show_label = false
@@ -272,14 +287,25 @@ static func _piece_ok(p: PackedVector2Array, n: int) -> bool:
 	return _visible_area(p) >= mask_area / float(n) * MIN_VISIBLE_FRAC
 
 
+static var _pieces_cache: Dictionary = {}   # PERF : découpe déterministe par (objet, n) : calculée une seule fois par session
+
+
 static func _make_pieces(item_id: int, n: int) -> Array[PackedVector2Array]:
+	var key := item_id * 8 + n
+	if _pieces_cache.has(key):
+		return _pieces_cache[key]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7919 + item_id * 104729
+	var found: Array[PackedVector2Array] = []
 	for _attempt in 40:
 		var res := _try_split(rng, n)
 		if not res.is_empty():
-			return res
-	return _wedges(rng, n)
+			found = res
+			break
+	if found.is_empty():
+		found = _wedges(rng, n)
+	_pieces_cache[key] = found
+	return found
 
 
 ## Un essai de découpe aléatoire équilibrée ; renvoie un tableau vide si un fragment est trop petit ou trop vide.
@@ -341,14 +367,67 @@ static func _wedges(rng: RandomNumberGenerator, n: int) -> Array[PackedVector2Ar
 
 # ---------------------------------------------------------------- interaction
 
+## Fragments encore à poser (valides, hors celui tenu à la souris), dans l'ordre de la découpe.
+func _free_frags() -> Array[Frag]:
+	var out: Array[Frag] = []
+	for f in _frags:
+		if is_instance_valid(f) and not f.placed and f != _drag:
+			out.append(f)
+	return out
+
+
+func _kb_select(f: Frag) -> void:
+	if _kb_frag != null and is_instance_valid(_kb_frag):
+		_kb_frag.selected = false
+	_kb_frag = f
+	if f != null:
+		f.selected = true
+		_frags_root.move_child(f, -1)   # au-dessus des autres : bien visible même s'ils se chevauchent
+		Audio.sfx("hover")
+
+
+## Clavier, alternative au glisser-déposer : flèches = fragment libre suivant / précédent ; Entrée ou Espace = le poser
+## à son emplacement (sans fragment choisi, Entrée choisit le premier). `_set_placed(f, true)` compte la pièce UNE fois.
+func _on_key(event: InputEvent) -> void:
+	var dir := Ui.kb_dir(event)
+	var acc := Ui.kb_accept(event)
+	if dir == Vector2.ZERO and not acc:
+		return
+	accept_event()
+	if _drag != null:
+		return   # un fragment est tenu à la souris
+	var open_frags := _free_frags()
+	if open_frags.is_empty():
+		_kb_select(null)
+		return
+	var idx := open_frags.find(_kb_frag) if _kb_frag != null else -1
+	if acc:
+		if idx < 0:
+			_kb_select(open_frags[0])
+		else:
+			var f := open_frags[idx]
+			_kb_select(null)
+			_set_placed(f, true)
+		return
+	var fwd := dir == Vector2.RIGHT or dir == Vector2.DOWN
+	if idx < 0:
+		_kb_select(open_frags[0] if fwd else open_frags[open_frags.size() - 1])
+	else:
+		_kb_select(open_frags[(idx + (1 if fwd else open_frags.size() - 1)) % open_frags.size()])
+
+
 func _gui_input(event: InputEvent) -> void:
 	if _state != State.WORK:
+		return
+	if event is InputEventKey:
+		_on_key(event)
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index != MOUSE_BUTTON_LEFT:
 			return
 		if mb.pressed:
+			_kb_select(null)   # la souris reprend la main
 			_grab(mb.position)
 		else:
 			_release()
@@ -360,6 +439,15 @@ func _gui_input(event: InputEvent) -> void:
 		wc.y = clampf(wc.y, 66.0, 470.0)
 		_drag.position = wc - _drag.centroid
 		_drag.near = _drag.position.distance_to(_drag.slot) <= SNAP_DIST
+	elif event is InputEventMouseMotion:
+		# retour visuel au survol : la main n'apparaît que sur un fragment qu'on peut saisir
+		var over := false
+		var hp := (event as InputEventMouseMotion).position
+		for f in _frags:
+			if is_instance_valid(f) and not f.placed and Geometry2D.is_point_in_polygon(hp - f.position, f.poly):
+				over = true
+				break
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if over else Control.CURSOR_ARROW
 
 
 func _grab(mpos: Vector2) -> void:
@@ -415,10 +503,15 @@ func _process(delta: float) -> void:
 			_rebuild(Game.current_job, false)
 	elif _state == State.WORK:
 		_clear()
+	# PERF : l'icône agrandie est rendue UPDATE_ALWAYS à la création (même vue fermée !) : on la fige après 4 images (elle ne change pas).
+	if _sv != null and _sv_age < 4:
+		_sv_age += 1
+		if _sv_age == 4 and is_instance_valid(_sv):
+			_sv.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if not is_visible_in_tree():
 		return
 	_rd_acc += delta
-	if _rd_acc >= Sketch.redraw_interval:   # 0 sur GPU : chaque image ; 20 Hz en rendu logiciel
+	if _rd_acc >= maxf(Sketch.redraw_interval, 0.033):   # plafonné à 30 Hz (fond + fragments + stagiaires) ; 20 Hz en rendu logiciel
 		_rd_acc = 0.0
 		for f in _frags:
 			f.queue_redraw()
@@ -460,7 +553,7 @@ func _draw() -> void:
 	Sketch.rrect(self, Rect2(MAT_RECT.position + Vector2(10, 10), MAT_RECT.size - Vector2(20, 20)), 4.0, Sketch.CLEAR, Color(Sketch.STONE, 0.6), 1.4, 12.0)
 
 	# stock de PN
-	var pn_txt := "Poussière de Nostalgie : %s" % Game.pn.format()
+	var pn_txt := "Poussière de nostalgie : %s" % Game.pn.format()
 	Sketch.text(self, pn_txt, Vector2(VIEW_SIZE.x - 424.0, 30.0), 18, Access.soft_col, HORIZONTAL_ALIGNMENT_RIGHT, 400.0)
 	var interns := clampi(Game.intern_count(), 0, MAX_INTERNS)
 
@@ -478,7 +571,7 @@ func _draw() -> void:
 func _draw_empty(interns: int) -> void:
 	Sketch.rrect(self, Rect2(SQ_ORIGIN, Vector2(SQ, SQ)), 6.0, Sketch.CLEAR, Color(Sketch.STONE, 0.7), 1.6, 15.0)
 	Sketch.title(self, "Aucun objet brisé.", Vector2(MAT_RECT.position.x, 232.0), 20, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, MAT_RECT.size.x)
-	draw_multiline_string(Ui.body, Vector2(MAT_RECT.position.x + 50.0, 266.0), "Quand un objet arrive en morceaux sur le tapis, clique dessus pour l'envoyer ici.", HORIZONTAL_ALIGNMENT_CENTER, MAT_RECT.size.x - 100.0, 18, -1, Access.soft_col)
+	draw_multiline_string(Ui.body, Vector2(MAT_RECT.position.x + 50.0, 266.0), "Parfois l'objet que tu rends se brise dans tes mains : il arrive ici, en morceaux, pour être recollé.", HORIZONTAL_ALIGNMENT_CENTER, MAT_RECT.size.x - 100.0, 18, -1, Access.soft_col)
 	Sketch.text(self, "Stagiaires en attente : %d" % interns, Vector2(24.0, 30.0), 18, Access.soft_col)
 	_draw_interns(interns, false)
 
@@ -499,7 +592,10 @@ func _draw_work(interns: int) -> void:
 			draw_texture_rect_region(_tex, Rect2(SQ_ORIGIN, Vector2(SQ, SQ)), Rect2(UV0, Vector2(SQ, SQ)), Color(1, 1, 1, 0.16))
 		Sketch.rrect(self, Rect2(SQ_ORIGIN, Vector2(SQ, SQ)), 6.0, Sketch.CLEAR, Color(Sketch.ACCENT, 0.3), 1.6, 16.0)
 		Sketch.text(self, "Remets les morceaux en place (%d/%d)." % [placed_n, _n], Vector2(24.0, 30.0), 20, Sketch.INK)
-		Sketch.text(self, "Fais glisser chaque fragment sur son emplacement.", Vector2(24.0, 50.0), 16, Access.soft_col)
+		Sketch.text(self, "Fais glisser chaque fragment sur son emplacement. Clavier : flèches pour en choisir un, Entrée pour le poser.", Vector2(24.0, 50.0), 16, Access.soft_col)
+		if Game.auto_assemble_blocked():
+			var wait_txt := "Le stagiaire assembleur attend : il lui faut %s Poussière de nostalgie pour la colle (tu en as %s). Pose les fragments toi-même ou sers d'autres âmes." % [Game.repair_pn_cost(job).format(), Game.pn.format()]
+			Sketch.text(self, wait_txt, Vector2(24.0, 70.0), Sketch.fit_size(Ui.body, wait_txt, 16, VIEW_SIZE.x - 48.0, 12), Access.alert_col)
 		_draw_interns(interns, false)
 		return
 	# recollage en cours
@@ -523,7 +619,7 @@ func _draw_work(interns: int) -> void:
 	var rest_cost: BigNum = cost.mul_f(1.0 - progress)
 	if progress < 1.0 and not Game.pn.gte(rest_cost):
 		var slow_txt := "Pas assez de Poussière de nostalgie : la colle sèche, recollage au ralenti (4× plus lent). Sers des âmes pour en gagner."
-		Sketch.text_fit(self, slow_txt, VIEW_SIZE.x * 0.5, 526.0, 17, VIEW_SIZE.x - 40.0, Access.alert_col)
+		Sketch.text_fit(self, slow_txt, VIEW_SIZE.x * 0.5, 522.0, 17, VIEW_SIZE.x - 40.0, Access.alert_col)
 	_draw_interns(interns, true)
 
 

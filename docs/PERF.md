@@ -140,3 +140,45 @@ registry_view,vault_view,cosmic_view,prestige_view,options_view,equipment_view,s
 `dev/perf_bench.{gd,tscn}`, `docs/PERF.md`. Correctif au passage : `Sketch.shape` ne provoque plus d'échec de triangulation (60 erreurs
 dans `looks_test` avant, 0 maintenant : pas d'adoucissement des coins sur les petites formes, tremblement borné par la plus courte arête).
 Tests : `looks_test`, `text_fit_test`, `narrative_test` sans erreur ; `belt_test` « PROBLÈMES: 0 », `flow_test` sans erreur de script.
+
+## Audit performance du 5 déc. (analyse statique, rien n'a pu être mesuré : à confirmer avec F3 et `dev/frame_bench`)
+Banc maison : `stdbuf -oL godot --headless --path . res://dev/frame_bench.tscn -- reps=30 detail=1 > log` (µs par `_draw` des nœuds critiques et des
+objets du tapis ; `perf_bench` reste le banc de commandes). Règle d'or : 60 FPS = 16,6 ms ; en rendu logiciel, le script doit rester sous ~4 ms
+par image, le reste est pour la rasterisation (cf. coût d'un plein écran, plus haut).
+
+### Goulots trouvés et correctifs appliqués
+| fichier | goulot | coût estimé | correctif |
+|---|---|---|---|
+| `workshop_view.gd` `_rebuild` | SubViewport de l'icône agrandie en `UPDATE_ALWAYS` : re-rendu CHAQUE image tant qu'un travail existe, même vue fermée (icône ×2,6 = 13+ formes à 4 passes) | élevé en logiciel (un viewport complet par image), 1-3 ms GPU | figé en `UPDATE_DISABLED` après 4 images (`_sv_age`) : l'icône ne change pas |
+| `item_view.gd` (tapis) | 6 à 12 objets × ~15 formes (contour, hachures, reflets) re-rasterisés à chaque image (≈ 7 ms mesurés plus haut) | ~7 ms logiciel | mode `bake_cache` (activé par `Counter` sur les objets du tapis) : icône cuite UNE fois par (objet, brisé, spécial) via `BakedLayer`, puis 1 quad ; survol/flash/étiquette restent vectoriels et modulent la texture. Inactif sur GPU en qualité 2 (`Sketch.bake_static` faux) et en headless |
+| `item_view.gd` `_hatch`/`_arc_hatch` | 3 à 14 `draw_line` par appel (autant de commandes) | ~10 commandes/objet | un seul `draw_multiline` |
+| `counter.gd` `_process` | `_dyn_layer.queue_redraw()` à chaque image même à l'arrêt (bouton, jauge, pointillés, tampons, bourse, texte) | ~0,3-0,6 ms script + ~40 commandes/image | redessin par image seulement si le tapis bouge / bras / appui ; sinon 10 Hz |
+| `counter.gd` décor | plante/mug/chat redessinés à chaque image (formes `Sketch.shape` + polylignes) | ~0,3 ms + ~25 commandes | 20 Hz (image par image pendant la caresse du chat) |
+| `spirit_view.gd` | `_draw` ~150 commandes (corps, polygone à couleurs de sommets + grain, aura, visage) à chaque image sur GPU | ~1-2 ms script GDScript | 30 Hz (20 Hz en logiciel) ; le mouvement le plus rapide (bouche, sin 6t) reste fluide |
+| `ambient_fx.gd` | redessin à 60 Hz de ~60 commandes pour des mouvements de 2-6 px/s | ~0,2 ms | 15 Hz |
+| `workshop_view.gd` `_process` | fond + fragments + stagiaires redessinés à chaque image sur GPU | ~0,5-1 ms (vue ouverte seulement) | plafonné à 30 Hz |
+| `workshop_view.gd` `_make_pieces` | jusqu'à 40 essais de découpe (intersections de polygones) à chaque nouveau travail | quelques ms, ponctuel | mémoïsé par (objet, n) : une fois par session ; jamais par image |
+
+### Vérifié, rien à changer
+- `main.gd` : HUD à 10 Hz, `Label.text` identique ignoré par le moteur ; `_sync_notes` par image alloue un petit tableau (négligeable, à regrouper à 10 Hz si un profil le montre).
+- `background.gd` : cuit (1 quad en logiciel), aucun `_process`. `floor_row`, vues d'écrans : cadencées et arrêtées si cachées (déjà fait).
+- `game.gd` `_process` : `total_prod()` mis en cache par image (≈ 8 `BigNum` : < 0,1 ms). Un tick à pas fixe n'apporte rien : le coût est négligeable et la précision de l'idle ne change pas.
+- `project.godot` : `max_fps=60` déjà présent ; V-Sync par défaut du moteur (activé) : ne rien ajouter.
+- Dessin des objets (`_hatch`) et des fantômes (hachures d'ourlet `draw_multiline`, 1 commande) : peu coûteux ; le coût vient du nombre de redessins, d'où le cache.
+- Pas de pooling nécessaire : les 12 `ItemView` du tapis sont déjà réutilisés ; les textes flottants sont rares.
+
+### Budget par scène (cible 60 FPS ; « script » = GDScript par image, « cmd » = commandes Sketch/draw par image après correctifs, estimation)
+| scène | script | cmd (logiciel, qualité 1, cuisson) | cmd (GPU, qualité 2) | pixels : plein-écrans rasterisés |
+|---|---|---|---|---|
+| Écran titre | < 1 ms | < 30 | < 60 | ≤ 1,3 |
+| Comptoir (idle, tapis à l'arrêt) | ≤ 3 ms | ≈ 20 (décor 1 quad, couche statique 1 quad, 6 objets visibles en quads, fantôme à 20 Hz) | ≈ 250 (objets vectoriels, mais redessinés seulement au changement) | ≈ 1,3 (décor + couches cuites + panneau) |
+| Comptoir (tapis tenu) | ≤ 4 ms | ≈ 30 (+ pointillés, bouton, jauge par image) | ≈ 280 | ≈ 1,4 |
+| Atelier ouvert | ≤ 3 ms | ≈ 50 à 20 Hz | ≈ 120 à 30 Hz | ≈ 1,6 (le calque de vue + le comptoir dessous) |
+| Autres écrans (Compétences, Dossiers, Registre, Direction, Coffre, Cycles, Réglages) | ≤ 2 ms | 25-50 (voir tableau plus haut) | 60-370 à 30 Hz | ≈ 1,5 |
+Budget global : script ≤ 4 ms + rasterisation ≤ 10 ms en logiciel ; sur GPU l'ensemble tient sous 5 ms. Au-delà de 1,5 plein-écran de pixels par image, la cible 60 FPS n'est plus tenable en logiciel (cf. coût par pixel) : ne pas empiler de nouveaux voiles plein écran.
+
+### Pistes restantes (non faites, par prudence)
+- Cuire le fond statique de l'Atelier (bureau, tapis de travail) dans un `DrawLayer(…, true)` séparé des fragments et du texte dynamique.
+- Séparer dans `_paint_dynamic` le bouton/le boîtier (rarement changeants) des pointillés du tapis, et mettre en cache `Typewriter.wrap` de la bulle.
+- Après le cache des objets : si `Sketch.bake_static` est faux sur un GPU lent (qualité 2 choisie), activer aussi `bake_cache` (condition dans `ItemView._rebuild_bake` : `BakedLayer.available()`).
+- Risque à surveiller du cache d'objets : 12 `SubViewport` recréés à chaque nouvelle âme (3 images de repli vectoriel) ; si le journal montre des à-coups au spawn, passer à un cache de textures partagé par (objet, brisé, spécial).

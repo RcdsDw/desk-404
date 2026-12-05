@@ -104,7 +104,7 @@ Vieil homme-registre : une grande barbe de poussière, un pince-nez, des fiches 
 |---|---|---|
 | **La lumière laissée allumée** | Dossier 404 ; note « l'ampoule du guichet ne figure pas au budget » ; skill « Guichet Fermé » ; la lampe verte du guichet, jamais éteinte, même hors-ligne ; épitaphes (« il a trouvé la lumière ») | Félix l'a allumée à son arrivée, et l'allume pour les retardataires. Félicie en a laissé une pour lui. |
 | **4h04** | Horloge murale, jamais remontée ; Péroné (« l'heure de pause ») ; fiches ordinaires (« mort à 4h04 » exceptionnellement fréquent, 1 sur 40) | Heure de la mort de Félix et de son arrivée au guichet fermé. L'heure des retards. |
-| **14h12** | Montre d'Arthur ; note « le départ de 14h12 » ; tampon de la porte « sortie du personnel : 14h12 » | Heure où la porte s'ouvre une seconde par jour. Arthur l'a manquée. Félicie l'a prise. |
+| **14h12** | Montre d'Arthur ; note « le départ de 14h12 » ; tampon de la porte « sortie du personnel : 14h12 » | Heure où la porte s'ouvre une seconde par jour. Arthur l'a manquée. Félicie l'a prise. Voulu : Arthur arrive à 14h13 (une minute après le motif 14h12, la porte vient de se refermer), ne pas « corriger » en 14h12. |
 | **Les objets en double** | Notes du Service Doublons ; objets ordinaires avec deux exemplaires ; deux tampons dans le tiroir du guichet | La seconde lampe de poche, éteinte, dans le coffre : celle de Félicie. |
 | **Les tampons** | Tampon « NUMÉRO 404 » usé ; tampon « RETARD EXCUSÉ » « en réparation depuis toujours » | Le seul tampon que le Directeur n'a jamais laissé utiliser. Le coffre en tient la clé : c'est lui qui absout. |
 | **« Merci »** | Dossiers 110, 112, 114 (« merci de veiller ») ; note de Péroné | Mot de Félicie : « Merci d'avoir veillé. » |
@@ -154,7 +154,7 @@ Vieil homme-registre : une grande barbe de poussière, un pince-nez, des fiches 
 
 **Le contenu du coffre** : (1) le dossier du personnel de Félix ; (2) la seconde lampe de poche, éteinte (l'objet en double) ; (3) le mot de Félicie ; (4) le tampon RETARD EXCUSÉ ; (5) la clé de la porte.
 
-**Cohérence avec le dossier n°404 existant** : le texte (« Sa lampe est à vous, maintenant. Il a toujours su que quelqu'un reprendrait la ronde ») est le mot qu'Félix a lui-même laissé pour son remplaçant, avant de s'oublier. Il parlait de lui à la troisième personne pour que le formulaire passe. Le remplaçant, c'est lui, après amnésie.
+**Cohérence avec le dossier n°404 existant** : le texte (« Sa lampe est à vous, maintenant. Quelqu'un reprendra la ronde. Merci de veiller. », texte de `dossiers_data.gd`, qui fait foi) est le mot qu'Félix a lui-même laissé pour son remplaçant, avant de s'oublier. Il parlait de lui à la troisième personne pour que le formulaire passe. Le remplaçant, c'est lui, après amnésie.
 
 **Pourquoi le joueur voudra revoir les dossiers** : tous les 14 autres sont arrivés de nuit, en retard, et ont trouvé le guichet éclairé. Une ligne ajoutée à chaque fiche après la révélation : « Reçu(e) au guichet par É. Tache, veilleur. Lumière allumée. » (champ suggéré `post_reveal`).
 

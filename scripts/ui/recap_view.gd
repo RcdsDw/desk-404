@@ -66,6 +66,7 @@ func open(new_mode: String = "pause") -> void:
 		cont.accent = true
 		cont.pressed.connect(func() -> void: _finish("close"))
 		add_child(cont)
+		cont.grab_focus.call_deferred()
 		var menu := PaperButton.new("Retour au menu")
 		menu.position = Vector2(660.0, by)
 		menu.size = Vector2(320.0, 48.0)
@@ -78,6 +79,7 @@ func open(new_mode: String = "pause") -> void:
 		close.accent = true
 		close.pressed.connect(func() -> void: _finish("close"))
 		add_child(close)
+		close.grab_focus.call_deferred()
 	visible = true
 	Audio.sfx("paper")
 

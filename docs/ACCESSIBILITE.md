@@ -47,6 +47,9 @@ elles basculent en contraste élevé. Toutes les vues ci-dessous les utilisent p
 - Audités sans changement nécessaire : pause_menu.gd, recap_view.gd, slot_picker.gd, pause_button.gd (textes ≥ 14 px, INK ou accent_col, ≥ 4,5:1).
 Restent volontairement : « A 404 » 9 px sur l'icône du ticket (décor graphique d'objet, pas du texte de lecture) ; les fonds de grain/ombrage varient, contrastes mesurés par calcul uniquement.
 
+## Clavier dans les écrans pleins (audit UI/UX)
+Mini-système partagé dans `Ui` (`scripts/art/ui.gd`) : `kb_enable(vue)` (focus à l'ouverture), `kb_nav(event, rects, cur)` (flèches = voisin le plus proche, Entrée/Espace = activer ; la 1re touche n'affiche que l'anneau), `focus_ring` (contour violet foncé 3 px, comme `PaperButton`). Branché sur Réglages (← → règlent un volume), Compétences (la fiche du bas suit le focus), Direction, Dossiers (↑ ↓ défilent le détail), Coffre, Cycles et Atelier (flèches = fragment libre suivant, Entrée = le poser ; `Game.job_piece_placed` une seule fois via `_set_placed(f, true)`). Tant qu'une vue a le focus, le tapis ignore Espace et → (`Ui.kb_busy()`). Un clic souris cache l'anneau.
+
 ## Test et limites
 Les rapports du test sont des estimations par calcul (pas d'image) : grain et ombrage varient, le contraste réel est entre « pire cas » et le calcul « moyen ».
 Faits importants à vérifier à l'écran : voir le rapport final.

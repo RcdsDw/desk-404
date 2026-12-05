@@ -57,6 +57,11 @@ func _draw() -> void:
 	else:
 		y = _draw_souls(y)
 	_content_h = y + _scroll - LIST_TOP
+	if _scroll < _content_h - (size.y - LIST_TOP) - 1.0:
+		var hint := "Molette : lire la suite"
+		var hw := Ui.body.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 20.0
+		Sketch.rrect(self, Rect2(size.x - hw - 12.0, size.y - 34.0, hw, 26.0), 6.0, Access.paper(Sketch.CREAM), Sketch.INK_SOFT, 1.4, 212.0, false)
+		Sketch.text(self, hint, Vector2(size.x - hw - 2.0, size.y - 15.0), 16, Access.soft_col)
 
 
 func _draw_notes(y: float) -> float:

@@ -163,4 +163,4 @@ const CREDITS := [
 	{"role": "Merci d'avoir veillé", "name": "Félix Tache"},
 ]
 
-const AUTHOR_LINE := "Un jeu à lire ici. Merci d'avoir attendu. La lumière est restée allumée."
+const AUTHOR_LINE := "Fin du dossier. Merci d'avoir attendu. La lumière est restée allumée."

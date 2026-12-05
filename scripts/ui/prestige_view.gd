@@ -7,11 +7,13 @@ const BTN := Rect2(266.0, 470.0, 300.0, 60.0)
 var _hover: bool = false
 var _armed: float = 0.0
 var _flash: float = 0.0
+var _kb: int = -1   # 0 : le bouton « Signer » a le focus clavier (-1 : anneau caché)
 
 
 func _init() -> void:
 	size = Ui.VIEW_RECT.size
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	Ui.kb_enable(self)
 
 
 func _process(delta: float) -> void:
@@ -23,35 +25,50 @@ func _process(delta: float) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
+	if event is InputEventKey:
+		var res := Ui.kb_nav(event, [BTN], _kb)
+		if res.y == Ui.KB_IGNORED:
+			return
+		accept_event()
+		_kb = res.x
+		if res.y >= 0:
+			_sign()
+		queue_redraw()
+	elif event is InputEventMouseMotion:
 		_hover = BTN.has_point(event.position)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_kb = -1
 		if not BTN.has_point(event.position):
 			return
-		if not Game.can_prestige():
-			Audio.sfx("error")
-		elif _armed <= 0.0:
-			_armed = 4.0
-			Audio.sfx("click")
-		else:
-			_armed = 0.0
-			var gained := Game.prestige()
-			_flash = 3.0
-			Audio.sfx("stamp")
-			Audio.sfx("fusion")
-			if gained > 0:
-				SaveManager.save_game()
+		_sign()
+
+
+## Le bouton « Signer » (souris et clavier) : 1er appui = armer, 2e = réincarner.
+func _sign() -> void:
+	if not Game.can_prestige():
+		Audio.sfx("error")
+	elif _armed <= 0.0:
+		_armed = 4.0
+		Audio.sfx("click")
+	else:
+		_armed = 0.0
+		var gained := Game.prestige()
+		_flash = 3.0
+		Audio.sfx("stamp")
+		Audio.sfx("fusion")
+		if gained > 0:
+			SaveManager.save_game()
 
 
 func _draw() -> void:
 	var ink := Sketch.INK
 	var can := Game.can_prestige()
 	var gain := Game.tk_preview()
-	var mult_now := 1.0 + Game.tk * 0.05
-	var mult_next := 1.0 + (Game.tk + gain) * 0.05
+	var mult_now := 1.0 + Game.tk * Game.TK_BONUS
+	var mult_next := 1.0 + (Game.tk + gain) * Game.TK_BONUS
 
 	Sketch.title(self, "Formulaire de réincarnation", Vector2(0.0, 24.0), 22, ink)
-	Sketch.para(self, "Tu recommences l'immeuble de zéro. En échange, tu reçois des Tampons karmiques : chacun ajoute +5 % de production, pour toujours. Plus ta vie a rapporté d'Éclats d'Éther, plus tu en reçois.", Vector2(0.0, 56.0), 18, 800.0, Access.soft_col)
+	Sketch.para(self, "Tu recommences l'immeuble de zéro. En échange, tu reçois des Tampons Karmiques : chacun ajoute +5 % de production, pour toujours. Plus ta vie a rapporté d'Éclats d'Éther, plus tu en reçois.", Vector2(0.0, 56.0), 18, 800.0, Access.soft_col)
 
 	# colonnes « Tu perds » / « Tu gardes »
 	Sketch.rrect(self, Rect2(0.0, 100.0, 400.0, 150.0), 10.0, Sketch.CREAM, ink, 2.4, 80.0)
@@ -59,7 +76,7 @@ func _draw() -> void:
 	Sketch.text(self, "Tes Éclats d'Éther\nTous tes étages et leurs niveaux\nL'objet en cours de réparation\n(sauf ce que gardent tes règles)", Vector2(16.0, 154.0), 18, ink)
 	Sketch.rrect(self, Rect2(432.0, 100.0, 400.0, 150.0), 10.0, Sketch.CREAM, ink, 2.4, 81.0)
 	Sketch.title(self, "Tu gardes et tu gagnes", Vector2(448.0, 128.0), 18, ink)
-	Sketch.text(self, "Gardés : Poussière de nostalgie,\ncompétences, améliorations du guichet,\ndossiers restaurés\nGagnés : des Tampons karmiques", Vector2(448.0, 154.0), 18, ink)
+	Sketch.text(self, "Gardés : Poussière de nostalgie,\ncompétences, améliorations du guichet,\ndossiers restaurés\nGagnés : des Tampons Karmiques", Vector2(448.0, 154.0), 18, ink)
 
 	# bilan chiffré
 	Sketch.text(self, "Éclats d'Éther de cette vie : %s" % Game.ee_run.format(), Vector2(0.0, 296.0), 22, ink)
@@ -80,5 +97,7 @@ func _draw() -> void:
 	Sketch.rrect(self, BTN, 12.0, fill, Color(ink, 1.0 if can else 0.4), 3.0, 82.0)
 	var label := "Signer la réincarnation" if _armed <= 0.0 else "Confirmer : tout recommencer ?"
 	Sketch.text_fit(self, label, BTN.get_center().x, BTN.position.y + 37.0, 18, BTN.size.x - 24.0, ink if can else Access.soft_col, Ui.title)
+	if _kb >= 0 and has_focus():
+		Ui.focus_ring(self, BTN, 12.0, 83.0)
 	if _flash > 0.0:
 		Sketch.stamp(self, "RÉINCARNÉ", Vector2(416.0, 580.0), 34, Access.alert_col, -0.08)

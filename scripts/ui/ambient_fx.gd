@@ -9,6 +9,7 @@ const CLOCK_C := Vector2(810.0, 80.0)
 const NEON := Rect2(480.0, 8.0, 250.0, 10.0)
 
 var _t: float = 0.0
+var _rd: float = 0.0
 var _next_event: float = 0.0
 var _fly_on: bool = false
 var _fly_t: float = 0.0
@@ -40,7 +41,11 @@ func _process(delta: float) -> void:
 		_fly_t = 0.0
 		_fly_kind = randi() % 2
 		_fly_y = randf_range(130.0, 360.0)
-	Sketch.redraw_tick(self, delta)
+	# PERF : mouvements très lents (poussière 2-6 px/s, scintillement) : 15 Hz suffisent, même sur GPU (≈ 60 commandes par redessin)
+	_rd += delta
+	if _rd >= maxf(Sketch.redraw_interval, 0.066):
+		_rd = 0.0
+		queue_redraw()
 
 
 func _draw() -> void:

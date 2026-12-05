@@ -112,9 +112,10 @@ func _paint_row(ci: CanvasItem) -> void:
 	if afford:
 		btn_fill = btn_fill.lightened(0.15 * _hover_t)
 	Sketch.rrect(ci, BTN, 12.0, btn_fill, ink, Access.line_w(3.2 if afford else 1.6), 50.0 + index, false)
-	Sketch.text(ci, ("Acheter ×%d" % count) if Game.buy_amount > 0 else ("Max ×%d" % count), Vector2(BTN.position.x, BTN.position.y + 22.0), 17, ink, HORIZONTAL_ALIGNMENT_CENTER, BTN.size.x)
+	var bcx := BTN.position.x + BTN.size.x * 0.5
+	Sketch.text_fit(ci, ("Acheter ×%d" % count) if Game.buy_amount > 0 else ("Max ×%d" % count), bcx, BTN.position.y + 22.0, 17, BTN.size.x - 16.0, ink)
 	var cost_col := ink if afford else Access.alert_col
-	Sketch.text(ci, "%s Éclats d'Éther" % cost.format(), Vector2(BTN.position.x, BTN.position.y + 43.0), 17, cost_col, HORIZONTAL_ALIGNMENT_CENTER, BTN.size.x)
+	Sketch.text_fit(ci, "%s Éclats d'Éther" % cost.format(), bcx, BTN.position.y + 43.0, 17, BTN.size.x - 16.0, cost_col)
 
 
 func _skull(ci: CanvasItem, p: Vector2, sd: float) -> void:

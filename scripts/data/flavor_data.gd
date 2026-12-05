@@ -5,7 +5,7 @@ extends RefCounted
 const UPGRADES := {
 	"moteur_vitesse": {
 	 "name": "Moteur du tapis nerveux",
-	 "desc": "Le tapis tenu défile 25 % plus vite par niveau : tu trouves l'objet plus tôt.",
+	 "desc": "Le tapis tenu défile 25 % plus vite par niveau, mais plafonne tant que le bras de saisie est faible.",
 	 "flavor": "Garantie : un an, ou jusqu'au premier objet qui vole."
 	},
 	"roulements": {
@@ -50,7 +50,7 @@ const UPGRADES := {
 	},
 	"tampon_double": {
 	 "name": "Tampon double face (recto-verso)",
-	 "desc": "Chaque âme servie à la main rapporte 8 % d'Éclats d'Éther de plus par niveau.",
+	 "desc": "Chaque âme servie à la main rapporte 6 % d'Éclats d'Éther de plus par niveau.",
 	 "flavor": "Les deux faces disent « Approuvé ». Personne n'a vérifié."
 	},
 	"encrier": {
@@ -60,7 +60,7 @@ const UPGRADES := {
 	},
 	"cafetiere": {
 	 "name": "Machine à café vaguement hantée",
-	 "desc": "Les âmes arrivent 7 % plus vite par niveau : moins d'attente entre deux clients.",
+	 "desc": "Les âmes arrivent 6 % plus vite par niveau : moins d'attente entre deux clients.",
 	 "flavor": "Elle gargouille en latin. Le café reste correct."
 	},
 	"plante": {
@@ -167,7 +167,7 @@ const BUY_LINES := [
 	"Dépense validée par personne en particulier.",
 	"Le coffre-fort du service a toussé poliment.",
 	"Même le plafond a hoché la tête.",
-	"Votre dépense est enregistrée. Elle est contente.",
+	"Ta dépense est enregistrée. Elle est contente.",
 	"Un trombone s'est redressé. C'est rare.",
 	"Livraison express. Un colis, un soupir, un tampon.",
 	"La plante a ouvert un œil. Elle n'a pas d'yeux.",
@@ -217,7 +217,7 @@ const BUY_LINES := [
 	"Quelqu'un a laissé une pièce dans le tiroir. C'est toi.",
 	"Le guichet frétille. Il ne l'avouera pas.",
 	"Hourra, en minuscule. Hourra, quand même.",
-	"Un os de stagiaire a claqué dans un high five.",
+	"Un os de stagiaire a claqué dans un tope-là.",
 	"La machine à café a gargouillé un « bien joué ».",
 	"Dernier recours : tamponner pour fêter ça.",
 	"Parfait. Vingt-quatre heures de bonheur garanti. Environ.",
@@ -232,9 +232,9 @@ const EGGS := {
 	 "Elle indique 4h04. Elle a toujours indiqué 4h04. C'est une pendule très constante.",
 	 "Tic. Tac. Tic. Elle fait semblant de vivre.",
 	 "Tu regardes l'heure ? Ici, l'heure est un avis, pas un fait.",
-	 "Elle a avancé de dix minutes. Puis reculé de dix. Elle hésite sur tout.",
-	 "Un stagiaire l'a remontée avec un os. Elle a failli le remercier.",
-	 "Elle avance pour toi. Elle retarde pour les autres. Elle est partiale.",
+	 "Elle a failli avancer de dix minutes. Elle s'est ravisée. Elle tient à son heure.",
+	 "Un stagiaire a voulu la remonter avec un os. Elle a refusé, poliment.",
+	 "Elle n'avance pas, elle ne retarde pas. Elle a choisi son camp, et c'est 4h04.",
 	 "Si tu la fixes, le temps passe. Si tu t'en vas aussi. Choisis ton camp.",
 	 "Elle affiche 4h04, encore. C'est ça, la ponctualité."
 	],
@@ -243,7 +243,7 @@ const EGGS := {
 	 "Dehors, la lune. Dedans, toi. Match nul.",
 	 "Elle ne bouge pas. C'est une photo. Ou une très lente lune.",
 	 "Un hibou est passé. Il a vu les formulaires. Il a rebroussé chemin.",
-	 "La vitre est sale. Côté lune. Ça dit tout du standing.",
+	 "La vitre est sale. Côté lune. Ça dit tout de la maison.",
 	 "Un nuage a fait coucou. Il a été renvoyé en commission.",
 	 "On a demandé à la lune de baisser un peu. Elle a dit « non, c'est mon métier ».",
 	 "Elle dort quand tu dors. Elle reste là quand tu pars. Ça s'appelle un contrat."
@@ -273,7 +273,7 @@ const EGGS := {
 	 "Tiroir du haut : des dossiers. Tiroir du bas : des dossiers. Tiroir du milieu : un sandwich.",
 	 "Il grince. C'est son accent.",
 	 "Un dossier a essayé de s'enfuir. Il est revenu, il avait faim.",
-	 "« Classé sans suite » : l'étiquette est collée de travers depuis 1962.",
+	 "« Classé sans suite » : l'étiquette est collée de travers depuis la dernière réorganisation.",
 	 "Le classeur de gauche est jaloux de celui de droite. Il est plus rempli.",
 	 "Il y a une porte derrière. Elle ne mène nulle part. Elle est très ouverte.",
 	 "Il a avalé trois cents formulaires aujourd'hui. Il rote un peu."
@@ -289,7 +289,7 @@ const EGGS := {
 	 "Il a trois tiroirs vides et se sent plein. C'est une belle philosophie."
 	],
 	"poster": [
-	 "« Veuillez patienter. » Ça fait six cents ans. On a pris des notes.",
+	 "« Veuillez patienter. » Ça fait très longtemps. On a pris des notes.",
 	 "L'affiche est neuve. Elle est collée là depuis l'ouverture.",
 	 "Elle ne dit pas combien de temps. Elle dit juste « patienter ». C'est du courage.",
 	 "Quelqu'un a gribouillé « Merci » à côté. C'est une réponse.",
@@ -393,7 +393,7 @@ const EGGS := {
 	 "Trente vies bonus ! Ici, on n'en a qu'une et elle est administrative.",
 	 "Le tapis fait la fête. Le Directeur fait semblant de dormir.",
 	 "Un stagiaire a trouvé une vie en plus. Il l'a déposée au service des objets trouvés.",
-	 "Cheat code détecté. Le tampon se met à vibrer : il pense que tu triches. Il adore.",
+	 "Code de triche détecté. Le tampon se met à vibrer : il pense que tu triches. Il adore.",
 	 "Tous les classeurs ouvrent leurs tiroirs et applaudissent. Un seul dossier s'envole.",
 	 "Le chat te regarde. Il connaît ce code depuis 1986. Il ne dit rien.",
 	 "Félicitations. Tu n'as rien gagné. C'est exactement ça, le Konami."
