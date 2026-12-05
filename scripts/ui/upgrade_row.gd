@@ -4,7 +4,7 @@ extends Control
 
 signal bought(id: String)
 
-const ROW_SIZE := Vector2(364.0, 124.0)
+const ROW_SIZE := Vector2(364.0, 132.0)
 const BTN := Rect2(212.0, 30.0, 140.0, 58.0)
 const NAME_FS := 15
 const DESC_FS := 14

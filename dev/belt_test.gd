@@ -81,7 +81,7 @@ func _ready() -> void:
 	print("arrêt après relâchement: vitesse ", snappedf(counter._belt_v, 0.1))
 	# achats d'équipement
 	Game.ee = BigNum.from_float(1.0e6)
-	print("achat moteur_vitesse: ", Game.buy_equip("moteur_vitesse"), " | vitesse max ", Game.belt_max_speed(), " (attendu 81) | coût suivant ", Game.equip_cost("moteur_vitesse").format())
+	print("achat moteur_vitesse: ", Game.buy_equip("moteur_vitesse"), " | vitesse max ", Game.belt_max_speed(), " (attendu 75) | coût suivant ", Game.equip_cost("moteur_vitesse").format())
 	Game.equipment["moteur_auto"] = 2
 	Game.equipment["oreille"] = 3
 	Game.equipment["bras"] = 8
