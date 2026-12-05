@@ -30,6 +30,9 @@ uniquement `--headless`. Les erreurs de `_draw` remontent aussi en headless ; la
 - **Édition par des agents** : jamais de `sed`/regex/remplacement scripté en masse sur un fichier du jeu (un tel remplacement a déjà
   corrompu quatre fichiers : `g` devenu `a`, `(` devenu `P`). Utiliser des Edit ciblés, relire le passage juste avant, ne jamais réécrire
   un fichier entier d'après une copie ancienne.
+- **Release** : joindre les exécutables **nus, sans zip**, sous les noms fixes `Desk404.exe` et `Desk404.x86_64` (le `.pck` est
+  intégré, `embed_pck=true`). Les liens du README (`releases/latest/download/Desk404.exe`) en dépendent : ne jamais mettre la version
+  dans le nom, ne pas remplacer par des zips. Le token GitHub est fourni par l'utilisateur pour l'envoi, jamais stocké.
 
 ## 2. Direction artistique
 Tout est dessiné par code (`scripts/art/sketch.gd`), aucune image importée : **dessin au crayon désaturé**, ambiance bureaucratie
