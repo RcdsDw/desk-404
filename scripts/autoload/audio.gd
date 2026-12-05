@@ -175,8 +175,8 @@ func _belt_tick(delta: float) -> void:
 		if not _belt_player.playing:
 			_belt_player.volume_db = -60.0
 			_belt_player.play()
-		_belt_player.volume_db = lerpf(_belt_player.volume_db, lerpf(-22.0, -6.0, _belt_speed), k)
-		_belt_player.pitch_scale = lerpf(_belt_player.pitch_scale, lerpf(0.8, 1.4, _belt_speed), k)
+		_belt_player.volume_db = lerpf(_belt_player.volume_db, lerpf(-32.0, -19.0, _belt_speed), k)
+		_belt_player.pitch_scale = lerpf(_belt_player.pitch_scale, lerpf(0.85, 1.1, _belt_speed), k)
 	elif _belt_player.playing:
 		_belt_player.volume_db = lerpf(_belt_player.volume_db, -60.0, 1.0 - exp(-12.0 * delta))
 		if _belt_player.volume_db < -50.0:

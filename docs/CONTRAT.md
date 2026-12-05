@@ -85,6 +85,7 @@ Un effet = `{"stat": clé, "mode": "add"|"mul", "per_level": float}` (compétenc
 | `auto_pick_level` | 0 | >0 : un bras mécanique rend l'objet tout seul après `max(2, 12 − niveau)` s |
 | `repair_cost_mult` | 1 | multiplicateur du coût en PN des réparations |
 | `repair_speed_mult` | 1 | multiplicateur de vitesse de réparation |
+| `auto_assemble` | 0 | niveau du stagiaire assembleur (équipement) : pose seul un fragment toutes les 12 / 7 / 3,5 s si les PN couvrent la réparation |
 | `combo_max` | 1 | plafond du combo « Rythme du Tampon » (1 = pas de combo ; max prévu 5) |
 | `rare_soul_chance` | 0.06 | chance qu'une âme soit un Dossier Prioritaire (dès que l'Atelier est acheté) |
 | `double_stamp_chance` | 0 | chance qu'une âme compte double pour le prestige |

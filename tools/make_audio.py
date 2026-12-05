@@ -99,6 +99,11 @@ def write_wav(name, x):
 
 def save_sfx(name, x, peak=0.5, fc=4200, fin=0.010, fout=0.03):
     """Passe-bas doux (deux poles), attaque lissee, pic limite, saut max < 0.12."""
+    # Douceur homogene : coupure aiguë plafonnee, attaque >= 12 ms (pas de clic), pic plafonne
+    fc = min(fc, 3000)
+    peak = min(peak, 0.38)
+    fin = max(fin, 0.012)
+    fout = max(fout, 0.04)
     while True:
         y = lp(lp(x, fc), fc)
         y = fade(normalize(y, peak), fin, fout)
@@ -200,7 +205,7 @@ def make_pneu():
 def make_ting():
     x = [0.0] * int(1.1 * SR)
     for ratio, tau, g in ((1.0, 0.4, 1.0), (2.4, 0.2, 0.22), (4.1, 0.08, 0.06)):
-        mix_into(x, tone(1047.0 * ratio, 1.1, tau, g, 0.012))
+        mix_into(x, tone(880.0 * ratio, 1.1, tau, g * (0.5 if ratio > 1 else 1.0), 0.012))
     mix_into(x, bl(300, 520, 0.02, 0.1, 0.03, 0.3), 0.0)
     return save_sfx("ting", x, 0.5, 4200, 0.012, 0.1)
 
@@ -299,8 +304,8 @@ def make_whoosh():
 
 
 def make_hover():
-    x = bl(600, 1000, 0.01, 0.04, 0.012, 1.0, 0.008)
-    return save_sfx("hover", x, 0.12, 3000, 0.008, 0.015)
+    x = bl(420, 640, 0.01, 0.05, 0.015, 1.0, 0.012)
+    return save_sfx("hover", x, 0.1, 2200, 0.012, 0.02)
 
 
 def make_pick():
@@ -327,7 +332,7 @@ def make_grab():
 def _belt(name, rising, seed):
     r = random.Random(seed)
     n = int(0.6 * SR)
-    fr = hp(lp(noise(n, r), 900), 120)
+    fr = hp(lp(lp(noise(n, r), 380), 380), 70)   # souffle grave et doux
     x = []
     ph = 0.0
     for i in range(n):
@@ -336,9 +341,9 @@ def _belt(name, rising, seed):
         e = math.sin(p * math.pi / 2) ** 2 if rising else math.cos(p * math.pi / 2) ** 2
         f = (50 + 40 * p) if rising else (90 - 45 * p)
         ph += TAU * f / SR
-        roll = 0.7 + 0.3 * math.sin(TAU * (14 + 10 * (p if rising else 1 - p)) * t)
-        x.append((fr[i] * roll * 0.8 + math.sin(ph) * 0.35) * e)
-    return save_sfx(name, x, 0.4, 1600, 0.03, 0.08)
+        roll = 0.85 + 0.15 * math.sin(TAU * (6 + 4 * (p if rising else 1 - p)) * t)
+        x.append((fr[i] * roll * 2.5 + math.sin(ph) * 0.3) * e)
+    return save_sfx(name, x, 0.3, 700, 0.06, 0.12)
 
 
 def make_belt_start():
@@ -392,7 +397,7 @@ def make_squeak():
     for i in range(n):
         t = i / SR
         p = i / n
-        f = (800 + 700 * p ** 0.7) * (1 + 0.04 * math.sin(TAU * 38 * t))
+        f = (560 + 380 * p ** 0.7) * (1 + 0.03 * math.sin(TAU * 30 * t))
         ph += TAU * f / SR
         x.append((math.sin(ph) + 0.3 * math.sin(2 * ph)) * math.sin(math.pi * p) ** 0.7)
     return save_sfx("squeak", x, 0.35, 3200, 0.015, 0.05)
@@ -407,16 +412,22 @@ def make_plop2():
 
 def make_belt_loop():
     r = random.Random(19)
-    n = int(1.2 * SR)
-    f = int(0.2 * SR)
-    fr = hp(lp(noise(n + f, r), 520), 90)
+    """Roulement doux et grave : souffle filtre tres bas, ondulation lente, sans aigu.
+    Duree 2 s ; toutes les modulations sont des multiples de 0,5 Hz (cycles entiers) : boucle sans raccord."""
+    n = int(2.0 * SR)
+    f = int(0.4 * SR)
+    pre = int(0.2 * SR)   # amorce jetee (transitoire des filtres)
+    raw = noise(n + f + pre, r)
+    for fc in (180, 180, 260):
+        raw = lp(raw, fc)
+    fr = hp(raw[pre:], 45)
     fr = xfade_loop(fr, n)
     x = []
     for i in range(n):
         t = i / SR
-        roll = 0.75 + 0.25 * math.sin(TAU * 10 * t) + 0.1 * math.sin(TAU * 25 * t + 1)
-        x.append(fr[i] * roll + 0.35 * math.sin(TAU * 60 * t))
-    return write_wav("belt_loop", normalize(x, 0.4))
+        roll = 0.8 + 0.12 * math.sin(TAU * 3.0 * t) + 0.08 * math.sin(TAU * 5.5 * t + 1.0)
+        x.append(fr[i] * roll + 0.25 * math.sin(TAU * 50.0 * t) * (0.9 + 0.1 * math.sin(TAU * 1.5 * t)))
+    return write_wav("belt_loop", normalize(x, 0.35))
 
 
 # ---------- musique ----------

@@ -186,19 +186,25 @@ func _half_w(dims: Vector2, u: float) -> float:
 	var t: float = clampf((u - d) / maxf(1.0 - d, 0.01), 0.0, 1.0)
 	if bool(_sp[8]):
 		return ht * sqrt(maxf(0.0, 1.0 - pow(t * 0.9, 2.0)))
-	return lerpf(ht, hb, pow(t, 0.8))
+	# transition en S : tangente verticale au raccord du dôme, silhouette de goutte / de cloche sans épaule
+	return lerpf(ht, hb, t * t * (3.0 - 2.0 * t))
 
 
 func _shift_at(u: float) -> float:
 	return float(_sp[7]) * pow(1.0 - u, 2.0)
 
 
+## Hauteur des yeux par rapport au centre, en fraction de la hauteur du corps.
+func _eye_k() -> float:
+	match body:
+		17: return -0.40
+		18: return -0.12
+		9: return -0.07   # goutte : yeux plus bas, là où le corps est assez large pour les lunettes
+	return -0.14
+
+
 func _eye_y(cc: Vector2, dims: Vector2) -> float:
-	if body == 17:
-		return cc.y - dims.y * 0.40
-	if body == 18:
-		return cc.y - dims.y * 0.12
-	return cc.y - dims.y * 0.14
+	return cc.y + dims.y * _eye_k()
 
 
 func _face_c(cc: Vector2, dims: Vector2) -> Vector2:
@@ -211,7 +217,10 @@ func _face_c(cc: Vector2, dims: Vector2) -> Vector2:
 func _eye_dx(dims: Vector2) -> float:
 	if body == 18:
 		return 11.0
-	return clampf(dims.x * 0.2, 13.0, 26.0)
+	if body == 17:
+		return clampf(dims.x * 0.2, 13.0, 26.0)
+	# écart des yeux proportionnel à la largeur du corps à leur hauteur (jamais hors de la silhouette)
+	return clampf(_half_w(dims, 0.5 + _eye_k()) * 0.42, 13.0, 26.0)
 
 
 func _body_pts(cc: Vector2, dims: Vector2) -> PackedVector2Array:
@@ -246,17 +255,20 @@ func _body_pts(cc: Vector2, dims: Vector2) -> PackedVector2Array:
 		var u: float = d * (1.0 - cos(a2))
 		side.append(Vector3(ht * sin(a2), top + u * dims.y, _shift_at(u)))
 	var u_end: float = (dims.y - 8.0) / dims.y
-	for j in range(1, 7):
-		var u2: float = d + (u_end - d) * j / 6.0
+	for j in range(1, 11):
+		var u2: float = d + (u_end - d) * j / 10.0
 		side.append(Vector3(_half_w(dims, u2), top + u2 * dims.y, _shift_at(u2)))
 	var pts := PackedVector2Array()
 	for s in side:
 		pts.append(Vector2(cc.x + s.z + s.x, s.y))
 	var last: Vector3 = side[side.size() - 1]
-	var n: int = waves * 4
+	var n: int = waves * 8
+	# ourlet symétrique : festons réguliers qui rejoignent les flancs (profondeur nulle aux coins), seule l'amplitude respire
 	for j in range(1, n):
 		var t3: float = float(j) / n
-		pts.append(Vector2(cc.x + last.z + last.x * (1.0 - 2.0 * t3), bot - 8.0 + sin(t3 * waves * TAU + ph) * amp))
+		var th: float = t3 * waves * TAU
+		var depth: float = amp * 0.75 * (1.0 - cos(th)) * (1.0 + 0.1 * sin(ph * 0.6))
+		pts.append(Vector2(cc.x + last.z + last.x * (1.0 - 2.0 * t3), bot - 8.0 - depth))
 	for i in range(side.size() - 1, 0, -1):
 		var s2: Vector3 = side[i]
 		pts.append(Vector2(cc.x + s2.z - s2.x, s2.y))
@@ -271,7 +283,7 @@ func _draw() -> void:
 	var dims := Vector2(float(_sp[0]), float(_sp[1])) * sc
 	var tint := _tint()
 	var c := Vector2(size.x * 0.5, size.y * 0.52)
-	var bob := sin(_t * 1.5) * 6.0
+	var bob := sin(_t * 1.2) * 5.0
 	var cc := c + Vector2(0.0, bob)
 	_draw_aura(c, tint)
 
@@ -284,8 +296,8 @@ func _draw() -> void:
 
 	# respiration : léger balancement et étirement, pivot au pied
 	var pivot := Vector2(cc.x, c.y + dims.y * 0.5)
-	var sy: float = 1.0 + 0.02 * sin(_t * 1.5 + seed_v)
-	var rot: float = 0.025 * sin(_t * 0.9 + seed_v * 1.3)
+	var sy: float = 1.0 + 0.012 * sin(_t * 1.2 + seed_v)
+	var rot: float = 0.014 * sin(_t * 0.7 + seed_v * 1.3)
 	var xf := Transform2D(0.0, pivot) * Transform2D(rot, Vector2(1.0, sy), 0.0, Vector2.ZERO) * Transform2D(0.0, -pivot)
 	draw_set_transform_matrix(xf)
 
@@ -337,10 +349,16 @@ func _draw_body(cc: Vector2, dims: Vector2, fill: Color) -> void:
 	draw_polyline(loop, edge, 2.6, true)
 	draw_polyline(Transform2D(0.0, Vector2(1.4, 1.0)) * loop, Color(edge, 0.25), 1.3, true)
 	# reflet doux en haut à gauche, ombre en bas à droite
-	var dome_c := cc + Vector2(-dims.x * 0.16, -dims.y * 0.5 + dims.x * 0.34)
-	draw_arc(dome_c, dims.x * 0.27, PI * 1.05, PI * 1.5, 8, Color(Sketch.CREAM, 0.20), 9.0, true)
-	draw_arc(dome_c, dims.x * 0.27, PI * 1.08, PI * 1.46, 8, Color(Sketch.CREAM, 0.6), 3.0, true)
-	draw_arc(cc + Vector2(dims.x * 0.2, dims.y * 0.12), dims.x * 0.22, -0.4, 0.9, 6, Color(Sketch.INK, 0.07), 6.0, true)
+	# (rayons bornés par la largeur réelle du dôme : le reflet reste dans la silhouette, même pour la goutte et la cape)
+	var ht: float = dims.x * 0.5 * float(_sp[3])
+	var hb: float = dims.x * 0.5 * float(_sp[4])
+	var dome_c := cc + Vector2(-ht * 0.32, -dims.y * 0.5 + float(_sp[2]) * dims.y * 0.7)
+	if body == 4:
+		dome_c = cc + Vector2(-dims.x * 0.16, -dims.y * 0.5 + dims.x * 0.34)
+		ht = dims.x * 0.5
+	draw_arc(dome_c, ht * 0.55, PI * 1.05, PI * 1.5, 8, Color(Sketch.CREAM, 0.20), 8.0, true)
+	draw_arc(dome_c, ht * 0.55, PI * 1.08, PI * 1.46, 8, Color(Sketch.CREAM, 0.55), 2.6, true)
+	draw_arc(cc + Vector2(hb * 0.42, dims.y * 0.12), minf(dims.x * 0.22, hb * 0.45), -0.4, 0.9, 6, Color(Sketch.INK, 0.07), 6.0, true)
 	if body == 4:
 		return
 	# hachures de tissu côté ombre + plis de l'ourlet
@@ -352,13 +370,16 @@ func _draw_body(cc: Vector2, dims: Vector2, fill: Color) -> void:
 		hatch.append(Vector2(xe - 14.0, y + 9.0))
 		hatch.append(Vector2(xe, y))
 	draw_multiline(hatch, Color(edge, 0.14), 1.2, true)
+	# plis de l'ourlet : un par creux entre deux festons, immobiles
 	var base: float = cc.y + dims.y * 0.5 - 8.0
+	var waves: int = int(_sp[5])
+	var hem_w: float = _half_w(dims, (dims.y - 8.0) / dims.y)
 	var folds := PackedVector2Array()
-	for k in 4:
-		var fx: float = cc.x + dims.x * (-0.3 + 0.2 * k + 0.04 * sin(_t * 2.0 + k))
-		folds.append(Vector2(fx, base - 30.0))
-		folds.append(Vector2(fx, base - 14.0))
-	draw_multiline(folds, Color(Sketch.INK, 0.08), 2.0, true)
+	for k in waves:
+		var fx: float = cc.x + hem_w * (1.0 - 2.0 * (k + 0.5) / waves)
+		folds.append(Vector2(fx, base - float(_sp[6]) * 1.5 - 2.0))
+		folds.append(Vector2(fx, base - float(_sp[6]) * 1.5 - 20.0))
+	draw_multiline(folds, Color(Sketch.INK, 0.07), 2.0, true)
 
 
 func _draw_back(cc: Vector2, dims: Vector2, fill: Color) -> void:
@@ -367,16 +388,17 @@ func _draw_back(cc: Vector2, dims: Vector2, fill: Color) -> void:
 	var edge := _edge(fill)
 	# petits bras / moignons (derrière le corps) pour les silhouettes humaines
 	if not _is_animal() and body != 4:
-		var arms: int = int(_rnd(6) * 4.0) % 4
+		# 0 aucun, 1 deux bras le long du corps (symétriques), 2 le bras droit levé qui salue doucement (choix volontaire)
+		var arms: int = int(_rnd(6) * 3.0) % 3
 		if arms > 0:
 			var u: float = 0.58
 			var by: float = cc.y - dims.y * 0.5 + dims.y * u
-			var bx: float = _half_w(dims, u) * 0.92
+			var bx: float = _half_w(dims, u) * 0.9
 			for sgn in [-1.0, 1.0]:
-				var raised: bool = arms == 3 or (arms == 2 and sgn > 0.0)
-				var wave: float = sin(_t * 3.0 + seed_v) * 3.0 if (raised and sgn > 0.0) else 0.0
+				var raised: bool = arms == 2 and sgn > 0.0
+				var wave: float = sin(_t * 2.0 + seed_v) * 2.5 if raised else 0.0
 				var p0 := Vector2(cc.x + _shift_at(u) + sgn * bx, by)
-				var tip := p0 + Vector2(sgn * 13.0, 15.0)
+				var tip := p0 + Vector2(sgn * 13.0, 16.0)
 				if raised:
 					tip = p0 + Vector2(sgn * 15.0, -19.0 + wave)
 				var mid := p0.lerp(tip, 0.5) + Vector2(sgn * 4.0, 2.0)
@@ -453,10 +475,16 @@ func _draw_front(cc: Vector2, dims: Vector2, fill: Color) -> void:
 		3: # voûté : bosse
 			draw_arc(cc + Vector2(dims.x * 0.3, -dims.y * 0.1), dims.x * 0.18, -2.2, -0.2, 8, Color(edge, 0.25), 2.0, true)
 		5: # chien : oreilles tombantes, museau
+			var sway: float = sin(_t * 1.2) * 0.03
 			for sgn in [-1.0, 1.0]:
-				_el(Vector2(cc.x + sgn * dims.x * 0.42, topy + 28.0), 10.0, 20.0, dark, 2.2, 14)
-			_el(Vector2(cc.x, ey + 17.0), 16.0, 11.0, fill.lightened(0.15), 1.8, 14)
-			_el(Vector2(cc.x, ey + 10.0), 5.0, 3.5, Sketch.INK, 1.0, 8)
+				# oreilles tombantes symétriques, légèrement évasées vers l'extérieur
+				var ec := Vector2(cc.x + sgn * dims.x * 0.41, topy + 30.0)
+				var ear := Sketch.ellipse_pts(Vector2.ZERO, 10.0, 21.0, 16)
+				for i in ear.size():
+					ear[i] = ec + ear[i].rotated(-sgn * (0.16 + sway))
+				_fs(ear, dark, 2.2, false)
+			_el(Vector2(cc.x, ey + 19.0), 16.0, 10.5, fill.lightened(0.15), 1.8, 14)
+			_el(Vector2(cc.x, ey + 13.0), 5.0, 3.5, Sketch.INK, 1.0, 8)
 		6: # chat : nez et moustaches
 			_fs(PackedVector2Array([Vector2(cc.x - 4.0, ey + 11.0), Vector2(cc.x + 4.0, ey + 11.0), Vector2(cc.x, ey + 16.0)]), pink, 1.2)
 			var wh := PackedVector2Array()
@@ -524,21 +552,31 @@ func _draw_front(cc: Vector2, dims: Vector2, fill: Color) -> void:
 
 
 func _draw_apron(cc: Vector2, dims: Vector2, fill: Color, fc: Vector2, ey: float) -> void:
-	var u1: float = 0.5
-	var u2: float = 0.87
-	var y1: float = cc.y - dims.y * 0.5 + dims.y * u1
-	var y2: float = cc.y - dims.y * 0.5 + dims.y * u2
-	var w1: float = _half_w(dims, u1) * 0.58
-	var w2: float = _half_w(dims, u2) * 0.9
-	var x1: float = cc.x + _shift_at(u1)
-	var x2: float = cc.x + _shift_at(u2)
+	# bavette qui part du cou (sous le menton), taille marquée, jupe évasée jusqu'au-dessus de l'ourlet : une seule forme symétrique
+	var top: float = cc.y - dims.y * 0.5
+	var bot: float = cc.y + dims.y * 0.5
+	var yn: float = ey + 31.0
+	var y2: float = minf(maxf(top + dims.y * 0.85, yn + 26.0), bot - 12.0)
+	if y2 - yn < 14.0:
+		return   # corps trop petit pour un tablier lisible
+	var yw: float = yn + (y2 - yn) * 0.38
+	var xn: float = fc.x
+	var xw: float = cc.x + _shift_at((yw - top) / dims.y)
+	var x2: float = cc.x + _shift_at((y2 - top) / dims.y)
+	var ww: float = minf(_half_w(dims, (yw - top) / dims.y) * 0.5, 26.0)
+	var w2: float = _half_w(dims, (y2 - top) / dims.y) * 0.84
+	var edge := _edge(fill)
 	var cloth := Sketch.CREAM.lerp(fill, 0.12)
-	var strap := PackedVector2Array([Vector2(x1 - w1, y1), Vector2(fc.x - 9.0, ey + 30.0), Vector2(fc.x + 9.0, ey + 30.0), Vector2(x1 + w1, y1)])
-	draw_polyline(strap, Color(_edge(fill), 0.7), 2.0, true)
-	var ap := PackedVector2Array([Vector2(x1 - w1, y1), Vector2(x1 + w1, y1), Vector2(x2 + w2, y2), Vector2(x2 - w2, y2)])
+	var ap := PackedVector2Array([
+		Vector2(xn - 10.0, yn), Vector2(xn + 10.0, yn), Vector2(xw + ww, yw),
+		Vector2(x2 + w2, y2), Vector2(x2 - w2, y2), Vector2(xw - ww, yw)])
 	_fs(ap, cloth, 2.0)
-	_ln(Vector2(x1 - w1, y1 + 4.0), Vector2(x1 + w1, y1 + 4.0), Color(_edge(fill), 0.35), 1.4)
-	draw_polyline(_rloop(Vector2(x2, y1 + 29.0), w2 * 0.8, 18.0, 4.0), Color(_edge(fill), 0.5), 1.6, true)
+	# cordon de nuque et nœud de taille
+	draw_polyline(PackedVector2Array([Vector2(xn - 10.0, yn), Vector2(xn - 15.0, yn - 7.0)]), Color(edge, 0.7), 2.0, true)
+	draw_polyline(PackedVector2Array([Vector2(xn + 10.0, yn), Vector2(xn + 15.0, yn - 7.0)]), Color(edge, 0.7), 2.0, true)
+	_ln(Vector2(xw - ww, yw), Vector2(xw + ww, yw), Color(edge, 0.4), 1.6)
+	if y2 - yw > 20.0:
+		draw_polyline(_rloop(Vector2(x2, yw + (y2 - yw) * 0.5 + 2.0), w2 * 0.7, minf(18.0, (y2 - yw) * 0.5), 4.0), Color(edge, 0.5), 1.6, true)
 
 
 func _draw_special(cc: Vector2, dims: Vector2) -> void:
@@ -651,16 +689,17 @@ func _draw_eyes(l: Vector2, r: Vector2, blink: bool) -> void:
 				lash.append(l + d * 6.0); lash.append(l + d * 10.0 + Vector2(-2, 0))
 				lash.append(r + d * 6.0); lash.append(r + d * 10.0 + Vector2(2, 0))
 			draw_multiline(lash, ink, 1.8, true)
-		3:
+		3: # lunettes rondes : rayon borné par l'écart des yeux, les verres ne se chevauchent jamais
+			var gr: float = minf(11.0, (r.x - l.x) * 0.5 - 2.5)
 			if blink:
 				draw_line(l + Vector2(-4, 0), l + Vector2(4, 0), ink, 2.5, true)
 				draw_line(r + Vector2(-4, 0), r + Vector2(4, 0), ink, 2.5, true)
 			else:
 				draw_circle(l, 3.2, ink)
 				draw_circle(r, 3.2, ink)
-			draw_arc(l, 11.0, 0.0, TAU, 18, ink, 2.2, true)
-			draw_arc(r, 11.0, 0.0, TAU, 18, ink, 2.2, true)
-			draw_line(l + Vector2(11, 0), r + Vector2(-11, 0), ink, 2.2, true)
+			draw_arc(l, gr, 0.0, TAU, 20, ink, 2.2, true)
+			draw_arc(r, gr, 0.0, TAU, 20, ink, 2.2, true)
+			draw_line(l + Vector2(gr, -1.0), r + Vector2(-gr, -1.0), ink, 2.2, true)
 		4:
 			if blink:
 				draw_line(l + Vector2(-4, 0), l + Vector2(4, 0), ink, 2.8, true)
@@ -763,7 +802,7 @@ func _draw_face(fc: Vector2, cc: Vector2, dims: Vector2) -> void:
 	var impatient := patience >= 1.0 and not happy
 	var period: float = 4.0 + fposmod(seed_v, 1.7)
 	var blink: bool = fposmod(_t + seed_v * 1.9, period) < 0.13
-	var blush: bool = _rnd(5) > 0.5
+	var blush: bool = _rnd(5) > 0.5 and body != 15   # le hibou a déjà ses disques autour des yeux
 	if happy:
 		draw_arc(l, 7.0, PI, TAU, 10, ink, 3.0, true)
 		draw_arc(r, 7.0, PI, TAU, 10, ink, 3.0, true)
@@ -790,7 +829,7 @@ func _draw_face(fc: Vector2, cc: Vector2, dims: Vector2) -> void:
 				draw_circle(q, 7.5, Color(Sketch.STAMP, 0.10))
 				draw_circle(q, 5.0, Color(Sketch.STAMP, 0.14))
 		if body != 7 and body != 15:
-			var kind: int = int(_rnd(4) * 8.0) % 8
+			var kind: int = int(_rnd(4) * 7.0) % 7   # 0..6 : pas de bouche « de guingois »
 			if eyes == 1:
 				kind = 4
 			_draw_mouth(Vector2(fc.x, my), kind, mk)
@@ -880,18 +919,20 @@ func _draw_accessory(cc: Vector2, dims: Vector2) -> void:
 			_fs(Sketch.rrect_pts(Rect2(top.x - hw * 0.5, top.y - 8.0, hw, 8.0), 2.0, 2), main, 1.6, false)
 		12: # lunettes carrées
 			var gl := _edge(Sketch.STONE)
-			draw_polyline(_rloop(Vector2(cx - dx, ey), 20.0, 16.0, 4.0), gl, 2.3, true)
-			draw_polyline(_rloop(Vector2(cx + dx, ey), 20.0, 16.0, 4.0), gl, 2.3, true)
-			_ln(Vector2(cx - dx + 10.0, ey - 2.0), Vector2(cx + dx - 10.0, ey - 2.0), gl, 2.3)
-			_ln(Vector2(cx - dx - 10.0, ey - 2.0), Vector2(cx - dx - 17.0, ey - 5.0), gl, 2.0)
-			_ln(Vector2(cx + dx + 10.0, ey - 2.0), Vector2(cx + dx + 17.0, ey - 5.0), gl, 2.0)
+			var gw: float = minf(22.0, dx * 2.0 - 5.0)
+			draw_polyline(_rloop(Vector2(cx - dx, ey), gw, 16.0, 4.0), gl, 2.3, true)
+			draw_polyline(_rloop(Vector2(cx + dx, ey), gw, 16.0, 4.0), gl, 2.3, true)
+			_ln(Vector2(cx - dx + gw * 0.5, ey - 2.0), Vector2(cx + dx - gw * 0.5, ey - 2.0), gl, 2.3)
+			_ln(Vector2(cx - dx - gw * 0.5, ey - 2.0), Vector2(cx - dx - gw * 0.5 - 5.0, ey - 4.0), gl, 2.0)
+			_ln(Vector2(cx + dx + gw * 0.5, ey - 2.0), Vector2(cx + dx + gw * 0.5 + 5.0, ey - 4.0), gl, 2.0)
 		13: # lunettes demi-lune
 			var gl2 := _edge(Sketch.GOLD)
+			var gh: float = minf(9.5, dx - 2.5)
 			for sgn in [-1.0, 1.0]:
 				var ec := Vector2(cx + sgn * dx, ey - 2.0)
-				draw_arc(ec, 9.5, 0.0, PI, 10, gl2, 2.3, true)
-				_ln(ec + Vector2(-9.5, 0), ec + Vector2(9.5, 0), gl2, 2.0)
-			_ln(Vector2(cx - dx + 9.5, ey - 2.0), Vector2(cx + dx - 9.5, ey - 2.0), gl2, 2.0)
+				draw_arc(ec, gh, 0.0, PI, 12, gl2, 2.3, true)
+				_ln(ec + Vector2(-gh, 0), ec + Vector2(gh, 0), gl2, 2.0)
+			_ln(Vector2(cx - dx + gh, ey - 2.0), Vector2(cx + dx - gh, ey - 2.0), gl2, 2.0)
 		14: # cravate
 			_fs(PackedVector2Array([Vector2(cx - 5, ny - 4), Vector2(cx + 5, ny - 4), Vector2(cx + 3, ny + 3), Vector2(cx - 3, ny + 3)]), main, 1.6)
 			_fs(PackedVector2Array([Vector2(cx - 3, ny + 3), Vector2(cx + 3, ny + 3), Vector2(cx + 7, ny + 24), Vector2(cx, ny + 30), Vector2(cx - 7, ny + 24)]), main, 1.8)

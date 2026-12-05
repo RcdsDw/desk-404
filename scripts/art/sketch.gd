@@ -482,6 +482,24 @@ static func title(ci: CanvasItem, s: String, pos: Vector2, font_size: int, col: 
 	ci.draw_string(Ui.title, pos, s, align, width, font_size, col)
 
 
+## Plus grande taille (≤ font_size, ≥ min_size) pour laquelle `s` tient dans `max_w` pixels.
+static func fit_size(font: Font, s: String, font_size: int, max_w: float, min_size: int = 10) -> int:
+	var fs := font_size
+	while fs > min_size and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > max_w:
+		fs -= 1
+	return fs
+
+
+## Texte centré horizontalement sur `cx`, réduit si besoin pour tenir dans `max_w` (base = ligne de base).
+static func text_fit(ci: CanvasItem, s: String, cx: float, base: float, font_size: int, max_w: float, col: Color = INK, font: Font = null) -> void:
+	var f: Font = font if font != null else Ui.body
+	var fs := fit_size(f, s, font_size, max_w)
+	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	if stats_on:
+		_cnt(ci, 3)
+	ci.draw_string(f, Vector2(cx - w * 0.5, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, col)
+
+
 ## Tampon : cadre rectangulaire légèrement incliné + texte machine à écrire, façon tampon encreur.
 static func stamp(ci: CanvasItem, s: String, center: Vector2, font_size: int, col: Color = STAMP, angle: float = -0.05, zoom: float = 1.0) -> void:
 	var w := Ui.title.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 18.0

@@ -114,7 +114,7 @@ func _paint_row(ci: CanvasItem) -> void:
 	Sketch.rrect(ci, BTN, 12.0, btn_fill, ink, Access.line_w(3.2 if afford else 1.6), 50.0 + index, false)
 	Sketch.text(ci, ("Acheter ×%d" % count) if Game.buy_amount > 0 else ("Max ×%d" % count), Vector2(BTN.position.x, BTN.position.y + 22.0), 17, ink, HORIZONTAL_ALIGNMENT_CENTER, BTN.size.x)
 	var cost_col := ink if afford else Access.alert_col
-	Sketch.text(ci, "%s EE" % cost.format(), Vector2(BTN.position.x, BTN.position.y + 43.0), 17, cost_col, HORIZONTAL_ALIGNMENT_CENTER, BTN.size.x)
+	Sketch.text(ci, "%s Éclats d'Éther" % cost.format(), Vector2(BTN.position.x, BTN.position.y + 43.0), 17, cost_col, HORIZONTAL_ALIGNMENT_CENTER, BTN.size.x)
 
 
 func _skull(ci: CanvasItem, p: Vector2, sd: float) -> void:

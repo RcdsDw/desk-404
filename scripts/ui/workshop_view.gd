@@ -19,6 +19,10 @@ const BENCH_RECT := Rect2(24.0, 56.0, 784.0, 420.0)
 const SCATTER_RECT := Rect2(8.0, 56.0, 816.0, 414.0)
 const BAR_RECT := Rect2(150.0, 484.0, 532.0, 24.0)
 const GLUE := Color("#a3a7c0")
+const MASK_R := 104.0          # rayon de la zone occupée par l'objet dans le carré (px)
+const MIN_AREA_FRAC := 0.5     # aire minimale d'un fragment, en fraction de la part moyenne (SQ² / n)
+const MIN_VISIBLE_FRAC := 0.55 # aire d'objet minimale par fragment, en fraction de la part moyenne de la zone objet
+const MIN_COMPACT := 0.035     # aire / périmètre² minimal (rejette les lamelles ; carré = 0,0625)
 
 class Frag extends Node2D:
 	var poly: PackedVector2Array = PackedVector2Array()
@@ -70,6 +74,8 @@ func _ready() -> void:
 	add_child(_fx)
 	Game.job_started.connect(_on_job_started)
 	Game.repair_finished.connect(_on_repair_finished)
+	Game.job_cancelled.connect(_clear)
+	Game.job_piece_auto.connect(_on_piece_auto)
 	if Game.has_job():
 		_rebuild(Game.current_job, false)
 
@@ -78,6 +84,17 @@ func _ready() -> void:
 
 func _on_job_started(job: Dictionary) -> void:
 	_rebuild(job, false)
+
+
+## Le stagiaire assembleur pose un fragment (Game a déjà compté la pièce) : on place le premier fragment libre.
+func _on_piece_auto(_job: Dictionary) -> void:
+	if _state != State.WORK:
+		return
+	for f in _frags:
+		if is_instance_valid(f) and not f.placed and f != _drag:
+			_set_placed(f, false)
+			Audio.sfx("piece")
+			return
 
 
 func _on_repair_finished(job: Dictionary, _summary: Dictionary) -> void:
@@ -217,10 +234,59 @@ static func _clip(p: PackedVector2Array, c: Vector2, nrm: Vector2) -> PackedVect
 	return clean
 
 
+## Zone où se trouve réellement l'objet (l'icône occupe ~±42 px × 2,6 autour du centre du carré) :
+## un fragment qui n'y touche presque pas serait vide ou ne contiendrait que quelques pixels.
+static func _object_mask() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var c := Vector2(SQ, SQ) * 0.5
+	for i in 24:
+		var a := TAU * float(i) / 24.0
+		out.append(c + Vector2(cos(a), sin(a)) * MASK_R)
+	return out
+
+
+static func _visible_area(p: PackedVector2Array) -> float:
+	var s := 0.0
+	for q in Geometry2D.intersect_polygons(p, _object_mask()):
+		s += _poly_area(q)
+	return s
+
+
+## Un fragment est valable s'il est assez grand, compact (pas de lamelle), sans arête minuscule
+## (donc sans points quasi dupliqués) et s'il recouvre assez de surface de l'objet.
+static func _piece_ok(p: PackedVector2Array, n: int) -> bool:
+	if p.size() < 3:
+		return false
+	var area := _poly_area(p)
+	if area < SQ * SQ / float(n) * MIN_AREA_FRAC:
+		return false
+	var per := 0.0
+	for i in p.size():
+		var e := p[i].distance_to(p[(i + 1) % p.size()])
+		if e < 3.0:
+			return false
+		per += e
+	if area / (per * per) < MIN_COMPACT:
+		return false
+	var mask_area := PI * MASK_R * MASK_R
+	return _visible_area(p) >= mask_area / float(n) * MIN_VISIBLE_FRAC
+
+
 static func _make_pieces(item_id: int, n: int) -> Array[PackedVector2Array]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7919 + item_id * 104729
+	for _attempt in 40:
+		var res := _try_split(rng, n)
+		if not res.is_empty():
+			return res
+	return _wedges(rng, n)
+
+
+## Un essai de découpe aléatoire équilibrée ; renvoie un tableau vide si un fragment est trop petit ou trop vide.
+static func _try_split(rng: RandomNumberGenerator, n: int) -> Array[PackedVector2Array]:
+	var fail: Array[PackedVector2Array] = []
 	var polys: Array[PackedVector2Array] = [PackedVector2Array([Vector2(0, 0), Vector2(SQ, 0), Vector2(SQ, SQ), Vector2(0, SQ)])]
+	var min_area := SQ * SQ / float(n) * MIN_AREA_FRAC
 	while polys.size() < n:
 		var idx := 0
 		var best := -1.0
@@ -235,24 +301,42 @@ static func _make_pieces(item_id: int, n: int) -> Array[PackedVector2Array]:
 			avg += q
 		avg /= float(p.size())
 		var done := false
-		for _try in 16:
+		for _try in 24:
 			var c := avg + Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * 22.0
 			var nrm := Vector2.from_angle(rng.randf() * PI)
 			var a := _clip(p, c, nrm)
 			var b := _clip(p, c, -nrm)
-			if a.size() >= 3 and b.size() >= 3 and _poly_area(a) > 2500.0 and _poly_area(b) > 2500.0:
-				polys[idx] = a
-				polys.append(b)
-				done = true
-				break
+			if a.size() < 3 or b.size() < 3:
+				continue
+			var aa := _poly_area(a)
+			var ab := _poly_area(b)
+			if aa < min_area or ab < min_area or minf(aa, ab) / (aa + ab) < 0.3:
+				continue
+			polys[idx] = a
+			polys.append(b)
+			done = true
+			break
 		if not done:
-			# repli : coupe verticale/horizontale franche
-			var nrm2 := Vector2.RIGHT if polys.size() % 2 == 0 else Vector2.DOWN
-			var a2 := _clip(p, avg, nrm2)
-			var b2 := _clip(p, avg, -nrm2)
-			polys[idx] = a2
-			polys.append(b2)
+			return fail
+	for p2 in polys:
+		if not _piece_ok(p2, n):
+			return fail
 	return polys
+
+
+## Repli garanti : n parts en secteurs autour du centre (chacune contient le cœur de l'objet).
+static func _wedges(rng: RandomNumberGenerator, n: int) -> Array[PackedVector2Array]:
+	var sq := PackedVector2Array([Vector2(0, 0), Vector2(SQ, 0), Vector2(SQ, SQ), Vector2(0, SQ)])
+	var c := Vector2(SQ, SQ) * 0.5 + Vector2(rng.randf_range(-12.0, 12.0), rng.randf_range(-12.0, 12.0))
+	var start := rng.randf() * TAU
+	var out: Array[PackedVector2Array] = []
+	for i in n:
+		var a0 := start + TAU * float(i) / float(n)
+		var a1 := start + TAU * float(i + 1) / float(n)
+		var w := _clip(sq, c, Vector2.from_angle(a0 + PI * 0.5))
+		w = _clip(w, c, Vector2.from_angle(a1 - PI * 0.5))
+		out.append(w)
+	return out
 
 
 # ---------------------------------------------------------------- interaction
@@ -422,7 +506,10 @@ func _draw_work(interns: int) -> void:
 	var cost: BigNum = Game.repair_pn_cost(job)
 	var remain_s: float = Game.repair_duration(job) * (1.0 - progress)
 	Sketch.text(self, "Les stagiaires recollent…", Vector2(24.0, 30.0), 20, Sketch.INK)
-	Sketch.text(self, "Coût : %s PN  ·  Reste environ %s" % [cost.format(), _fmt_time(remain_s)], Vector2(24.0, 50.0), 16, Access.soft_col)
+	Sketch.text(self, "Reste environ %s" % _fmt_time(remain_s), Vector2(24.0, 50.0), 16, Access.soft_col)
+	var glue_rate: float = Game.repair_pn_cost(job).to_float() / maxf(Game.repair_duration(job), 0.1)
+	var glue_txt := "Réparation en cours : la colle consomme de la Poussière de nostalgie (−%s par seconde). À la fin : +%s." % [BigNum.from_float(glue_rate).format(), Game.repair_pn_gain(job).format()]
+	Sketch.text(self, glue_txt, Vector2(24.0, 70.0), Sketch.fit_size(Ui.body, glue_txt, 16, VIEW_SIZE.x - 48.0), Access.accent_col)
 	# barre façon tampon encreur
 	Sketch.rrect(self, BAR_RECT, 6.0, Sketch.CREAM, Sketch.INK, 2.2, 21.0)
 	var inner := Rect2(BAR_RECT.position + Vector2(5, 5), Vector2((BAR_RECT.size.x - 10.0) * progress, BAR_RECT.size.y - 10.0))
@@ -435,7 +522,8 @@ func _draw_work(interns: int) -> void:
 	Sketch.title(self, "%d %%" % int(progress * 100.0), Vector2(BAR_RECT.position.x, BAR_RECT.position.y + 17.0), 14, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, BAR_RECT.size.x)
 	var rest_cost: BigNum = cost.mul_f(1.0 - progress)
 	if progress < 1.0 and not Game.pn.gte(rest_cost):
-		Sketch.text(self, "Pas assez de poussière : les stagiaires recollent au ralenti.", Vector2(0.0, 526.0), 17, Access.alert_col, HORIZONTAL_ALIGNMENT_CENTER, VIEW_SIZE.x)
+		var slow_txt := "Pas assez de Poussière de nostalgie : la colle sèche, recollage au ralenti (4× plus lent). Sers des âmes pour en gagner."
+		Sketch.text_fit(self, slow_txt, VIEW_SIZE.x * 0.5, 526.0, 17, VIEW_SIZE.x - 40.0, Access.alert_col)
 	_draw_interns(interns, true)
 
 

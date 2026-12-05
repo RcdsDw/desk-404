@@ -133,4 +133,4 @@ func _draw() -> void:
 	Sketch.title(self, "Pause", Vector2(CARD.position.x, CARD.position.y + 56.0), 36, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, CARD.size.x)
 	Sketch.line(self, Vector2(CARD.position.x + 60.0, CARD.position.y + 70.0), Vector2(CARD.end.x - 60.0, CARD.position.y + 70.0), Color(Sketch.INK, 0.5), 2.0, 161.0)
 	var msg := "Sauvegardé." if Time.get_ticks_msec() < _saved_until else "Le temps s'est arrêté. Ça lui arrive."
-	draw_string(Ui.hand, Vector2(CARD.position.x, CARD.end.y - 22.0), msg, HORIZONTAL_ALIGNMENT_CENTER, CARD.size.x, 22, Access.accent_col)
+	Sketch.text_fit(self, msg, CARD.get_center().x, CARD.end.y - 22.0, 22, CARD.size.x - 32.0, Access.accent_col, Ui.hand)

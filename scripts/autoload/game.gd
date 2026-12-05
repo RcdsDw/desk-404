@@ -11,6 +11,8 @@ signal cosmic_done(se_gained: int)
 signal event_fired(key: String)
 signal ending_chosen(choice: String)
 signal equipment_changed
+signal job_cancelled                       # le travail en cours est abandonné (prestige / cycle cosmique) : la vue de l'atelier doit se vider
+signal job_piece_auto(job: Dictionary)     # le stagiaire assembleur a posé un fragment tout seul
 
 # Indices des étages (voir FloorsData.FLOORS)
 const F_COUNTER := 0
@@ -31,6 +33,7 @@ const STAT_DEFAULTS := {
 	"pn_gain_mult": 1.0, "tk_gain_mult": 1.0,
 	"belt_speed_mult": 1.0, "belt_auto": 0.0, "belt_accel": 0.0, "ear_level": 0.0, "arm_level": 0.0,
 	"insist_mult": 1.0, "mistake_penalty": 0.2, "labels_always": 0.0,
+	"auto_assemble": 0.0,
 }
 const COMBO_WINDOW := 15.0
 const MARKET_PERIOD := 240.0
@@ -91,6 +94,7 @@ var play_clock: float = 0.0
 
 var cat_cooldown: float = 0.0            # délai avant de pouvoir caresser de nouveau le chat de bureau
 var _stats: Dictionary = {}
+var _auto_t: float = 0.0                 # chrono du stagiaire assembleur
 var _stats_dirty: bool = true
 var _prod_cache: BigNum = BigNum.zero()
 var _prod_frame: int = -1
@@ -432,6 +436,7 @@ func start_job(item_id: int, fragments: int, emotion: int, dossier: int) -> void
 		"item_id": item_id, "fragments": fragments, "emotion": emotion, "dossier": dossier,
 		"placed": 0, "assembled": false, "progress": 0.0,
 	}
+	_auto_t = 0.0
 	job_started.emit(current_job)
 	fire("first_job")
 
@@ -448,26 +453,89 @@ func intern_count() -> int:
 	return levels[F_WORKSHOP]
 
 
+## Équilibre des PN : la colle COÛTE `repair_pn_cost` (1 PN par fragment, 2 pour un dossier, × repair_cost_mult)
+## et la réparation RAPPORTE `repair_pn_gain` (4 PN par fragment, 8 pour un dossier, × pn_gain_mult × bonus d'Atelier).
+## Le gain vaut au moins 4× le coût (repair_cost_mult ne fait que baisser, pn_gain_mult que monter) ; le coût est de
+## toute façon plafonné à 50 % du gain : une réparation rapporte donc toujours des PN nets, même en tournant sans cesse.
+func repair_pn_gain(job: Dictionary) -> BigNum:
+	var per_fragment := 8.0 if int(job.get("dossier", -1)) >= 0 else 4.0
+	var workshop_bonus := 1.0 + 0.05 * intern_count()
+	return BigNum.from_float(int(job["fragments"]) * per_fragment * stat("pn_gain_mult") * workshop_bonus)
+
+
 func repair_pn_cost(job: Dictionary) -> BigNum:
 	var per_fragment := 2.0 if int(job.get("dossier", -1)) >= 0 else 1.0
-	return BigNum.from_float(int(job["fragments"]) * per_fragment * stat("repair_cost_mult"))
+	var cost := int(job["fragments"]) * per_fragment * stat("repair_cost_mult")
+	return BigNum.from_float(minf(cost, repair_pn_gain(job).to_float() * 0.5))
+
+
+## PN gagnés nets par réparation (gain de fin − PN consommés), pour l'affichage.
+func repair_pn_net(job: Dictionary) -> BigNum:
+	return repair_pn_gain(job).sub(repair_pn_cost(job))
 
 
 func repair_duration(job: Dictionary) -> float:
-	var speed := (1.0 + 0.25 * intern_count()) * stat("repair_speed_mult")
-	return maxf(1.5, 4.0 * int(job["fragments"]) / speed)
+	var speed := (1.0 + 0.35 * sqrt(float(intern_count()))) * stat("repair_speed_mult")
+	return maxf(3.0, 4.0 * int(job["fragments"]) / speed)
+
+
+## Les PN restants suffisent-ils pour finir la réparation en cours ? Sinon la colle sèche : recollage au ralenti et gratuit.
+func _repair_funded() -> bool:
+	var remaining := repair_pn_cost(current_job).to_float() * (1.0 - float(current_job["progress"]))
+	return pn.to_float() >= remaining
+
+
+## PN consommés par seconde par la colle en ce moment (0 si rien ne se répare ou si les PN manquent).
+## C'est ce qui fait descendre le compteur de PN pendant une réparation ; la fin de la réparation rend plus.
+func repair_pn_rate() -> float:
+	if not has_job() or not bool(current_job.get("assembled", false)) or not _repair_funded():
+		return 0.0
+	return repair_pn_cost(current_job).to_float() / repair_duration(current_job)
+
+
+## Délai (s) entre deux fragments posés par le stagiaire assembleur selon son niveau ; -1 sans l'amélioration.
+func auto_assemble_delay() -> float:
+	match int(stat("auto_assemble")):
+		0:
+			return -1.0
+		1:
+			return 12.0
+		2:
+			return 7.0
+		_:
+			return 3.5
+
+
+## Le stagiaire assembleur attend des PN : il ne démarre que si le coût total de la réparation est couvert.
+func auto_assemble_blocked() -> bool:
+	return has_job() and not bool(current_job.get("assembled", false)) and auto_assemble_delay() > 0.0 \
+		and pn.to_float() < repair_pn_cost(current_job).to_float()
+
+
+func _tick_auto_assemble(delta: float) -> void:
+	var delay := auto_assemble_delay()
+	if delay < 0.0 or auto_assemble_blocked():
+		return
+	_auto_t += delta
+	if _auto_t >= delay:
+		_auto_t = 0.0
+		job_piece_placed()
+		job_piece_auto.emit(current_job)
 
 
 func _tick_repair(delta: float) -> void:
-	if not has_job() or not bool(current_job.get("assembled", false)):
+	if not has_job():
+		_auto_t = 0.0
+		return
+	if not bool(current_job.get("assembled", false)):
+		_tick_auto_assemble(delta)
 		return
 	var rate := delta / repair_duration(current_job)
-	var cost := repair_pn_cost(current_job).to_float() * rate
-	if pn.to_float() >= cost:
-		pn = pn.sub(BigNum.from_float(cost))
+	if _repair_funded():
+		pn = pn.sub(BigNum.from_float(repair_pn_cost(current_job).to_float() * rate))
 		current_job["progress"] = float(current_job["progress"]) + rate
 	else:
-		current_job["progress"] = float(current_job["progress"]) + rate * 0.25  # recollage au ralenti
+		current_job["progress"] = float(current_job["progress"]) + rate * 0.25  # recollage au ralenti, sans PN
 	if float(current_job["progress"]) >= 1.0:
 		_finish_repair()
 
@@ -476,8 +544,7 @@ func _finish_repair() -> void:
 	var job := current_job
 	current_job = {}
 	var dossier := int(job.get("dossier", -1))
-	var per_fragment := 4.0 if dossier >= 0 else 2.0
-	var gain := BigNum.from_float(int(job["fragments"]) * per_fragment * stat("pn_gain_mult"))
+	var gain := repair_pn_gain(job)
 	add_pn(gain)
 	jobs_done += 1
 	if jobs_done in [10, 50]:
@@ -516,7 +583,9 @@ func belt_count() -> int:
 
 ## Vitesse maximale du tapis (px/s) quand on tient le bouton.
 func belt_max_speed() -> float:
-	return BELT_BASE_SPEED * stat("belt_speed_mult")
+	# Plafond lié au bras : sans bras ~165 px/s (niveau 4 du moteur), +55 px/s par niveau de bras (max 420)
+	var cap := minf(BELT_BASE_SPEED * 2.75 + 55.0 * stat("arm_level"), 420.0)
+	return minf(BELT_BASE_SPEED * stat("belt_speed_mult"), cap)
 
 
 ## Vitesse de réaction du tapis (plus grand = plus nerveux).
@@ -548,12 +617,12 @@ func similar_ratio() -> float:
 	return lerpf(0.25, 0.7, progress_level())
 
 
-## Nombre d'intrus que le Tri Magnétique retire du tapis (jamais plus de 40 %).
+## Nombre d'intrus que le Tri Magnétique retire du tapis (jamais plus de 25 %).
 func magnet_removal(decoys: int) -> int:
 	var lvl := levels[F_SORT]
 	if lvl < 1:
 		return 0
-	return mini(1 + floori(lvl / 3.0), floori(decoys * 0.4))
+	return mini(1 + floori(lvl / 10.0), floori(decoys * 0.25))   # 1 intrus, +1 tous les 10 niveaux, jamais plus de 25 %
 
 
 ## Récompense de base d'une âme : 1 EE + ~2 s de production.
@@ -640,6 +709,10 @@ func _reset_run() -> void:
 	var keep := 2 * rule_level("fonds_de_commerce")
 	for i in levels.size():
 		levels[i] = mini(levels[i], keep)
+	# L'Atelier est remis à zéro : l'objet en cours de réparation est perdu avec lui (la vue et le comptoir se vident via le signal).
+	current_job = {}
+	_auto_t = 0.0
+	job_cancelled.emit()
 	ee = BigNum.zero()
 	var fan := rule_level("fanfare")
 	if fan > 0:

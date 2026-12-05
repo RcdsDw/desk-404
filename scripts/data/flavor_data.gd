@@ -5,112 +5,127 @@ extends RefCounted
 const UPGRADES := {
 	"moteur_vitesse": {
 	 "name": "Moteur du tapis nerveux",
-	 "desc": "Le tapis tenu file 35 % plus vite par niveau. Les objets n'ont rien demandé.",
+	 "desc": "Le tapis tenu défile 25 % plus vite par niveau : tu trouves l'objet plus tôt.",
 	 "flavor": "Garantie : un an, ou jusqu'au premier objet qui vole."
 	},
 	"roulements": {
 	 "name": "Roulements à billes perdues",
-	 "desc": "Le tapis démarre et freine plus vite. Il fait enfin des départs sportifs.",
+	 "desc": "Le tapis démarre et s'arrête plus vite : moins de temps perdu à chaque départ.",
 	 "flavor": "Les billes sont fournies. Les nerfs, non."
 	},
 	"moteur_auto": {
 	 "name": "Pilote automatique du tapis",
-	 "desc": "Le tapis avance seul : +20 % de sa vitesse par niveau. Tu peux enfin cligner des yeux.",
+	 "desc": "Le tapis avance seul, à 20 % de sa vitesse max par niveau : tu cherches sans rien tenir.",
 	 "flavor": "Il avance tout seul. Toi, tu regardes, c'est le métier."
 	},
 	"etiqueteuse": {
 	 "name": "Étiqueteuse compulsive",
-	 "desc": "Les noms des objets restent affichés sans survol. Elle étiquette même les étiquettes.",
+	 "desc": "Le nom des objets reste affiché sans survol : plus besoin de les viser un par un.",
 	 "flavor": "Elle a étiqueté le chat. Le chat conteste."
 	},
 	"oreille": {
 	 "name": "Cornet acoustique indiscret",
-	 "desc": "Écoute l'âme tout seul : après 4 s, puis 2 s, puis presque aussitôt. Il adore les ragots.",
+	 "desc": "Écoute l'âme à ta place : l'indice arrive seul après 4 s, puis 2 s, puis presque aussitôt.",
 	 "flavor": "« Pardon ? » Ne le lui faites jamais répéter."
 	},
 	"bras": {
 	 "name": "Bras de saisie, mains baladeuses",
-	 "desc": "Attrape l'objet attendu quand il passe. Plus fiable à chaque niveau. Ne serre pas les mains.",
+	 "desc": "Un bras attrape l'objet attendu quand il passe devant lui. Plus fiable à chaque niveau : moins de clics.",
 	 "flavor": "Ne confond presque plus un parapluie avec un flamant."
 	},
 	"chaise": {
 	 "name": "Chaise ergonomique à roulettes",
-	 "desc": "Les âmes s'agacent 3 s plus tard par niveau. Ton dos, lui, ne dit toujours rien.",
+	 "desc": "Les âmes patientent 3 s de plus par niveau avant de s'agacer : moins de récompense perdue.",
 	 "flavor": "Dossier réglable. Remords non réglables."
 	},
 	"fiches": {
 	 "name": "Fiches bristol premium",
-	 "desc": "Un indice précis coûte 20 % de patience en moins par niveau. Carton plein.",
+	 "desc": "Demander le 2e indice (le précis) coûte 20 % de patience en moins par niveau.",
 	 "flavor": "Classées par couleur, puis par humeur, puis par hasard."
 	},
 	"assurance": {
 	 "name": "Assurance Oups Intégrale",
-	 "desc": "Un mauvais objet coûte 3 points de récompense en moins par niveau (20 % au départ).",
+	 "desc": "Une erreur fait perdre moins de récompense : 20 % au départ, 3 points de moins par niveau.",
 	 "flavor": "Ne couvre pas : les orages, les vols, l'enthousiasme."
 	},
 	"tampon_double": {
 	 "name": "Tampon double face (recto-verso)",
-	 "desc": "Récompense de chaque âme ×1,1 par niveau. Un peu plus de « ploc » à chaque coup.",
+	 "desc": "Chaque âme servie à la main rapporte 8 % d'Éclats d'Éther de plus par niveau.",
 	 "flavor": "Les deux faces disent « Approuvé ». Personne n'a vérifié."
 	},
 	"encrier": {
 	 "name": "Encrier à débit hystérique",
-	 "desc": "Le combo de tampons monte d'un cran de plus par niveau. L'encre a des projets.",
+	 "desc": "Servir des âmes d'affilée fait monter un combo de récompense ; chaque niveau relève son plafond de 1.",
 	 "flavor": "Cette encre tache. C'est un compliment."
 	},
 	"cafetiere": {
 	 "name": "Machine à café vaguement hantée",
-	 "desc": "Les âmes arrivent 10 % plus vite par niveau. Elles sentent l'arabica depuis l'au-delà.",
+	 "desc": "Les âmes arrivent 7 % plus vite par niveau : moins d'attente entre deux clients.",
 	 "flavor": "Elle gargouille en latin. Le café reste correct."
 	},
 	"plante": {
 	 "name": "Plante grasse, vie rangée",
-	 "desc": "+5 % de Poussière de Nostalgie par niveau. Elle ne dit rien, elle compte.",
+	 "desc": "+5 % de Poussière de nostalgie gagnée par niveau. Cette monnaie paie les compétences et la colle.",
 	 "flavor": "Arrosage : jamais. Elle s'en sort, contrairement à nous."
 	},
 	"mug": {
 	 "name": "Tasse fumante (en CDI)",
-	 "desc": "+5 % d'efficacité hors-ligne par niveau. Elle fume pendant que tu dors.",
+	 "desc": "Jeu fermé, tu produis +5 points de plus par niveau (20 % de base) : plus d'Éclats d'Éther à ton retour.",
 	 "flavor": "Inscription : « Meilleur collègue ». Offerte par lui-même."
 	},
 	"chat": {
 	 "name": "Chat de bureau, titulaire",
-	 "desc": "Récompense ×1,05 par niveau. À caresser : ça rapporte, un peu, et ça ronronne beaucoup.",
+	 "desc": "Chaque âme servie à la main rapporte 5 % de plus par niveau. Caresse-le : ça rapporte un peu.",
 	 "flavor": "Il ne travaille pas. Il supervise. Les deux sont rémunérés."
+	},
+	"colle_rapide": {
+	 "name": "Colle à prise rapide",
+	 "desc": "Les réparations de l'Atelier vont 20 % plus vite par niveau : l'objet et l'âme repartent plus tôt.",
+	 "flavor": "Séchage : le temps de dire « ça tient ». Ça tient."
+	},
+	"colle_econome": {
+	 "name": "Colle diluée",
+	 "desc": "La colle consomme 12 % de Poussière de nostalgie en moins par niveau : tu en gardes pour les compétences.",
+	 "flavor": "Un peu d'eau, un peu de foi. Le stagiaire n'a rien vu."
+	},
+	"stagiaire_assembleur": {
+	 "name": "Stagiaire assembleur",
+	 "desc": "Pose seul les fragments d'un objet brisé : un toutes les 12 s, puis 7 s, puis 3,5 s. Attend d'avoir assez de Poussière de nostalgie.",
+	 "flavor": "Il n'a pas de mains. Il s'en sort très bien."
 	}
 }
 const FLOORS := [
 	{
 	 "name": "Guichet d'Accueil, sans accueil",
-	 "desc": "Traitement de base des âmes. Production simple : des fonctionnaires tamponnent sans lever les yeux, ni le menton."
+	 "desc": "Production de base : des fonctionnaires tamponnent des âmes sans lever les yeux, ni le menton."
 	},
 	{
 	 "name": "Tri Magnétique, aimant à intrus",
-	 "desc": "Retire des objets sans rapport avec l'âme : un de plus tous les 3 niveaux, jamais plus de 40 % des intrus. Les clés aussi sont jugées."
+	 "desc": "Retire du tapis des objets sans rapport avec l'âme : 1 de plus tous les 10 niveaux, jusqu'à 25 % des intrus au maximum."
 	},
 	{
 	 "name": "Atelier de Colle Astrale",
-	 "desc": "Des stagiaires squelettes recollent les objets cassés : +1 stagiaire par niveau, réparations plus rapides. Débloque les Dossiers Prioritaires."
+	 "desc": "Des stagiaires squelettes recollent les objets cassés : +1 stagiaire et réparations plus rapides par niveau. Débloque les Dossiers Prioritaires."
 	},
 	{
 	 "name": "Les Tubes Pneumatiques (pshhh)",
-	 "desc": "Les dossiers voyagent en un souffle : le délai entre deux âmes est divisé par 2. Une capsule s'est perdue, elle va bien."
+	 "desc": "Les âmes arrivent deux fois plus vite (attente divisée par 2). Une capsule s'est perdue, elle va bien."
 	},
 	{
 	 "name": "Archives (très poussiéreuses)",
-	 "desc": "Les Éclats d'Éther non dépensés rapportent des intérêts composés : jusqu'à +100 % de production. Thésauriser, c'est du travail."
+	 "desc": "Les Éclats d'Éther non dépensés rapportent des intérêts : jusqu'à +100 % de production. Thésauriser, c'est du travail."
 	},
 	{
 	 "name": "Bureau des Rêves Oubliés (Bourse)",
-	 "desc": "La valeur des émotions fluctue comme un cours de bourse : sers l'émotion qui cote le plus haut. Conseil d'ami : pas de panique."
+	 "desc": "La valeur des émotions monte et descend : une âme de l'émotion la plus chère rapporte plus. Pas de panique."
 	},
 	{
 	 "name": "Service des Amours Manquées",
-	 "desc": "Sers deux âmes d'émotions compatibles (Joie et Espoir, Regret et Fierté) d'affilée pour monter un multiplicateur d'affinité. Cupidon a démissionné."
+	 "desc": "Sers d'affilée deux âmes d'émotions voisines (Joie et Espoir, Regret et Fierté) : récompense multipliée. Cupidon a démissionné."
 	},
 	{
 	 "name": "Bureau de la Direction (moquette)",
-	 "desc": "Là où se signent les réincarnations. Une fois acheté, tu peux réincarner l'immeuble contre des Tampons Karmiques. Fauteuil non inclus."
+	 "desc": "Là où se signent les réincarnations : une fois acheté, tu peux tout recommencer contre des Tampons Karmiques. Fauteuil non inclus."
 	}
 ]
 const NAV := {
@@ -210,51 +225,7 @@ const BUY_LINES := [
 	"Les formulaires ont fait la ola. Un par un."
 ]
 const HUD_CAPTIONS := [
-	"Éclats d'Éther (non remboursables)",
-	"Éclats d'Éther (légèrement tièdes)",
-	"Éclats d'Éther (cuvée du lundi)",
-	"Éclats d'Éther (ne pas avaler)",
-	"Éclats d'Éther (faits main, fantômes)",
-	"Éclats d'Éther (sans gluten)",
-	"Éclats d'Éther (ça brille, bon signe)",
-	"Éclats d'Éther (secouer avant usage)",
-	"Éclats d'Éther (ça tinte)",
-	"Éclats d'Éther (bio, probablement)",
-	"Éclats d'Éther (ouvert 24h/24)",
-	"Éclats d'Éther (déclarés au fisc astral)",
-	"Éclats d'Éther (pas des bonbons)",
-	"Éclats d'Éther (version longue)",
-	"Éclats d'Éther (à consommer rapidement)",
-	"Éclats d'Éther (monnaie de fantôme)",
-	"Éclats d'Éther (cadeau du tapis)",
-	"Éclats d'Éther (valeur déclarée : vague)",
-	"Éclats d'Éther (ça pétille)",
-	"Éclats d'Éther (ne pas plier)",
-	"Éclats d'Éther (attention, fragile)",
-	"Éclats d'Éther (chauds devant)",
-	"Éclats d'Éther (valables un siècle)",
-	"Éclats d'Éther (produit du terroir)",
 	"Éclats d'Éther",
-	"Éclats d'Éther (qualité guichet)",
-	"Éclats d'Éther (échantillon gratuit)",
-	"Éclats d'Éther (vu les circonstances)",
-	"Éclats d'Éther (hors taxes, hors vie)",
-	"Éclats d'Éther (comptés deux fois)",
-	"Éclats d'Éther (relus par le chat)",
-	"Éclats d'Éther (offre limitée, éternité)",
-	"Éclats d'Éther (emballés par stagiaire)",
-	"Éclats d'Éther (conforme au gabarit)",
-	"Éclats d'Éther (tampon inclus)",
-	"Éclats d'Éther (aucun fantôme lésé)",
-	"Éclats d'Éther (de la région)",
-	"Éclats d'Éther (sans effet secondaire)",
-	"Éclats d'Éther (nets d'impôts)",
-	"Éclats d'Éther (cliquez pour rien)",
-	"Éclats d'Éther (en promo, comme jamais)",
-	"Éclats d'Éther (ça compte quand même)",
-	"Éclats d'Éther (remboursés, peut-être)",
-	"Éclats d'Éther (reçus par le tube 3)",
-	"Éclats d'Éther (tu les as mérités)"
 ]
 const EGGS := {
 	"clock": [

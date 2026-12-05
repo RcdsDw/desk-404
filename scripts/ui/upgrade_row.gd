@@ -1,6 +1,6 @@
 class_name UpgradeRow
 extends Control
-## Une ligne de la liste des améliorations : nom drôle, effet, niveau et bouton d'achat (en EE).
+## Une ligne de la liste des améliorations : nom drôle, effet, niveau et bouton d'achat (en Éclats d'Éther).
 
 signal bought(id: String)
 
@@ -88,6 +88,7 @@ func _draw() -> void:
 		fill = fill.lightened(0.15 * _hover_t)
 	# achetable : contour épais ; inabordable : contour fin (le vert/gris ne porte pas seul l'information)
 	Sketch.rrect(self, BTN, 11.0, Access.paper(fill), Sketch.INK, Access.line_w(3.2 if can else 1.6), 90.0 + float(id.hash() % 20), false)
-	draw_string(Ui.body, Vector2(BTN.position.x, BTN.position.y + 22.0), "Niveau %d / %d" % [lvl, int(data["max_level"])], HORIZONTAL_ALIGNMENT_CENTER, BTN.size.x, 15, ink)
-	var txt := "Au maximum" if maxed else "%s EE" % Game.equip_cost(id).format()
-	draw_string(Ui.body, Vector2(BTN.position.x, BTN.position.y + 46.0), txt, HORIZONTAL_ALIGNMENT_CENTER, BTN.size.x, 18, ink if (can or maxed) else Access.text_col(ALERT))
+	var cx: float = BTN.position.x + BTN.size.x * 0.5
+	Sketch.text_fit(self, "Niveau %d / %d" % [lvl, int(data["max_level"])], cx, BTN.position.y + 22.0, 15, BTN.size.x - 16.0, ink)
+	var txt := "Au maximum" if maxed else "%s Éclats d'Éther" % Game.equip_cost(id).format()
+	Sketch.text_fit(self, txt, cx, BTN.position.y + 46.0, 18, BTN.size.x - 16.0, ink if (can or maxed) else Access.text_col(ALERT))

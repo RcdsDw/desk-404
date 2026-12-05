@@ -51,26 +51,26 @@ func _draw() -> void:
 	var mult_next := 1.0 + (Game.tk + gain) * 0.05
 
 	Sketch.title(self, "Formulaire de réincarnation", Vector2(0.0, 24.0), 22, ink)
-	Sketch.para(self, "La Direction accepte de remettre l'immeuble à zéro. En échange, chaque Tampon Karmique ajoute +5 % de production, pour toujours.", Vector2(0.0, 56.0), 18, 800.0, Access.soft_col)
+	Sketch.para(self, "Tu recommences l'immeuble de zéro. En échange, tu reçois des Tampons karmiques : chacun ajoute +5 % de production, pour toujours. Plus ta vie a rapporté d'Éclats d'Éther, plus tu en reçois.", Vector2(0.0, 56.0), 18, 800.0, Access.soft_col)
 
 	# colonnes « Tu perds » / « Tu gardes »
 	Sketch.rrect(self, Rect2(0.0, 100.0, 400.0, 150.0), 10.0, Sketch.CREAM, ink, 2.4, 80.0)
-	Sketch.title(self, "Remis à zéro", Vector2(16.0, 128.0), 18, ink)
-	Sketch.text(self, "Éclats d'Éther\nTous les étages et leurs niveaux", Vector2(16.0, 154.0), 18, ink)
+	Sketch.title(self, "Tu perds", Vector2(16.0, 128.0), 18, ink)
+	Sketch.text(self, "Tes Éclats d'Éther\nTous tes étages et leurs niveaux\nL'objet en cours de réparation\n(sauf ce que gardent tes règles)", Vector2(16.0, 154.0), 18, ink)
 	Sketch.rrect(self, Rect2(432.0, 100.0, 400.0, 150.0), 10.0, Sketch.CREAM, ink, 2.4, 81.0)
-	Sketch.title(self, "Conservé", Vector2(448.0, 128.0), 18, ink)
-	Sketch.text(self, "Poussière de Nostalgie\nCompétences et dossiers restaurés\nTampons Karmiques", Vector2(448.0, 154.0), 18, ink)
+	Sketch.title(self, "Tu gardes et tu gagnes", Vector2(448.0, 128.0), 18, ink)
+	Sketch.text(self, "Gardés : Poussière de nostalgie,\ncompétences, améliorations du guichet,\ndossiers restaurés\nGagnés : des Tampons karmiques", Vector2(448.0, 154.0), 18, ink)
 
 	# bilan chiffré
 	Sketch.text(self, "Éclats d'Éther de cette vie : %s" % Game.ee_run.format(), Vector2(0.0, 296.0), 22, ink)
 	Sketch.text(self, "Tampons Karmiques actuels : %d  (×%.2f)" % [Game.tk, mult_now], Vector2(0.0, 332.0), 22, ink)
 	var gain_col := Access.accent_col if can else Access.soft_col
 	Sketch.text(self, "Tampons à gagner maintenant : +%d  (×%.2f ensuite)" % [gain, mult_next], Vector2(0.0, 368.0), 24, gain_col)
-	var note := "Gain = (EE de la vie ÷ 1 M) ^ 0,35, arrondi à l'inférieur."
+	var note := "Calcul : (Éclats d'Éther de cette vie ÷ 1 million) ^ 0,35, arrondi à l'inférieur."
 	if Game.levels[Game.F_DIRECTION] < 1:
 		note = "Achète le Bureau de la Direction pour pouvoir signer."
 	elif gain < 1:
-		note = "Il faut au moins 1 M d'Éclats d'Éther cumulés pour gagner un tampon."
+		note = "Il faut au moins 1 million d'Éclats d'Éther gagnés dans cette vie pour obtenir un tampon."
 	Sketch.text(self, note, Vector2(0.0, 402.0), 18, Access.soft_col)
 
 	# bouton tampon
@@ -79,6 +79,6 @@ func _draw() -> void:
 		fill = Sketch.PAPER_DARK
 	Sketch.rrect(self, BTN, 12.0, fill, Color(ink, 1.0 if can else 0.4), 3.0, 82.0)
 	var label := "Signer la réincarnation" if _armed <= 0.0 else "Confirmer : tout recommencer ?"
-	Sketch.title(self, label, Vector2(BTN.position.x, BTN.position.y + 37.0), 18, ink if can else Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, BTN.size.x)
+	Sketch.text_fit(self, label, BTN.get_center().x, BTN.position.y + 37.0, 18, BTN.size.x - 24.0, ink if can else Access.soft_col, Ui.title)
 	if _flash > 0.0:
 		Sketch.stamp(self, "RÉINCARNÉ", Vector2(416.0, 580.0), 34, Access.alert_col, -0.08)

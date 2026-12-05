@@ -122,4 +122,4 @@ func _paint_title(ci: CanvasItem) -> void:
 		ci.draw_rect(Rect2(38.0 + w, 36.0, 3.0, 26.0), Color(Sketch.INK, 0.6))
 	var fill := Sketch.PAPER_DARK.lerp(Sketch.CREAM.lightened(0.2), _hover_t)
 	Sketch.rrect(ci, CLOSE_RECT, 10.0, fill, Sketch.INK, 2.4, 72.0, false)
-	Sketch.text(ci, "Fermer", Vector2(CLOSE_RECT.position.x + 10.0, CLOSE_RECT.position.y + 28.0), 20, Access.ink_col)
+	Sketch.text_fit(ci, "Fermer", CLOSE_RECT.position.x + CLOSE_RECT.size.x * 0.5, CLOSE_RECT.position.y + 28.0, 20, CLOSE_RECT.size.x - 20.0, Access.ink_col)

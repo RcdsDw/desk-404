@@ -28,6 +28,7 @@ var _buy_streak: int = 0
 var _last_buy_ms: int = 0
 var _overlays: Dictionary = {}       # nom -> Overlay
 var _nav: Dictionary = {}            # nom -> Button
+var _atelier_badge: Control          # tampon « À RÉPARER » pulsant sur le bouton Atelier
 var _registry_seen: int = 0
 var _ui_t: float = 0.0
 var _pause: PauseMenu
@@ -102,9 +103,16 @@ func _process(delta: float) -> void:
 		return
 	_ui_t = 0.1   # le texte du HUD, les lignes et la navigation se rafraîchissent à 10 Hz
 	_ee_label.text = Game.ee.format()
-	_rate_label.text = "+%s EE/s" % Game.total_prod().format()
+	_rate_label.text = "%s Éclats d'Éther par seconde" % Game.total_prod().format()
 	_pn_label.visible = Game.levels[Game.F_WORKSHOP] >= 1
-	_pn_label.text = "Poussière de nostalgie : %s" % Game.pn.format()
+	var pn_txt := "Poussière de nostalgie : %s" % Game.pn.format()
+	if Game.has_job() and bool(Game.current_job.get("assembled", false)):
+		var glue := Game.repair_pn_rate()
+		if glue > 0.0:
+			pn_txt += "   ·   colle : −%s par seconde" % BigNum.from_float(glue).format()
+		else:
+			pn_txt += "   ·   colle à sec : ralenti"
+	_pn_label.text = pn_txt
 	var meta := ""
 	if Game.tk > 0:
 		meta += "Tampons Karmiques : %d" % Game.tk
@@ -220,7 +228,7 @@ func _show_offline_toast() -> void:
 	if SaveManager.offline_gain.is_zero():
 		return
 	var secs := int(SaveManager.offline_seconds)
-	_show_toast("%d h %02d min d'absence : +%s EE" % [secs / 3600, (secs % 3600) / 60, SaveManager.offline_gain.format()], 7.0, "Pendant ton absence")
+	_show_toast("%d h %02d min d'absence : +%s Éclats d'Éther" % [secs / 3600, (secs % 3600) / 60, SaveManager.offline_gain.format()], 7.0, "Pendant ton absence")
 
 
 func _on_dossier_restored(id: int) -> void:
@@ -293,6 +301,13 @@ func _build_building() -> void:
 	ubox.add_theme_constant_override("separation", 8)
 	ubox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_upgrade_scroll.add_child(ubox)
+	var intro_text := "Ici, tu achètes du matériel avec des Éclats d'Éther, gagnés en servant les âmes. Chaque niveau acheté t'aide pour de bon : tapis plus rapide, âmes plus patientes, meilleures récompenses. Survole une ligne pour le détail."
+	var intro_lines: PackedStringArray = Typewriter.wrap(Ui.body, intro_text, 14, 340.0)
+	var intro := DrawLayer.new(func(ci: CanvasItem) -> void:
+		for k in intro_lines.size():
+			Sketch.text(ci, intro_lines[k], Vector2(8.0, 16.0 + 17.0 * k), 14, Access.soft_col))
+	intro.custom_minimum_size = Vector2(364.0, 12.0 + 17.0 * intro_lines.size())
+	ubox.add_child(intro)
 	for cat: Dictionary in EquipmentData.CATEGORIES:
 		var header := DrawLayer.new(func(ci: CanvasItem) -> void:
 			Sketch.title(ci, String(cat["name"]), Vector2(8.0, 20.0), 15, Sketch.ACCENT)
@@ -347,7 +362,7 @@ func _update_rows() -> void:
 		_rows[i].visible = Game.is_unlocked(i) or Game.is_unlocked(i - 1)
 
 
-## Une amélioration apparaît quand on a gagné assez d'EE ; l'onglet clignote en rouge quand on peut acheter.
+## Une amélioration apparaît quand on a gagné assez d'Éclats d'Éther ; l'onglet clignote en rouge quand on peut acheter.
 func _refresh_upgrades() -> void:
 	var affordable := false
 	var shown: Dictionary = {}
@@ -443,6 +458,28 @@ func _build_nav() -> void:
 		b.pressed.connect(func() -> void: _open(key))
 		add_child(b)
 		_nav[key] = b
+		if key == "Atelier":
+			_make_atelier_badge(b)
+
+
+## Tampon « À RÉPARER » qui pulse sur le bouton Atelier tant qu'un objet brisé attend d'être remonté.
+func _make_atelier_badge(b: Button) -> void:
+	var badge := Control.new()
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.size = Vector2(100.0, 22.0)
+	badge.position = Vector2(NAV_SIZE.x - 104.0, -17.0)
+	badge.pivot_offset = badge.size * 0.5
+	badge.visible = false
+	badge.draw.connect(func() -> void:
+		badge.draw_rect(Rect2(Vector2.ZERO, badge.size), Color(Sketch.CREAM, 0.94))
+		badge.draw_rect(Rect2(Vector2.ZERO, badge.size), Color(ALERT, 0.8), false, 1.5)
+		Sketch.stamp(badge, "À RÉPARER", badge.size * 0.5, 12, ALERT, -0.03))
+	b.add_child(badge)
+	_atelier_badge = badge
+	if not Access.reduced_motion:
+		var tw := badge.create_tween().set_loops()
+		tw.tween_property(badge, "scale", Vector2(1.1, 1.1), 0.55).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(badge, "scale", Vector2.ONE, 0.55).set_trans(Tween.TRANS_SINE)
 
 
 func _key_hint(screen: String) -> String:
@@ -464,6 +501,8 @@ func _update_nav() -> void:
 	var atelier_overlay: Overlay = _overlays["Atelier"]
 	var pending: bool = Game.has_job() and not atelier_overlay.visible
 	_set_nav_label("Atelier", "Atelier •" if pending else "Atelier", pending)
+	if _atelier_badge != null:
+		_atelier_badge.visible = workshop and pending and not bool(Game.current_job.get("assembled", false))
 	var registry: Overlay = _overlays["Registre"]
 	var unread: bool = Game.memos_seen.size() > _registry_seen and not registry.visible
 	_set_nav_label("Registre", "Registre •" if unread else "Registre", unread)

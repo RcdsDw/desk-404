@@ -76,8 +76,11 @@ func _draw() -> void:
 	var lift := (-2.0 * _hover_t + (2.0 if _down else 0.0)) * (0.0 if Access.reduced_motion else 1.0)
 	var r := Rect2(3.0, 3.0 + lift, size.x - 6.0, size.y - 8.0)
 	Sketch.rrect(self, r, 12.0, fill, Sketch.INK if not disabled else Sketch.INK_SOFT, Access.line_w(2.6 if not disabled else 1.4), 120.0 + text.length())
+	var max_w: float = r.size.x - 24.0
+	var cx: float = r.position.x + r.size.x * 0.5
 	if subtitle == "":
-		Sketch.title(self, text, Vector2(r.position.x, r.position.y + r.size.y * 0.5 + font_size * 0.36), font_size, ink, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		var fs: int = Sketch.fit_size(Ui.title, text, font_size, max_w)
+		Sketch.text_fit(self, text, cx, r.position.y + r.size.y * 0.5 + fs * 0.36, font_size, max_w, ink, Ui.title)
 	else:
-		Sketch.title(self, text, Vector2(r.position.x, r.position.y + 26.0), font_size, ink, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-		draw_string(Ui.body, Vector2(r.position.x, r.position.y + 48.0), subtitle, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, Access.soft_col)
+		Sketch.text_fit(self, text, cx, r.position.y + 26.0, font_size, max_w, ink, Ui.title)
+		Sketch.text_fit(self, subtitle, cx, r.position.y + 48.0, 16, max_w, Access.soft_col, Ui.body)

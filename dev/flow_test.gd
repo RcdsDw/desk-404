@@ -64,6 +64,17 @@ func _ready() -> void:
 	print("TK à gagner: ", prev, " (attendu floor(500^0.35)=8) | can: ", game.can_prestige())
 	game.prestige()
 	print("après prestige: tk=", game.tk, " ee=", game.ee.format(), " niveaux=", game.levels, " dossiers conservés=", game.dossiers_done)
+	# prestige avec un objet à l'atelier : le travail est abandonné, le comptoir n'est pas bloqué
+	game.levels[2] = 1
+	game.start_job(0, 3, 0, -1)
+	game.levels[7] = 1
+	game.ee_run = BigNum.from_float(5.0e8)
+	game.prestige()
+	await _wait(0.5)
+	print("prestige avec job: job vidé=", not game.has_job(), " | comptoir pas en réparation=", counter.state != 2," (état ", counter.state, ")")
+	# PN : une réparation rapporte nettement plus qu'elle ne coûte
+	var pj := {"fragments": 4, "dossier": -1}
+	print("PN réparation (4 fragments): gain ", game.repair_pn_gain(pj).to_float(), " coût ", game.repair_pn_cost(pj).to_float(), " net ", game.repair_pn_net(pj).to_float())
 	# compétence
 	game.pn = BigNum.from_float(100.0)
 	var sk := "scanner_aura"

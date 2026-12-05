@@ -132,8 +132,8 @@ func _draw() -> void:
 
 
 func _draw_header() -> void:
-	Sketch.title(self, "Poussière de Nostalgie", Vector2(MARGIN + 6.0, 36.0), 18, Access.soft_col)
-	Sketch.text(self, Game.pn.format() + " PN", Vector2(size.x - MARGIN - 6.0 - 300.0, 38.0), 26, Sketch.INK, HORIZONTAL_ALIGNMENT_RIGHT, 300.0)
+	Sketch.title(self, "Poussière de nostalgie en stock", Vector2(MARGIN + 6.0, 36.0), 18, Access.soft_col)
+	Sketch.text(self, Game.pn.format() + " Poussière de nostalgie", Vector2(size.x - MARGIN - 6.0 - 300.0, 38.0), 26, Sketch.INK, HORIZONTAL_ALIGNMENT_RIGHT, 300.0)
 
 
 func _draw_tabs() -> void:
@@ -150,7 +150,7 @@ func _draw_tabs() -> void:
 		var col := Sketch.INK if active else Access.soft_col
 		if sealed:
 			col = Access.soft_col
-		Sketch.title(self, label, Vector2(r.position.x, r.position.y + 23.0), 15, col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		Sketch.text_fit(self, label, r.get_center().x, r.position.y + 23.0, 15, r.size.x - 14.0, col, Ui.title)
 
 
 func _draw_branch_title() -> void:
@@ -234,7 +234,7 @@ func _draw_node(n: Dictionary) -> void:
 			cost_col = Access.soft_col
 		elif buyable:
 			cost_col = Access.accent_col
-		Sketch.text(self, Game.skill_cost(id).format() + " PN", Vector2(r.position.x, r.position.y + 44.0), 15, cost_col, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 10.0)
+		Sketch.text(self, Game.skill_cost(id).format() + " Poussière", Vector2(r.position.x, r.position.y + 44.0), 15, cost_col, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 10.0)
 
 
 func _draw_panel() -> void:
@@ -242,7 +242,13 @@ func _draw_panel() -> void:
 	var x := PANEL.position.x + 16.0
 	var y := PANEL.position.y
 	if _hover_id == "" or not Game.branch_unlocked(_branch):
-		Sketch.text(self, "Survole une case pour lire la fiche. Clic gauche : acheter un niveau.", Vector2(x, y + 36.0), 17, Access.soft_col)
+		var intro: Array[String] = [
+			"Les compétences s'achètent avec la Poussière de nostalgie, gagnée en réparant des objets à l'Atelier.",
+			"Chaque niveau acheté améliore ton bureau pour toujours, même après une réincarnation.",
+			"Survole une case pour lire sa fiche. Clic gauche : acheter un niveau.",
+		]
+		for k in intro.size():
+			Sketch.text(self, intro[k], Vector2(x, y + 36.0 + 28.0 * k), Sketch.fit_size(Ui.body, intro[k], 17, PANEL.size.x - 32.0), Access.soft_col)
 		return
 	var n: Dictionary = SkillsData.by_id(_hover_id)
 	if n.is_empty():
@@ -258,7 +264,7 @@ func _draw_panel() -> void:
 	elif not Game.skill_available(_hover_id):
 		last = "Verrouillé. Requiert : " + _requires_text(n)
 	else:
-		last = "Prochain niveau : %s PN" % Game.skill_cost(_hover_id).format()
+		last = "Prochain niveau : %s Poussière de nostalgie" % Game.skill_cost(_hover_id).format()
 		if not Game.can_buy_skill(_hover_id):
 			last += " (pas assez de Poussière)"
 	Sketch.text(self, last, Vector2(x, y + 98.0), 16, Access.accent_col if Game.can_buy_skill(_hover_id) else Access.soft_col)

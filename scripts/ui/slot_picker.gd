@@ -123,5 +123,5 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.12, 0.10, 0.08, 0.55))
 	Sketch.rrect(self, CARD, 16.0, Sketch.CREAM, Sketch.INK, 3.2, 190.0)
 	var title := "Charger une partie" if mode == "load" else "Nouvelle partie : choisis un emplacement"
-	Sketch.title(self, title, Vector2(CARD.position.x, CARD.position.y + 60.0), 28, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, CARD.size.x)
+	Sketch.text_fit(self, title, CARD.get_center().x, CARD.position.y + 60.0, 28, CARD.size.x - 48.0, Sketch.INK, Ui.title)
 	Sketch.line(self, Vector2(CARD.position.x + 60.0, CARD.position.y + 78.0), Vector2(CARD.end.x - 60.0, CARD.position.y + 78.0), Color(Sketch.INK, 0.5), 2.0, 191.0)

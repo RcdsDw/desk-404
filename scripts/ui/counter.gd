@@ -91,6 +91,7 @@ var _decor_layer: DrawLayer
 var _cat_zone: Control
 var _cat_squish: float = 0.0       # petit écrasement du chat quand on le caresse
 var _tween: Tween
+var _break_tw: Tween
 
 
 func _ready() -> void:
@@ -150,6 +151,7 @@ func _ready() -> void:
 
 	Access.ensure_loaded()
 	Game.repair_finished.connect(_on_repair_finished)
+	Game.job_cancelled.connect(_on_job_cancelled)
 	Game.equipment_changed.connect(func() -> void:
 		_static_layer.queue_redraw()
 		_cat_zone.visible = Game.equip_level("chat") >= 1
@@ -287,7 +289,7 @@ func _on_cat_input(event: InputEvent) -> void:
 		var gain := Game.pet_cat()
 		egg_triggered.emit("pet_cat", Vector2(150.0, 350.0))
 		if not gain.is_zero():
-			_float_text("+%s EE" % gain.format(), Vector2(120.0, 330.0))
+			_float_text("+%s Éclats d'Éther" % gain.format(), Vector2(120.0, 330.0))
 
 
 func _tick_automation(delta: float) -> void:
@@ -551,7 +553,7 @@ func _on_item_pressed(view: ItemView) -> void:
 		Game.fire("first_wrong")
 		_say_temp(_line("wrong"), 3.2)
 		return
-	if is_broken:
+	if is_broken and Game.levels[Game.F_WORKSHOP] >= 1:
 		_break_and_send(view)
 	else:
 		_serve(1.0, _arm_grabbing)
@@ -563,9 +565,11 @@ func _break_and_send(view: ItemView) -> void:
 	view.broken = true
 	Audio.sfx("piece")
 	_float_text("Il se brise !", Vector2(BELT_INNER.position.x + view.position.x, 500.0))
-	var tw := create_tween()
-	tw.tween_interval(0.8)
-	tw.tween_callback(func() -> void:
+	if _break_tw:
+		_break_tw.kill()
+	_break_tw = create_tween()
+	_break_tw.tween_interval(0.8)
+	_break_tw.tween_callback(func() -> void:
 		view.visible = false
 		_send_to_workshop())
 
@@ -579,6 +583,17 @@ func _send_to_workshop() -> void:
 	_say(_line("waiting"))
 	_float_text("Envoyé à l'Atelier", spirit.position + Vector2(40.0, 40.0))
 	job_sent.emit()
+
+
+## Prestige / cycle cosmique : l'Atelier disparaît avec son objet en cours. L'âme qui attendait la réparation repart,
+## et un nouveau fantôme arrive (sinon le comptoir resterait bloqué en réparation, sans aucune réplique).
+func _on_job_cancelled() -> void:
+	if _break_tw:
+		_break_tw.kill()
+	if state == State.REPAIRING:
+		_clue_text = ""
+		_temp_t = 0.0
+		_spawn()
 
 
 func _on_repair_finished(job: Dictionary, _summary: Dictionary) -> void:
@@ -605,7 +620,7 @@ func _serve(extra: float, by_arm: bool = false) -> void:
 	Audio.sfx("stamp")
 	if Game.chain >= 1:
 		Audio.sfx("fusion")
-	_float_text("+%s EE" % reward.format(), spirit.position + Vector2(130.0, 40.0))
+	_float_text("+%s Éclats d'Éther" % reward.format(), spirit.position + Vector2(130.0, 40.0))
 	_clue_text = ""
 	_temp_t = 0.0
 	var quick := mistakes == 0 and _wait_time < 10.0 and randf() < 0.35
@@ -622,7 +637,7 @@ func _serve(extra: float, by_arm: bool = false) -> void:
 func _grind() -> void:
 	state = State.LEAVING
 	var gain := Game.grind_soul()
-	_float_text("+%s PN" % gain.format(), spirit.position + Vector2(130.0, 40.0))
+	_float_text("+%s Poussière de nostalgie" % gain.format(), spirit.position + Vector2(130.0, 40.0))
 	_clue_text = ""
 	_hide_bubble()
 	_leave(0.2)

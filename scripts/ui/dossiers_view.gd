@@ -59,7 +59,7 @@ func _card_rect(i: int) -> Rect2:
 
 
 func _close_rect() -> Rect2:
-	return Rect2(DETAIL_RECT.end.x - 148.0, DETAIL_RECT.end.y - 58.0, 124.0, 38.0)
+	return Rect2(DETAIL_RECT.end.x - 164.0, DETAIL_RECT.end.y - 60.0, 140.0, 40.0)
 
 
 func _done(i: int) -> bool:
@@ -181,7 +181,7 @@ func _draw_detail(d: Dictionary) -> void:
 	Sketch.text(self, str(d["bonus_text"]), Vector2(bonus_rect.position.x + 12, bonus_rect.position.y + 46), 20, Access.accent_col, HORIZONTAL_ALIGNMENT_LEFT, bonus_rect.size.x - 24.0)
 	var cr: Rect2 = _close_rect()
 	Sketch.rrect(self, cr, 6.0, Sketch.ACCENT if _close_hover else Sketch.CREAM, Sketch.ACCENT, 2.2, 41.0)
-	Sketch.text(self, "Refermer", cr.position + Vector2(cr.size.x * 0.5, 26), 20, Sketch.CREAM if _close_hover else Access.accent_col, HORIZONTAL_ALIGNMENT_CENTER, cr.size.x)
+	Sketch.text_fit(self, "Refermer", cr.position.x + cr.size.x * 0.5, cr.position.y + cr.size.y * 0.5 + 7.0, 20, cr.size.x - 24.0, Sketch.CREAM if _close_hover else Access.accent_col)
 
 
 ## Partie défilante du détail : décès, épitaphe, fragments, post-it, relecture après le coffre.

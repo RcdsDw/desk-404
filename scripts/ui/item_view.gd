@@ -300,23 +300,36 @@ func _draw_ball() -> void:
 	Sketch.circle(self, Vector2.ZERO, 38.0, Sketch.SAGE.lerp(Sketch.GOLD, 0.5), Sketch.INK, 2.5, 1.0)
 	draw_arc(Vector2(-50, 0), 38.0, -0.85, 0.85, 16, _LN, 2.2, true)
 	draw_arc(Vector2(50, 0), 38.0, PI - 0.85, PI + 0.85, 16, _LN, 2.2, true)
+	_arc_hatch(Vector2.ZERO, 29.0, 36.0, 0.3, 1.3, 6)
 
 
 func _draw_music_box() -> void:
-	# couvercle ouvert (derrière)
+	# couvercle ouvert (derrière) avec son miroir
 	var lid := PackedVector2Array([Vector2(-34, -3), Vector2(-28, -25), Vector2(30, -25), Vector2(36, -3)])
 	_sh(lid, Sketch.WOOD_LIGHT, Sketch.INK, 2.5, 2.0)
-	# corps
+	_rd(Rect2(-22, -21, 44, 14), 2.0, Sketch.DUST_BLUE.lerp(Sketch.CREAM, 0.6), Sketch.INK_SOFT, 1.3, 11.0)
+	_shine(Vector2(-16, -18), Vector2(-8, -18), 1.5)
+	# pieds
+	_rd(Rect2(-34, 36, 10, 7), 2.0, Sketch.WOOD_DARK, Sketch.INK, 1.8, 12.0)
+	_rd(Rect2(24, 36, 10, 7), 2.0, Sketch.WOOD_DARK, Sketch.INK, 1.8, 13.0)
+	# corps avec panneau marqueté
 	_rd(Rect2(-38, -3, 76, 41), 4.0, Sketch.WOOD, Sketch.INK, 2.5, 3.0)
-	Sketch.line(self, Vector2(-30, 8), Vector2(30, 8), Sketch.WOOD_DARK, 2.0, 4.0)
+	_rd(Rect2(-30, 6, 60, 26), 2.0, Sketch.CLEAR, Sketch.WOOD_DARK, 1.6, 4.0)
+	_sh(PackedVector2Array([Vector2(0, 11), Vector2(8, 19), Vector2(0, 27), Vector2(-8, 19)]), Sketch.WOOD_LIGHT, Sketch.WOOD_DARK, 1.3, 14.0, 0.2)
+	_hatch(Vector2(-27, 10), Vector2(-27, 28), 5, Vector2(5, 3), Color(Sketch.WOOD_DARK, 0.5))
+	# fermoir doré
+	_rd(Rect2(-5, -8, 10, 12), 2.0, Sketch.GOLD, Sketch.INK, 1.8, 15.0)
+	draw_circle(Vector2(0, -2), 1.6, _LN)
 	# manivelle
 	Sketch.line(self, Vector2(38, 20), Vector2(46, 20), _LN, 2.5, 5.0, 0.3)
 	Sketch.line(self, Vector2(46, 20), Vector2(46, 30), _LN, 2.5, 6.0, 0.3)
 	Sketch.circle(self, Vector2(46, 32), 3.5, Sketch.GOLD, Sketch.INK, 2.0, 7.0)
-	# note de musique
+	# notes de musique
 	_sh(Sketch.ellipse_pts(Vector2(12, -33), 5.5, 4.0, 12), Sketch.INK, Sketch.INK, 1.5, 8.0, 0.2)
 	Sketch.line(self, Vector2(17, -33), Vector2(17, -49), _LN, 2.2, 9.0, 0.2)
 	Sketch.line(self, Vector2(17, -49), Vector2(26, -43), _LN, 2.2, 10.0, 0.2)
+	_sh(Sketch.ellipse_pts(Vector2(-18, -32), 4.5, 3.4, 10), Sketch.INK, Sketch.INK, 1.2, 16.0, 0.2)
+	Sketch.line(self, Vector2(-14, -32), Vector2(-14, -45), _LN, 2.0, 17.0, 0.2)
 
 
 func _draw_watch() -> void:
@@ -341,12 +354,19 @@ func _draw_watch() -> void:
 
 
 func _draw_letter() -> void:
+	# face avant : timbre, cachet et adresse
 	_rd(Rect2(-44, -28, 88, 58), 4.0, Sketch.CREAM, Sketch.INK, 2.5, 1.0)
-	Sketch.line(self, Vector2(-43, 29), Vector2(-10, 0), _LN, 1.8, 2.0, 0.6)
-	Sketch.line(self, Vector2(43, 29), Vector2(10, 0), _LN, 1.8, 3.0, 0.6)
-	var flap := PackedVector2Array([Vector2(-44, -28), Vector2(44, -28), Vector2(0, 6)])
-	_sh(flap, Sketch.PAPER_DARK, Sketch.INK, 2.5, 4.0)
-	Sketch.circle(self, Vector2(0, 6), 8.0, Sketch.STAMP.lerp(Sketch.CREAM, 0.3), Sketch.INK, 2.0, 5.0)
+	_hatch(Vector2(-40, 27), Vector2(40, 27), 14, Vector2(3, -5), Color(Sketch.INK, 0.14))
+	_rd(Rect2(20, -23, 19, 23), 1.0, Sketch.ACCENT.lerp(Sketch.CREAM, 0.5), Sketch.INK, 1.8, 2.0)
+	Sketch.circle(self, Vector2(29.5, -13), 5.0, Sketch.CREAM, Sketch.INK_SOFT, 1.3, 3.0)
+	Sketch.circle(self, Vector2(12, -6), 9.0, Sketch.CLEAR, Color(Sketch.INK_SOFT, 0.8), 1.4, 4.0)
+	Sketch.line(self, Vector2(-6, -12), Vector2(3, -12), Sketch.INK_SOFT, 1.3, 5.0, 0.3)
+	Sketch.line(self, Vector2(-6, -6), Vector2(2, -6), Sketch.INK_SOFT, 1.3, 6.0, 0.3)
+	Sketch.line(self, Vector2(-34, 4), Vector2(6, 4), _LN, 1.8, 7.0, 0.4)
+	Sketch.line(self, Vector2(-34, 12), Vector2(12, 12), Sketch.INK_SOFT, 1.6, 8.0, 0.4)
+	Sketch.line(self, Vector2(-34, 20), Vector2(-4, 20), Sketch.INK_SOFT, 1.6, 9.0, 0.4)
+	# petit coeur-sceau en coin
+	_sh(PackedVector2Array([Vector2(-34, -20), Vector2(-26, -20), Vector2(-24, -14), Vector2(-30, -8), Vector2(-36, -14)]), Sketch.STAMP.lerp(Sketch.CREAM, 0.35), Sketch.INK, 1.4, 10.0, 0.2)
 
 
 func _draw_medal() -> void:
@@ -386,26 +406,37 @@ func _draw_feather() -> void:
 	outline.append_array(left)
 	outline.append_array(right)
 	_sh(outline, Sketch.ACCENT.lerp(Sketch.CREAM, 0.6), Sketch.INK, 2.5, 1.0)
-	# barbes
-	for i in range(1, 10, 2):
+	# barbes (toutes), plus marquées côté ombre (hachures)
+	for i in range(1, 10):
 		var u2: float = i / 10.0
 		var ax2: Vector2 = p0.lerp(p1, 0.2 + 0.8 * u2)
 		var w2: float = 15.0 * sin(PI * pow(u2, 0.7))
 		var tip := dir * 6.0
-		Sketch.line(self, ax2, ax2 + nrm * w2 * 0.9 + tip, _LN, 1.2, 2.0 + i, 0.2)
-		Sketch.line(self, ax2, ax2 - nrm * w2 * 0.9 + tip, _LN, 1.2, 20.0 + i, 0.2)
-	# tige
-	Sketch.line(self, p0 - dir * 4.0, p1, _LN, 2.5, 3.0, 0.4)
+		Sketch.line(self, ax2, ax2 + nrm * w2 * 0.9 + tip, Color(_LN, 0.55), 1.1, 2.0 + i, 0.2)
+		Sketch.line(self, ax2, ax2 - nrm * w2 * 0.9 + tip, Color(_LN, 0.85), 1.3, 20.0 + i, 0.2)
+	# fente dans le vexille (silhouette de plume)
+	var fa: Vector2 = p0.lerp(p1, 0.2 + 0.8 * 0.62)
+	var fw: float = 15.0 * sin(PI * pow(0.62, 0.7))
+	draw_line(fa + nrm * fw, fa + nrm * fw * 0.3 + dir * 4.0, Sketch.PAPER, 2.5, true)
+	draw_line(fa + nrm * fw, fa + nrm * fw * 0.3 + dir * 4.0, Color(_LN, 0.6), 1.0, true)
+	# rachis et calamus nu, bout encré
+	Sketch.line(self, p0 - dir * 12.0, p1, _LN, 2.5, 3.0, 0.4)
+	Sketch.line(self, p0 - dir * 13.0, p0 - dir * 8.0, Sketch.INK, 3.5, 4.0, 0.1)
 
 
 func _draw_key() -> void:
-	# tige et dents
+	# panneton à encoches (derrière la tige)
+	_sh(PackedVector2Array([Vector2(3, 20), Vector2(22, 20), Vector2(22, 29), Vector2(14, 29), Vector2(14, 33), Vector2(22, 33), Vector2(22, 44), Vector2(3, 44)]), Sketch.GOLD, Sketch.INK, 2.5, 3.0, 0.5)
+	# tige avec bagues
 	_rd(Rect2(-5, -12, 10, 56), 3.0, Sketch.GOLD, Sketch.INK, 2.5, 1.0)
-	_rd(Rect2(5, 24, 15, 8), 2.0, Sketch.GOLD, Sketch.INK, 2.5, 2.0)
-	_rd(Rect2(5, 36, 11, 8), 2.0, Sketch.GOLD, Sketch.INK, 2.5, 3.0)
-	# anneau percé
+	_rd(Rect2(-8, -4, 16, 5), 2.0, Sketch.GOLD, Sketch.INK, 1.8, 2.0)
+	_rd(Rect2(-8, 8, 16, 5), 2.0, Sketch.GOLD, Sketch.INK, 1.8, 6.0)
+	# anneau trilobé percé
+	for q in [Vector2(-17, -30), Vector2(17, -30), Vector2(0, -44)]:
+		Sketch.circle(self, q, 6.0, Sketch.GOLD, Sketch.INK, 2.0, 7.0 + q.x)
 	Sketch.circle(self, Vector2(0, -28), 18.0, Sketch.GOLD, Sketch.INK, 2.5, 4.0)
 	Sketch.circle(self, Vector2(0, -28), 7.0, Sketch.CREAM, Sketch.INK, 2.0, 5.0)
+	_arc_hatch(Vector2(0, -28), 11.0, 16.0, 0.1, 1.4, 5)
 
 
 func _draw_sprout() -> void:
@@ -664,12 +695,21 @@ func _draw_balloon() -> void:
 
 
 func _draw_top() -> void:
+	# ficelle enroulée qui pend
+	draw_polyline(PackedVector2Array([Vector2(28, -12), Vector2(40, -6), Vector2(36, 8), Vector2(46, 20)]), _LN, 3.5, true)
+	draw_polyline(PackedVector2Array([Vector2(28, -12), Vector2(40, -6), Vector2(36, 8), Vector2(46, 20)]), Sketch.CREAM, 1.6, true)
 	_rd(Rect2(-4, -44, 8, 22), 2.0, Sketch.WOOD, Sketch.INK, 2.5, 1.0)
 	_sh(PackedVector2Array([Vector2(-28, -6), Vector2(28, -6), Vector2(4, 42), Vector2(-4, 42)]), Sketch.GOLD, Sketch.INK, 2.5, 2.0)
+	_sh(PackedVector2Array([Vector2(-4, 42), Vector2(4, 42), Vector2(0, 50)]), Sketch.STONE, Sketch.INK, 1.6, 7.0, 0.1)
 	Sketch.line(self, Vector2(-20, 6), Vector2(20, 6), Sketch.INK_SOFT, 1.8, 3.0, 0.2)
 	Sketch.line(self, Vector2(-13, 18), Vector2(13, 18), Sketch.INK_SOFT, 1.8, 4.0, 0.2)
+	Sketch.line(self, Vector2(-7, 30), Vector2(7, 30), Sketch.INK_SOFT, 1.6, 8.0, 0.2)
+	_hatch(Vector2(21, 0), Vector2(9, 26), 6, Vector2(-6, 2), Color(Sketch.INK, 0.22))
 	_rd(Rect2(-32, -22, 64, 18), 6.0, Sketch.STAMP.lerp(Sketch.CREAM, 0.5), Sketch.INK, 2.5, 5.0)
 	Sketch.line(self, Vector2(-26, -13), Vector2(26, -13), Sketch.CREAM, 2.0, 6.0, 0.1)
+	# marques de rotation
+	draw_arc(Vector2(0, -8), 44.0, PI * 0.82, PI * 0.95, 5, Color(Sketch.INK_SOFT, 0.5), 1.5, true)
+	draw_arc(Vector2(0, -8), 44.0, PI * 0.05, PI * 0.18, 5, Color(Sketch.INK_SOFT, 0.5), 1.5, true)
 
 
 func _draw_umbrella() -> void:
@@ -690,14 +730,27 @@ func _draw_umbrella() -> void:
 
 
 func _draw_corkscrew() -> void:
-	_rd(Rect2(-28, -40, 56, 12), 5.0, Sketch.WOOD, Sketch.INK, 2.5, 1.0)
-	Sketch.line(self, Vector2(0, -28), Vector2(0, -16), _LN, 3.0, 2.0, 0.2)
+	# poignée en T
+	_rd(Rect2(-30, -42, 60, 12), 6.0, Sketch.WOOD, Sketch.INK, 2.5, 1.0)
+	_grain(Rect2(-26, -42, 52, 12), 2, Color(Sketch.WOOD_DARK, 0.7), 2.0)
+	_rd(Rect2(-5, -31, 10, 12), 2.0, Sketch.STONE, Sketch.INK, 2.0, 3.0)
+	# hélice qui rétrécit vers la pointe
 	var helix := PackedVector2Array()
-	for i in 14:
-		helix.append(Vector2(sin(i * 1.7) * 11.0, -14.0 + i * 4.6))
+	for i in 41:
+		var t: float = i * 0.45
+		var r: float = 12.0 - i * 0.12
+		helix.append(Vector2(sin(t) * r, -18.0 + i * 0.85))
 	draw_polyline(helix, _LN, 6.0, true)
-	draw_polyline(helix, Sketch.STONE, 2.6, true)
-	_sh(PackedVector2Array([Vector2(-3, 44), Vector2(3, 44), Vector2(0, 50)]), Sketch.STONE, Sketch.INK, 1.5, 3.0, 0.1)
+	draw_polyline(helix, Sketch.STONE, 3.2, true)
+	for i in 40:
+		if cos(i * 0.45) > 0.0:
+			draw_line(helix[i], helix[i + 1], Color(Sketch.CREAM, 0.7), 1.2, true)
+	# bouchon de liège piqué au bout
+	_rd(Rect2(-9, 14, 18, 30), 4.0, Sketch.WOOD_LIGHT, Sketch.INK, 2.2, 4.0)
+	_rd(Rect2(-8, 36, 16, 7), 2.0, Sketch.STAMP.lerp(Sketch.WOOD, 0.5), Sketch.CLEAR, 0.0)
+	for q in [Vector2(-3, 20), Vector2(3, 26), Vector2(-2, 31)]:
+		draw_circle(q, 1.2, Color(Sketch.WOOD_DARK, 0.8))
+	_hatch(Vector2(5, 16), Vector2(5, 34), 4, Vector2(-3, 3), Color(Sketch.INK, 0.2))
 
 
 func _draw_frame() -> void:
@@ -724,12 +777,23 @@ func _draw_scarf() -> void:
 
 
 func _draw_vinyl() -> void:
-	Sketch.circle(self, Vector2.ZERO, 40.0, Sketch.INK_SOFT, Sketch.INK, 2.5, 1.0)
-	draw_arc(Vector2.ZERO, 32.0, 0.3, 2.4, 14, Color(Sketch.CREAM, 0.3), 1.5, true)
-	draw_arc(Vector2.ZERO, 25.0, 3.3, 5.6, 14, Color(Sketch.CREAM, 0.3), 1.5, true)
-	Sketch.circle(self, Vector2.ZERO, 13.0, Sketch.GOLD, Sketch.INK, 2.0, 2.0)
-	draw_circle(Vector2.ZERO, 2.5, Sketch.CREAM)
-	draw_polyline(PackedVector2Array([Vector2(10, -38), Vector2(6, -20), Vector2(12, -4), Vector2(-4, 14), Vector2(-14, 36)]), Sketch.CREAM, 1.8, true)
+	# disque qui sort de sa pochette
+	var c := Vector2(16, 2)
+	Sketch.circle(self, c, 32.0, Sketch.INK_SOFT, Sketch.INK, 2.5, 1.0)
+	draw_arc(c, 26.0, 0.3, 2.4, 14, Color(Sketch.CREAM, 0.3), 1.5, true)
+	draw_arc(c, 20.0, 3.3, 5.6, 14, Color(Sketch.CREAM, 0.3), 1.5, true)
+	draw_arc(c, 15.0, 0.5, 2.0, 10, Color(Sketch.CREAM, 0.25), 1.3, true)
+	Sketch.circle(self, c, 10.0, Sketch.GOLD, Sketch.INK, 2.0, 2.0)
+	draw_circle(c, 2.2, Sketch.CREAM)
+	draw_polyline(PackedVector2Array([c + Vector2(12, -30), c + Vector2(10, -16), c + Vector2(16, -2)]), Sketch.CREAM, 1.8, true)
+	# pochette cartonnée
+	_rd(Rect2(-44, -38, 58, 76), 3.0, Sketch.DUST_BLUE.lerp(Sketch.CREAM, 0.5), Sketch.INK, 2.5, 3.0)
+	Sketch.circle(self, Vector2(-15, -14), 13.0, Sketch.CLEAR, Sketch.INK_SOFT, 1.5, 4.0)
+	Sketch.circle(self, Vector2(-15, -14), 5.0, Sketch.STAMP.lerp(Sketch.CREAM, 0.4), Sketch.INK_SOFT, 1.2, 5.0)
+	Sketch.line(self, Vector2(-38, 12), Vector2(6, 12), _LN, 1.8, 6.0, 0.2)
+	Sketch.line(self, Vector2(-38, 20), Vector2(-8, 20), Sketch.INK_SOFT, 1.5, 7.0, 0.2)
+	Sketch.line(self, Vector2(-38, 28), Vector2(-16, 28), Sketch.INK_SOFT, 1.5, 8.0, 0.2)
+	_hatch(Vector2(10, -32), Vector2(10, 32), 10, Vector2(-4, 3), Color(Sketch.INK, 0.14))
 
 
 func _draw_mug() -> void:
@@ -829,9 +893,16 @@ func _draw_hourglass() -> void:
 	_sh(glass, Color(Sketch.CREAM, 0.9), Sketch.INK, 2.2, 3.0, 0.5)
 	_sh(PackedVector2Array([Vector2(-16, 34), Vector2(16, 34), Vector2(12, 24), Vector2(0, 16), Vector2(-12, 24)]), Sketch.GOLD, Sketch.CLEAR, 0.0)
 	_sh(PackedVector2Array([Vector2(-14, -33), Vector2(14, -33), Vector2(8, -24), Vector2(0, -16), Vector2(-8, -24)]), Sketch.GOLD, Sketch.CLEAR, 0.0)
+	# hachures dans le sable et filet qui tombe
+	_hatch(Vector2(-11, 30), Vector2(11, 30), 5, Vector2(3, 3), Color(Sketch.INK, 0.28))
+	_hatch(Vector2(-9, -30), Vector2(9, -30), 4, Vector2(3, 3), Color(Sketch.INK, 0.28))
 	Sketch.line(self, Vector2(0, -8), Vector2(0, 16), Sketch.GOLD, 1.5, 4.0, 0.1)
+	draw_circle(Vector2(0, 0), 1.2, Sketch.GOLD.darkened(0.2))
+	draw_circle(Vector2(0, 9), 1.2, Sketch.GOLD.darkened(0.2))
 	_rd(Rect2(-32, -46, 64, 10), 3.0, Sketch.WOOD, Sketch.INK, 2.5, 5.0)
 	_rd(Rect2(-32, 36, 64, 10), 3.0, Sketch.WOOD, Sketch.INK, 2.5, 6.0)
+	Sketch.line(self, Vector2(-24, -41), Vector2(24, -41), Color(Sketch.WOOD_DARK, 0.6), 1.3, 11.0, 0.2)
+	Sketch.line(self, Vector2(-24, 41), Vector2(24, 41), Color(Sketch.WOOD_DARK, 0.6), 1.3, 12.0, 0.2)
 
 
 func _draw_suitcase() -> void:
@@ -839,13 +910,19 @@ func _draw_suitcase() -> void:
 	draw_polyline(PackedVector2Array([Vector2(-14, -16), Vector2(-14, -28), Vector2(14, -28), Vector2(14, -16)]), Sketch.WOOD_DARK, 2.0, true)
 	_rd(Rect2(-42, -18, 84, 58), 6.0, Sketch.WOOD, Sketch.INK, 2.5, 1.0)
 	Sketch.line(self, Vector2(-42, 10), Vector2(42, 10), Sketch.WOOD_DARK, 2.0, 2.0, 0.3)
+	# sangles verticales
+	_rd(Rect2(-30, -18, 6, 58), 1.0, Sketch.WOOD_DARK, Sketch.INK, 1.5, 8.0)
+	_rd(Rect2(24, -18, 6, 58), 1.0, Sketch.WOOD_DARK, Sketch.INK, 1.5, 9.0)
 	for q in [Vector2(-42, -18), Vector2(30, -18), Vector2(-42, 28), Vector2(30, 28)]:
 		_rd(Rect2(q.x, q.y, 12, 12), 2.0, Sketch.GOLD, Sketch.INK, 1.8, 3.0 + q.x * 0.1)
 	_rd(Rect2(-22, -6, 10, 8), 2.0, Sketch.GOLD, Sketch.INK, 1.8, 4.0)
 	_rd(Rect2(12, -6, 10, 8), 2.0, Sketch.GOLD, Sketch.INK, 1.8, 5.0)
-	draw_polyline(PackedVector2Array([Vector2(26, 12), Vector2(20, 18), Vector2(24, 24), Vector2(16, 28)]), Sketch.WOOD_DARK, 2.0, true)
-	Sketch.circle(self, Vector2(-22, 22), 6.0, Sketch.DUST_BLUE, Sketch.INK, 1.5, 6.0)
-	_rd(Rect2(-10, 18, 16, 10), 2.0, Sketch.STAMP.lerp(Sketch.CREAM, 0.55), Sketch.INK, 1.5, 7.0)
+	# autocollants : rond bleu et étiquette rouge
+	Sketch.circle(self, Vector2(-14, 22), 6.0, Sketch.DUST_BLUE, Sketch.INK, 1.5, 6.0)
+	_rd(Rect2(-4, 18, 18, 11), 2.0, Sketch.STAMP.lerp(Sketch.CREAM, 0.55), Sketch.INK, 1.5, 7.0)
+	Sketch.line(self, Vector2(-1, 23), Vector2(11, 23), Sketch.INK_SOFT, 1.0, 10.0, 0.1)
+	# usure : hachures en bas
+	_hatch(Vector2(-22, 33), Vector2(22, 33), 12, Vector2(3, 5), Color(Sketch.INK, 0.22))
 
 
 func _draw_lotto() -> void:
@@ -863,14 +940,24 @@ func _draw_lotto() -> void:
 
 
 func _draw_candle() -> void:
-	_sh(Sketch.ellipse_pts(Vector2(0, 44), 28.0, 6.0, 16), Sketch.STONE, Sketch.INK, 2.2, 1.0, 0.5)
-	_rd(Rect2(-14, -8, 28, 52), 4.0, Sketch.CREAM, Sketch.INK, 2.5, 2.0)
-	_sh(Sketch.ellipse_pts(Vector2(-8, 8), 3.5, 11.0, 10), Sketch.CREAM, Sketch.INK, 1.5, 3.0, 0.2)
-	_sh(Sketch.ellipse_pts(Vector2(8, 4), 3.0, 8.0, 10), Sketch.CREAM, Sketch.INK, 1.5, 4.0, 0.2)
-	Sketch.line(self, Vector2(0, -8), Vector2(0, -18), _LN, 2.0, 5.0, 0.1)
+	# anse du bougeoir
+	draw_arc(Vector2(30, 38), 8.0, -PI * 0.5, PI * 0.5, 10, _LN, 6.0, true)
+	draw_arc(Vector2(30, 38), 8.0, -PI * 0.5, PI * 0.5, 10, Sketch.GOLD, 3.0, true)
+	# bougie, flaque de cire, coulures
+	_rd(Rect2(-13, -8, 26, 44), 4.0, Sketch.CREAM, Sketch.INK, 2.5, 2.0)
+	_hatch(Vector2(7, -2), Vector2(7, 32), 8, Vector2(4, -3), Color(Sketch.INK, 0.16))
+	_sh(Sketch.ellipse_pts(Vector2(0, -8), 13.0, 3.5, 14), Sketch.PAPER_DARK, Sketch.INK, 1.5, 7.0, 0.2)
+	_sh(Sketch.ellipse_pts(Vector2(-8, 4), 3.5, 11.0, 10), Sketch.CREAM, Sketch.INK, 1.5, 3.0, 0.2)
+	_sh(Sketch.ellipse_pts(Vector2(8, 0), 3.0, 8.0, 10), Sketch.CREAM, Sketch.INK, 1.5, 4.0, 0.2)
+	# plateau du bougeoir
+	_sh(Sketch.ellipse_pts(Vector2(0, 38), 30.0, 7.0, 18), Sketch.GOLD, Sketch.INK, 2.2, 1.0, 0.5)
+	# mèche, flamme et lueur
+	Sketch.line(self, Vector2(0, -9), Vector2(0, -19), _LN, 2.0, 5.0, 0.1)
 	var flame := PackedVector2Array([Vector2(0, -46), Vector2(8, -30), Vector2(6, -19), Vector2(-6, -19), Vector2(-8, -30)])
 	_sh(flame, Sketch.GOLD.lerp(Sketch.CREAM, 0.3), Sketch.INK, 2.0, 6.0, 0.4)
 	_sh(PackedVector2Array([Vector2(0, -34), Vector2(3, -27), Vector2(-3, -27)]), Sketch.CREAM, Sketch.CLEAR, 0.0)
+	draw_arc(Vector2(0, -32), 20.0, PI * 1.15, PI * 1.4, 6, Color(Sketch.GOLD, 0.5), 1.5, true)
+	draw_arc(Vector2(0, -32), 20.0, PI * 1.6, PI * 1.85, 6, Color(Sketch.GOLD, 0.5), 1.5, true)
 
 
 func _draw_map() -> void:
@@ -878,7 +965,16 @@ func _draw_map() -> void:
 	_sh(PackedVector2Array([Vector2(-42, -32), Vector2(-8, -35), Vector2(42, -32), Vector2(40, 0), Vector2(43, 33), Vector2(8, 30), Vector2(-42, 33), Vector2(-39, 0)]), parch, Sketch.INK, 2.5, 1.0)
 	Sketch.line(self, Vector2(-14, -34), Vector2(-14, 32), Color(Sketch.WOOD_DARK, 0.6), 1.5, 2.0, 0.3)
 	Sketch.line(self, Vector2(14, -34), Vector2(14, 32), Color(Sketch.WOOD_DARK, 0.6), 1.5, 3.0, 0.3)
+	# île, vagues et rose des vents
 	_sh(PackedVector2Array([Vector2(-34, -20), Vector2(-24, -26), Vector2(-14, -18), Vector2(-20, -10), Vector2(-32, -10)]), Sketch.SAGE, Sketch.INK, 1.5, 4.0, 0.3)
+	_hatch(Vector2(-30, -14), Vector2(-20, -14), 4, Vector2(2, 3), Color(Sketch.INK, 0.25))
+	draw_arc(Vector2(-4, 24), 5.0, PI * 1.1, PI * 1.9, 6, Color(Sketch.DUST_BLUE.darkened(0.2), 0.9), 1.5, true)
+	draw_arc(Vector2(6, 24), 5.0, PI * 1.1, PI * 1.9, 6, Color(Sketch.DUST_BLUE.darkened(0.2), 0.9), 1.5, true)
+	draw_arc(Vector2(-26, 2), 4.0, PI * 1.1, PI * 1.9, 6, Color(Sketch.DUST_BLUE.darkened(0.2), 0.9), 1.5, true)
+	Sketch.circle(self, Vector2(30, -20), 7.0, Sketch.CLEAR, Sketch.INK_SOFT, 1.3, 7.0)
+	draw_line(Vector2(30, -26), Vector2(30, -14), _LN, 1.3, true)
+	draw_line(Vector2(24, -20), Vector2(36, -20), _LN, 1.3, true)
+	# parcours en pointillés et croix du trésor
 	var route := PackedVector2Array([Vector2(-22, -4), Vector2(-8, 8), Vector2(6, 2), Vector2(14, 14), Vector2(24, 12)])
 	for i in route.size() - 1:
 		var a := route[i]
@@ -888,8 +984,10 @@ func _draw_map() -> void:
 			var p0 := a.lerp(b, float(k) / n)
 			var p1 := a.lerp(b, (k + 0.5) / n)
 			draw_line(p0, p1, Sketch.INK_SOFT, 1.6, true)
-	Sketch.line(self, Vector2(18, 6), Vector2(32, 20), Sketch.STAMP, 3.0, 5.0, 0.2)
-	Sketch.line(self, Vector2(32, 6), Vector2(18, 20), Sketch.STAMP, 3.0, 6.0, 0.2)
+	Sketch.line(self, Vector2(18, 6), Vector2(32, 20), Sketch.STAMP, 3.2, 5.0, 0.2)
+	Sketch.line(self, Vector2(32, 6), Vector2(18, 20), Sketch.STAMP, 3.2, 6.0, 0.2)
+	# coin corné
+	_sh(PackedVector2Array([Vector2(-42, 33), Vector2(-40, 15), Vector2(-24, 31)]), parch.darkened(0.12), Sketch.INK, 1.6, 8.0, 0.2)
 
 
 # ---------------------------------------------------------------- aides de relief
@@ -926,6 +1024,21 @@ func _shift(pts: PackedVector2Array, off: Vector2) -> PackedVector2Array:
 	for q in pts:
 		out.append(q + off)
 	return out
+
+
+## Hachures parallèles de crayon : n traits partant de points répartis entre a et b, chacun de vecteur d.
+func _hatch(a: Vector2, b: Vector2, n: int, d: Vector2, col: Color = Color(Sketch.INK, 0.22), w: float = 1.1) -> void:
+	for k in n:
+		var p := a.lerp(b, (float(k) + 0.5) / float(n))
+		draw_line(p, p + d, col, w, true)
+
+
+## Bande de hachures radiales (ombre au bord d'un rond), entre les rayons r0 et r1, angles a0..a1.
+func _arc_hatch(c: Vector2, r0: float, r1: float, a0: float, a1: float, n: int, col: Color = Color(Sketch.INK, 0.2)) -> void:
+	for k in n:
+		var a: float = lerpf(a0, a1, (float(k) + 0.5) / float(n))
+		var dir := Vector2(cos(a), sin(a))
+		draw_line(c + dir * r0, c + dir * r1, col, 1.1, true)
 
 
 func _draw_touch() -> void:
@@ -969,7 +1082,7 @@ func _draw_touch() -> void:
 				st.append(Vector2(-31 + k * 11, -8))
 			draw_multiline(st, Color(Sketch.CREAM, 0.6), 1.2, true)
 		15:
-			draw_arc(Vector2.ZERO, 36.0, -2.6, -1.9, 8, Color(Sketch.CREAM, 0.35), 3.0, true)
+			draw_arc(Vector2(16, 2), 28.0, -1.3, -0.5, 8, Color(Sketch.CREAM, 0.35), 3.0, true)
 		16:
 			_shine(Vector2(-20, -16), Vector2(-20, 14), 3.0)
 		17:
@@ -1028,6 +1141,9 @@ func _draw_cone() -> void:
 
 func _draw_monkey() -> void:
 	var fur := Sketch.WOOD
+	var tail := PackedVector2Array([Vector2(12, 40), Vector2(28, 48), Vector2(40, 42), Vector2(42, 32)])
+	draw_polyline(tail, _LN, 6.0, true)
+	draw_polyline(tail, fur, 3.0, true)
 	_sh(_ell(Vector2(0, 22), 17.0, 20.0, 0.0), fur, Sketch.INK, 2.5, 1.0)
 	_sh(_ell(Vector2(0, 26), 10.0, 12.0, 0.0, 12), Sketch.WOOD_LIGHT, Sketch.CLEAR, 0.0)
 	for sgn in [-1.0, 1.0]:
@@ -1044,6 +1160,11 @@ func _draw_monkey() -> void:
 	draw_arc(Vector2(0, -6), 5.0, 0.3, PI - 0.3, 8, _LN, 1.8, true)
 	_sh(PackedVector2Array([Vector2(-8, -28), Vector2(8, -28), Vector2(6, -38), Vector2(-6, -38)]), Sketch.STAMP.lerp(Sketch.CREAM, 0.5), Sketch.INK, 2.0, 12.0, 0.3)
 	_hl(Vector2(-8, -20), 2.5)
+	_arc_hatch(Vector2(0, 22), 13.0, 17.0, 0.3, 1.3, 4)
+	for sgn in [-1.0, 1.0]:
+		draw_line(Vector2(sgn * 44.0, -10.0), Vector2(sgn * 49.0, -18.0), Sketch.INK_SOFT, 1.6, true)
+		draw_line(Vector2(sgn * 36.0, -14.0), Vector2(sgn * 38.0, -24.0), Sketch.INK_SOFT, 1.6, true)
+		draw_line(Vector2(sgn * 28.0, -12.0), Vector2(sgn * 26.0, -20.0), Sketch.INK_SOFT, 1.6, true)
 
 
 func _draw_whistle() -> void:
@@ -1184,18 +1305,28 @@ func _draw_teddy() -> void:
 	var fur := Sketch.WOOD
 	for sgn in [-1.0, 1.0]:
 		_sh(_ell(Vector2(sgn * 15.0, 40.0), 9.0, 9.0, 0.0, 12), fur, Sketch.INK, 2.2, 1.0 + sgn)
+		_sh(_ell(Vector2(sgn * 15.0, 41.0), 4.5, 4.5, 0.0, 8), Sketch.WOOD_LIGHT, Sketch.CLEAR, 0.0)
 		_sh(_ell(Vector2(sgn * 28.0, 12.0), 8.0, 15.0, sgn * 0.4, 12), fur, Sketch.INK, 2.2, 3.0 + sgn)
 		Sketch.circle(self, Vector2(sgn * 16.0, -38.0), 7.0, fur, Sketch.INK, 2.2, 5.0 + sgn)
 		Sketch.circle(self, Vector2(sgn * 16.0, -38.0), 3.0, Sketch.WOOD_LIGHT, Sketch.CLEAR, 0.0)
 	_sh(_ell(Vector2(0, 22), 23.0, 24.0, 0.0, 18), fur, Sketch.INK, 2.5, 7.0)
 	_sh(_ell(Vector2(0, 26), 12.0, 14.0, 0.0, 12), Sketch.WOOD_LIGHT, Sketch.CLEAR, 0.0)
+	_arc_hatch(Vector2(0, 22), 18.0, 22.0, 0.2, 1.3, 6)
 	Sketch.circle(self, Vector2(0, -20), 21.0, fur, Sketch.INK, 2.5, 8.0)
 	_sh(_ell(Vector2(0, -13), 10.0, 8.0, 0.0, 12), Sketch.WOOD_LIGHT, Sketch.INK, 1.8, 9.0, 0.3)
 	draw_circle(Vector2(0, -16), 2.6, _LN)
+	draw_arc(Vector2(0, -12), 4.0, 0.4, PI - 0.4, 6, _LN, 1.5, true)
 	draw_circle(Vector2(-8, -24), 2.0, _LN)
+	# oeil-bouton cousu en croix : détail qui distingue l'ours abîmé
 	var bx := Vector2(8, -24)
 	draw_line(bx + Vector2(-3, -3), bx + Vector2(3, 3), _LN, 1.8, true)
 	draw_line(bx + Vector2(3, -3), bx + Vector2(-3, 3), _LN, 1.8, true)
+	# noeud papillon
+	var bow := Sketch.STAMP.lerp(Sketch.CREAM, 0.45)
+	_sh(PackedVector2Array([Vector2(0, 2), Vector2(-12, -3), Vector2(-12, 8)]), bow, Sketch.INK, 1.6, 12.0, 0.2)
+	_sh(PackedVector2Array([Vector2(0, 2), Vector2(12, -3), Vector2(12, 8)]), bow, Sketch.INK, 1.6, 13.0, 0.2)
+	Sketch.circle(self, Vector2(0, 2), 3.0, bow.darkened(0.1), Sketch.INK, 1.4, 14.0)
+	# pièce cousue sur le ventre
 	_sh(PackedVector2Array([Vector2(6, 16), Vector2(18, 16), Vector2(18, 28), Vector2(6, 28)]), Sketch.CREAM, Sketch.INK_SOFT, 1.2, 10.0, 0.3)
 	var stitch := PackedVector2Array([Vector2(8, 16), Vector2(8, 28), Vector2(12, 16), Vector2(12, 28), Vector2(16, 16), Vector2(16, 28)])
 	draw_multiline(stitch, Color(Sketch.INK_SOFT, 0.7), 1.0, true)
@@ -1347,15 +1478,21 @@ func _draw_waxseal() -> void:
 
 
 func _draw_palette() -> void:
-	Sketch.line(self, Vector2(46, -44), Vector2(16, -14), Sketch.WOOD_DARK, 4.0, 1.0, 0.3)
-	Sketch.line(self, Vector2(18, -16), Vector2(8, -6), Sketch.STONE, 5.0, 2.0, 0.2)
-	Sketch.line(self, Vector2(8, -6), Vector2(2, 0), Sketch.ACCENT.lerp(Sketch.CREAM, 0.4), 4.5, 3.0, 0.2)
 	_sh(_ell(Vector2(0, 8), 42.0, 31.0, 0.1, 24), Sketch.WOOD_LIGHT.lerp(Sketch.CREAM, 0.35), Sketch.INK, 2.5, 4.0)
+	_arc_hatch(Vector2(0, 8), 34.0, 40.0, 0.2, 1.6, 8)
 	_sh(_ell(Vector2(-20, 18), 7.0, 5.0, 0.0, 10), Sketch.PAPER, Sketch.INK, 2.0, 5.0, 0.3)
 	var dabs: Array = [[Vector2(-26, -8), Sketch.STAMP.lerp(Sketch.CREAM, 0.4)], [Vector2(-8, -16), Sketch.DUST_BLUE], [Vector2(12, -12), Sketch.GOLD], [Vector2(28, 2), Sketch.SAGE], [Vector2(22, 22), Sketch.ACCENT.lerp(Sketch.CREAM, 0.4)], [Vector2(0, 28), Sketch.CREAM]]
 	for k in dabs.size():
 		_sh(_ell(dabs[k][0], 7.0, 5.5, 0.3 * k, 10), dabs[k][1], Sketch.INK, 1.4, 6.0 + k, 0.3)
-	_hl(Vector2(-32, -2), 2.0)
+		_hl(dabs[k][0] + Vector2(-2, -2), 1.3)
+	# pinceau posé en travers, devant la palette
+	Sketch.line(self, Vector2(48, -46), Vector2(20, -18), _LN, 5.0, 1.0, 0.3)
+	Sketch.line(self, Vector2(48, -46), Vector2(20, -18), Sketch.WOOD_DARK, 3.0, 1.0, 0.3)
+	Sketch.line(self, Vector2(20, -18), Vector2(11, -9), _LN, 8.0, 2.0, 0.2)
+	Sketch.line(self, Vector2(20, -18), Vector2(11, -9), Sketch.STONE, 5.5, 2.0, 0.2)
+	Sketch.line(self, Vector2(11, -9), Vector2(3, -1), _LN, 6.5, 3.0, 0.2)
+	Sketch.line(self, Vector2(11, -9), Vector2(3, -1), Sketch.STAMP.lerp(Sketch.CREAM, 0.35), 4.0, 3.0, 0.2)
+	_shine(Vector2(44, -44), Vector2(30, -30), 1.2)
 
 
 func _draw_arms() -> void:
@@ -1450,23 +1587,33 @@ func _draw_boarding() -> void:
 
 
 func _draw_nest() -> void:
-	_sh(_ell(Vector2(0, 18), 40.0, 20.0, 0.0, 22), Sketch.WOOD_DARK, Sketch.INK, 2.5, 1.0)
-	_sh(_ell(Vector2(0, 4), 11.0, 14.0, 0.0, 14), Sketch.CREAM, Sketch.INK, 2.2, 2.0, 0.5)
-	for q in [Vector2(-4, 0), Vector2(4, 6), Vector2(-2, 10), Vector2(5, -4)]:
-		draw_circle(q, 1.3, Sketch.SAGE.darkened(0.1))
+	# brindilles qui dépassent de la silhouette
+	Sketch.line(self, Vector2(-34, 10), Vector2(-48, -4), Sketch.WOOD_DARK, 2.4, 20.0, 0.3)
+	Sketch.line(self, Vector2(32, 8), Vector2(47, -8), Sketch.WOOD_DARK, 2.4, 21.0, 0.3)
+	Sketch.line(self, Vector2(-26, 2), Vector2(-34, -14), Sketch.WOOD_DARK, 2.0, 22.0, 0.3)
+	_sh(_ell(Vector2(0, 16), 40.0, 20.0, 0.0, 22), Sketch.WOOD_DARK, Sketch.INK, 2.5, 1.0)
+	# trois oeufs tachetés
+	var egg := Sketch.DUST_BLUE.lerp(Sketch.CREAM, 0.6)
+	_sh(_ell(Vector2(-12, 4), 9.0, 11.0, -0.2, 14), egg, Sketch.INK, 2.0, 2.0, 0.4)
+	_sh(_ell(Vector2(12, 4), 9.0, 11.0, 0.2, 14), egg, Sketch.INK, 2.0, 5.0, 0.4)
+	_sh(_ell(Vector2(0, -5), 9.0, 11.0, 0.0, 14), egg, Sketch.INK, 2.0, 6.0, 0.4)
+	for q in [Vector2(-15, 6), Vector2(-9, 1), Vector2(10, 7), Vector2(15, 2), Vector2(-3, -8), Vector2(3, -2)]:
+		draw_circle(q, 1.2, Sketch.SAGE.darkened(0.2))
+	_hatch(Vector2(-16, -2), Vector2(-16, 12), 3, Vector2(3, 2), Color(Sketch.INK, 0.2))
+	# bord tressé de brindilles
 	var front := PackedVector2Array()
 	for i in 11:
 		var a: float = PI * i / 10.0
-		front.append(Vector2(cos(a) * 40.0, 18.0 + sin(a) * 20.0))
+		front.append(Vector2(cos(a) * 40.0, 16.0 + sin(a) * 20.0))
 	_sh(front, Sketch.WOOD, Sketch.INK, 2.5, 3.0, 0.6)
 	var tw := PackedVector2Array()
-	for k in 7:
-		var a1: float = PI * (0.08 + k * 0.13)
-		var a2: float = a1 + 0.5 - (k % 2) * 0.9
-		tw.append(Vector2(cos(a1) * 36.0, 18.0 + sin(a1) * 17.0))
-		tw.append(Vector2(cos(a2) * 30.0, 18.0 + sin(a2) * 13.0 + 2.0))
+	for k in 8:
+		var a1: float = PI * (0.06 + k * 0.12)
+		var a2: float = a1 + 0.55 - (k % 2) * 1.0
+		tw.append(Vector2(cos(a1) * 37.0, 16.0 + sin(a1) * 17.0))
+		tw.append(Vector2(cos(a2) * 29.0, 16.0 + sin(a2) * 12.0 + 2.0))
 	draw_multiline(tw, Color(Sketch.WOOD_DARK, 0.9), 1.8, true)
-	_hl(Vector2(-4, -3), 2.0)
+	_hl(Vector2(-6, -9), 2.0)
 
 
 func _draw_bottle() -> void:
