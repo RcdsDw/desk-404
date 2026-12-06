@@ -35,7 +35,7 @@ func _process(delta: float) -> void:
 	_acc += delta
 	# Redessin seulement quand quelque chose change : le dessin crayonné coûte cher (et plus encore en rendu logiciel).
 	if _hover_t != prev_h or _bounce > 0.001:
-		if _acc >= 0.033:
+		if _acc >= 0.033 or (_bounce <= 0.001 and is_equal_approx(_hover_t, 1.0 if _hover_btn else 0.0)):
 			_acc = 0.0
 			_art.queue_redraw()
 	elif _acc >= 0.2:

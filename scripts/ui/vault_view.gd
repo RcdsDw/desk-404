@@ -9,6 +9,7 @@ const BTN_B := Rect2(266.0, 504.0, 300.0, 54.0)
 
 var _hover: String = ""
 var _t: float = 0.0
+var _redraw_acc: float = 0.0
 var _kb: int = -1   # index dans `_buttons()` sous le clavier (-1 : anneau caché)
 
 
@@ -22,7 +23,15 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_t += delta
-	Sketch.redraw_tick(self, delta)
+	_redraw_acc += delta
+	if _redraw_acc >= 0.25 or Game.can_open_vault():   # la molette ne tourne que coffre prêt ; sinon 4 Hz suffisent
+		_redraw_acc = 0.0
+		Sketch.redraw_tick(self, delta)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT:
+		_hover = ""
 
 
 func _buttons() -> Array:

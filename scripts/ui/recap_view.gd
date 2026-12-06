@@ -100,7 +100,8 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_typer.tick(delta)
-	queue_redraw()
+	if _t < 3.0 or not _typer.done:   # apparition des lignes (≈ 2,5 s) puis page fixe : plus de redessin
+		queue_redraw()
 
 
 func _draw() -> void:

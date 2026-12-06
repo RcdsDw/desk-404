@@ -16,6 +16,7 @@ var id: String = ""
 var _hover_btn: bool = false
 var _hover_t: float = 0.0
 var _acc: float = 0.0
+var _key: String = ""
 var _name: String = ""
 var _desc: String = ""
 var _flavor: String = ""
@@ -41,11 +42,29 @@ func setup(equip_id: String) -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	_hover_t = move_toward(_hover_t, 1.0 if _hover_btn else 0.0, delta * 9.0)
+	var prev_h := _hover_t
+	var target := 1.0 if _hover_btn else 0.0
+	_hover_t = move_toward(_hover_t, target, delta * 9.0)
 	_acc += delta
-	if _acc >= 0.066:
+	# Redessin seulement quand l'affichage change (une vingtaine de lignes : redessiner chacune à 15 Hz coûtait cher)
+	if _hover_t != prev_h:
+		if _acc >= 0.033 or is_equal_approx(_hover_t, target):
+			_acc = 0.0
+			queue_redraw()
+	elif _acc >= 0.2:
 		_acc = 0.0
-		queue_redraw()
+		var key := _state_key()
+		if key != _key:
+			_key = key
+			queue_redraw()
+
+
+## Signature de ce qui est affiché : niveau, achetable, coût, réglages d'accessibilité.
+func _state_key() -> String:
+	var data: Dictionary = EquipmentData.by_id(id)
+	var lvl := Game.equip_level(id)
+	var cost := "" if lvl >= int(data["max_level"]) else Game.equip_cost(id).format()
+	return "%d|%s|%s|%d" % [lvl, Game.can_buy_equip(id), cost, Access.version]
 
 
 func _gui_input(event: InputEvent) -> void:

@@ -138,6 +138,14 @@ func _sync_notes() -> void:
 	_eggs.protected = [r] if r.size != Vector2.ZERO else []
 
 
+## Touche de raccourci d'un évènement. Sur un clavier AZERTY, la rangée du haut donne « & é " » : on retombe alors sur la
+## position physique de la touche pour que 1 et 2 fonctionnent sans Maj. Les lettres gardent leur sens (E, W, K, D, R, O, X).
+func _shortcut_key(ke: InputEventKey) -> int:
+	if ke.keycode != KEY_1 and ke.keycode != KEY_2 and (ke.physical_keycode == KEY_1 or ke.physical_keycode == KEY_2):
+		return ke.physical_keycode
+	return ke.keycode
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
@@ -147,12 +155,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_open_pause()
 			get_viewport().set_input_as_handled()
 		return
-	if ke.ctrl_pressed or ke.alt_pressed or ke.meta_pressed or not SHORTCUTS.has(ke.keycode):
+	var key := _shortcut_key(ke)
+	if ke.ctrl_pressed or ke.alt_pressed or ke.meta_pressed or not SHORTCUTS.has(key):
 		return
 	for c in get_children():
 		if c is Intro or c is EndingView:
 			return
-	var action: String = SHORTCUTS[ke.keycode]
+	var action: String = SHORTCUTS[key]
 	if action.begins_with("tab:"):
 		_select_tab(action.substr(4))
 	elif action == "amount":

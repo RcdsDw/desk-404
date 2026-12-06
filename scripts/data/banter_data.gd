@@ -1047,7 +1047,7 @@ const IMPATIENT := [
 	"Vous avez fini de réfléchir ? Je ne suis pas contre la réflexion, mais pas ici.",
 	"Votre lenteur me fait perdre mes repères. Je n'en ai plus beaucoup.",
 	"Je crois que je me fossilise. Dites-le-moi si ça se voit.",
-	"Je vous préviens : je commence à compter. Un, deux... j'ai déjà oublié.",
+	"Je vous préviens : je commence à compter. Un, deux… j'ai déjà oublié.",
 	"Un chrono ? Mon objet a un chrono. Il est arrêté.",
 	"Ça traîne en longueur. Comme un enterrement, mais sans buffet.",
 	"À quoi pensez-vous ? À mon objet ? Dans ce cas, dépêchez-vous de penser.",
@@ -1473,7 +1473,7 @@ const DOSSIER_SPECIAL := {
 }
 
 ## Accueil du tout premier fantôme (souls_served == 0) : explique le jeu en trois phrases (<= 150 car.).
-const WELCOME := "Bonjour, stagiaire. Je cherche un objet : écoute mes indices, tiens « Avancer » pour faire défiler le tapis, puis clique le bon."
+const WELCOME := "Bonjour, stagiaire. Je cherche un objet : clique sur moi pour m'écouter, tiens « Avancer » pour faire défiler le tapis, puis clique le bon."
 
 
 static func welcome_line() -> String:

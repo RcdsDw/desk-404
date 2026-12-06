@@ -110,7 +110,7 @@ func _process(delta: float) -> void:
 		playtime += delta
 	cat_cooldown = maxf(cat_cooldown - delta, 0.0)
 	unspent_secs += delta
-	if combo_timer > 0.0:
+	if combo_timer > 0.0 and not has_job():   # le rythme ne s'use pas pendant qu'un objet est à l'Atelier (la réparation dure 3 s ou plus)
 		combo_timer -= delta
 		if combo_timer <= 0.0:
 			combo = 0
@@ -898,6 +898,15 @@ func from_dict(d: Dictionary) -> void:
 	dossiers_done = []
 	for did in d.get("dossiers_done", []):
 		dossiers_done.append(int(did))
+	# état de session : jamais hérité d'une autre partie (changement d'emplacement dans la même session)
+	combo = 0
+	combo_timer = 0.0
+	chain = 0
+	last_emotion = -1
+	buff_left = 0.0
+	buff_mult_val = 1.0
+	unspent_secs = 0.0
+	cat_cooldown = 0.0
 	current_job = {}
 	_auto_t = 0.0
 	var job: Dictionary = d.get("current_job", {})

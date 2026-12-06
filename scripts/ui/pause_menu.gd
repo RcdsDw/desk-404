@@ -78,6 +78,7 @@ func close() -> void:
 ## Affiche à nouveau le menu (après un sous-écran) sans toucher à la pause.
 func show_again() -> void:
 	visible = true
+	_resume.grab_focus.call_deferred()   # le focus clavier s'est perdu quand le menu a été masqué
 
 
 func hide_keep_paused() -> void:
@@ -87,6 +88,7 @@ func hide_keep_paused() -> void:
 func _on_save() -> void:
 	SaveManager.save_game()
 	_saved_until = Time.get_ticks_msec() + 2000
+	queue_redraw()
 	Audio.sfx("stamp")
 
 
@@ -125,7 +127,9 @@ func _process(_delta: float) -> void:
 		return
 	if _armed != "" and Time.get_ticks_msec() >= _armed_until:
 		_disarm()
-	queue_redraw()
+	if _saved_until != 0 and Time.get_ticks_msec() >= _saved_until:
+		_saved_until = 0
+		queue_redraw()   # le message « Sauvegardé. » redevient la phrase d'attente
 
 
 func _draw() -> void:

@@ -19,6 +19,9 @@ var _kb_keys: bool = false   # true : on navigue au clavier (anneau visible : su
 var _body: Control
 var _scroll: float = 0.0
 var _max_scroll: float = 0.0
+var _redraw_acc: float = 0.0
+var _drawn_open: int = -1
+var _drawn_scroll: float = 0.0
 
 
 func _init() -> void:
@@ -82,10 +85,18 @@ func _process(delta: float) -> void:
 	_detail_item.visible = detail_open
 	_body.visible = detail_open
 	if detail_open:
-		Sketch.redraw_tick(_body, delta)
 		_detail_item.item_id = int(DossiersData.DOSSIERS[_open]["id"])
 		_detail_item.position = Vector2(DETAIL_RECT.end.x - 160.0, DETAIL_RECT.position.y + 22.0)
-	Sketch.redraw_tick(self, delta)
+	# classeur presque fixe : redessin à 5 Hz, tout de suite dès que la souris, le clavier ou le défilement changent quelque chose
+	_redraw_acc += delta
+	var changed: bool = _open != _drawn_open or not is_equal_approx(_scroll, _drawn_scroll)
+	if _redraw_acc >= 0.2 or changed:
+		_redraw_acc = 0.0
+		_drawn_open = _open
+		_drawn_scroll = _scroll
+		if detail_open:
+			Sketch.redraw_tick(_body, delta)
+		Sketch.redraw_tick(self, delta)
 
 
 func _close_detail() -> void:
@@ -130,6 +141,8 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.pressed:
 		_kb_keys = false   # la souris reprend la main : l'anneau de focus disparaît
+	if event is InputEventMouseButton or event is InputEventMouseMotion:
+		_redraw_acc = 1.0   # prochain _process : redessin immédiat
 	if event is InputEventMouseMotion:
 		var p: Vector2 = (event as InputEventMouseMotion).position
 		if _open >= 0:

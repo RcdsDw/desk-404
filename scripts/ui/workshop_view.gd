@@ -511,7 +511,9 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_rd_acc += delta
-	if _rd_acc >= maxf(Sketch.redraw_interval, 0.033):   # plafonné à 30 Hz (fond + fragments + stagiaires) ; 20 Hz en rendu logiciel
+	# plafonné à 30 Hz (fond + fragments + stagiaires) ; 20 Hz en rendu logiciel ; 4 Hz quand rien ne bouge (établi vide, aucun stagiaire)
+	var idle := _state == State.EMPTY and Game.intern_count() <= 0
+	if _rd_acc >= (0.25 if idle else maxf(Sketch.redraw_interval, 0.033)):
 		_rd_acc = 0.0
 		for f in _frags:
 			f.queue_redraw()
@@ -595,7 +597,8 @@ func _draw_work(interns: int) -> void:
 		Sketch.text(self, "Fais glisser chaque fragment sur son emplacement. Clavier : flèches pour en choisir un, Entrée pour le poser.", Vector2(24.0, 50.0), 16, Access.soft_col)
 		if Game.auto_assemble_blocked():
 			var wait_txt := "Le stagiaire assembleur attend : il lui faut %s Poussière de nostalgie pour la colle (tu en as %s). Pose les fragments toi-même ou sers d'autres âmes." % [Game.repair_pn_cost(job).format(), Game.pn.format()]
-			Sketch.text(self, wait_txt, Vector2(24.0, 70.0), Sketch.fit_size(Ui.body, wait_txt, 16, VIEW_SIZE.x - 48.0, 12), Access.alert_col)
+			# deux lignes à 15 px plutôt qu'une seule réduite à 12 px (illisible, et encore trop longue avec de grands nombres)
+			Sketch.para(self, wait_txt, Vector2(24.0, 70.0), 15, VIEW_SIZE.x - 48.0, Access.alert_col)
 		_draw_interns(interns, false)
 		return
 	# recollage en cours

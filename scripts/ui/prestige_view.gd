@@ -5,6 +5,7 @@ extends Control
 const BTN := Rect2(266.0, 470.0, 300.0, 60.0)
 
 var _hover: bool = false
+var _redraw_acc: float = 0.0
 var _armed: float = 0.0
 var _flash: float = 0.0
 var _kb: int = -1   # 0 : le bouton « Signer » a le focus clavier (-1 : anneau caché)
@@ -21,7 +22,15 @@ func _process(delta: float) -> void:
 		return
 	_armed = maxf(_armed - delta, 0.0)
 	_flash = maxf(_flash - delta, 0.0)
-	Sketch.redraw_tick(self, delta)
+	_redraw_acc += delta
+	if _redraw_acc >= 0.25 or _armed > 0.0 or _flash > 0.0 or _hover:   # texte presque fixe : 4 Hz au repos
+		_redraw_acc = 0.0
+		Sketch.redraw_tick(self, delta)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT:
+		_hover = false
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -68,7 +77,7 @@ func _draw() -> void:
 	var mult_next := 1.0 + (Game.tk + gain) * Game.TK_BONUS
 
 	Sketch.title(self, "Formulaire de réincarnation", Vector2(0.0, 24.0), 22, ink)
-	Sketch.para(self, "Tu recommences l'immeuble de zéro. En échange, tu reçois des Tampons Karmiques : chacun ajoute +5 % de production, pour toujours. Plus ta vie a rapporté d'Éclats d'Éther, plus tu en reçois.", Vector2(0.0, 56.0), 18, 800.0, Access.soft_col)
+	Sketch.para(self, "Tu recommences l'immeuble de zéro. En échange, tu reçois des Tampons Karmiques : chacun ajoute +%d %% de production, pour toujours. Plus ta vie a rapporté d'Éclats d'Éther, plus tu en reçois." % roundi(Game.TK_BONUS * 100.0), Vector2(0.0, 56.0), 18, 800.0, Access.soft_col)
 
 	# colonnes « Tu perds » / « Tu gardes »
 	Sketch.rrect(self, Rect2(0.0, 100.0, 400.0, 150.0), 10.0, Sketch.CREAM, ink, 2.4, 80.0)

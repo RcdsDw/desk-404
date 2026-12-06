@@ -178,7 +178,12 @@ func _gui_input(event: InputEvent) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
-	match (event as InputEventKey).keycode:
+	var ek := event as InputEventKey
+	var code: int = ek.keycode
+	# AZERTY : la rangée du haut donne « & é » sans Maj ; on lit alors la position physique de la touche.
+	if ek.physical_keycode == KEY_1 or ek.physical_keycode == KEY_2:
+		code = ek.physical_keycode
+	match code:
 		KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_RIGHT:
 			_advance(Vector2(-1.0, -1.0))
 		KEY_1:

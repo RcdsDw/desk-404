@@ -57,6 +57,33 @@ func _ready() -> void:
 			if v.broken or v.get("special") == true:
 				problems += 1
 	print("objet de dossier présent et sans marque: ", found)
+	# --- objets confondables : liste cohérente, et jamais ensemble sur le tapis
+	var bad_pairs := 0
+	for a in ItemsData.CONFUSABLE:
+		for b in ItemsData.CONFUSABLE[a]:
+			if not (a in ItemsData.CONFUSABLE.get(b, [])):
+				bad_pairs += 1   # la liste doit être symétrique
+	var targets_to_check: Array = range(ItemsData.ITEMS.size())
+	targets_to_check.append_array(range(100, 115))
+	var clash := 0
+	Game.souls_served = 400
+	Game.levels[Game.F_SORT] = 0
+	for tid in targets_to_check:
+		var emo := 0
+		if tid < ItemsData.ITEMS.size():
+			emo = int(ItemsData.ITEMS[tid]["emotion"])
+		for r in 30:
+			counter.target_item = tid
+			counter.spirit_emotion = emo
+			counter.dossier_id = tid if tid >= 100 else -1
+			counter.is_broken = false
+			counter._build_belt(false)
+			for i in counter._belt_n:
+				if ItemsData.confusable(tid, counter.belt_items[i].item_id):
+					clash += 1
+	print("confusables : paires asymétriques=%d | objets confondables côte à côte sur le tapis=%d" % [bad_pairs, clash])
+	problems += bad_pairs + clash
+	counter.dossier_id = -1
 	# --- tapis à maintenir, moteur automatique, oreille et bras
 	Game.equipment = {}
 	Game.invalidate()

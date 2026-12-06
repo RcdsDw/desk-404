@@ -50,7 +50,15 @@ func open(new_mode: String) -> void:
 	_armed = ""
 	_refresh()
 	visible = true
+	queue_redraw()
 	Audio.sfx("paper")
+	# clavier : premier emplacement utilisable, sinon « Retour »
+	var first: PaperButton = _back
+	for r in _rows:
+		if not r.disabled:
+			first = r
+			break
+	first.grab_focus.call_deferred()
 
 
 func close() -> void:
@@ -86,6 +94,7 @@ func _on_row(n: int) -> void:
 		return
 	# nouvelle partie : écraser une partie existante demande une confirmation
 	if exists and not (_armed == "new%d" % n and Time.get_ticks_msec() < _armed_until):
+		_refresh()
 		_armed = "new%d" % n
 		_armed_until = Time.get_ticks_msec() + 3000
 		_rows[n - 1].set_label("Écraser cette partie ?", "Clique encore pour confirmer")
@@ -98,7 +107,9 @@ func _on_delete(n: int) -> void:
 		SaveSlots.delete(n)
 		_armed = ""
 		_refresh()
+		_back.grab_focus.call_deferred()   # le bouton Supprimer vient de disparaître : le focus clavier ne se perd pas
 		return
+	_refresh()
 	_armed = "del%d" % n
 	_armed_until = Time.get_ticks_msec() + 3000
 	_deletes[n - 1].set_label("Confirmer")
@@ -110,7 +121,6 @@ func _process(_delta: float) -> void:
 	if _armed != "" and Time.get_ticks_msec() >= _armed_until:
 		_armed = ""
 		_refresh()
-	queue_redraw()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

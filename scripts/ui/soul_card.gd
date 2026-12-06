@@ -21,6 +21,7 @@ var stage: int = 0              # 0 arrivée, 1 inspectée, 2 servie
 var _serve_typer := Typewriter.new()
 var _tween: Tween
 var _stamp_k: float = 0.0       # 0 = pas de tampon, 1 = posé
+var _drawn_stamp: float = 0.0   # valeur de `_stamp_k` au dernier dessin
 
 
 func _init() -> void:
@@ -52,11 +53,13 @@ func show_for(d: Dictionary, n: int, dossier: bool, broken: bool, inspected: boo
 func inspected() -> void:
 	if stage < 1:
 		stage = 1
+		queue_redraw()
 
 
 func served() -> void:
 	stage = 2
 	_serve_typer.start(String(data.get("serve_line", "")), 0.6, 40.0, false)
+	queue_redraw()
 	# le tampon s'abat : grand puis il se pose
 	if Access.reduced_motion:
 		_stamp_k = 1.0
@@ -68,8 +71,13 @@ func served() -> void:
 
 func _process(delta: float) -> void:
 	if modulate.a > 0.01:
+		# la mise en page de la fiche (découpe du texte, plusieurs passes) coûte cher : redessin seulement quand la remarque
+		# s'écrit ou que le tampon s'abat (le fondu passe par `modulate`, sans redessin)
+		var typing := not _serve_typer.done
 		_serve_typer.tick(delta)
-		queue_redraw()
+		if typing or not is_equal_approx(_stamp_k, _drawn_stamp):
+			_drawn_stamp = _stamp_k
+			queue_redraw()
 
 
 # Blocs de texte [texte, police, taille, couleur] pour une taille de base donnée.

@@ -145,11 +145,14 @@ func load_game() -> void:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
 	if not parsed is Dictionary:
 		push_warning("Sauvegarde illisible, ignorée.")
+		# l'autosauvegarde écraserait le fichier : on en garde une copie pour ne pas perdre définitivement la partie
+		DirAccess.copy_absolute(save_path, save_path + ".corrupt")
 		return
 	var data := _migrate(parsed)
 	Game.from_dict(data)
-	var elapsed := Time.get_unix_time_from_system() - float(data.get("saved_at", 0.0))
-	if elapsed > 10.0:
+	var saved_at := float(data.get("saved_at", 0.0))
+	var elapsed := Time.get_unix_time_from_system() - saved_at
+	if saved_at > 0.0 and elapsed > 10.0:   # sans date (sauvegarde ancienne) : pas de gain hors-ligne de plusieurs décennies
 		offline_seconds = elapsed
 		offline_gain = Game.apply_offline(elapsed)
 

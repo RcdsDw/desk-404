@@ -19,6 +19,8 @@ uniquement `--headless`. Les erreurs de `_draw` remontent aussi en headless ; la
 - `dev/` (outils de développement, pas du jeu) : `flow_test` (boucle complète : atelier, dossier, prestige, compétence, sauvegarde),
   `narrative_test` (coffre, fins, cycles, règles, sauvegarde, tous les écrans), `text_fit_test` (textes vs cadres, bulles, contrôles UI,
   espaces insécables), `belt_test` (composition du tapis, aucune fuite sur l'objet attendu, bouton, moteur, oreille, bras),
+  `clues_test` (indices : variantes, nom jamais cité, aucune phrase partagée ; `belt_test` vérifie aussi que deux objets
+  `ItemsData.CONFUSABLE` ne se retrouvent jamais ensemble sur le tapis : toute nouvelle paire d'objets au vocabulaire proche s'y ajoute),
   `looks_test` (dessine toutes les icônes et silhouettes : détecte les échecs de triangulation), `perf_test`, `frame_bench`
   (chronomètre les `_draw` critiques), `audio_test`, `econ_bot` (joueur virtuel optimal, voir §6).
   `smoke`, `souls` et `shots` ouvrent une fenêtre : seulement sur demande explicite.

@@ -76,7 +76,8 @@ static func height_for(from_text: String, body: String) -> float:
 func show_memo(from_text: String, body: String, hold: float = 8.0) -> void:
 	_from = from_text
 	_body = body
-	_h = height_for(from_text, body)
+	_lines = Typewriter.wrap(Ui.body, body, FS, W - 2.0 * PAD)
+	_h = PAD + (22.0 if from_text != "" else 0.0) + _lines.size() * LH + PAD
 	size = Vector2(W, _h)
 	_typer.start(body, 0.55, 36.0, false)
 	_closing = false
@@ -93,9 +94,11 @@ func show_memo(from_text: String, body: String, hold: float = 8.0) -> void:
 
 func _process(delta: float) -> void:
 	if visible:
+		var typing := not _typer.done
 		_typer.tick(delta)
 		_place()
-		queue_redraw()
+		if typing:   # la fiche est immobile une fois écrite : plus de redessin (le glissement ne fait que bouger le nœud)
+			queue_redraw()
 
 
 func _draw() -> void:
@@ -109,7 +112,7 @@ func _draw() -> void:
 		draw_string(Ui.title, Vector2(x, y + 8.0), _from, HORIZONTAL_ALIGNMENT_LEFT, W - 2.0 * PAD, 14, Access.text_col(Sketch.ACCENT.darkened(0.4)))
 		y += 22.0
 	var left := _typer.shown
-	for ln: String in Typewriter.wrap(Ui.body, _body, FS, W - 2.0 * PAD):
+	for ln: String in _lines:
 		y += LH
 		if left > 0:
 			draw_string(Ui.body, Vector2(x, y - 5.0), ln.substr(0, left), HORIZONTAL_ALIGNMENT_LEFT, -1, FS, Access.text_col(Sketch.INK))

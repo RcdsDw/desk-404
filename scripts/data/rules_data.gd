@@ -3,7 +3,7 @@ extends RefCounted
 ## Règles du jeu modifiables avec les Sceaux d'Éternité (méta-prestige des Cycles Cosmiques).
 ## Elles survivent à toutes les réincarnations. Coût en SE pour le niveau n : ceil(cost_base * cost_r^n).
 ## Effets : même format que les compétences (stats du contrat). Deux règles sont codées dans Game :
-## « fonds_de_commerce » (niveaux d'étages conservés) et « fanfare » (EE de départ).
+## « fonds_de_commerce » (niveaux d'étages conservés) et « fanfare » (Éclats d'Éther de départ).
 
 const RULES := [
 	{

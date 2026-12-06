@@ -34,6 +34,7 @@ var _kb: int = -1              # élément sous le clavier dans `_kb_list()` (-1
 var _drag: String = ""
 var _wipe_armed: float = 0.0
 var _saved_flash: float = 0.0
+var _redraw_acc: float = 0.0
 
 
 func _init() -> void:
@@ -147,7 +148,11 @@ func _process(delta: float) -> void:
 		return
 	_wipe_armed = maxf(_wipe_armed - delta, 0.0)
 	_saved_flash = maxf(_saved_flash - delta, 0.0)
-	Sketch.redraw_tick(self, delta)
+	# le dessin est coûteux et presque immobile : redessin à 4 Hz (les clics et touches redessinent aussitôt)
+	_redraw_acc += delta
+	if _redraw_acc >= 0.25 or _saved_flash > 0.0 or _wipe_armed > 0.0 or _drag != "":
+		_redraw_acc = 0.0
+		Sketch.redraw_tick(self, delta)
 
 
 func _set_from_x(i: int, x: float) -> void:
@@ -159,6 +164,8 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		_on_key(event)
 		return
+	if event is InputEventMouseButton or event is InputEventMouseMotion:
+		queue_redraw()
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_kb = -1   # la souris reprend la main : l'anneau de focus disparaît

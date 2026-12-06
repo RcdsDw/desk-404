@@ -96,6 +96,9 @@ var _cat_zone: Control
 var _cat_squish: float = 0.0       # petit écrasement du chat quand on le caresse
 var _tween: Tween
 var _break_tw: Tween
+var _resuming: bool = false        # l'âme entre pour reprendre une réparation déjà en cours (sauvegarde)
+var _repair_extra: float = 1.0     # bonus de la réparation terminée pendant l'entrée de l'âme
+var _clue_ms: int = -100000        # dernier indice donné (évite qu'un double clic accidentel coûte la patience)
 
 
 func _ready() -> void:
@@ -185,6 +188,8 @@ func _is_holding() -> bool:
 
 
 func _process(delta: float) -> void:
+	if _hold_mouse and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_hold_mouse = false   # relâchement manqué (fenêtre perdue, écran ouvert pendant l'appui) : le tapis ne reste pas bloqué en marche
 	if _acc_version != Access.version:
 		_acc_version = Access.version
 		_static_layer.queue_redraw()
@@ -262,8 +267,8 @@ func _update_belt(delta: float) -> void:
 
 ## L'âme bavarde : marmonne en attendant, râle quand le tapis file à toute vitesse.
 func _tick_banter(delta: float) -> void:
-	if _temp_t > 0.0:
-		return
+	if _temp_t > 0.0 or state != State.WAITING:
+		return   # ni marmonnement à l'entrée, ni râlerie qui couvre le remerciement pendant le départ
 	if clue_level == 0 and bubble_k < 0.05:
 		_mutter_t -= delta
 		if _mutter_t <= 0.0:
@@ -329,7 +334,9 @@ func _tick_automation(delta: float) -> void:
 			if not v.visible or v.item_id != target_item:
 				continue
 			var cx := belt_clip.position.x + v.position.x + ITEM_W * 0.5
-			if absf(cx - ZONE_X) <= ZONE_HALF and not _arm_tried:
+			# à grande vitesse ou faible cadence, l'objet avance de plus que la zone par image : on élargit pour ne jamais le rater en silence
+			var reach := maxf(ZONE_HALF, _belt_v * delta * 0.5)
+			if absf(cx - ZONE_X) <= reach and not _arm_tried:
 				_arm_tried = true
 				if randf() < acc:
 					_arm_drop = 1.0
@@ -362,6 +369,8 @@ func _spawn(resume: bool = false) -> void:
 		_tween.kill()
 	dossier_id = -1
 	is_broken = false
+	_resuming = resume and Game.has_job()
+	_repair_extra = 1.0
 	if resume and Game.has_job():
 		var job := Game.current_job
 		spirit_emotion = int(job["emotion"])
@@ -427,6 +436,9 @@ func _build_belt(without_target: bool) -> void:
 	var others: Array = []
 	for id in ItemsData.ITEMS.size():
 		if id == target_item:
+			continue
+		# Jamais deux objets que le même indice pourrait désigner (ours et marionnette, épingle et plume…).
+		if ItemsData.confusable(target_item, id):
 			continue
 		if _item_emotion(id) == spirit_emotion:
 			similar.append(id)
@@ -496,7 +508,7 @@ func _arrived() -> void:
 func _enter_repairing() -> void:
 	if not Game.has_job():
 		# la réparation s'est terminée (ou le prestige a effacé le travail) pendant l'entrée de l'âme : ne pas rester bloqué
-		_serve(1.0)
+		_serve(_repair_extra)   # bonus de la réparation terminée pendant l'entrée (1.0 si rien n'a été restauré)
 		return
 	state = State.REPAIRING
 	clue_level = 2
@@ -530,6 +542,7 @@ func _hide_bubble() -> void:
 
 func _give_clue(level: int) -> void:
 	clue_level = level
+	_clue_ms = Time.get_ticks_msec()
 	_clue_text = ClueData.clue(target_item, level, _clue_sd + level * 977)
 	_temp_t = 0.0
 	_say(_clue_text)
@@ -561,6 +574,8 @@ func _on_spirit_pressed() -> void:
 	if clue_level == 0:
 		_give_clue(1)
 	elif clue_level == 1:
+		if Time.get_ticks_msec() - _clue_ms < 500:
+			return   # double clic accidentel : l'indice vague n'a pas pu être lu, on ne facture pas l'insistance
 		# insister coûte de la patience : l'âme s'agace d'avoir à se répéter
 		_wait_time += PATIENCE_TIME * INSIST_PENALTY * Game.stat("insist_mult")
 		_give_clue(2)
@@ -577,6 +592,8 @@ func _on_item_pressed(view: ItemView) -> void:
 		_say_temp(String(NO_CLUE_LINES.pick_random()), 2.6)
 		return
 	if view.item_id != target_item:
+		if view.flash > 0.0:
+			return   # même mauvais objet cliqué deux fois de suite (double clic) : une seule erreur
 		mistakes += 1
 		Game.mistakes_total += 1
 		_wait_time += PATIENCE_TIME * WRONG_PENALTY
@@ -624,18 +641,21 @@ func _send_to_workshop() -> void:
 func _on_job_cancelled() -> void:
 	if _break_tw:
 		_break_tw.kill()
-	if state == State.REPAIRING:
+	if state == State.REPAIRING or (state == State.ENTERING and _resuming):
 		_clue_text = ""
 		_temp_t = 0.0
 		_spawn()
 
 
 func _on_repair_finished(job: Dictionary, _summary: Dictionary) -> void:
-	if state != State.REPAIRING:
-		return
 	var extra := 1.0 + 0.5 * int(job["fragments"])
 	if int(job["dossier"]) >= 0:
 		extra *= 2.0
+	if state == State.ENTERING and _resuming:
+		_repair_extra = extra   # réparation finie pendant l'entrée de l'âme : _enter_repairing servira avec ce bonus
+		return
+	if state != State.REPAIRING:
+		return
 	_serve(extra)
 
 

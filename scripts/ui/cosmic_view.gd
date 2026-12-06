@@ -14,6 +14,7 @@ const DESC_W := 560.0
 var _hover: String = ""
 var _armed: float = 0.0
 var _flash: float = 0.0
+var _redraw_acc: float = 0.0
 var _kb: int = -1   # 0 : bouton du cycle ; 1 + i : bouton d'achat de la règle i (-1 : anneau caché)
 
 
@@ -28,7 +29,15 @@ func _process(delta: float) -> void:
 		return
 	_armed = maxf(_armed - delta, 0.0)
 	_flash = maxf(_flash - delta, 0.0)
-	Sketch.redraw_tick(self, delta)
+	_redraw_acc += delta
+	if _redraw_acc >= 0.25 or _armed > 0.0 or _flash > 0.0 or _hover != "":   # vue presque fixe : 4 Hz au repos
+		_redraw_acc = 0.0
+		Sketch.redraw_tick(self, delta)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT:
+		_hover = ""
 
 
 func _row_rect(i: int) -> Rect2:

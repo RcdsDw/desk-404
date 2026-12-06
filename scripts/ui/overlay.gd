@@ -88,6 +88,11 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT:
+		_close_hover = false   # sinon « Fermer » reste éclairci quand la souris sort vite
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel"):
 		close()
@@ -97,9 +102,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	var typing := not _typer.done
 	_typer.tick(delta)
-	_hover_t = move_toward(_hover_t, 1.0 if _close_hover else 0.0, delta * 8.0)
-	_title_layer.queue_redraw()
+	var target := 1.0 if _close_hover else 0.0
+	var fading := not is_equal_approx(_hover_t, target)
+	_hover_t = move_toward(_hover_t, target, delta * 8.0)
+	if typing or fading:   # le titre n'est redessiné que pendant la frappe ou le survol de « Fermer »
+		_title_layer.queue_redraw()
 
 
 func _draw() -> void:

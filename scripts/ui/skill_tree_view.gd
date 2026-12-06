@@ -43,6 +43,7 @@ var _branch: int = 0
 var _hover_id: String = ""
 var _hover_tab: int = -1
 var _kb: int = -1            # élément sous le clavier dans `_kb_list()` (onglets d'abord, puis cases de la branche)
+var _redraw_acc: float = 0.0
 var _kb_keys: bool = false   # true : on navigue au clavier (anneau visible, fiche de la case sous le clavier)
 
 
@@ -54,7 +55,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if is_visible_in_tree():
+	if not is_visible_in_tree():
+		return
+	# l'arbre ne bouge pas : 5 Hz suffisent pour suivre la Poussière gagnée (souris et clavier redessinent aussitôt)
+	_redraw_acc += delta
+	if _redraw_acc >= 0.2:
+		_redraw_acc = 0.0
 		Sketch.redraw_tick(self, delta)
 
 
@@ -141,10 +147,15 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.pressed:
 		_kb_keys = false   # la souris reprend la main : l'anneau de focus disparaît
+		queue_redraw()
 	if event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
+		var prev_hover := _hover_id
+		var prev_tab := _hover_tab
 		_hover_id = _node_at(mm.position)
 		_hover_tab = _tab_at(mm.position)
+		if _hover_id != prev_hover or _hover_tab != prev_tab:
+			queue_redraw()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index != MOUSE_BUTTON_LEFT or not mb.pressed:
@@ -295,7 +306,8 @@ func _draw_node(n: Dictionary) -> void:
 		w = 3.0
 	Sketch.rrect(self, r, 6.0, fill, stroke, w, sd, false)
 
-	Sketch.text(self, String(n["name"]), Vector2(r.position.x + 10.0, r.position.y + 22.0), 17, name_col)
+	var node_name := String(n["name"])
+	Sketch.text(self, node_name, Vector2(r.position.x + 10.0, r.position.y + 22.0), Sketch.fit_size(Ui.body, node_name, 17, r.size.x - 20.0, 13), name_col)
 	Sketch.text(self, "Niv. %d/%d" % [lvl, max_lvl], Vector2(r.position.x + 10.0, r.position.y + 44.0), 15, sub_col)
 	if maxed:
 		Sketch.stamp(self, "COMPLET", Vector2(r.end.x - 52.0, r.end.y - 16.0), 14, Access.accent_col, -0.07)
@@ -340,7 +352,7 @@ func _draw_panel() -> void:
 	else:
 		last = "Prochain niveau : %s Poussière de nostalgie" % Game.skill_cost(_hover_id).format()
 		if not Game.can_buy_skill(_hover_id):
-			last += " (pas assez de Poussière)"
+			last += ". Pas assez de Poussière."
 	Sketch.text(self, last, Vector2(x, y + 98.0), 16, Access.accent_col if Game.can_buy_skill(_hover_id) else Access.soft_col)
 
 

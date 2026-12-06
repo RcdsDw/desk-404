@@ -11,10 +11,29 @@ extends RefCounted
 const OBJ := [
 	"la balle", "la boîte à musique", "la montre", "la lettre",
 	"la médaille", "la plume", "la clé", "la pousse",
+	# 8 à 59 : les autres objets ordinaires (même ordre que ItemsData.ITEMS). Leurs fiches n'emploient que des lignes sans accord sur l'objet.
+	"le pot de confiture", "le ballon de baudruche", "la toupie", "le parapluie à pois", "le tire-bouchon", "le cadre photo vide",
+	"l'écharpe tricotée", "le disque rayé", "la tasse ébréchée", "le billet de train", "la coupe en étain", "le diplôme roulé",
+	"le chapeau haut-de-forme", "l'épingle de cravate", "l'écusson de scout", "le sablier", "la valise cabossée", "le billet de loterie",
+	"la bougie", "la carte au trésor", "le cornet de glace", "le singe à cymbales", "le sifflet", "le chapeau de fête",
+	"la marionnette", "la boule à neige", "le moulin à vent en papier", "les cartes à jouer", "le bouquet séché", "le gant dépareillé",
+	"le réveil arrêté", "l'ours en peluche usé", "la pipe éteinte", "le journal intime à cadenas", "la boîte de chocolats vide", "la pantoufle trouée",
+	"l'épée de duelliste", "la couronne en carton", "le monocle", "la chevalière", "le premier roman", "le sceau de cire",
+	"la palette de peintre", "le blason", "le fer à cheval", "le trèfle à quatre feuilles", "l'étoile en papier", "la mappemonde",
+	"le billet d'avion", "le nid d'oiseau", "la bouteille à la mer", "l'ancre",
 ]
 const OBJ_N := [
 	"balle", "boîte à musique", "montre", "lettre",
 	"médaille", "plume", "clé", "pousse",
+	"pot de confiture", "ballon de baudruche", "toupie", "parapluie à pois", "tire-bouchon", "cadre photo vide",
+	"écharpe tricotée", "disque rayé", "tasse ébréchée", "billet de train", "coupe en étain", "diplôme roulé",
+	"chapeau haut-de-forme", "épingle de cravate", "écusson de scout", "sablier", "valise cabossée", "billet de loterie",
+	"bougie", "carte au trésor", "cornet de glace", "singe à cymbales", "sifflet", "chapeau de fête",
+	"marionnette", "boule à neige", "moulin à vent en papier", "cartes à jouer", "bouquet séché", "gant dépareillé",
+	"réveil arrêté", "ours en peluche usé", "pipe éteinte", "journal intime à cadenas", "boîte de chocolats vide", "pantoufle trouée",
+	"épée de duelliste", "couronne en carton", "monocle", "chevalière", "premier roman", "sceau de cire",
+	"palette de peintre", "blason", "fer à cheval", "trèfle à quatre feuilles", "étoile en papier", "mappemonde",
+	"billet d'avion", "nid d'oiseau", "bouteille à la mer", "ancre",
 ]
 
 const FIRST_F := [
@@ -851,6 +870,61 @@ const ITEM_GENERIC := [
 	],
 ]
 
+## Pour les objets 8 à 59 (genre et nombre variables) : l'objet n'est jamais sujet ni repris par un pronom ou un adjectif.
+const ITEM_GENERIC_X := [
+	[
+		"{Il|Elle} riait en regardant {o}. Personne n'a su de quoi.",
+		"Autour de {o}, trois fous rires, deux disputes oubliées et un dessert.",
+		"Avec {o}, un été entier tenait dans une poche, et personne ne le vérifiait.",
+		"{Il|Elle} racontait l'histoire de {o} avec la fin changée. Le public réclamait la nouvelle.",
+		"Quand {il|elle} sortait {o}, quelqu'un se mettait à sourire sans raison.",
+		"Il y avait toujours un rire quelque part près de {o}. {Il|Elle} n'a jamais cherché d'où.",
+	],
+	[
+		"{Il|Elle} y pensait en secret : {o}, et ce qu'{il|elle} n'avait pas dit avec.",
+		"Dans le tiroir de la chambre, {o}. Dans celui d'en dessous, le courage.",
+		"{Il|Elle} passait devant {o} sans s'arrêter. Longtemps. Très attentivement.",
+		"Chaque année, {il|elle} se promettait de rendre {o}. Chaque année, c'était pour l'année d'après.",
+		"{Il|Elle} n'a jamais changé {o} de place. {Il|Elle} a seulement changé d'avis, plusieurs fois.",
+		"Personne n'a réclamé {o}. {Il|Elle} y a pensé tous les jours, justement.",
+	],
+	[
+		"a:{Il|Elle} avait {o}, preuve d'un travail dont {il|elle} ne parlait pas, sauf à ceux qui ne demandaient rien.",
+		"{Il|Elle} montrait {o} en disant « une broutille ». La broutille avait sa vitrine.",
+		"{Il|Elle} époussetait {o} chaque dimanche, avec une discipline militaire.",
+		"Sur la cheminée, {o}, légèrement trop près du centre.",
+		"{Il|Elle} refusait de vendre {o}, d'en rire, et d'en faire un simple souvenir.",
+		"Personne ne lui avait offert {o}. {Il|Elle} y tenait, et veillait à ce que ça se sache.",
+	],
+	[
+		"{Il|Elle} gardait {o} pour plus tard. Plus tard avait des projets.",
+		"{Il|Elle} disait toujours « bientôt » en regardant {o}. Bientôt a bon dos.",
+		"Avec {o}, tout restait possible. {Il|Elle} le notait sur un papier, au cas où.",
+		"{Il|Elle} avait posé {o} bien en vue, pour ne pas oublier ce qu'{il|elle} comptait faire.",
+		"Un jour, {il|elle} ferait quelque chose de {o}. Ce jour avait déjà une date approximative.",
+		"{Il|Elle} avait un plan en trois étapes, et {o} figurait à la deuxième.",
+	],
+]
+
+const BROKEN_X := [
+	"Les morceaux sont là. Le plus dur sera de les convaincre.",
+	"Ça s'est brisé sans bruit. Le plus gênant, c'est le silence qui suit.",
+	"Un objet brisé reste un objet. Un objet raté, c'est autre chose.",
+	"On a vu pire. On l'a même réparé, parfois.",
+	"Fêlure déclarée, fierté intacte. L'Atelier prend le relais.",
+	"Ce n'est pas cassé, c'est une proposition de deux moitiés.",
+	"Rien de grave. Tout est grave, mais rien n'est urgent.",
+	"État de l'objet : fatigué. État civil : inchangé.",
+	"Dommage, dit le règlement. Merci, répond l'Atelier.",
+	"Les morceaux sont rangés par ordre de tristesse. C'est un début.",
+	"Il manque un bout. Il manquait peut-être déjà avant.",
+	"À recoller avec soin. Un peu de colle, beaucoup de patience.",
+	"Cassé en deux. Bonne nouvelle : cela fait deux souvenirs.",
+	"Cassé en route, comme la plupart des promesses. Réparable, comme certaines.",
+	"On ne jette pas {o}. On l'envoie à l'Atelier, dans une boîte à chaussures.",
+	"Je note : cassé. Je n'écris pas par qui. Vous n'avez pas demandé.",
+]
+
 const BROKEN := [
 	"{O} est cassée. Pas la fin du monde, seulement celle de {o}.",
 	"Cassée, mais pas vexée. L'Atelier a l'habitude.",
@@ -1019,7 +1093,7 @@ static func generate(emotion: int, item_id: int, sd: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
 	var emo: int = clampi(emotion, 0, 3)
-	var it: int = clampi(item_id, 0, 7)
+	var it: int = clampi(item_id, 0, OBJ.size() - 1)   # 0..7 : fiches propres à l'objet ; 8..59 : lignes sans accord (ITEM_GENERIC_X, BROKEN_X)
 	var fem: bool = rng.randi() % 2 == 0
 	var first: String = _pick(rng, FIRST_F if fem else FIRST_M)
 	var last: String = _pick(rng, LASTS)
@@ -1029,7 +1103,7 @@ static func generate(emotion: int, item_id: int, sd: int) -> Dictionary:
 	var tag: String = job[2]
 	var age: int = _age(rng, job[3])
 	# Les items 2k et 2k+1 portent l'émotion native k : objet et ton restent alors cohérents.
-	var native: bool = (it >> 1) == emo
+	var native: bool = it < 8 and (it >> 1) == emo
 	var story: Array = []
 	var story_roll: float = rng.randf()
 	if native and story_roll < 0.15:
@@ -1063,8 +1137,8 @@ static func generate(emotion: int, item_id: int, sd: int) -> Dictionary:
 		if native and rng.randf() < 0.7:
 			item_line = _pick_gated(rng, ITEM_LINES[it], age)
 		else:
-			item_line = _pick_gated(rng, ITEM_GENERIC[emo], age)
-	var broken: String = _pick(rng, BROKEN)
+			item_line = _pick_gated(rng, ITEM_GENERIC_X[emo] if it >= 8 else ITEM_GENERIC[emo], age)
+	var broken: String = _pick(rng, BROKEN_X if it >= 8 else BROKEN)
 	var serve: String = _pick(rng, SERVE)
 	if rng.randf() < 0.3:
 		serve = _pick(rng, SERVE_EMO[emo])

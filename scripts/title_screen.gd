@@ -7,6 +7,9 @@ var _title_typer := Typewriter.new()
 var _sub_typer := Typewriter.new()
 var _title_layer: DrawLayer
 var _continue: PaperButton
+var _load_btn: PaperButton
+var _menu_buttons: Array[PaperButton] = []
+var _continue_slot: int = 0
 var _picker: SlotPicker
 var _settings: Overlay
 var _ghost: SpiritView
@@ -46,34 +49,30 @@ func _ready() -> void:
 	_build_menu()
 	_picker = SlotPicker.new()
 	_picker.chosen.connect(_start)
+	_picker.cancelled.connect(_refresh_menu)   # une suppression a pu vider « Continuer » ou « Charger »
+	_picker.visibility_changed.connect(_sync_menu_focus)
 	add_child(_picker)
 	_settings = Overlay.new().setup("Paramètres", OptionsView.new())
 	_settings.position = Vector2(200.0, 0.0)
 	add_child(_settings)
 	_settings.closed.connect(func() -> void: Audio.duck(false))
+	_settings.visibility_changed.connect(_sync_menu_focus)
 	Audio.start_music()
 
 
 func _build_menu() -> void:
 	var x := 920.0
 	var y := 130.0
-	var last := SaveSlots.last_slot()
 	_continue = PaperButton.new("Continuer")
 	_continue.accent = true
-	if last > 0:
-		var s := SaveSlots.summary(last)
-		_continue.set_label("Continuer", "Emplacement %d · %s · %d âmes" % [last, SaveSlots.format_playtime(s["playtime"]), s["souls"]])
-	else:
-		_continue.set_label("Continuer", "Aucune partie")
-		_continue.disabled = true
-	_continue.pressed.connect(func() -> void: _start(last, false))
+	_continue.pressed.connect(func() -> void: _start(_continue_slot, false))
 	_add_button(_continue, x, y, 76.0)
 	var new_btn := PaperButton.new("Nouvelle partie")
 	new_btn.pressed.connect(func() -> void: _on_new())
 	_add_button(new_btn, x, y + 96.0)
 	var load_btn := PaperButton.new("Charger une partie")
 	load_btn.pressed.connect(func() -> void: _picker.open("load"))
-	load_btn.disabled = SaveSlots.first_free() == 1 and SaveSlots.COUNT > 0 and not _any_save()
+	_load_btn = load_btn
 	_add_button(load_btn, x, y + 168.0)
 	var settings_btn := PaperButton.new("Paramètres")
 	settings_btn.pressed.connect(func() -> void:
@@ -84,8 +83,37 @@ func _build_menu() -> void:
 	quit_btn.danger = true
 	quit_btn.pressed.connect(func() -> void: get_tree().quit())
 	_add_button(quit_btn, x, y + 330.0)
+	_menu_buttons.assign([_continue, new_btn, load_btn, settings_btn, quit_btn])
+	_refresh_menu()
 	# clavier : le premier bouton utile a le focus (Entrée), Tab passe aux suivants
 	(new_btn if _continue.disabled else _continue).grab_focus.call_deferred()
+
+
+## Met à jour « Continuer » et « Charger » d'après les sauvegardes réellement présentes.
+func _refresh_menu() -> void:
+	_continue_slot = SaveSlots.last_slot()
+	if _continue_slot > 0:
+		var s := SaveSlots.summary(_continue_slot)
+		_continue.set_label("Continuer", "Emplacement %d · %s · %d âmes" % [_continue_slot, SaveSlots.format_playtime(s["playtime"]), s["souls"]])
+		_continue.disabled = false
+	else:
+		_continue.set_label("Continuer", "Aucune partie")
+		_continue.disabled = true
+	_load_btn.disabled = not _any_save()
+	_sync_menu_focus()
+
+
+## Tant qu'un panneau est ouvert, le clavier ne doit pas pouvoir atteindre les boutons cachés derrière lui.
+func _sync_menu_focus() -> void:
+	if _picker == null or _settings == null:
+		return   # appelé pendant la construction du menu
+	var covered := _picker.visible or _settings.visible
+	for b in _menu_buttons:
+		b.focus_mode = Control.FOCUS_NONE if covered else Control.FOCUS_ALL
+		if covered and b.has_focus():
+			b.release_focus()
+	if not covered and not _busy and get_viewport().gui_get_focus_owner() == null:
+		(_menu_buttons[1] if _continue.disabled else _continue).grab_focus.call_deferred()
 
 
 func _add_button(b: PaperButton, x: float, y: float, h: float = 58.0) -> void:
