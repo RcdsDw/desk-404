@@ -270,9 +270,10 @@ versionnées**, à versionner au prochain commit (sans les planches). Brouillons
     (`DecorData.SOUL_SCALE`, jauge de patience à taille fixe) ; fiche d'âme en (18, 238), sous le chat noir.
   - Chat de bureau tigré retiré (« ça fait deux chats, j'aime pas trop ») : l'amélioration « chat » devient « Permis de caresser »
     (caresser le chat noir de l'horloge : ronron, il se tasse sans se réveiller, aucun texte). Textes sobres, en attente de son avis.
-- **Prévu pour la v0.2.1** (demandé le 7 déc. 2026) : le tapis roulant actuel est jugé « moche » ; il sera remplacé par le tapis de la
-  planche validée (« j'aime bien le tapis de cette planche »), et l'emplacement du bouton rond sera choisi sur planche. Le bureau
-  reste tel quel (« laisse-le comme il est »). Retrait du petit chat brun qui traverse l'écran au mot « chat ».
+- **Tapis et bureau** : l'utilisateur a d'abord jugé le tapis « moche » et le bureau « un peu vide », puis a gardé les deux tels quels
+  (7 déc. 2026 : « laisse-le comme il est », « abandonne le tapis »). La modification du tapis, prête à reprendre, est détaillée dans
+  `docs/TAPIS-A-FAIRE.txt`. À proposer plus tard : retirer le petit chat brun qui
+  traverse l'écran au mot « chat » (un deuxième chat, caché).
 - **Restes connus** :
   - La bulle de l'âme (x 532..756) couvre l'affiche « Perdu ? » quand l'âme parle ; les rangées 2 et 3 du HUD (y 78..126) passent
     devant le haut de la fenêtre et, avec l'état de la colle, devant la tête du chat ; la plante de bureau achetée (84, 427) est sous
