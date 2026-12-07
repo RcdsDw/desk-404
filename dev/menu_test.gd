@@ -15,6 +15,17 @@ func _wait(s: float) -> void:
 	await get_tree().create_timer(s, true).timeout
 
 
+## Clic gauche (appui puis relâche) en `pos`, en coordonnées du jeu (la fenêtre headless est minuscule).
+func _click(pos: Vector2) -> void:
+	for down: bool in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = down
+		ev.position = pos
+		ev.global_position = pos
+		get_viewport().push_input(ev, true)
+
+
 func _ready() -> void:
 	SaveSlots.prefix = "test_save"
 	SaveManager.save_path = "user://test_save_0.json"
@@ -62,8 +73,30 @@ func _ready() -> void:
 	# --- écran titre
 	var title: Node = load("res://scenes/title.tscn").instantiate()
 	add_child(title)
+	# ce que la couche du titre a réellement dessiné en dernier (la dernière lettre doit avoir son image)
+	var drawn := [""]
+	title._title_layer.draw.connect(func() -> void: drawn[0] = title._sub_typer.shown_text())
 	await _wait(0.4)
 	print("écran titre: bouton Continuer actif=", not title._continue.disabled, " (dernier emplacement=", SaveSlots.last_slot(), ")")
+	# les tickets tiennent dans la bande (300 px), « Supprimer » et « Retour » sur la feuille de la planchette
+	var widths_ok := true
+	for b: PaperButton in title._menu_buttons:
+		widths_ok = widths_ok and is_equal_approx(b.size.x, title.BTN_W)
+	var tape: Rect2 = title.TAPE
+	widths_ok = widths_ok and tape.encloses(title._menu_buttons[4].get_rect())
+	var card: Rect2 = SlotPicker.CARD
+	for d: PaperButton in title._picker._deletes:
+		widths_ok = widths_ok and card.encloses(d.get_rect())
+	var back: PaperButton = title._picker._back
+	widths_ok = widths_ok and is_equal_approx(back.get_rect().get_center().x, card.get_center().x)
+	print("écran titre: largeurs des boutons respectées (tickets, Supprimer, Retour centré)=", widths_ok)
+	# un clic sur l'âme la plus proche de la file la chatouille
+	var g: SpiritView = title._ghosts[0]
+	_click(g.get_global_transform() * g.click_rect().get_center())
+	await _wait(0.05)
+	print("écran titre: clic sur une âme de la file → chatouillée=", title._tickles == 1)
+	await _wait(3.0)
+	print("écran titre: sous-titre tapé jusqu'au bout et dessiné=", title._sub_typer.done and drawn[0] == title.SUB_TEXT, " (« ", drawn[0].right(12), " »)")
 	title.queue_free()
 
 	# --- menu pause dans la partie

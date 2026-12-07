@@ -6,10 +6,11 @@ const POOL_SIZE := 12
 ## Anti-empilement : délai minimal (s) entre deux départs du même son, et nombre max de voix simultanées par son.
 const MIN_GAP := 0.045
 const MIN_GAP_BY: Dictionary = {"type": 0.02, "type_space": 0.02, "type_return": 0.05, "hover": 0.08, "click": 0.06,
-	"paper": 0.12, "stamp": 0.08, "belt_start": 0.2, "belt_stop": 0.2, "purr": 0.4, "buy": 0.05, "error": 0.15}
+	"paper": 0.12, "stamp": 0.08, "belt_start": 0.2, "belt_stop": 0.2, "purr": 0.4, "buy": 0.05, "error": 0.15,
+	"voix": 0.06, "voix_ouaf": 0.4}
 const MAX_VOICES := 3
 const MAX_VOICES_BY: Dictionary = {"type": 4, "type1": 4, "type2": 4, "type3": 4, "hover": 1, "purr": 1, "error": 2,
-	"paper": 2, "stamp": 2, "belt_start": 1, "belt_stop": 1}
+	"paper": 2, "stamp": 2, "belt_start": 1, "belt_stop": 1, "voix": 2, "voix_ouaf": 1}
 ## Hauteur aléatoire (± fraction) par son ; 0 = identique à chaque fois.
 const SPREAD_BY: Dictionary = {"type": 0.03, "hover": 0.02, "click": 0.03, "error": 0.015, "ting": 0.02,
 	"fusion": 0.015, "type_return": 0.015, "belt_start": 0.0, "belt_stop": 0.0}
@@ -21,6 +22,18 @@ const SFX_NAMES: Array[String] = [
 ]
 const MUSIC_NAMES: Array[String] = ["music1", "music2", "music3"]
 const CROSSFADE := 4.0
+## Voix des fantômes : petites syllabes sans mots (audio/voix_*.wav, tools/make_audio.py), dites pendant qu'une bulle s'écrit.
+## Trois registres (grande, moyenne, petite âme) de cinq voyelles, et deux jappements pour le chien.
+const VOICE_REG: Array[String] = ["g", "m", "p"]
+const VOICE_HZ: Array[float] = [150.0, 225.0, 335.0]   # hauteur de base de chaque registre
+const VOICE_VOWELS: Array[String] = ["a", "e", "i", "o", "u"]
+const VOICE_LETTERS: Dictionary = {"a": 0, "à": 0, "â": 0, "e": 1, "é": 1, "è": 1, "ê": 1, "ë": 1, "œ": 1,
+	"i": 2, "î": 2, "ï": 2, "y": 2, "o": 3, "ô": 3, "u": 4, "ù": 4, "û": 4, "ü": 4}
+const VOICE_DB := -4.0          # la voix passe sous la musique
+const VOICE_MAX_CPS := 70.0     # au-delà, le texte est réécrit d'un trait (l'indice qui reprend sa place) : pas de voix
+const VOICE_JUMP := 6           # plus de caractères arrivés d'un coup (à-coup) : pas de voix non plus
+const VOICE_YAP_DOSSIERS: Array[int] = [102]   # Barnabé est un chien : il jappe
+const VOICE_ROSTER := "res://scripts/art/spirit_roster.gd"   # taille des personnages dessinés (facultatif)
 
 var _sfx: Dictionary = {}
 var _pool: Array[AudioStreamPlayer] = []
@@ -42,6 +55,28 @@ var _last_play: Dictionary = {}    # clé -> date (ms) du dernier départ
 var _started: Dictionary = {}      # lecteur (instance id) -> date (ms) de départ
 var _ambience_tween: Tween
 var _bus_names: Dictionary = {"master": "Master", "sfx": "SFX", "music": "Music"}
+## Chemin des réglages (les tests le détournent pour ne pas toucher aux vrais).
+var settings_path: String = SETTINGS_PATH
+var voices_on: bool = true           # réglage « Voix des fantômes »
+var voice_count: int = 0             # sons de voix joués depuis le lancement (outils de dev)
+var voice_last: Dictionary = {}      # le dernier : son, hauteur, niveau (outils de dev)
+var _voice_bank: Array = []          # par registre, les cinq voyelles
+var _voice_yaps: Array[AudioStream] = []
+var _voice_players: Array[AudioStreamPlayer] = []
+var _voice_next: int = 0
+var _voice_roster: Dictionary = {}   # SpiritRoster.SOULS, lu à la première voix
+var _voice_roster_read: bool = false
+var _voice: Dictionary = {}          # l'âme qui parle : registre, hauteur, cadence, mélodie
+var _voice_text: String = ""
+var _voice_live: bool = false        # la réplique en cours se dit à voix haute
+var _voice_yap: bool = false
+var _voice_pos: int = 0              # caractères déjà entendus
+var _voice_due: int = 0              # lettres écrites depuis la dernière syllabe
+var _voice_want: bool = false        # une syllabe attend son tour
+var _voice_word: bool = false        # au milieu d'un mot
+var _voice_fresh: bool = true        # début de phrase
+var _voice_depth: int = 0            # parenthèses ouvertes : une didascalie s'écrit mais ne se dit pas
+var _voice_hold: int = 0             # respiration : pas de syllabe avant cette date (ms)
 
 func _ready() -> void:
 	_ensure_bus("SFX")
@@ -60,6 +95,7 @@ func _ready() -> void:
 		p.bus = "SFX"
 		add_child(p)
 		_pool.append(p)
+	_setup_voices()
 	for i in 2:
 		var mp := AudioStreamPlayer.new()
 		mp.bus = "Music"
@@ -290,14 +326,232 @@ func _apply_volume(bus: String) -> void:
 
 func _load_settings() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SETTINGS_PATH) != OK:
+	if cfg.load(settings_path) != OK:
 		return
 	for key: String in _volumes.keys():
 		_volumes[key] = clampf(float(cfg.get_value("audio", key, _volumes[key])), 0.0, 1.0)
+	voices_on = bool(cfg.get_value("audio", "voices", true))
 
 func _save_settings() -> void:
 	var cfg := ConfigFile.new()
-	cfg.load(SETTINGS_PATH)  # conserve les autres sections
+	cfg.load(settings_path)  # conserve les autres sections
 	for key: String in _volumes.keys():
 		cfg.set_value("audio", key, _volumes[key])
-	cfg.save(SETTINGS_PATH)
+	cfg.set_value("audio", "voices", voices_on)
+	cfg.save(settings_path)
+
+# --- Voix des fantômes ---------------------------------------------------------
+# Pendant qu'une bulle s'écrit, l'âme babille : une syllabe tous les deux ou trois caractères, rien sur les espaces ni
+# dans les didascalies entre parenthèses, une respiration après la ponctuation, une petite chute en fin de phrase.
+# Le guichet appelle `voice_begin` quand une réplique commence, `voice_type` à mesure qu'elle s'écrit, `voice_end`
+# quand la bulle se ferme. Rien ne joue si le réglage est coupé, si le texte arrive d'un bloc, ni pendant la pause.
+
+func _setup_voices() -> void:
+	for reg in VOICE_REG:
+		var vowels: Array[AudioStream] = []
+		for vow in VOICE_VOWELS:
+			vowels.append(_load_stream("res://audio/voix_%s_%s.wav" % [reg, vow]))
+		_voice_bank.append(vowels)
+	for i in 2:
+		_voice_yaps.append(_load_stream("res://audio/voix_ouaf%d.wav" % (i + 1)))
+	# anti-empilement par construction : deux lecteurs pour les syllabes (à tour de rôle), un pour le jappement
+	for i in int(MAX_VOICES_BY["voix"]) + int(MAX_VOICES_BY["voix_ouaf"]):
+		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"
+		p.volume_db = VOICE_DB
+		add_child(p)
+		_voice_players.append(p)
+
+## Réglage « Voix des fantômes » (persistant).
+func set_voices(on: bool) -> void:
+	voices_on = on
+	if not on:
+		_voice_live = false
+		for p in _voice_players:
+			p.stop()
+	_save_settings()
+
+## Hachage stable (FNV-1a, 32 bits) : la voix d'un personnage ne change ni d'une partie ni d'une version à l'autre.
+func _voice_hash(key: String) -> int:
+	var h := 2166136261
+	for b in key.to_utf8_buffer():
+		h = ((h ^ b) * 16777619) & 0xFFFFFFFF
+	return h
+
+## Taille du personnage (0 petite âme … 1 grande âme) d'après sa silhouette dans SpiritRoster ; -1 s'il est inconnu.
+func _voice_size(key: String) -> float:
+	if not _voice_roster_read:
+		_voice_roster_read = true
+		if ResourceLoader.exists(VOICE_ROSTER):
+			var roster := load(VOICE_ROSTER) as Script
+			var souls: Variant = roster.get_script_constant_map().get("SOULS") if roster != null else null
+			if souls is Dictionary:
+				_voice_roster = souls
+	var soul: Variant = _voice_roster.get(key)
+	if not (soul is Dictionary):
+		return -1.0
+	var body: Variant = (soul as Dictionary).get("body")
+	if not (body is Rect2):
+		return -1.0
+	var r: Rect2 = body
+	return clampf((sqrt(r.size.x * r.size.y) - 150.0) / 62.0, 0.0, 1.0)
+
+## Voix d'une âme, toujours la même pour la même clé (personnage, dossier ou graine).
+## Grande âme : grave et lente. Petite âme : aiguë et vive.
+func voice_profile(key: String) -> Dictionary:
+	var h := _voice_hash(key)
+	var big := _voice_size(key)
+	if big < 0.0:
+		big = float(h & 0xFFFF) / 65535.0
+	# de 380 Hz (toute petite) à 145 Hz (très grande), à un demi-ton près selon le personnage
+	var hz := 380.0 * pow(145.0 / 380.0, big) * pow(2.0, (float((h >> 16) & 0xFF) / 255.0 * 2.0 - 1.0) / 12.0)
+	var reg := 0 if hz < sqrt(VOICE_HZ[0] * VOICE_HZ[1]) else (1 if hz < sqrt(VOICE_HZ[1] * VOICE_HZ[2]) else 2)
+	return {
+		"key": key, "big": big, "reg": reg, "hz": hz, "pitch": hz / VOICE_HZ[reg],
+		"gap": lerpf(float(MIN_GAP_BY["voix"]), 0.09, big),        # écart minimal entre deux syllabes (s)
+		"step": 2 if big < 0.5 else 3,                              # lettres par syllabe, au plus vite
+		"melody": 0.6 + 0.9 * float((h >> 24) & 0xFF) / 255.0,      # variation d'une syllabe à l'autre (demi-tons)
+	}
+
+## Une âme commence une réplique écrite à `cps` caractères par seconde. `who` : son personnage (`SpiritView.character_id`) ;
+## s'il est vide, la voix vient du dossier (fantôme de dossier) ou de la graine de l'âme.
+func voice_begin(text: String, cps: float, who: String = "", soul_seed: int = 0, dossier: int = -1) -> void:
+	_voice_text = text
+	_voice_pos = 0
+	_voice_due = 0
+	_voice_want = false
+	_voice_word = false
+	_voice_fresh = true
+	_voice_depth = 0
+	_voice_hold = 0
+	_voice_live = voices_on and cps <= VOICE_MAX_CPS and not text.is_empty()
+	if not _voice_live:
+		return
+	var key := who if who != "" else ("dossier%d" % dossier if dossier >= 0 else "ame%d" % soul_seed)
+	if String(_voice.get("key", "")) != key:
+		_voice = voice_profile(key)
+	_voice_yap = dossier in VOICE_YAP_DOSSIERS
+
+## La bulle se ferme : l'âme se tait.
+func voice_end() -> void:
+	_voice_live = false
+
+## L'écriture a atteint le caractère `shown` : l'âme dit au plus une syllabe. Renvoie true si elle vient d'en dire une.
+func voice_type(shown: int) -> bool:
+	var from := _voice_pos
+	_voice_pos = clampi(shown, from, _voice_text.length())
+	if not _voice_live:
+		return false
+	var mute := not voices_on or get_tree().paused or _voice_pos - from > VOICE_JUMP
+	var now := Time.get_ticks_msec()
+	var spoke := false
+	for i in range(from, _voice_pos):
+		var c := _voice_text[i]
+		if c == "(":
+			_voice_depth += 1
+			_voice_word = false
+		elif c == ")":
+			_voice_depth = maxi(_voice_depth - 1, 0)
+			_voice_word = false
+		elif _voice_depth > 0:
+			pass   # didascalie : elle s'écrit, l'âme ne la dit pas
+		elif _voice_letter(c):
+			if not _voice_word:
+				_voice_word = true
+				_voice_want = true   # un mot commence par une syllabe
+			_voice_due += 1
+			if _voice_due >= int(_voice["step"]):
+				_voice_want = true
+			if _voice_want and not spoke and not mute and now >= _voice_hold and _voice_say(i, now):
+				spoke = true
+				_voice_want = false
+				_voice_due = 0
+				_voice_fresh = false
+		else:
+			_voice_word = false
+			if c in ".!?…":
+				_voice_hold = now + 150   # respiration en fin de phrase
+				_voice_fresh = true
+			elif c in ",;:—–":
+				_voice_hold = now + 90
+	return spoke
+
+func _voice_letter(c: String) -> bool:
+	return c.to_lower() != c.to_upper() or (c >= "0" and c <= "9")
+
+## Ce qui reste à dire avant la prochaine ponctuation, à partir du caractère `i` : [nombre de lettres, signe].
+## Au-delà de `cap` lettres on s'arrête (signe vide) ; la fin du texte vaut une fin de phrase.
+func _voice_ahead(i: int, cap: int) -> Array:
+	var left := 0
+	var depth := 0
+	for j in range(i, _voice_text.length()):
+		var c := _voice_text[j]
+		if c == "(":
+			depth += 1
+		elif c == ")":
+			depth = maxi(depth - 1, 0)
+		elif depth > 0:
+			continue
+		elif c in ",;:.!?…":
+			return [left, c]
+		elif _voice_letter(c):
+			left += 1
+			if left > cap:
+				return [left, ""]
+	return [left, "."]
+
+func _voice_say(i: int, now: int) -> bool:
+	if _voice_yap:
+		# le chien ne parle pas : un petit jappement doux au début de chaque phrase
+		if not _voice_fresh or float(now - int(_last_play.get("voix_ouaf", -100000))) < float(MIN_GAP_BY["voix_ouaf"]) * 1000.0:
+			return false
+		var asks := String(_voice_ahead(i, 12)[1]) == "?"
+		return _voice_play(_voice_players[_voice_players.size() - 1], _voice_yaps[1 if asks else 0], "voix_ouaf",
+			randf_range(0.97, 1.03), 1.0, now, i, 0.0)
+	if float(now - int(_last_play.get("voix", -100000))) < maxf(float(_voice["gap"]), float(MIN_GAP_BY["voix"])) * 1000.0:
+		return false
+	# la voyelle suit le texte : la première des lettres qui viennent
+	var vow := -1
+	for j in range(i, mini(i + 3, _voice_text.length())):
+		var lc := _voice_text[j].to_lower()
+		if VOICE_LETTERS.has(lc):
+			vow = int(VOICE_LETTERS[lc])
+			break
+	if vow < 0:
+		vow = randi() % VOICE_VOWELS.size()
+	# mélodie : légères variations, un peu plus haut en début de phrase, petite chute sur la dernière syllabe
+	# (la voix monte pour une question et reste en l'air avant une virgule)
+	var step := int(_voice["step"])
+	var ahead := _voice_ahead(i, 2 * step + 2)
+	var left := int(ahead[0])
+	var bend := 0.8 if _voice_fresh else 0.0   # en demi-tons
+	if left <= 2 * step + 2:
+		var k := 1.0 if left <= step + 1 else 0.4
+		match String(ahead[1]):
+			"?":
+				bend += 2.4 * k
+			",", ";", ":":
+				bend += 0.9 * k
+			"!":
+				bend -= 1.2 * k
+			_:
+				bend -= 2.2 * k
+	var semis := bend + (randf() - randf()) * float(_voice["melody"])
+	_voice_next = (_voice_next + 1) % int(MAX_VOICES_BY["voix"])
+	var bank: Array = _voice_bank[int(_voice["reg"])]
+	return _voice_play(_voice_players[_voice_next], bank[vow] as AudioStream, "voix",
+		clampf(float(_voice["pitch"]) * pow(2.0, semis / 12.0), 0.72, 1.35), randf_range(-1.5, 0.5), now, i, bend)
+
+func _voice_play(player: AudioStreamPlayer, stream: AudioStream, key: String, pitch: float, gain_db: float, now: int,
+		at: int, bend: float) -> bool:
+	if stream == null:
+		return false
+	player.stream = stream
+	player.pitch_scale = pitch
+	player.volume_db = VOICE_DB + gain_db + _duck_db * 1.5   # un écran plein est ouvert : l'âme parle derrière la feuille
+	player.play()
+	_last_play[key] = now
+	voice_count += 1
+	voice_last = {"key": key, "stream": stream.resource_path.get_file().get_basename(), "pitch": pitch,
+		"db": player.volume_db, "at": at, "bend": bend, "ms": now}
+	return true

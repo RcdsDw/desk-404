@@ -111,6 +111,6 @@ static func kb_nav(event: InputEvent, rects: Array, cur: int) -> Vector2i:
 	return Vector2i(kb_step(rects, cur, dir), -1)
 
 
-## Anneau de focus (même style que PaperButton : contour violet foncé épais, sans ombre).
+## Anneau de focus (même style que PaperButton) : contour ardoise épais, décollé de l'élément, sans ombre.
 static func focus_ring(ci: CanvasItem, r: Rect2, radius: float = 10.0, sd: float = 130.0) -> void:
-	Sketch.rrect(ci, r.grow(3.0), radius + 1.0, Sketch.CLEAR, Sketch.ACCENT.darkened(0.35), 3.0, sd, false)
+	Sketch.rrect(ci, r.grow(3.0), radius + 1.0, Sketch.CLEAR, Access.accent_col, 3.0, sd, false)

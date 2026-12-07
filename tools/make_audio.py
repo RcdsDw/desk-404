@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Synthese de tous les sons de Desk 404 (Python standard uniquement).
 Usage : python3 tools/make_audio.py  -> ecrit audio/*.wav (mono 16 bits).
+Options : --all (musiques et ambiance aussi), --voix (seulement les voix des fantomes, audio/voix_*.wav).
 SFX en 44100 Hz ; musiques et ambiance en 22050 Hz."""
 import math
 import multiprocessing
@@ -597,10 +598,108 @@ def write_final_loop(name, x):
     return write_wav(name, [v * g for v in x])
 
 
+# ---------- voix des fantomes : petites syllabes sans mots ----------
+# Trois registres (grande, moyenne, petite ame) x cinq voyelles, jouees au rythme de l'ecriture des bulles
+# (`Audio.voice_type`), plus deux jappements doux pour le chien du dossier 102. Synthese additive : chaque
+# harmonique suit l'enveloppe de trois formants ; pendant l'attaque, la bouche s'ouvre d'une « consonne » vers
+# la voyelle (« wa », « me », « li », « yo », « dou »). Rien au-dessus de 3,2 kHz, fondamental dominant.
+VOIX_REG = {   # registre : (hauteur Hz, duree s, echelle des formants, pente du spectre, niveau RMS vise)
+    "g": (150.0, 0.105, 0.90, 1.00, 0.0593),
+    "m": (225.0, 0.085, 1.00, 1.05, 0.0614),
+    "p": (335.0, 0.068, 1.14, 1.10, 0.0658),
+}
+VOIX_VOY = {   # voyelle : (formants de depart, formants tenus, poids des formants 2 et 3, pente de la hauteur)
+    "a": ((300.0, 800.0, 2300.0), (720.0, 1250.0, 2500.0), (0.50, 0.08), -0.05),
+    "e": ((250.0, 1100.0, 2300.0), (430.0, 1850.0, 2550.0), (0.62, 0.12), -0.03),
+    "i": ((260.0, 1650.0, 2500.0), (300.0, 2150.0, 2800.0), (0.55, 0.12), 0.03),
+    "o": ((280.0, 1900.0, 2400.0), (440.0, 850.0, 2450.0), (0.45, 0.05), -0.04),
+    "u": ((250.0, 1400.0, 2300.0), (320.0, 780.0, 2300.0), (0.30, 0.04), -0.02),
+}
+
+
+def voix_amp(fk, k, fm, w23, wide, tilt):
+    """Niveau de l'harmonique k (frequence fk) : un fond grave (le corps de la voix) et trois formants."""
+    env = 0.12 / (1.0 + (fk / 500.0) ** 2)
+    for fj, bw, wj in zip(fm, (70.0, 95.0, 140.0), (1.0, w23[0], w23[1])):
+        d = (fk - fj) / (bw * wide)
+        env += wj / math.sqrt(1.0 + d * d)
+    if fk > 2300.0:
+        env *= 0.5 + 0.5 * math.cos(math.pi * (fk - 2300.0) / 900.0)
+    return env / k ** tilt
+
+
+def voix_syll(f0, dur, f_from, f_to, w23, slope, scale, tilt):
+    """Une syllabe : attaque douce (20 % de la duree) ou les formants glissent vers la voyelle, puis elle s'eteint."""
+    n = int(dur * SR)
+    out = []
+    ph = 0.0
+    wide = 1.0 + f0 / 700.0
+    for i in range(n):
+        t = i / SR
+        f = f0 * (1.0 + slope * (i / n - 0.5))
+        ph += TAU * f / SR
+        m = 1.0 - math.exp(-t / (0.2 * dur))
+        fm = [(a + (b - a) * m) * scale for a, b in zip(f_from, f_to)]
+        s = 0.0
+        k = 1
+        while k * f < 3200.0:
+            s += voix_amp(k * f, k, fm, w23, wide, tilt) * math.sin(k * ph)
+            k += 1
+        att = 0.5 - 0.5 * math.cos(math.pi * min(t / (0.2 * dur), 1.0))
+        dec = math.exp(-max(0.0, t - 0.3 * dur) / (0.55 * dur))
+        out.append(s * att * dec)
+    return out
+
+
+def voix_ouaf(f_a, f_b, f_c, dur, seed):
+    """Jappement doux : la hauteur monte vite (f_a -> f_b) puis retombe (f_c), la gueule s'ouvre (« ou » vers « a »)
+    et se referme, un leger grain, un souffle discret a la fin (le « f »)."""
+    n = int(dur * SR)
+    out = []
+    ph = 0.0
+    for i in range(n):
+        t = i / SR
+        p = i / n
+        if p < 0.16:
+            f = f_a + (f_b - f_a) * math.sin(0.5 * math.pi * p / 0.16)
+        else:
+            f = f_b + (f_c - f_b) * ((p - 0.16) / 0.84) ** 0.8
+        ph += TAU * f / SR
+        op = math.sin(math.pi * min(p / 0.72, 1.0)) ** 0.8
+        fm = (320.0 + 360.0 * op, 800.0 + 350.0 * op, 2300.0)
+        s = 0.0
+        k = 1
+        while k * f < 3200.0:
+            s += voix_amp(k * f, k, fm, (0.5, 0.05), 1.45, 1.0) * math.sin(k * ph)
+            k += 1
+        grain = 1.0 - 0.18 * (0.5 + 0.5 * math.sin(TAU * 68.0 * t))
+        att = 0.5 - 0.5 * math.cos(math.pi * min(t / 0.016, 1.0))
+        dec = math.exp(-max(0.0, t - 0.04) / 0.05)
+        out.append(s * grain * att * dec)
+    nz = hp(lp(lp(noise(n, random.Random(seed)), 1700), 1700), 450)
+    lvl = 0.3 * rms_of(out) / rms_of(nz)
+    for i in range(n):
+        out[i] += nz[i] * lvl * math.sin(math.pi * min(max((i / n - 0.3) / 0.7, 0.0), 1.0)) ** 1.5
+    return out
+
+
+def make_voix(job):
+    if job == "voix_ouaf1":
+        return save_sfx(job, voix_ouaf(250.0, 330.0, 205.0, 0.14, 31), 0.4, 2400, 0.016, 0.05, rms=0.06)
+    if job == "voix_ouaf2":   # plus leger, la fin reste en l'air (« Ouaf ? »)
+        return save_sfx(job, voix_ouaf(275.0, 350.0, 300.0, 0.12, 32), 0.4, 2400, 0.016, 0.05, rms=0.06)
+    reg, voy = job.split("_")[1:3]
+    f0, dur, scale, tilt, rms = VOIX_REG[reg]
+    f_from, f_to, w23, slope = VOIX_VOY[voy]
+    x = voix_syll(f0, dur, f_from, f_to, w23, slope, scale, tilt)
+    return save_sfx(job, x, 0.4, 2600, 0.016, 0.045, rms=rms)
+
+
 SFX_JOBS = ["stamp", "pneu", "ting", "paper", "click", "buy", "error", "fusion", "reveal",
             "piece", "type_space", "type_return", "whoosh", "hover", "type1", "type2", "type3",
             "pick", "grab", "belt_start", "belt_stop", "purr", "egg", "giggle", "coin", "squeak",
             "plop2"]
+VOIX_JOBS = ["voix_%s_%s" % (reg, voy) for reg in VOIX_REG for voy in VOIX_VOY] + ["voix_ouaf1", "voix_ouaf2"]
 
 
 def run_job(job):
@@ -618,13 +717,17 @@ def run_job(job):
     if job.startswith("type") and job[-1].isdigit():
         k = int(job[-1])
         return make_type(job, 30 + k, (170, 210, 250)[k - 1], (1500, 1800, 2100)[k - 1])
+    if job.startswith("voix_"):
+        return make_voix(job)
     return globals()["make_" + job]()
 
 
 if __name__ == "__main__":
-    jobs = SFX_JOBS + ["belt_loop"]
+    jobs = SFX_JOBS + VOIX_JOBS + ["belt_loop"]
     if "--all" in sys.argv:
         jobs = ["music1", "music2", "music3", "ambience"] + jobs
+    if "--voix" in sys.argv:   # seulement les voix des fantomes (les autres fichiers ne sont pas reecrits)
+        jobs = VOIX_JOBS
     with multiprocessing.Pool(6) as pool:
         for line in pool.imap_unordered(run_job, jobs):
             print(line, flush=True)

@@ -11,6 +11,12 @@ const TITLE_MAX_W := 660.0       # le titre se réduit (30 → 22 px) pour ne ja
 
 var title_text: String = ""
 var title_fs: int = 30
+## false : pas de fond de papier sur toute la zone, la feuille flotte sur ce qu'il y a derrière (écran d'accueil, où
+## l'écran n'est pas calé sur la zone gauche du bureau).
+var backdrop: bool = true:
+	set(value):
+		backdrop = value
+		queue_redraw()
 var _typer := Typewriter.new()
 var _close_hover: bool = false
 var _hover_t: float = 0.0
@@ -18,6 +24,7 @@ var _tween: Tween
 var _closing: bool = false
 var _frame_layer: DrawLayer
 var _title_layer: DrawLayer
+var _acc_version: int = Access.version
 
 
 func setup(title: String, view: Control) -> Overlay:
@@ -109,15 +116,20 @@ func _process(delta: float) -> void:
 	_hover_t = move_toward(_hover_t, target, delta * 8.0)
 	if typing or fading:   # le titre n'est redessiné que pendant la frappe ou le survol de « Fermer »
 		_title_layer.queue_redraw()
+	if _acc_version != Access.version:   # contraste élevé basculé (depuis les Réglages eux-mêmes) : cadre et titre suivent
+		_acc_version = Access.version
+		_title_layer.queue_redraw()
+		_frame_layer.queue_redraw()
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Sketch.PAPER)
+	if backdrop:
+		draw_rect(Rect2(Vector2.ZERO, size), Sketch.PAPER)
 
 
 ## Cadre de la feuille : dessiné une seule fois.
 func _paint_frame(ci: CanvasItem) -> void:
-	Sketch.rrect(ci, Rect2(12.0, 12.0, 856.0, 696.0), 14.0, Sketch.CREAM.lerp(Sketch.PAPER, 0.25), Sketch.INK, 3.0, 70.0)
+	Sketch.rrect(ci, Rect2(12.0, 12.0, 856.0, 696.0), 14.0, Sketch.CREAM.lerp(Sketch.PAPER, 0.25), Sketch.INK, Access.line_w(3.0), 70.0)
 	Sketch.line(ci, Vector2(36.0, 72.0), Vector2(520.0, 72.0), Color(Sketch.INK, 0.5), Access.line_w(2.0), 71.0)
 
 
@@ -129,6 +141,6 @@ func _paint_title(ci: CanvasItem) -> void:
 	if not _typer.done and fmod(Time.get_ticks_msec() / 1000.0, 0.7) < 0.4:
 		var w := Ui.title.get_string_size(typed, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x
 		ci.draw_rect(Rect2(38.0 + w, 36.0, 3.0, 26.0), Color(Sketch.INK, 0.6))
-	var fill := Sketch.PAPER_DARK.lerp(Sketch.CREAM.lightened(0.2), _hover_t)
-	Sketch.rrect(ci, CLOSE_RECT, 10.0, fill, Sketch.INK, 2.4, 72.0, false)
+	var fill := Sketch.PAPER_DARK.lerp(Sketch.WHITE, _hover_t)
+	Sketch.rrect(ci, CLOSE_RECT, 10.0, fill, Sketch.INK, Access.line_w(2.4), 72.0)
 	Sketch.text_fit(ci, "Fermer", CLOSE_RECT.position.x + CLOSE_RECT.size.x * 0.5, CLOSE_RECT.position.y + 28.0, 20, CLOSE_RECT.size.x - 20.0, Access.ink_col)

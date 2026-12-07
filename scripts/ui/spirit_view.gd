@@ -1,118 +1,528 @@
 class_name SpiritView
 extends Control
-## Un spectre : silhouette teintée par son émotion (taille et teinte variables selon la graine), visage, accessoire, aura.
-## Redessiné à chaque image (respiration, clignement) : corps = un seul polygone dégradé + polylignes groupées.
+## Une âme au guichet (style V3) : un personnage dessiné de `SpiritRoster` (deux images par âme : yeux de base et état
+## « alt »), devant une aura discrète à la couleur de son émotion.
+## Tout bouge par transformations de nœuds : lévitation, balancement, respiration, clignement, rebond d'une syllabe
+## (`pulse`), saut de joie (`happy`), trépignement quand la patience s'épuise. Rien n'est redessiné d'une image à l'autre.
+## Mouvements réduits (`Access.reduced_motion`) : image fixe, yeux de base.
+##
+## Repères dans la boîte 260 × 340 : milieu du bas de l'ourlet en `FEET` (130, 275) pour une âme de taille courante ; les
+## petites flottent un peu plus haut (jusqu'à y = 253). Les images tiennent dans la boîte en hauteur (la plus haute a la
+## tête vers y = 12) ; en largeur, la plus large (l'ours, 254 px halo compris) y tient, mais le coq, dont la queue en
+## panache décale l'ourlet vers la gauche de l'image, déborde de 12 px à droite de la boîte. Au guichet, les âmes trop
+## larges sont affichées plus petites autour de leurs pieds (`DecorData.SOUL_SCALE`, mesuré par `export_decor.py`,
+## appliqué par `Counter.fit_soul`) : plus rien ne déborde sur la fiche, la bulle ni le classeur. L'aura, les signes de
+## l'émotion et le « ? » débordent aussi. La jauge d'impatience se pose en `gauge_pos` (sous l'ourlet par défaut) et garde
+## sa taille quelle que soit l'échelle de l'âme (`keep_gauge_size`) ; `show_gauge = false` la retire si le comptoir la
+## dessine lui-même ; `show_aura = false` retire l'aura et les signes de l'émotion.
+##
+## Les quinze âmes de dossier ont leur dessin. Un dossier qui n'en aurait pas (ajouté sans export) reçoit une âme
+## ordinaire de son émotion.
 
 signal pressed
 
-## Silhouettes : [largeur, hauteur, part de dôme, largeur haut, largeur bas, ondulations ourlet, amplitude, penchant, rond]
-## 0 grand fantôme, 1 petit rond, 2 massif, 3 voûté, 4 volute sans ourlet, 5 chien, 6 chat, 7 oiseau,
-## 8 haute et mince, 9 poire, 10 minuscule, 11 boule, 12 drapée en cape, 13 en tablier, 14 lapin,
-## 15 hibou, 16 ours, 17 grenouille, 18 escargot, 19 souris
-const SPECS: Array = [
-	[96.0, 150.0, 0.32, 1.0, 1.0, 3, 7.0, 0.0, false],
-	[74.0, 112.0, 0.40, 1.0, 1.0, 3, 6.0, 0.0, false],
-	[122.0, 132.0, 0.38, 1.0, 1.05, 4, 7.0, 0.0, false],
-	[90.0, 140.0, 0.34, 1.0, 1.0, 3, 7.0, 16.0, false],
-	[80.0, 150.0, 0.30, 1.0, 1.0, 3, 0.0, 0.0, false],
-	[96.0, 104.0, 0.40, 1.0, 1.0, 3, 6.0, 0.0, false],
-	[84.0, 100.0, 0.40, 1.0, 1.0, 3, 6.0, 0.0, false],
-	[80.0, 86.0, 0.45, 1.0, 1.0, 2, 6.0, 0.0, false],
-	[62.0, 172.0, 0.22, 1.0, 0.85, 3, 6.0, 0.0, false],
-	[100.0, 128.0, 0.36, 0.62, 1.0, 3, 7.0, 0.0, false],
-	[50.0, 74.0, 0.50, 1.0, 1.0, 2, 4.0, 0.0, false],
-	[108.0, 108.0, 0.50, 1.0, 1.0, 5, 3.0, 0.0, true],
-	[112.0, 140.0, 0.28, 0.55, 1.15, 5, 4.0, 0.0, false],
-	[92.0, 138.0, 0.32, 1.0, 1.0, 3, 7.0, 0.0, false],
-	[70.0, 118.0, 0.40, 1.0, 1.0, 3, 6.0, 0.0, false],
-	[92.0, 112.0, 0.42, 1.0, 1.0, 2, 6.0, 0.0, false],
-	[104.0, 112.0, 0.42, 1.0, 1.0, 2, 5.0, 0.0, false],
-	[116.0, 92.0, 0.45, 1.0, 1.0, 3, 5.0, 0.0, false],
-	[104.0, 72.0, 0.50, 1.0, 1.0, 3, 4.0, 0.0, false],
-	[78.0, 92.0, 0.42, 1.0, 1.0, 3, 5.0, 0.0, false],
-]
-const BODY_COUNT := 20
-## 0 points, 1 endormis, 2 ronds à cils, 3 lunettes rondes, 4 monocle, 5 grands yeux brillants, 6 paupières lourdes,
-## 7 en fente, 8 écarquillés, 9 ovales hauts, 10 sourcils haussés, 11 sourcils froncés
-const EYE_COUNT := 12
-## 0 aucun, 1 melon, 2 béret, 3 épi, 4 couronne de papier, 5 casque, 6 foulard, 7 nœud papillon, 8 lunettes sur le front,
-## 9 bonnet, 10 fleur, 11 haut-de-forme, 12 lunettes carrées, 13 lunettes demi-lune, 14 cravate, 15 écharpe longue,
-## 16 casque audio, 17 couronne dorée, 18 toque, 19 bandeau, 20 col de chemise, 21 bretelles, 22 tablier, 23 afro,
-## 24 chignon, 25 queue-de-cheval, 26 chapeau pointu, 27 casquette, 28 bonnet de nuit, 29 collier à médaille, 30 nœud dans les cheveux
-const ACCESSORY_COUNT := 31
-const ANIMALS: Array = [5, 6, 7, 14, 15, 16, 17, 18, 19]
-const LIGHT_DIR := Vector2(-0.7071, -0.7071)
+const BOX := Vector2(260.0, 340.0)
+const FEET := Vector2(130.0, 275.0)
+const BASE_LIFT := 22.0            # flottement courant sur les planches : au-delà, l'âme est posée plus haut d'autant
+const AURA_MARGIN := 72.0          # l'aura déborde d'autant autour de la silhouette
+const GAUGE_SIZE := Vector2(100.0, 9.0)
+const CLICK_BOTTOM := 282.0        # la consigne du guichet commence à y = 293 : la zone cliquable s'arrête avant
+const MARK_GAP := 28.0             # centre du « ? » au-dessus de la tête ou de la coiffe
+const MARK_MIN_Y := -58.0          # le « ? » ne sort pas de l'écran au-dessus des âmes les plus hautes
+const RECENT_MAX := 6              # une âme ordinaire n'est jamais un des six derniers personnages montrés
+const CACHE_MAX := 4
+const BOB_AMP := 5.0               # lévitation : 5 px à 1,2 rad/s
+const BOB_W := 1.2
+const HOP_END := 0.62              # durée du saut de joie (un bond, puis un petit rebond)
+
+static var _recent: Array[String] = []
+static var _cache: Dictionary = {}          # id -> [Texture2D base, Texture2D alt (ou null)]
+static var _cache_ids: Array[String] = []   # du plus ancien au plus récent
+static var _loading: Dictionary = {}        # id -> [chemin base, chemin alt (ou "")]
+static var _aura_tex: ImageTexture
+## Chargement des images : -1 automatique (en arrière-plan, sauf en headless), 0 direct, 1 en arrière-plan (mesures).
+static var threaded: int = -1
 
 var emotion: int = 0
-var body: int = 0
-var eyes: int = 0
-var accessory: int = 0
-var seed_v: float = 1.0
-var patience: float = 0.0
-var happy: bool = false
-var special: bool = false
+var character_id: String = ""      # id dans `SpiritRoster.SOULS` ("" tant qu'aucune âme n'est installée)
+var dossier_id: int = -1
+var soul_seed: int = 0             # graine de l'âme : choix du personnage, rythme des yeux, et fiche (`SoulsLore.generate`)
+var gauge_pos: Vector2 = Vector2(80.0, 281.0):
+	set(value):
+		gauge_pos = value
+		if _gauge != null:
+			_gauge.position = value - Gauge.PAD
+var show_gauge: bool = true:
+	set(value):
+		show_gauge = value
+		_sync_gauge()
+var show_aura: bool = true:        # aura et signes de l'émotion autour de l'âme (l'écran titre les retire)
+	set(value):
+		show_aura = value
+		_sync_aura()
+var patience: float = 0.0:
+	set(value):
+		patience = value
+		_sync_gauge()
+var happy: bool = false:
+	set(value):
+		if value and not happy and not Access.reduced_motion:
+			_hop_t = 0.0   # petit saut de joie
+		happy = value
+		_sync_gauge()
+var story_mark: bool = false:      # fantôme de dossier qui a une histoire à raconter : petit « ? » rouge au-dessus de la tête
+	set(value):
+		story_mark = value
+		_sync_mark()
+
+var _info: Dictionary = {}
+var _rig: Node2D                   # pivot au bas de l'ourlet : tout le personnage se transforme autour de lui
+var _spr: Sprite2D
+var _mark: Mark
+var _aura: TextureRect
+var _motes: Array[Mote] = []
+var _gauge: Gauge
+var _tex_base: Texture2D
+var _tex_alt: Texture2D
+var _waiting_id: String = ""       # personnage dont les images sont en cours de chargement
+var _rng := RandomNumberGenerator.new()
 var _t: float = 0.0
-var _rd: float = 0.0
-var _sp: Array = SPECS[0]
+var _phase: float = 0.0
+var _lift: float = 0.0
+var _center: Vector2 = Vector2(130.0, 170.0)
+var _click: Rect2 = Rect2(30.0, 0.0, 200.0, 282.0)
+var _alt_kind: String = ""
+var _eye_wait: float = 3.0
+var _eye_left: float = 0.0
+var _eye_again: bool = false
+var _eye_second: bool = false
+var _pulse: float = 0.0
+var _hop_t: float = HOP_END
+var _still: bool = false
+var _acc_version: int = -1
 
 
 func _init() -> void:
-	size = Vector2(260.0, 340.0)
+	size = BOX
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_aura = TextureRect.new()
+	_aura.texture = _aura_texture()
+	_aura.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_aura.stretch_mode = TextureRect.STRETCH_SCALE
+	_aura.mouse_filter = Control.MOUSE_FILTER_IGNORE   # (taille réglée sur la silhouette de chaque âme : `_show_character`)
+	add_child(_aura)
+	for i in 8:
+		var m := Mote.new()
+		add_child(m)
+		_motes.append(m)
+	_rig = Node2D.new()
+	_rig.position = FEET
+	add_child(_rig)
+	_spr = Sprite2D.new()
+	_spr.centered = false
+	_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_rig.add_child(_spr)
+	_mark = Mark.new()
+	_mark.visible = false
+	_rig.add_child(_mark)
+	_gauge = Gauge.new()
+	_gauge.position = gauge_pos - Gauge.PAD
+	_gauge.size = GAUGE_SIZE + Gauge.PAD * 2.0
+	_gauge.visible = false
+	add_child(_gauge)
 
 
-## Apparence imposée à l'âme d'un dossier prioritaire ({} si l'id n'est pas un dossier connu).
-static func dossier_look(dossier_id: int) -> Dictionary:
-	match dossier_id:
-		100: return {"body": 3, "eyes": 3, "accessory": 11}  # horloger (voûté, lunettes, haut-de-forme)
-		101: return {"body": 8, "eyes": 1, "accessory": 7}  # pianiste (haute et mince, nœud papillon)
-		102: return {"body": 5, "eyes": 0, "accessory": 6}  # chien errant
-		103: return {"body": 2, "eyes": 0, "accessory": 9}  # marin
-		104: return {"body": 10, "eyes": 5, "accessory": 3}  # enfant (minuscule)
-		105: return {"body": 4, "eyes": 1, "accessory": 2}  # poétesse
-		106: return {"body": 0, "eyes": 5, "accessory": 8}  # astronome
-		107: return {"body": 13, "eyes": 2, "accessory": 10}  # jardinière (en tablier)
-		108: return {"body": 2, "eyes": 0, "accessory": 4}  # boxeuse
-		109: return {"body": 9, "eyes": 3, "accessory": 6}  # couturière (poire)
-		110: return {"body": 11, "eyes": 5, "accessory": 3}  # clown (boule)
-		111: return {"body": 3, "eyes": 4, "accessory": 2}  # photographe
-		112: return {"body": 0, "eyes": 1, "accessory": 9}  # musicien de rue
-		113: return {"body": 12, "eyes": 5, "accessory": 7}  # jeune marié (drapé)
-		114: return {"body": 2, "eyes": 1, "accessory": 5}  # veilleur de nuit
-	return {}
+# ---------------------------------------------------------------- choix du personnage
 
-
-func setup(emo: int, b: int, e: int, a: int, sd: float) -> void:
-	emotion = emo
-	body = b
-	eyes = e
-	accessory = a
-	seed_v = sd
+## Installe une âme. `dossier` ≥ 0 : le personnage de ce dossier. Sinon un personnage de l'émotion, tiré avec `graine`
+## hors des six derniers montrés. `perso` impose un personnage (âme qui revient chercher son objet réparé).
+func setup_soul(emo: int, dossier: int = -1, graine: int = 0, perso: String = "") -> void:
+	emotion = clampi(emo, 0, 3)
+	dossier_id = dossier
+	soul_seed = graine
+	_rng.seed = graine
+	_phase = _rng.randf() * TAU
 	patience = 0.0
 	happy = false
-	queue_redraw()
+	_pulse = 0.0
+	_hop_t = HOP_END
+	_still = false
+	var id := perso if SpiritRoster.SOULS.has(perso) else ""
+	if id == "" and dossier >= 0:
+		id = String(SpiritRoster.DOSSIERS.get(dossier, ""))
+	if id == "":
+		id = pick(emotion, graine)   # (aussi pour un dossier sans dessin : une âme ordinaire de son émotion)
+	if id == "":
+		push_error("SpiritView : aucune âme pour l'émotion %d (répertoire vide : relancer export_fantomes.py)" % emotion)
+		return
+	_remember(id)
+	_show_character(id)
+	_set_emotion_look()
+
+
+## Un personnage de l'émotion, hors des derniers montrés ("" s'il n'en existe aucun).
+static func pick(emo: int, graine: int) -> String:
+	var pool: Array = SpiritRoster.BY_EMOTION[clampi(emo, 0, 3)]
+	if pool.is_empty():
+		return ""
+	var fresh: Array = []
+	for id: String in pool:
+		if not _recent.has(id):
+			fresh.append(id)
+	if fresh.is_empty():
+		fresh = pool
+	var rng := RandomNumberGenerator.new()
+	rng.seed = graine
+	return String(fresh[rng.randi() % fresh.size()])
+
+
+static func _remember(id: String) -> void:
+	_recent.erase(id)
+	_recent.append(id)
+	while _recent.size() > RECENT_MAX:
+		_recent.pop_front()
+
+
+## Oublie les derniers personnages montrés (tests).
+static func forget_recent() -> void:
+	_recent.clear()
+
+
+func _show_character(id: String) -> void:
+	character_id = id
+	_info = SpiritRoster.SOULS[id]
+	var anchor: Vector2 = _info["anchor"]
+	var head: Vector2 = _info["head"]
+	var body: Rect2 = _info["body"]
+	_lift = maxf(0.0, float(_info["lift"]) - BASE_LIFT)
+	_spr.scale = Vector2.ONE / SpiritRoster.TEX_SCALE
+	_spr.position = -anchor
+	_alt_kind = String(_info["alt"])
+	_eye_left = 0.0
+	_eye_again = false
+	_eye_second = false
+	_eye_wait = _next_eye_wait() * 0.6
+	# repères dans la boîte : l'image est posée par son ancre en FEET, remontée de `_lift`
+	var origin := FEET - Vector2(0.0, _lift) - anchor
+	_mark.position = Vector2(head.x - anchor.x, maxf(head.y - anchor.y - MARK_GAP, MARK_MIN_Y - FEET.y + _lift))
+	_center = Vector2(FEET.x, origin.y + body.position.y + body.size.y * 0.5)
+	# aura : une ellipse à la mesure de la silhouette (elle déborde de `AURA_MARGIN` tout autour), centrée sur l'âme
+	var half_w := maxf(anchor.x - body.position.x, body.end.x - anchor.x)
+	_aura.size = Vector2(half_w * 2.0, body.size.y) + Vector2(AURA_MARGIN, AURA_MARGIN) * 2.0
+	_aura.pivot_offset = _aura.size * 0.5
+	_aura.position = _center - _aura.size * 0.5
+	# zone cliquable : la silhouette, un peu élargie, sans sortir de l'image (le coq et sa queue en touchent le bord)
+	_click = Rect2(origin + body.position, body.size).grow(6.0).intersection(Rect2(origin, _info["size"] as Vector2))
+	if _click.end.y > CLICK_BOTTOM:
+		_click.size.y = CLICK_BOTTOM - _click.position.y
+	_tex_base = null
+	_tex_alt = null
+	_spr.texture = null
+	if _cache.has(id):
+		_apply_textures()
+	else:
+		_waiting_id = id   # demandées à la prochaine image (`_process`), ou tout de suite par `ensure_loaded`
+	_apply_pose(0.0, 0.0, Vector2.ONE)
+	_sync_aura()
+	_sync_mark()
+	_sync_gauge()
+
+
+func _set_emotion_look() -> void:
+	var col: Color = ItemsData.EMOTIONS[emotion]["color"]
+	_aura.modulate = col
+	for i in _motes.size():
+		_motes[i].configure(emotion, col, _rng.randf(), _rng.randf())
+	_place_motes()
+
+
+# ---------------------------------------------------------------- images (chargées à la demande, en arrière-plan)
+
+static func _paths(id: String) -> Array:
+	var info: Dictionary = SpiritRoster.SOULS[id]
+	var base := SpiritRoster.DIR + id + ".png"
+	var alt := SpiritRoster.DIR + id + "_alt.png"
+	return [base, alt if String(info["alt"]) != "" and ResourceLoader.exists(alt) else ""]
+
+
+## Vrai si les images se chargent en arrière-plan. Pas en headless : le rendu factice des tests ne supporte pas qu'un
+## autre fil crée des textures pendant que le fil principal en crée aussi (« Initializing already initialized RID »).
+static func _use_threads() -> bool:
+	if threaded < 0:
+		threaded = 0 if DisplayServer.get_name() == "headless" else 1
+	return threaded == 1
+
+
+## Lance le chargement des images d'un personnage sans bloquer (sans effet si elles sont déjà là ou en route).
+static func request(id: String) -> void:
+	_fetch(id, false)
+
+
+## `direct` : charge tout de suite sur le fil principal (une à deux images sautées) au lieu de l'arrière-plan.
+static func _fetch(id: String, direct: bool) -> void:
+	if id == "" or _cache.has(id) or _loading.has(id) or not SpiritRoster.SOULS.has(id):
+		return
+	var paths := _paths(id)
+	if not ResourceLoader.exists(paths[0]):
+		push_warning("SpiritView : image absente pour « %s » (relancer dev/styles/v3_src/export_fantomes.py puis --import)" % id)
+		_store(id, [null, null])
+	elif direct or not _use_threads():
+		var texs: Array = []
+		for p: String in paths:
+			texs.append((load(p) as Texture2D) if p != "" else null)
+		_store(id, texs)
+	else:
+		for p: String in paths:
+			if p != "":
+				ResourceLoader.load_threaded_request(p, "Texture2D")
+		_loading[id] = paths
+
+
+## Range les images dans le cache si elles sont prêtes (`block` : attend la fin du chargement). Vrai si elles y sont.
+static func _finish(id: String, block: bool) -> bool:
+	if _cache.has(id):
+		return true
+	if not _loading.has(id):
+		return false
+	var paths: Array = _loading[id]
+	if not block:
+		for p: String in paths:
+			if p != "" and ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				return false
+	var texs: Array = []
+	for p: String in paths:
+		texs.append((ResourceLoader.load_threaded_get(p) as Texture2D) if p != "" else null)
+	_loading.erase(id)
+	_store(id, texs)
+	return true
+
+
+static func _store(id: String, texs: Array) -> void:
+	_cache[id] = texs
+	_cache_ids.erase(id)
+	_cache_ids.append(id)
+	while _cache_ids.size() > CACHE_MAX:
+		_cache.erase(_cache_ids.pop_front())
+
+
+func _apply_textures() -> void:
+	var texs: Array = _cache.get(character_id, [null, null])
+	_waiting_id = ""
+	_tex_base = texs[0]
+	_tex_alt = texs[1]
+	_spr.texture = _tex_base
+	if _tex_alt == null:
+		_alt_kind = ""
+	_sync_aura()
+	_sync_mark()
+
+
+## Demande les images attendues, puis les prend dès qu'elles sont prêtes. `block` : tout de suite, sur le fil principal
+## (chargement direct si rien n'est en route, sinon attente du chargement déjà lancé).
+func _poll_textures(block: bool) -> void:
+	if _waiting_id == "":
+		return
+	_fetch(_waiting_id, block)
+	if _finish(_waiting_id, block):
+		_apply_textures()
+
+
+## Attend la fin du chargement des images (écran titre, tests, captures : l'âme doit être visible tout de suite).
+func ensure_loaded() -> void:
+	_poll_textures(true)
+
+
+## Vrai quand l'âme est affichable (images chargées, ou absentes du disque : rien ne viendra de plus).
+func is_ready_to_show() -> bool:
+	return _waiting_id == ""
+
+
+## Vrai si l'image du personnage est affichée (faux : pas d'âme installée, image absente ou encore en chargement).
+func has_image() -> bool:
+	return _tex_base != null
+
+
+# ---------------------------------------------------------------- animation
+
+## Petit rebond, le temps d'une syllabe : à appeler à chaque son de voix.
+func pulse() -> void:
+	if not Access.reduced_motion:
+		_pulse = 1.0
 
 
 func _process(delta: float) -> void:
-	if not Access.reduced_motion:   # mouvements réduits : le spectre ne flotte ni ne se balance
-		_t += delta
-	# PERF : mouvement le plus rapide = bouche qui parle (sin(6t)) : 30 Hz (20 Hz en rendu logiciel) sont imperceptibles et divisent
-	# par 2 le coût GDScript du _draw (~150 commandes) sur GPU.
-	_rd += delta
-	if _rd >= maxf(Sketch.redraw_interval, 0.033):
-		_rd = 0.0
-		queue_redraw()
+	if _waiting_id != "":
+		_poll_textures(false)
+	elif not _loading.is_empty():
+		for id: String in _loading.keys():
+			_finish(id, false)   # images demandées puis délaissées (âme remplacée avant leur arrivée) : rangées dès qu'elles sont là
+	if _acc_version != Access.version:
+		_acc_version = Access.version
+		_mark.queue_redraw()
+		_gauge.queue_redraw()
+		_still = false
+	if character_id == "":
+		return   # pas encore d'âme installée
+	if Access.reduced_motion:
+		if not _still:   # image fixe : pose de repos, yeux de base
+			_still = true
+			_pulse = 0.0
+			_hop_t = HOP_END
+			_eye_left = 0.0
+			if _tex_base != null:
+				_spr.texture = _tex_base
+			_apply_pose(0.0, 0.0, Vector2.ONE)
+			_aura.scale = Vector2.ONE
+			_mark.scale = Vector2.ONE
+			_place_motes()
+		return
+	_still = false
+	_t += delta
+	var y := sin(_t * BOB_W + _phase) * BOB_AMP                  # lévitation
+	var rot := 0.014 * sin(_t * 0.7 + _phase * 1.3)              # léger balancement
+	var breath := sin(_t * 1.2 + _phase + 1.0)                   # respiration : s'étire et s'affine à peine
+	var sc := Vector2(1.0 - 0.006 * breath, 1.0 + 0.012 * breath)
+	if _pulse > 0.0:                                             # rebond d'une syllabe
+		_pulse = maxf(0.0, _pulse - delta / 0.16)
+		var k := sin(_pulse * PI)
+		sc *= Vector2(1.0 - 0.02 * k, 1.0 + 0.035 * k)
+		y -= 1.5 * k
+	if _hop_t < HOP_END:                                         # saut de joie : un bond, puis un petit rebond
+		_hop_t += delta
+		var h := hop_height(_hop_t)
+		y -= 15.0 * h
+		sc *= Vector2(1.0 - 0.035 * h, 1.0 + 0.05 * h)
+	var fret := 0.0 if happy else clampf((patience - 0.82) / 0.18, 0.0, 1.0)
+	if fret > 0.0:                                               # la patience s'épuise : elle trépigne
+		y -= 2.4 * fret * absf(sin(_t * 8.5))
+		rot += 0.014 * fret * sin(_t * 4.25)
+	_apply_pose(y, rot, sc)
+	_tick_eyes(delta)
+	if show_aura:
+		_aura.scale = Vector2.ONE * (1.0 + sin(_t * 1.2) * 0.04)
+		_place_motes()
+	if _mark.visible:
+		_mark.scale = Vector2.ONE * (1.0 + 0.07 * sin(_t * 2.6))
 
 
-## Zone cliquable = la silhouette (corps le plus haut : bas à y ≈ 275) : pas le reste du cadre 260×340, qui déborde
-## sur le bureau et sur la plaquette de consigne (écran y 388..416 = local 293..321).
-const CLICK_RECT := Rect2(30.0, 0.0, 200.0, 282.0)
+## Hauteur du saut de joie (0..1) à l'instant `t` : un bond de 0,34 s, puis un rebond plus petit.
+static func hop_height(t: float) -> float:
+	if t < 0.0 or t >= HOP_END:
+		return 0.0
+	if t < 0.34:
+		return sin(PI * t / 0.34)
+	return 0.4 * sin(PI * (t - 0.34) / (HOP_END - 0.34))
+
+
+func _apply_pose(y: float, rot: float, sc: Vector2) -> void:
+	_rig.position = Vector2(FEET.x, FEET.y - _lift + y)
+	_rig.rotation = rot
+	_rig.scale = sc
+
+
+func _next_eye_wait() -> float:
+	return _rng.randf_range(6.0, 12.0) if _alt_kind == "ouvert" else _rng.randf_range(2.5, 6.0)
+
+
+## Yeux : « clos » = clignement de 0,12 s toutes les 2,5 à 6 s, parfois double ; « ouvert » = l'âme qui sourit les yeux
+## fermés les entrouvre 0,7 s toutes les 6 à 12 s.
+func _tick_eyes(delta: float) -> void:
+	if _tex_alt == null or _alt_kind == "":
+		return
+	if _eye_left > 0.0:
+		_eye_left -= delta
+		if _eye_left <= 0.0:
+			_spr.texture = _tex_base
+			if _eye_again:
+				_eye_again = false
+				_eye_second = true
+				_eye_wait = 0.16
+			else:
+				_eye_wait = _next_eye_wait()
+		return
+	_eye_wait -= delta
+	if _eye_wait <= 0.0:
+		_spr.texture = _tex_alt
+		if _alt_kind == "ouvert":
+			_eye_left = 0.7
+		else:
+			_eye_left = 0.12
+			_eye_again = not _eye_second and _rng.randf() < 0.18
+			_eye_second = false
+
+
+## Vrai pendant que l'état « alt » des yeux est affiché (tests).
+func eyes_alt_shown() -> bool:
+	return _tex_alt != null and _spr.texture == _tex_alt
+
+
+## Petits signes de l'émotion autour de l'âme : étincelles qui montent (joie), gouttes qui tombent (regret), losanges
+## en orbite lente (fierté), feuilles qui dérivent vers le haut (espoir). Second indice de l'émotion, sans la couleur.
+func _place_motes() -> void:
+	var c := _center
+	for i in _motes.size():
+		var m := _motes[i]
+		var u: float = fposmod(_t * (0.045 + 0.012 * m.ry) + float(i) / 8.0, 1.0)
+		var fade: float = sin(u * PI)
+		match emotion:
+			0:
+				m.position = Vector2(c.x + (m.rx - 0.5) * 260.0, c.y + 130.0 - u * 260.0)
+				m.modulate.a = fade
+			1:
+				m.position = Vector2(c.x + (m.rx - 0.5) * 260.0, c.y - 130.0 + u * 260.0)
+				m.modulate.a = fade
+			2:
+				var a: float = _t * 0.22 + i * TAU / 8.0
+				var r: float = 118.0 + 14.0 * sin(_t * 0.6 + i)
+				m.position = c + Vector2(cos(a) * r, sin(a) * r * 0.75)
+				m.modulate.a = 1.0
+			_:
+				m.position = Vector2(c.x + (m.rx - 0.5) * 240.0 + sin(_t * 0.7 + i) * 12.0, c.y + 130.0 - u * 260.0)
+				m.rotation = -(0.8 + sin(_t * 0.5 + i) * 0.5)
+				m.modulate.a = fade
+
+
+# ---------------------------------------------------------------- « ? », jauge, clic
+
+## Le « ? », l'aura et les signes attendent l'image de l'âme : sans elle (le temps de son chargement, une à deux images),
+## ils flotteraient autour du vide.
+func _sync_mark() -> void:
+	if _mark != null:
+		_mark.visible = story_mark and character_id != "" and _waiting_id == ""
+
+
+func _sync_aura() -> void:
+	if _aura == null:
+		return
+	var on := show_aura and character_id != "" and _waiting_id == ""
+	_aura.visible = on
+	for m in _motes:
+		m.visible = on
+
+
+## L'âme est affichée à l'échelle `display_scale` (grandes âmes réduites au guichet) : la jauge, elle, garde sa taille
+## et reste centrée au même endroit sous l'ourlet.
+func keep_gauge_size(display_scale: float) -> void:
+	if _gauge == null:
+		return
+	_gauge.pivot_offset = _gauge.size * 0.5
+	_gauge.scale = Vector2.ONE / maxf(display_scale, 0.05)
+
+
+func _sync_gauge() -> void:
+	if _gauge == null:
+		return
+	_gauge.visible = show_gauge and character_id != "" and not happy and patience > 0.03
+	var px := int(patience * (GAUGE_SIZE.x - 4.0))
+	if px != _gauge.px:
+		_gauge.px = px
+		_gauge.value = patience
+		_gauge.queue_redraw()
 
 
 func _has_point(point: Vector2) -> bool:
-	return CLICK_RECT.has_point(point)
+	return _click.has_point(point)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -120,918 +530,87 @@ func _gui_input(event: InputEvent) -> void:
 		pressed.emit()
 
 
-# ---------------------------------------------------------------- aides
-
-func _rnd(k: int) -> float:
-	return fposmod(sin(seed_v * 12.9898 + float(k) * 78.233) * 43758.5453, 1.0)
-
-
-func _is_animal() -> bool:
-	return ANIMALS.has(body)
+## Zone cliquable de l'âme, dans la boîte (tests).
+func click_rect() -> Rect2:
+	return _click
 
 
-func _edge(fill: Color) -> Color:
-	return Color(fill.darkened(0.5).lerp(Sketch.INK, 0.25), 0.9)
-
-
-func _soften(p: PackedVector2Array) -> PackedVector2Array:
-	var n := p.size()
-	var out := PackedVector2Array()
-	for i in n:
-		var a := p[i]
-		var b := p[(i + 1) % n]
-		if a.distance_to(b) < 0.01:
-			continue
-		out.append(a.lerp(b, 0.22))
-		out.append(a.lerp(b, 0.78))
-	if out.size() < 3:
-		return p
-	return out
-
-
-## Forme pleine douce : coins adoucis, contour de la couleur de la forme en plus foncé.
-func _fs(pts: PackedVector2Array, fill: Color, w: float = 2.0, soft: bool = true) -> void:
-	var p := pts
-	if soft and p.size() <= 12:
-		p = _soften(p)
-	draw_colored_polygon(p, fill)
-	var loop := p.duplicate()
-	loop.append(p[0])
-	draw_polyline(loop, _edge(fill), w, true)
-
-
-func _el(c: Vector2, rx: float, ry: float, fill: Color, w: float = 2.0, n: int = 16) -> void:
-	_fs(Sketch.ellipse_pts(c, rx, ry, n), fill, w, false)
-
-
-func _ln(a: Vector2, b: Vector2, col: Color, w: float = 2.0) -> void:
-	draw_line(a, b, col, w, true)
-
-
-func _rloop(c: Vector2, w: float, h: float, r: float) -> PackedVector2Array:
-	var pts := Sketch.rrect_pts(Rect2(c - Vector2(w, h) * 0.5, Vector2(w, h)), r, 3)
-	pts.append(pts[0])
-	return pts
-
-
-func _tint() -> Color:
-	var col: Color = ItemsData.EMOTIONS[emotion]["color"]
-	var t := col
-	t.h = fposmod(col.h + (_rnd(11) - 0.5) * 0.03, 1.0)
-	t.s = clampf(col.s * (0.80 + 0.40 * _rnd(2)), 0.0, 1.0)
-	t.v = clampf(col.v * (0.92 + 0.14 * _rnd(3)), 0.0, 1.0)
-	return t
-
-
-func _acc_col() -> Color:
-	var pal: Array[Color] = [
-		Sketch.ACCENT.lerp(Sketch.CREAM, 0.3), Sketch.DUST_BLUE, Sketch.SAGE, Sketch.WOOD_DARK,
-		Sketch.INK_SOFT, Sketch.STAMP.lerp(Sketch.CREAM, 0.45), Sketch.GOLD]
-	return pal[int(_rnd(8) * 7.0) % 7]
-
-
-func _half_w(dims: Vector2, u: float) -> float:
-	var d: float = float(_sp[2])
-	var hw: float = dims.x * 0.5
-	var ht: float = hw * float(_sp[3])
-	var hb: float = hw * float(_sp[4])
-	if u < d:
-		var a: float = 1.0 - u / d
-		return ht * sqrt(maxf(0.0, 1.0 - a * a))
-	var t: float = clampf((u - d) / maxf(1.0 - d, 0.01), 0.0, 1.0)
-	if bool(_sp[8]):
-		return ht * sqrt(maxf(0.0, 1.0 - pow(t * 0.9, 2.0)))
-	# transition en S : tangente verticale au raccord du dôme, silhouette de goutte / de cloche sans épaule
-	return lerpf(ht, hb, t * t * (3.0 - 2.0 * t))
-
-
-func _shift_at(u: float) -> float:
-	return float(_sp[7]) * pow(1.0 - u, 2.0)
-
-
-## Hauteur des yeux par rapport au centre, en fraction de la hauteur du corps.
-func _eye_k() -> float:
-	match body:
-		17: return -0.40
-		18: return -0.12
-		9: return -0.07   # goutte : yeux plus bas, là où le corps est assez large pour les lunettes
-	return -0.14
-
-
-func _eye_y(cc: Vector2, dims: Vector2) -> float:
-	return cc.y + dims.y * _eye_k()
-
-
-func _face_c(cc: Vector2, dims: Vector2) -> Vector2:
-	var f := Vector2(cc.x + _shift_at(0.36), cc.y)
-	if body == 18:
-		f += Vector2(-dims.x * 0.17, dims.y * 0.02)
-	return f
-
-
-func _eye_dx(dims: Vector2) -> float:
-	if body == 18:
-		return 11.0
-	if body == 17:
-		return clampf(dims.x * 0.2, 13.0, 26.0)
-	# écart des yeux proportionnel à la largeur du corps à leur hauteur (jamais hors de la silhouette)
-	return clampf(_half_w(dims, 0.5 + _eye_k()) * 0.42, 13.0, 26.0)
-
-
-func _body_pts(cc: Vector2, dims: Vector2) -> PackedVector2Array:
-	var ph: float = _t * 2.0
-	if body == 4:
-		var out := PackedVector2Array()
-		var hw: float = dims.x * 0.5
-		var dome_cy: float = cc.y - dims.y * 0.5 + hw
-		var tail_len: float = cc.y + dims.y * 0.5 - dome_cy
-		for i in 13:
-			var a: float = PI + PI * i / 12.0
-			out.append(Vector2(cc.x + cos(a) * hw, dome_cy + sin(a) * hw))
-		for i in range(1, 11):
-			var t: float = i / 10.0
-			var off: float = sin(t * 3.0 + ph * 0.5) * 12.0 * t
-			out.append(Vector2(cc.x + off + hw * pow(1.0 - t, 0.8), dome_cy + t * tail_len))
-		for i in range(9, 0, -1):
-			var t2: float = i / 10.0
-			var off2: float = sin(t2 * 3.0 + ph * 0.5) * 12.0 * t2
-			out.append(Vector2(cc.x + off2 - hw * pow(1.0 - t2, 0.8), dome_cy + t2 * tail_len))
-		return out
-	var waves: int = int(_sp[5])
-	var amp: float = float(_sp[6])
-	var d: float = float(_sp[2])
-	var top: float = cc.y - dims.y * 0.5
-	var bot: float = cc.y + dims.y * 0.5
-	var ht: float = dims.x * 0.5 * float(_sp[3])
-	# côté droit : (demi-largeur, y, décalage)
-	var side: Array[Vector3] = []
-	for k in 9:
-		var a2: float = PI * 0.5 * k / 8.0
-		var u: float = d * (1.0 - cos(a2))
-		side.append(Vector3(ht * sin(a2), top + u * dims.y, _shift_at(u)))
-	var u_end: float = (dims.y - 8.0) / dims.y
-	for j in range(1, 11):
-		var u2: float = d + (u_end - d) * j / 10.0
-		side.append(Vector3(_half_w(dims, u2), top + u2 * dims.y, _shift_at(u2)))
-	var pts := PackedVector2Array()
-	for s in side:
-		pts.append(Vector2(cc.x + s.z + s.x, s.y))
-	var last: Vector3 = side[side.size() - 1]
-	var n: int = waves * 8
-	# ourlet symétrique : festons réguliers qui rejoignent les flancs (profondeur nulle aux coins), seule l'amplitude respire
-	for j in range(1, n):
-		var t3: float = float(j) / n
-		var th: float = t3 * waves * TAU
-		var depth: float = amp * 0.75 * (1.0 - cos(th)) * (1.0 + 0.1 * sin(ph * 0.6))
-		pts.append(Vector2(cc.x + last.z + last.x * (1.0 - 2.0 * t3), bot - 8.0 - depth))
-	for i in range(side.size() - 1, 0, -1):
-		var s2: Vector3 = side[i]
-		pts.append(Vector2(cc.x + s2.z - s2.x, s2.y))
-	return pts
-
-
-# ---------------------------------------------------------------- dessin principal
-
-func _draw() -> void:
-	_sp = SPECS[clampi(body, 0, BODY_COUNT - 1)]
-	var sc: float = 1.0 + (_rnd(1) - 0.5) * 0.24
-	var dims := Vector2(float(_sp[0]), float(_sp[1])) * sc
-	var tint := _tint()
-	var c := Vector2(size.x * 0.5, size.y * 0.52)
-	var bob := sin(_t * 1.2) * 5.0
-	var cc := c + Vector2(0.0, bob)
-	_draw_aura(c, tint)
-
-	# ombre au sol douce
-	var ground := Vector2(c.x, c.y + dims.y * 0.5 + 28.0)
-	var sh := 1.0 + bob / 40.0
-	var shw: float = 0.25 if body == 4 else 0.42
-	draw_colored_polygon(Sketch.ellipse_pts(ground, dims.x * (shw + 0.08) * sh, 9.0, 16), Color(Sketch.INK, 0.05))
-	draw_colored_polygon(Sketch.ellipse_pts(ground, dims.x * shw * sh, 6.5, 14), Color(Sketch.INK, 0.09))
-
-	# respiration : léger balancement et étirement, pivot au pied
-	var pivot := Vector2(cc.x, c.y + dims.y * 0.5)
-	var sy: float = 1.0 + 0.012 * sin(_t * 1.2 + seed_v)
-	var rot: float = 0.014 * sin(_t * 0.7 + seed_v * 1.3)
-	var xf := Transform2D(0.0, pivot) * Transform2D(rot, Vector2(1.0, sy), 0.0, Vector2.ZERO) * Transform2D(0.0, -pivot)
-	draw_set_transform_matrix(xf)
-
-	var fill := tint.lerp(Sketch.CREAM, 0.55)
-	fill.a = 0.93
-	_draw_back(cc, dims, fill)
-	_draw_body(cc, dims, fill)
-	_draw_front(cc, dims, fill)
-
-	var fc := _face_c(cc, dims)
-	_draw_face(fc, cc, dims)
-	_draw_accessory(cc, dims)
-	if special:
-		_draw_special(cc, dims)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
-
-	var tag_y := minf(ground.y + 12.0, 244.0)   # borné : la consigne du guichet commence à y = 388 (écran)
-
-	# jauge d'impatience
-	if not happy and patience > 0.03:
-		var bar := Rect2(c.x - 50.0, tag_y + 8.0, 100.0, 9.0)
-		Sketch.rrect(self, bar, 4.0, Sketch.CREAM, Sketch.INK, 1.8, seed_v + 1.0)
-		var inner := Rect2(bar.position + Vector2(2, 2), Vector2((bar.size.x - 4.0) * patience, bar.size.y - 4.0))
-		var bar_col := Sketch.SAGE.lerp(Sketch.GOLD.lerp(Sketch.STAMP, 0.5), patience)
-		draw_rect(inner, bar_col)
-
-
-func _draw_body(cc: Vector2, dims: Vector2, fill: Color) -> void:
-	var pts := _body_pts(cc, dims)
-	var n := pts.size()
-	var cols := PackedColorArray()
-	var uvs := PackedVector2Array()
-	cols.resize(n)
-	uvs.resize(n)
-	var lit := fill.lightened(0.12)
-	var shade := fill.darkened(0.17)
-	var half := dims * 0.5
-	for i in n:
-		var d := (pts[i] - cc) / half
-		var s: float = clampf(0.45 - d.dot(LIGHT_DIR) * 0.42 + maxf(0.0, d.y) * 0.12, 0.0, 1.0)
-		var k := lit.lerp(shade, s)
-		cols[i] = Color(minf(k.r * 1.08, 1.0), minf(k.g * 1.08, 1.0), minf(k.b * 1.08, 1.0), fill.a)
-		uvs[i] = pts[i] / Sketch.GRAIN_TILE
-	draw_polygon(pts, cols, uvs, Sketch.grain_texture())
-	# contour coloré doux, doublé d'un second trait décalé (crayon)
-	var loop := pts.duplicate()
-	loop.append(pts[0])
-	var edge := _edge(fill)
-	draw_polyline(loop, edge, 2.6, true)
-	draw_polyline(Transform2D(0.0, Vector2(1.4, 1.0)) * loop, Color(edge, 0.25), 1.3, true)
-	# reflet doux en haut à gauche, ombre en bas à droite
-	# (rayons bornés par la largeur réelle du dôme : le reflet reste dans la silhouette, même pour la goutte et la cape)
-	var ht: float = dims.x * 0.5 * float(_sp[3])
-	var hb: float = dims.x * 0.5 * float(_sp[4])
-	var dome_c := cc + Vector2(-ht * 0.32, -dims.y * 0.5 + float(_sp[2]) * dims.y * 0.7)
-	if body == 4:
-		dome_c = cc + Vector2(-dims.x * 0.16, -dims.y * 0.5 + dims.x * 0.34)
-		ht = dims.x * 0.5
-	draw_arc(dome_c, ht * 0.55, PI * 1.05, PI * 1.5, 8, Color(Sketch.CREAM, 0.20), 8.0, true)
-	draw_arc(dome_c, ht * 0.55, PI * 1.08, PI * 1.46, 8, Color(Sketch.CREAM, 0.55), 2.6, true)
-	draw_arc(cc + Vector2(hb * 0.42, dims.y * 0.12), minf(dims.x * 0.22, hb * 0.45), -0.4, 0.9, 6, Color(Sketch.INK, 0.07), 6.0, true)
-	if body == 4:
-		return
-	# hachures de tissu côté ombre + plis de l'ourlet
-	var hatch := PackedVector2Array()
-	for k in 5:
-		var u: float = 0.42 + 0.1 * k
-		var y: float = cc.y - dims.y * 0.5 + dims.y * u
-		var xe: float = cc.x + _shift_at(u) + _half_w(dims, u) * 0.78
-		hatch.append(Vector2(xe - 14.0, y + 9.0))
-		hatch.append(Vector2(xe, y))
-	draw_multiline(hatch, Color(edge, 0.14), 1.2, true)
-	# plis de l'ourlet : un par creux entre deux festons, immobiles
-	var base: float = cc.y + dims.y * 0.5 - 8.0
-	var waves: int = int(_sp[5])
-	var hem_w: float = _half_w(dims, (dims.y - 8.0) / dims.y)
-	var folds := PackedVector2Array()
-	for k in waves:
-		var fx: float = cc.x + hem_w * (1.0 - 2.0 * (k + 0.5) / waves)
-		folds.append(Vector2(fx, base - float(_sp[6]) * 1.5 - 2.0))
-		folds.append(Vector2(fx, base - float(_sp[6]) * 1.5 - 20.0))
-	draw_multiline(folds, Color(Sketch.INK, 0.07), 2.0, true)
-
-
-func _draw_back(cc: Vector2, dims: Vector2, fill: Color) -> void:
-	var topy: float = cc.y - dims.y * 0.5
-	var dark := fill.darkened(0.15)
-	var edge := _edge(fill)
-	# petits bras / moignons (derrière le corps) pour les silhouettes humaines
-	if not _is_animal() and body != 4:
-		# 0 aucun, 1 deux bras le long du corps (symétriques), 2 le bras droit levé qui salue doucement (choix volontaire)
-		var arms: int = int(_rnd(6) * 3.0) % 3
-		if arms > 0:
-			var u: float = 0.58
-			var by: float = cc.y - dims.y * 0.5 + dims.y * u
-			var bx: float = _half_w(dims, u) * 0.9
-			for sgn in [-1.0, 1.0]:
-				var raised: bool = arms == 2 and sgn > 0.0
-				var wave: float = sin(_t * 2.0 + seed_v) * 2.5 if raised else 0.0
-				var p0 := Vector2(cc.x + _shift_at(u) + sgn * bx, by)
-				var tip := p0 + Vector2(sgn * 13.0, 16.0)
-				if raised:
-					tip = p0 + Vector2(sgn * 15.0, -19.0 + wave)
-				var mid := p0.lerp(tip, 0.5) + Vector2(sgn * 4.0, 2.0)
-				var arm := PackedVector2Array([p0, mid, tip])
-				draw_polyline(arm, edge, 12.0, true)
-				draw_polyline(arm, fill.darkened(0.04), 8.0, true)
-				draw_circle(tip, 6.0, edge)
-				draw_circle(tip, 4.4, fill.darkened(0.04))
-	match body:
-		5: # chien : queue qui remue
-			var wag: float = sin(_t * 2.2) * 5.0
-			var tail2 := PackedVector2Array([
-				Vector2(cc.x + dims.x * 0.42, cc.y + 22.0), Vector2(cc.x + dims.x * 0.6, cc.y + 6.0 + wag),
-				Vector2(cc.x + dims.x * 0.66, cc.y - 12.0 + wag)])
-			draw_polyline(tail2, edge, 7.0, true)
-			draw_polyline(tail2, dark, 4.0, true)
-		6: # chat : oreilles et queue
-			for sgn in [-1.0, 1.0]:
-				var x: float = cc.x + sgn * dims.x * 0.3
-				_fs(PackedVector2Array([Vector2(x - 13.0, topy + 24.0), Vector2(x + sgn * 4.0, topy - 12.0), Vector2(x + 13.0, topy + 24.0)]), dark)
-				_fs(PackedVector2Array([Vector2(x - 6.0, topy + 20.0), Vector2(x + sgn * 2.0, topy - 3.0), Vector2(x + 6.0, topy + 20.0)]), Sketch.STAMP.lerp(Sketch.CREAM, 0.6), 1.0)
-			var tail := PackedVector2Array([
-				Vector2(cc.x + dims.x * 0.4, cc.y + 20.0), Vector2(cc.x + dims.x * 0.62, cc.y + 8.0),
-				Vector2(cc.x + dims.x * 0.7, cc.y - 14.0), Vector2(cc.x + dims.x * 0.62, cc.y - 30.0)])
-			draw_polyline(tail, edge, 7.0, true)
-			draw_polyline(tail, dark, 4.0, true)
-		7: # oiseau : huppe
-			for k in 3:
-				_ln(Vector2(cc.x - 6.0 + k * 6.0, topy + 8.0), Vector2(cc.x - 12.0 + k * 12.0, topy - 10.0), edge, 3.5)
-		14: # lapin : longues oreilles
-			for sgn in [-1.0, 1.0]:
-				var ex: float = cc.x + sgn * dims.x * 0.22
-				_el(Vector2(ex, topy - 6.0), 9.5, 27.0, fill.darkened(0.04))
-				_el(Vector2(ex, topy - 4.0), 4.5, 18.0, Sketch.STAMP.lerp(Sketch.CREAM, 0.6), 1.0)
-		15: # hibou : aigrettes
-			for sgn in [-1.0, 1.0]:
-				var x2: float = cc.x + sgn * dims.x * 0.3
-				_fs(PackedVector2Array([Vector2(x2 - 10.0, topy + 20.0), Vector2(x2 + sgn * 6.0, topy - 8.0), Vector2(x2 + 10.0, topy + 20.0)]), dark)
-		16: # ours : oreilles rondes
-			for sgn in [-1.0, 1.0]:
-				var ox: float = cc.x + sgn * dims.x * 0.34
-				_el(Vector2(ox, topy + 12.0), 13.0, 12.0, dark)
-				_el(Vector2(ox, topy + 13.0), 6.0, 5.5, fill.lightened(0.15), 1.0, 12)
-		17: # grenouille : bosses des yeux
-			var dx: float = _eye_dx(dims)
-			for sgn in [-1.0, 1.0]:
-				_el(Vector2(cc.x + sgn * dx, _eye_y(cc, dims)), 15.0, 14.0, fill.darkened(0.05))
-		18: # escargot : antennes
-			var fcx: float = cc.x - dims.x * 0.17
-			for sgn in [-1.0, 1.0]:
-				var a0 := Vector2(fcx + sgn * 8.0, topy + dims.y * 0.2)
-				var a1 := Vector2(fcx + sgn * 13.0, topy - 12.0)
-				draw_polyline(PackedVector2Array([a0, a0.lerp(a1, 0.5) + Vector2(sgn * 3.0, 0.0), a1]), edge, 2.6, true)
-				_el(a1, 3.8, 3.8, fill.darkened(0.05), 1.6, 10)
-		19: # souris : grandes oreilles rondes et queue fine
-			for sgn in [-1.0, 1.0]:
-				var mx: float = cc.x + sgn * dims.x * 0.36
-				_el(Vector2(mx, topy + 14.0), 17.0, 16.0, dark)
-				_el(Vector2(mx, topy + 15.0), 10.0, 9.5, Sketch.STAMP.lerp(Sketch.CREAM, 0.55), 1.0)
-			var tl := PackedVector2Array([
-				Vector2(cc.x + dims.x * 0.38, cc.y + 26.0), Vector2(cc.x + dims.x * 0.6, cc.y + 30.0),
-				Vector2(cc.x + dims.x * 0.74, cc.y + 14.0), Vector2(cc.x + dims.x * 0.7, cc.y - 4.0)])
-			draw_polyline(tl, edge, 3.0, true)
-
-
-func _draw_front(cc: Vector2, dims: Vector2, fill: Color) -> void:
-	var topy: float = cc.y - dims.y * 0.5
-	var ey: float = _eye_y(cc, dims)
-	var dark := fill.darkened(0.15)
-	var edge := _edge(fill)
-	var fc := _face_c(cc, dims)
-	var pink := Sketch.STAMP.lerp(Sketch.CREAM, 0.5)
-	match body:
-		3: # voûté : bosse
-			draw_arc(cc + Vector2(dims.x * 0.3, -dims.y * 0.1), dims.x * 0.18, -2.2, -0.2, 8, Color(edge, 0.25), 2.0, true)
-		5: # chien : oreilles tombantes, museau
-			var sway: float = sin(_t * 1.2) * 0.03
-			for sgn in [-1.0, 1.0]:
-				# oreilles tombantes symétriques, légèrement évasées vers l'extérieur
-				var ec := Vector2(cc.x + sgn * dims.x * 0.41, topy + 30.0)
-				var ear := Sketch.ellipse_pts(Vector2.ZERO, 10.0, 21.0, 16)
-				for i in ear.size():
-					ear[i] = ec + ear[i].rotated(-sgn * (0.16 + sway))
-				_fs(ear, dark, 2.2, false)
-			_el(Vector2(cc.x, ey + 19.0), 16.0, 10.5, fill.lightened(0.15), 1.8, 14)
-			_el(Vector2(cc.x, ey + 13.0), 5.0, 3.5, Sketch.INK, 1.0, 8)
-		6: # chat : nez et moustaches
-			_fs(PackedVector2Array([Vector2(cc.x - 4.0, ey + 11.0), Vector2(cc.x + 4.0, ey + 11.0), Vector2(cc.x, ey + 16.0)]), pink, 1.2)
-			var wh := PackedVector2Array()
-			for k in 3:
-				var dy: float = 10.0 + k * 4.0
-				wh.append(Vector2(cc.x - 14.0, ey + dy)); wh.append(Vector2(cc.x - 36.0, ey + dy + (k - 1) * 4.0))
-				wh.append(Vector2(cc.x + 14.0, ey + dy)); wh.append(Vector2(cc.x + 36.0, ey + dy + (k - 1) * 4.0))
-			draw_multiline(wh, Color(Sketch.INK_SOFT, 0.8), 1.5, true)
-		7: # oiseau : bec et ailes
-			_fs(PackedVector2Array([Vector2(cc.x - 7.0, ey + 8.0), Vector2(cc.x + 7.0, ey + 8.0), Vector2(cc.x, ey + 20.0)]), Sketch.GOLD, 1.8)
-			for sgn in [-1.0, 1.0]:
-				_el(Vector2(cc.x + sgn * dims.x * 0.36, cc.y + 14.0), 9.0, 17.0, dark, 2.0, 12)
-		8: # haute et mince : boutons
-			for k in 3:
-				draw_circle(Vector2(cc.x + _shift_at(0.55), cc.y + dims.y * (0.08 + 0.1 * k)), 2.2, Color(edge, 0.55))
-		12: # cape : fermoir et plis
-			var nk := Vector2(fc.x, ey + 36.0)
-			var folds := PackedVector2Array()
-			for k in 5:
-				var fx: float = cc.x + dims.x * (-0.34 + 0.17 * k)
-				folds.append(nk + Vector2((fx - cc.x) * 0.2, 6.0))
-				folds.append(Vector2(fx, cc.y + dims.y * 0.4))
-			draw_multiline(folds, Color(edge, 0.30), 1.8, true)
-			_el(nk, 6.0, 6.0, Sketch.GOLD, 1.8, 12)
-		13: # tablier
-			_draw_apron(cc, dims, fill, fc, ey)
-		14: # lapin : museau, moustaches
-			_el(Vector2(cc.x, ey + 14.0), 10.0, 7.0, fill.lightened(0.18), 1.4, 12)
-			_el(Vector2(cc.x, ey + 10.0), 3.0, 2.2, pink.darkened(0.2), 0.8, 8)
-			var wh2 := PackedVector2Array()
-			for k in 2:
-				wh2.append(Vector2(cc.x - 10.0, ey + 12.0 + k * 4.0)); wh2.append(Vector2(cc.x - 30.0, ey + 8.0 + k * 9.0))
-				wh2.append(Vector2(cc.x + 10.0, ey + 12.0 + k * 4.0)); wh2.append(Vector2(cc.x + 30.0, ey + 8.0 + k * 9.0))
-			draw_multiline(wh2, Color(Sketch.INK_SOFT, 0.7), 1.3, true)
-		15: # hibou : disques des yeux, bec, plumes, ailes
-			var dx: float = _eye_dx(dims)
-			for sgn in [-1.0, 1.0]:
-				_el(Vector2(cc.x + sgn * dx, ey), 15.0, 15.0, Sketch.CREAM.lerp(fill, 0.25), 1.8, 14)
-				_el(Vector2(cc.x + sgn * dims.x * 0.4, cc.y + 14.0), 9.0, 22.0, dark, 2.0, 12)
-			_fs(PackedVector2Array([Vector2(cc.x - 5.0, ey + 6.0), Vector2(cc.x + 5.0, ey + 6.0), Vector2(cc.x, ey + 16.0)]), Sketch.GOLD, 1.6)
-			for k in 3:
-				draw_arc(Vector2(cc.x, cc.y + 22.0 + k * 11.0), 12.0, 0.3, PI - 0.3, 8, Color(edge, 0.30), 1.6, true)
-		16: # ours : museau
-			_el(Vector2(cc.x, ey + 16.0), 17.0, 12.0, fill.lightened(0.18), 1.8, 14)
-			_el(Vector2(cc.x, ey + 9.0), 5.5, 4.0, Sketch.INK_SOFT, 1.0, 8)
-		17: # grenouille : disques blancs, taches
-			var dx2: float = _eye_dx(dims)
-			for sgn in [-1.0, 1.0]:
-				_el(Vector2(cc.x + sgn * dx2, ey), 10.5, 10.5, Sketch.CREAM, 1.6, 12)
-			for k in 3:
-				draw_circle(Vector2(cc.x - 22.0 + k * 22.0, cc.y + 6.0 + (k % 2) * 8.0), 4.0, Color(edge, 0.16))
-		18: # escargot : coquille en spirale
-			var sc_c := Vector2(cc.x + dims.x * 0.22, cc.y - dims.y * 0.05)
-			_el(sc_c, 27.0, 27.0, Sketch.WOOD.lerp(fill, 0.35), 2.4, 20)
-			for k in 3:
-				draw_arc(sc_c + Vector2(k * 1.2, 0.0), 21.0 - k * 7.0, 0.6 + k * 0.5, TAU * 0.92 - k * 0.2, 14, Color(edge, 0.55), 1.8, true)
-			draw_arc(sc_c, 22.0, PI * 1.1, PI * 1.5, 8, Color(Sketch.CREAM, 0.55), 2.5, true)
-		19: # souris : nez et moustaches
-			_el(Vector2(cc.x, ey + 11.0), 4.5, 3.5, pink.darkened(0.15), 1.0, 8)
-			var wh3 := PackedVector2Array()
-			for k in 3:
-				wh3.append(Vector2(cc.x - 12.0, ey + 12.0 + k * 3.0)); wh3.append(Vector2(cc.x - 34.0, ey + 6.0 + k * 8.0))
-				wh3.append(Vector2(cc.x + 12.0, ey + 12.0 + k * 3.0)); wh3.append(Vector2(cc.x + 34.0, ey + 6.0 + k * 8.0))
-			draw_multiline(wh3, Color(Sketch.INK_SOFT, 0.7), 1.3, true)
-
-
-func _draw_apron(cc: Vector2, dims: Vector2, fill: Color, fc: Vector2, ey: float) -> void:
-	# bavette qui part du cou (sous le menton), taille marquée, jupe évasée jusqu'au-dessus de l'ourlet : une seule forme symétrique
-	var top: float = cc.y - dims.y * 0.5
-	var bot: float = cc.y + dims.y * 0.5
-	var yn: float = ey + 31.0
-	var y2: float = minf(maxf(top + dims.y * 0.85, yn + 26.0), bot - 12.0)
-	if y2 - yn < 14.0:
-		return   # corps trop petit pour un tablier lisible
-	var yw: float = yn + (y2 - yn) * 0.38
-	var xn: float = fc.x
-	var xw: float = cc.x + _shift_at((yw - top) / dims.y)
-	var x2: float = cc.x + _shift_at((y2 - top) / dims.y)
-	var ww: float = minf(_half_w(dims, (yw - top) / dims.y) * 0.5, 26.0)
-	var w2: float = _half_w(dims, (y2 - top) / dims.y) * 0.84
-	var edge := _edge(fill)
-	var cloth := Sketch.CREAM.lerp(fill, 0.12)
-	var ap := PackedVector2Array([
-		Vector2(xn - 10.0, yn), Vector2(xn + 10.0, yn), Vector2(xw + ww, yw),
-		Vector2(x2 + w2, y2), Vector2(x2 - w2, y2), Vector2(xw - ww, yw)])
-	_fs(ap, cloth, 2.0)
-	# cordon de nuque et nœud de taille
-	draw_polyline(PackedVector2Array([Vector2(xn - 10.0, yn), Vector2(xn - 15.0, yn - 7.0)]), Color(edge, 0.7), 2.0, true)
-	draw_polyline(PackedVector2Array([Vector2(xn + 10.0, yn), Vector2(xn + 15.0, yn - 7.0)]), Color(edge, 0.7), 2.0, true)
-	_ln(Vector2(xw - ww, yw), Vector2(xw + ww, yw), Color(edge, 0.4), 1.6)
-	if y2 - yw > 20.0:
-		draw_polyline(_rloop(Vector2(x2, yw + (y2 - yw) * 0.5 + 2.0), w2 * 0.7, minf(18.0, (y2 - yw) * 0.5), 4.0), Color(edge, 0.5), 1.6, true)
-
-
-func _draw_special(cc: Vector2, dims: Vector2) -> void:
-	var p := Vector2(cc.x, cc.y - dims.y * 0.5 - 34.0)
-	var k: float = 0.85 + 0.15 * sin(_t * 2.2)
-	draw_circle(p, 22.0 * k, Color(Sketch.GOLD, 0.10))
-	draw_circle(p, 16.0 * k, Color(Sketch.GOLD, 0.12))
-	var long_r: float = 14.0 * k
-	var short_r: float = 5.0 * k
-	var star := PackedVector2Array()
-	for i in 8:
-		var ang: float = -PI * 0.5 + i * PI / 4.0
-		var r: float = long_r if i % 2 == 0 else short_r
-		star.append(p + Vector2(cos(ang), sin(ang)) * r)
-	_fs(star, Sketch.GOLD, 1.6)
-
-
-static var _aura_tex: ImageTexture
-const AURA_R := 178.0
-
-
-## Les 6 disques concentriques de l'aura (alpha cumulé) en UNE texture blanche, teintée au dessin : 1 commande au lieu de 6 grands
-## disques translucides qui se recouvrent (très coûteux en rendu logiciel).
+## Halo doux en UNE texture blanche, teintée par l'émotion au dessin (un seul quad translucide derrière l'âme).
+## Plein sous la silhouette (qui le cache), il s'éteint en douceur dans la marge qui déborde autour d'elle.
 static func _aura_texture() -> ImageTexture:
 	if _aura_tex != null:
 		return _aura_tex
-	var n := 192
+	var n := 96
 	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
 	for y in n:
 		for x in n:
-			var d := Vector2(x + 0.5 - n * 0.5, y + 0.5 - n * 0.5).length() / (n * 0.5) * AURA_R
-			var keep := 1.0
-			for i in 6:
-				if d < 170.0 - i * 18.0:
-					keep *= 1.0 - (0.045 + i * 0.008)
-			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, 1.0 - keep))
+			var d := Vector2(x + 0.5 - n * 0.5, y + 0.5 - n * 0.5).length() / (n * 0.5)
+			var k := 1.0 - smoothstep(0.35, 1.0, d)
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, 0.34 * pow(k, 1.5)))
 	_aura_tex = ImageTexture.create_from_image(img)
 	return _aura_tex
 
 
-func _draw_aura(c: Vector2, col: Color) -> void:
-	var pulse := 1.0 + sin(_t * 1.2) * 0.04
-	if Sketch.detail <= 1:
-		var half := AURA_R * pulse
-		draw_texture_rect(_aura_texture(), Rect2(c - Vector2(half, half), Vector2(half, half) * 2.0), false, Color(col, 1.0))
-	else:
-		for i in 6:
-			draw_circle(c, (170.0 - i * 18.0) * pulse, Color(col, 0.045 + i * 0.008))
-	var dark := col.darkened(0.2)
-	for i in 8:
-		var rx: float = Sketch.noise(seed_v + 3.0, i) + 0.5
-		var ry: float = Sketch.noise(seed_v + 5.0, i) + 0.5
-		var u: float = fposmod(_t * (0.045 + 0.012 * ry) + float(i) / 8.0, 1.0)
-		var fade: float = sin(u * PI)
-		match emotion:
-			0: # étincelles qui montent
-				var p := Vector2(c.x + (rx - 0.5) * 260.0, c.y + 130.0 - u * 260.0)
-				var sz: float = 2.5 + ry * 2.5
-				var sc := Color(Sketch.GOLD, 0.6 * fade)
-				draw_line(p + Vector2(-sz, 0), p + Vector2(sz, 0), sc, 1.5, true)
-				draw_line(p + Vector2(0, -sz), p + Vector2(0, sz), sc, 1.5, true)
-			1: # gouttelettes qui tombent
-				var p1 := Vector2(c.x + (rx - 0.5) * 260.0, c.y - 130.0 + u * 260.0)
-				draw_circle(p1, 3.0 + ry * 1.5, Color(dark, 0.5 * fade))
-				draw_circle(p1 + Vector2(0, -3.5), 1.6, Color(dark, 0.35 * fade))
-			2: # losanges en orbite lente
-				var a2: float = _t * 0.22 + i * TAU / 8.0
-				var r2: float = 118.0 + 14.0 * sin(_t * 0.6 + i)
-				var p2 := c + Vector2(cos(a2) * r2, sin(a2) * r2 * 0.75)
+## Le « ? » rouge, comme un coup de tampon un peu de travers, au-dessus d'un fantôme de dossier qui a une histoire à
+## raconter. Dessiné une fois ; il respire par son échelle.
+class Mark extends Node2D:
+	func _init() -> void:
+		rotation = -0.14
+
+	func _draw() -> void:
+		var red: Color = Access.alert_col if Access.high_contrast else Sketch.STAMP.darkened(0.22)   # 4,8:1 sur la crème
+		draw_circle(Vector2.ZERO, 17.0, Access.paper(Sketch.CREAM))
+		draw_arc(Vector2.ZERO, 17.0, 0.0, TAU, 28, red, 2.6, true)
+		draw_arc(Vector2.ZERO, 13.0, 0.0, TAU, 24, Color(red, 0.35), 1.0, true)
+		var fs := 26
+		var w := Ui.title.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(Ui.title, Vector2(-w * 0.5, fs * 0.36), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, red)
+
+
+## Jauge d'impatience : redessinée seulement quand elle avance d'un pixel.
+class Gauge extends Control:
+	const PAD := Vector2(4.0, 4.0)
+	var value: float = 0.0
+	var px: int = -1
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var bar := Rect2(PAD, size - PAD * 2.0)
+		Sketch.rrect(self, bar, 4.0, Sketch.CREAM, Sketch.INK, 1.8, 7.0)
+		var inner := Rect2(bar.position + Vector2(2.0, 2.0), Vector2((bar.size.x - 4.0) * clampf(value, 0.0, 1.0), bar.size.y - 4.0))
+		draw_rect(inner, Sketch.SAGE.lerp(Sketch.GOLD.lerp(Sketch.STAMP, 0.5), value))
+
+
+## Un petit signe d'émotion : dessiné une fois, déplacé ensuite par sa transformation.
+class Mote extends Node2D:
+	var kind: int = 0
+	var col: Color = Color.WHITE
+	var rx: float = 0.5
+	var ry: float = 0.5
+
+	func configure(k: int, c: Color, x: float, y: float) -> void:
+		kind = k
+		col = c
+		rx = x
+		ry = y
+		rotation = 0.0
+		queue_redraw()
+
+	func _draw() -> void:
+		var dark := col.darkened(0.2)
+		match kind:
+			0:   # étincelle à quatre branches
+				var s: float = 3.2 + ry * 2.6
+				var t: float = s * 0.26
+				draw_colored_polygon(PackedVector2Array([Vector2(0, -s), Vector2(t, -t), Vector2(s, 0), Vector2(t, t), Vector2(0, s), Vector2(-t, t), Vector2(-s, 0), Vector2(-t, -t)]), Color(Sketch.GOLD, 0.7))
+			1:   # goutte
+				var r: float = 3.0 + ry * 1.5
+				draw_circle(Vector2.ZERO, r, Color(dark, 0.5))
+				draw_colored_polygon(PackedVector2Array([Vector2(-r * 0.8, -r * 0.5), Vector2(0, -r * 2.3), Vector2(r * 0.8, -r * 0.5)]), Color(dark, 0.5))
+			2:   # losange
 				var d: float = 4.0 + ry * 2.5
-				var dia := PackedVector2Array([p2 + Vector2(0, -d * 1.4), p2 + Vector2(d, 0), p2 + Vector2(0, d * 1.4), p2 + Vector2(-d, 0)])
-				draw_colored_polygon(dia, Color(dark, 0.55))
-			_: # graines et feuilles qui dérivent vers le haut
-				var p3 := Vector2(c.x + (rx - 0.5) * 240.0 + sin(_t * 0.7 + i) * 12.0, c.y + 130.0 - u * 260.0)
-				var an: float = 0.8 + sin(_t * 0.5 + i) * 0.5
-				var dir := Vector2(cos(an), -sin(an)) * 6.0
-				var nrm := dir.orthogonal().normalized() * 2.6
-				var leaf := PackedVector2Array([p3 - dir, p3 + nrm, p3 + dir, p3 - nrm])
-				draw_colored_polygon(leaf, Color(dark, 0.55 * fade))
-
-
-# ---------------------------------------------------------------- visage
-
-func _draw_eyes(l: Vector2, r: Vector2, blink: bool) -> void:
-	var ink := Color(Sketch.INK, 0.95)
-	match eyes:
-		0:
-			if blink:
-				draw_line(l + Vector2(-5, 0), l + Vector2(5, 0), ink, 3.0, true)
-				draw_line(r + Vector2(-5, 0), r + Vector2(5, 0), ink, 3.0, true)
-			else:
-				draw_circle(l, 4.5, ink)
-				draw_circle(r, 4.5, ink)
-				draw_circle(l + Vector2(-1.5, -1.5), 1.3, Sketch.CREAM)
-				draw_circle(r + Vector2(-1.5, -1.5), 1.3, Sketch.CREAM)
-		1:
-			draw_arc(l, 7.0, 0.0, PI, 10, ink, 3.0, true)
-			draw_arc(r, 7.0, 0.0, PI, 10, ink, 3.0, true)
-		2:
-			if blink:
-				draw_line(l + Vector2(-5, 0), l + Vector2(5, 0), ink, 2.8, true)
-				draw_line(r + Vector2(-5, 0), r + Vector2(5, 0), ink, 2.8, true)
-			else:
-				draw_circle(l, 4.0, ink)
-				draw_circle(r, 4.0, ink)
-			var lash := PackedVector2Array()
-			for k in 3:
-				var a: float = -PI * 0.5 - 0.6 + k * 0.6
-				var d := Vector2(cos(a), sin(a))
-				lash.append(l + d * 6.0); lash.append(l + d * 10.0 + Vector2(-2, 0))
-				lash.append(r + d * 6.0); lash.append(r + d * 10.0 + Vector2(2, 0))
-			draw_multiline(lash, ink, 1.8, true)
-		3: # lunettes rondes : rayon borné par l'écart des yeux, les verres ne se chevauchent jamais
-			var gr: float = minf(11.0, (r.x - l.x) * 0.5 - 2.5)
-			if blink:
-				draw_line(l + Vector2(-4, 0), l + Vector2(4, 0), ink, 2.5, true)
-				draw_line(r + Vector2(-4, 0), r + Vector2(4, 0), ink, 2.5, true)
-			else:
-				draw_circle(l, 3.2, ink)
-				draw_circle(r, 3.2, ink)
-			draw_arc(l, gr, 0.0, TAU, 20, ink, 2.2, true)
-			draw_arc(r, gr, 0.0, TAU, 20, ink, 2.2, true)
-			draw_line(l + Vector2(gr, -1.0), r + Vector2(-gr, -1.0), ink, 2.2, true)
-		4:
-			if blink:
-				draw_line(l + Vector2(-4, 0), l + Vector2(4, 0), ink, 2.8, true)
-			else:
-				draw_circle(l, 4.0, ink)
-			draw_circle(r, 3.5, ink)
-			draw_arc(r, 11.0, 0.0, TAU, 18, ink, 2.2, true)
-			draw_polyline(PackedVector2Array([r + Vector2(8, 8), r + Vector2(12, 22), r + Vector2(8, 34)]), Color(ink, 0.6), 1.5, true)
-		5:
-			if blink:
-				draw_line(l + Vector2(-6, 0), l + Vector2(6, 0), ink, 3.0, true)
-				draw_line(r + Vector2(-6, 0), r + Vector2(6, 0), ink, 3.0, true)
-			else:
-				draw_circle(l, 8.0, ink)
-				draw_circle(r, 8.0, ink)
-				draw_circle(l + Vector2(-2.5, -2.5), 2.6, Sketch.CREAM)
-				draw_circle(r + Vector2(-2.5, -2.5), 2.6, Sketch.CREAM)
-		6: # paupières lourdes
-			if blink:
-				draw_line(l + Vector2(-6, 0), l + Vector2(6, 0), ink, 2.8, true)
-				draw_line(r + Vector2(-6, 0), r + Vector2(6, 0), ink, 2.8, true)
-			else:
-				draw_circle(l + Vector2(0, 2.0), 3.8, ink)
-				draw_circle(r + Vector2(0, 2.0), 3.8, ink)
-				draw_line(l + Vector2(-7, -1.5), l + Vector2(7, -1.5), ink, 3.0, true)
-				draw_line(r + Vector2(-7, -1.5), r + Vector2(7, -1.5), ink, 3.0, true)
-		7: # en fente, l'air sournois
-			draw_line(l + Vector2(-6, -2), l + Vector2(6, 1), ink, 3.2, true)
-			draw_line(r + Vector2(-6, 1), r + Vector2(6, -2), ink, 3.2, true)
-		8: # écarquillés, pupilles qui glissent
-			var sx: float = sin(_t * 0.6 + seed_v) * 2.6
-			draw_arc(l, 8.0, 0.0, TAU, 14, ink, 2.0, true)
-			draw_arc(r, 8.0, 0.0, TAU, 14, ink, 2.0, true)
-			if not blink:
-				draw_circle(l + Vector2(sx, 0), 2.6, ink)
-				draw_circle(r + Vector2(sx, 0), 2.6, ink)
-			else:
-				draw_line(l + Vector2(-7, 0), l + Vector2(7, 0), ink, 2.4, true)
-				draw_line(r + Vector2(-7, 0), r + Vector2(7, 0), ink, 2.4, true)
-		9: # ovales hauts
-			if blink:
-				draw_line(l + Vector2(-4, 0), l + Vector2(4, 0), ink, 2.8, true)
-				draw_line(r + Vector2(-4, 0), r + Vector2(4, 0), ink, 2.8, true)
-			else:
-				draw_colored_polygon(Sketch.ellipse_pts(l, 3.6, 6.6, 10), ink)
-				draw_colored_polygon(Sketch.ellipse_pts(r, 3.6, 6.6, 10), ink)
-				draw_circle(l + Vector2(-1.2, -2.5), 1.2, Sketch.CREAM)
-				draw_circle(r + Vector2(-1.2, -2.5), 1.2, Sketch.CREAM)
-		10: # sourcils haussés
-			draw_circle(l, 3.5, ink)
-			draw_circle(r, 3.5, ink)
-			draw_arc(l + Vector2(0, -2), 8.5, PI + 0.5, TAU - 0.5, 8, ink, 2.2, true)
-			draw_arc(r + Vector2(0, -2), 8.5, PI + 0.5, TAU - 0.5, 8, ink, 2.2, true)
-		_: # sourcils froncés
-			if blink:
-				draw_line(l + Vector2(-4, 0), l + Vector2(4, 0), ink, 2.8, true)
-				draw_line(r + Vector2(-4, 0), r + Vector2(4, 0), ink, 2.8, true)
-			else:
-				draw_circle(l, 4.0, ink)
-				draw_circle(r, 4.0, ink)
-			draw_line(l + Vector2(-8, -10), l + Vector2(5, -6), ink, 2.8, true)
-			draw_line(r + Vector2(8, -10), r + Vector2(-5, -6), ink, 2.8, true)
-
-
-func _draw_mouth(p: Vector2, kind: int, k: float) -> void:
-	var ink := Color(Sketch.INK, 0.95)
-	match kind:
-		0: # neutre
-			draw_polyline(PackedVector2Array([p + Vector2(-6, 0) * k, p + Vector2(0, 0.8), p + Vector2(6, 0) * k]), ink, 2.8, true)
-		1: # petite moue
-			draw_arc(p + Vector2(0, 5), 5.0 * k, PI + 0.6, TAU - 0.6, 8, ink, 2.6, true)
-		2: # sourire en coin
-			draw_polyline(PackedVector2Array([p + Vector2(-5, 1) * k, p + Vector2(0, 3), p + Vector2(5, 1) * k, p + Vector2(8, -3) * k]), ink, 2.6, true)
-		3: # bouche ouverte qui parle
-			var ry: float = 2.5 + 4.0 * absf(sin(_t * 6.0 + seed_v))
-			draw_colored_polygon(Sketch.ellipse_pts(p + Vector2(0, 2), 5.5 * k, ry, 10), ink)
-		4: # petit « o »
-			draw_arc(p + Vector2(0, 1), 3.6, 0.0, TAU, 10, ink, 2.5, true)
-		5: # ondulée
-			draw_polyline(PackedVector2Array([p + Vector2(-8, 0) * k, p + Vector2(-4, -2) * k, p + Vector2(0, 1), p + Vector2(4, -2) * k, p + Vector2(8, 0) * k]), ink, 2.4, true)
-		6: # grand sourire
-			draw_arc(p + Vector2(0, -4), 9.0 * k, 0.2 * PI, 0.8 * PI, 10, ink, 2.8, true)
-		_: # de guingois
-			draw_polyline(PackedVector2Array([p + Vector2(-6, -1) * k, p + Vector2(6, 2) * k]), ink, 2.8, true)
-
-
-func _draw_face(fc: Vector2, cc: Vector2, dims: Vector2) -> void:
-	var ink := Sketch.INK
-	var ey := _eye_y(cc, dims)
-	var dx := _eye_dx(dims)
-	var l := Vector2(fc.x - dx, ey)
-	var r := Vector2(fc.x + dx, ey)
-	var my: float = ey + 22.0
-	var mk: float = 1.0
-	if body == 17:
-		my = ey + 32.0
-		mk = 1.7
-	elif body == 18:
-		my = ey + 19.0
-	var impatient := patience >= 1.0 and not happy
-	var period: float = 4.0 + fposmod(seed_v, 1.7)
-	var blink: bool = fposmod(_t + seed_v * 1.9, period) < 0.13
-	var blush: bool = _rnd(5) > 0.5 and body != 15   # le hibou a déjà ses disques autour des yeux
-	if happy:
-		draw_arc(l, 7.0, PI, TAU, 10, ink, 3.0, true)
-		draw_arc(r, 7.0, PI, TAU, 10, ink, 3.0, true)
-		draw_circle(l + Vector2(-5, 14), 8.0, Color(Sketch.STAMP, 0.12))
-		draw_circle(l + Vector2(-5, 14), 5.5, Color(Sketch.STAMP, 0.18))
-		draw_circle(r + Vector2(5, 14), 8.0, Color(Sketch.STAMP, 0.12))
-		draw_circle(r + Vector2(5, 14), 5.5, Color(Sketch.STAMP, 0.18))
-		draw_arc(Vector2(fc.x, my - 8.0), 9.0 * mk, 0.15 * PI, 0.85 * PI, 10, ink, 3.0, true)
-	elif impatient:
-		draw_circle(l, 4.5, ink)
-		draw_circle(r, 4.5, ink)
-		draw_line(l + Vector2(-9, -12), l + Vector2(7, -8), ink, 3.0, true)
-		draw_line(r + Vector2(9, -12), r + Vector2(-7, -8), ink, 3.0, true)
-		draw_polyline(PackedVector2Array([
-			Vector2(fc.x - 10.0, my), Vector2(fc.x - 4.0, my - 4.0),
-			Vector2(fc.x + 3.0, my + 1.0), Vector2(fc.x + 10.0, my - 3.0)]), ink, 3.0, true)
-		var drop := Vector2(fc.x + dims.x * 0.38, ey - 14.0 + sin(_t * 4.0) * 2.0)
-		_el(drop, 4.0, 6.0, Sketch.DUST_BLUE, 1.6, 8)
-	else:
-		_draw_eyes(l, r, blink)
-		if blush:
-			for sgn in [-1.0, 1.0]:
-				var q := Vector2(fc.x + sgn * (dx + 7.0), ey + 12.0)
-				draw_circle(q, 7.5, Color(Sketch.STAMP, 0.10))
-				draw_circle(q, 5.0, Color(Sketch.STAMP, 0.14))
-		if body != 7 and body != 15:
-			var kind: int = int(_rnd(4) * 7.0) % 7   # 0..6 : pas de bouche « de guingois »
-			if eyes == 1:
-				kind = 4
-			_draw_mouth(Vector2(fc.x, my), kind, mk)
-	# arc d'ombre sous le visage
-	draw_arc(Vector2(fc.x, ey + 31.0), dims.x * 0.16, 0.25, PI - 0.25, 6, Color(Sketch.INK, 0.08), 3.0, true)
-
-
-# ---------------------------------------------------------------- accessoires
-
-func _draw_accessory(cc: Vector2, dims: Vector2) -> void:
-	var fc := _face_c(cc, dims)
-	var top := Vector2(cc.x + _shift_at(0.04), cc.y - dims.y * 0.5 + 2.0)
-	var ey: float = _eye_y(cc, dims)
-	var dx := _eye_dx(dims)
-	var hw: float = maxf(_half_w(dims, 0.12), 12.0)
-	var acc: int = accessory
-	if _is_animal():
-		# pas de chapeaux : collier, nœud, fleur, cravate, écharpe, médaille ou rien
-		match acc:
-			0, 8: return
-			6, 7, 10, 14, 15, 29, 30: pass
-			_: acc = 29
-	var ny: float = ey + 34.0
-	if body == 17:
-		ny = ey + 42.0
-	var cx: float = fc.x
-	var main := _acc_col()
-	var paper := Sketch.GOLD.lerp(Sketch.CREAM, 0.3)
-	var hair := Sketch.WOOD_DARK.lerp(Sketch.INK_SOFT, 0.4)
-	match acc:
-		1: # chapeau melon
-			_el(top + Vector2(0, -10), hw * 0.54, 16.0, Sketch.INK_SOFT, 2.2, 18)
-			_el(top + Vector2(0, 3), hw * 0.84, 6.0, Sketch.INK_SOFT, 2.2, 18)
-		2: # béret
-			_el(top + Vector2(8, -4), hw * 0.84, 11.0, Sketch.ACCENT.lerp(Sketch.CREAM, 0.3), 2.2, 18)
-			_ln(top + Vector2(10, -14), top + Vector2(10, -22), _edge(Sketch.ACCENT), 3.0)
-		3: # épi de cheveux
-			for k in 3:
-				var b0 := top + Vector2(-8 + k * 8, 3)
-				var b1 := top + Vector2(-12 + k * 12, -16)
-				draw_polyline(PackedVector2Array([b0, b0.lerp(b1, 0.5) + Vector2(2, 0), b1]), _edge(hair), 3.0, true)
-		4: # couronne de papier
-			var bw: float = hw * 0.42
-			_fs(PackedVector2Array([
-				top + Vector2(-bw, 4), top + Vector2(-bw, -14), top + Vector2(-bw * 0.5, -6), top + Vector2(0, -17),
-				top + Vector2(bw * 0.5, -6), top + Vector2(bw, -14), top + Vector2(bw, 4)]), paper, 2.0)
-		5: # casque
-			var rx: float = hw * 0.68
-			var helm := PackedVector2Array()
-			for i in 9:
-				var a: float = PI + PI * i / 8.0
-				helm.append(top + Vector2(cos(a) * rx, 8.0 + sin(a) * 22.0))
-			_fs(helm, Sketch.STONE, 2.2, false)
-			_ln(top + Vector2(-rx - 5.0, 8), top + Vector2(rx + 5.0, 8), _edge(Sketch.STONE), 3.0)
-			_ln(top + Vector2(0, -13), top + Vector2(0, 7), Color(Sketch.INK_SOFT, 0.8), 2.0)
-		6: # foulard / collier
-			var wx: float = hw * 0.62
-			var sc := Sketch.ACCENT.lerp(Sketch.CREAM, 0.35)
-			_el(Vector2(cx, ny), wx, 6.0, sc, 2.0, 14)
-			_fs(PackedVector2Array([Vector2(cx + 4, ny + 2), Vector2(cx + 16, ny + 6), Vector2(cx + 13, ny + 24), Vector2(cx + 2, ny + 18)]), sc, 1.8)
-		7: # nœud papillon
-			var bow := Sketch.WOOD_DARK
-			_fs(PackedVector2Array([Vector2(cx, ny), Vector2(cx - 15, ny - 8), Vector2(cx - 15, ny + 8)]), bow, 1.8)
-			_fs(PackedVector2Array([Vector2(cx, ny), Vector2(cx + 15, ny - 8), Vector2(cx + 15, ny + 8)]), bow, 1.8)
-			_el(Vector2(cx, ny), 3.5, 3.5, bow.darkened(0.2), 1.6, 10)
-		8: # lunettes relevées sur le front
-			var fy: float = ey - 24.0
-			draw_arc(Vector2(cx - 9, fy), 7.0, 0.0, TAU, 14, _edge(Sketch.STONE), 2.2, true)
-			draw_arc(Vector2(cx + 9, fy), 7.0, 0.0, TAU, 14, _edge(Sketch.STONE), 2.2, true)
-			_ln(Vector2(cx - 2, fy), Vector2(cx + 2, fy), _edge(Sketch.STONE), 2.0)
-		9: # bonnet
-			var wool := Sketch.DUST_BLUE
-			_el(top + Vector2(0, -6), hw * 0.62, 18.0, wool, 2.2, 18)
-			_fs(Sketch.rrect_pts(Rect2(top.x - hw * 0.68, top.y + 1.0, hw * 1.36, 10.0), 4.0, 3), Sketch.ACCENT.lerp(Sketch.CREAM, 0.4), 2.0, false)
-			_el(top + Vector2(0, -25), 5.0, 5.0, Sketch.CREAM, 1.6, 10)
-		10: # fleur
-			var fp := top + Vector2(hw * 0.4, -6)
-			_ln(fp, fp + Vector2(-3, 14), Sketch.SAGE.darkened(0.3), 2.2)
-			for k in 5:
-				var a2: float = TAU * k / 5.0 - PI * 0.5
-				_el(fp + Vector2(cos(a2), sin(a2)) * 6.0, 4.0, 4.0, Sketch.CREAM, 1.2, 8)
-			_el(fp, 3.2, 3.2, Sketch.GOLD, 1.2, 8)
-		11: # haut-de-forme
-			_fs(Sketch.rrect_pts(Rect2(top.x - hw * 0.5, top.y - 36.0, hw, 40.0), 5.0, 3), Sketch.INK_SOFT.darkened(0.1), 2.2, false)
-			_el(top + Vector2(0, -36), hw * 0.5, 5.0, Sketch.INK_SOFT, 1.8, 14)
-			_el(top + Vector2(0, 4), hw * 0.88, 6.0, Sketch.INK_SOFT.darkened(0.1), 2.2, 18)
-			_fs(Sketch.rrect_pts(Rect2(top.x - hw * 0.5, top.y - 8.0, hw, 8.0), 2.0, 2), main, 1.6, false)
-		12: # lunettes carrées
-			var gl := _edge(Sketch.STONE)
-			var gw: float = minf(22.0, dx * 2.0 - 5.0)
-			draw_polyline(_rloop(Vector2(cx - dx, ey), gw, 16.0, 4.0), gl, 2.3, true)
-			draw_polyline(_rloop(Vector2(cx + dx, ey), gw, 16.0, 4.0), gl, 2.3, true)
-			_ln(Vector2(cx - dx + gw * 0.5, ey - 2.0), Vector2(cx + dx - gw * 0.5, ey - 2.0), gl, 2.3)
-			_ln(Vector2(cx - dx - gw * 0.5, ey - 2.0), Vector2(cx - dx - gw * 0.5 - 5.0, ey - 4.0), gl, 2.0)
-			_ln(Vector2(cx + dx + gw * 0.5, ey - 2.0), Vector2(cx + dx + gw * 0.5 + 5.0, ey - 4.0), gl, 2.0)
-		13: # lunettes demi-lune
-			var gl2 := _edge(Sketch.GOLD)
-			var gh: float = minf(9.5, dx - 2.5)
-			for sgn in [-1.0, 1.0]:
-				var ec := Vector2(cx + sgn * dx, ey - 2.0)
-				draw_arc(ec, gh, 0.0, PI, 12, gl2, 2.3, true)
-				_ln(ec + Vector2(-gh, 0), ec + Vector2(gh, 0), gl2, 2.0)
-			_ln(Vector2(cx - dx + gh, ey - 2.0), Vector2(cx + dx - gh, ey - 2.0), gl2, 2.0)
-		14: # cravate
-			_fs(PackedVector2Array([Vector2(cx - 5, ny - 4), Vector2(cx + 5, ny - 4), Vector2(cx + 3, ny + 3), Vector2(cx - 3, ny + 3)]), main, 1.6)
-			_fs(PackedVector2Array([Vector2(cx - 3, ny + 3), Vector2(cx + 3, ny + 3), Vector2(cx + 7, ny + 24), Vector2(cx, ny + 30), Vector2(cx - 7, ny + 24)]), main, 1.8)
-			_ln(Vector2(cx - 3, ny + 14), Vector2(cx + 4, ny + 12), Color(Sketch.CREAM, 0.5), 1.6)
-		15: # écharpe longue
-			var sc2 := Sketch.STAMP.lerp(Sketch.CREAM, 0.45)
-			_el(Vector2(cx, ny), hw * 0.62, 7.0, sc2, 2.0, 14)
-			_fs(PackedVector2Array([Vector2(cx + 6, ny + 3), Vector2(cx + 19, ny + 6), Vector2(cx + 22, ny + 38), Vector2(cx + 8, ny + 40)]), sc2, 1.8)
-			draw_multiline(PackedVector2Array([
-				Vector2(cx + 8, ny + 22), Vector2(cx + 21, ny + 24), Vector2(cx + 8, ny + 30), Vector2(cx + 21, ny + 32)]), Color(Sketch.CREAM, 0.7), 2.0, true)
-		16: # casque audio
-			var hr: float = maxf(_half_w(dims, 0.36) + 1.0, 18.0)
-			var hc := Vector2(cx, ey)
-			draw_arc(hc, hr, PI + 0.15, TAU - 0.15, 16, _edge(Sketch.INK_SOFT), 6.0, true)
-			draw_arc(hc, hr, PI + 0.15, TAU - 0.15, 16, Sketch.INK_SOFT, 3.5, true)
-			for sgn in [-1.0, 1.0]:
-				_fs(Sketch.rrect_pts(Rect2(hc.x + sgn * hr - 6.0, hc.y - 8.0, 12.0, 20.0), 5.0, 3), main, 2.0, false)
-		17: # couronne dorée
-			var cw: float = hw * 0.52
-			_fs(PackedVector2Array([
-				top + Vector2(-cw, 5), top + Vector2(-cw, -14), top + Vector2(-cw * 0.5, -5), top + Vector2(0, -20),
-				top + Vector2(cw * 0.5, -5), top + Vector2(cw, -14), top + Vector2(cw, 5)]), Sketch.GOLD, 2.2)
-			_el(top + Vector2(0, -3), 3.0, 3.0, Sketch.STAMP.lerp(Sketch.CREAM, 0.4), 1.2, 8)
-		18: # toque de cuisinier
-			for k in 3:
-				_el(top + Vector2((k - 1) * hw * 0.38, -14.0 - (1 - absi(k - 1)) * 6.0), hw * 0.28, 15.0, Sketch.CREAM, 2.0, 14)
-			_fs(Sketch.rrect_pts(Rect2(top.x - hw * 0.5, top.y - 4.0, hw, 14.0), 4.0, 3), Sketch.CREAM, 2.0, false)
-		19: # bandeau
-			var by: float = ey - 17.0
-			var hwb: float = _half_w(dims, 0.28) - 1.0
-			var band := PackedVector2Array()
-			for k in 9:
-				var x: float = -hwb + 2.0 * hwb * k / 8.0
-				band.append(Vector2(cx + x, by + 5.0 * (x * x) / maxf(hwb * hwb, 1.0)))
-			draw_polyline(band, _edge(main), 8.0, true)
-			draw_polyline(band, main, 5.5, true)
-			_el(Vector2(cx + hwb * 0.7, by + 4.0), 5.0, 4.0, main, 1.6, 10)
-		20: # col de chemise
-			var cw2 := Sketch.CREAM
-			_fs(PackedVector2Array([Vector2(cx - 1, ny - 3), Vector2(cx - 17, ny - 9), Vector2(cx - 14, ny + 9)]), cw2, 1.6)
-			_fs(PackedVector2Array([Vector2(cx + 1, ny - 3), Vector2(cx + 17, ny - 9), Vector2(cx + 14, ny + 9)]), cw2, 1.6)
-			for k in 2:
-				draw_circle(Vector2(cx, ny + 8.0 + k * 9.0), 1.8, Color(_edge(Sketch.CREAM), 0.7))
-		21: # bretelles
-			var bc := Sketch.WOOD_DARK
-			for sgn in [-1.0, 1.0]:
-				var bx: float = cx + sgn * 15.0
-				draw_line(Vector2(bx, ny - 2.0), Vector2(bx, ny + 34.0), _edge(bc), 7.0, true)
-				draw_line(Vector2(bx, ny - 2.0), Vector2(bx, ny + 34.0), bc, 4.5, true)
-				draw_circle(Vector2(bx, ny + 28.0), 2.2, Sketch.GOLD)
-		22: # tablier
-			_draw_apron(cc, dims, Sketch.CREAM, fc, ey)
-		23: # afro
-			var pcs: Array[Vector2] = [Vector2(-0.72, 2.0), Vector2(-0.38, -9.0), Vector2(0.0, -13.0), Vector2(0.38, -9.0), Vector2(0.72, 2.0)]
-			for q in pcs:
-				_el(top + Vector2(q.x * hw, q.y), hw * 0.34, hw * 0.32, hair, 2.0, 14)
-		24: # chignon
-			_el(top + Vector2(0, 5), hw * 0.9, 12.0, hair, 2.0, 18)
-			_el(top + Vector2(0, -12), 11.0, 10.0, hair, 2.0, 14)
-			_ln(top + Vector2(-6, -3), top + Vector2(6, -3), main, 3.0)
-		25: # queue-de-cheval
-			_el(top + Vector2(0, 5), hw * 0.9, 12.0, hair, 2.0, 18)
-			_el(top + Vector2(hw * 0.98, 12.0), 7.0, 17.0, hair, 2.0, 12)
-			_ln(top + Vector2(hw * 0.82, 4.0), top + Vector2(hw * 0.98, 5.0), main, 4.0)
-		26: # chapeau pointu
-			_fs(PackedVector2Array([top + Vector2(-hw * 0.52, 3), top + Vector2(hw * 0.52, 3), top + Vector2(hw * 0.2, -22), top + Vector2(hw * 0.5, -40), top + Vector2(-hw * 0.1, -26)]), Sketch.ACCENT.lerp(Sketch.INK_SOFT, 0.45), 2.2)
-			_el(top + Vector2(0, 3), hw * 0.9, 5.5, Sketch.ACCENT.lerp(Sketch.INK_SOFT, 0.5), 2.2, 18)
-			_fs(Sketch.rrect_pts(Rect2(top.x - hw * 0.5, top.y - 5.0, hw, 7.0), 2.0, 2), Sketch.GOLD, 1.4, false)
-		27: # casquette
-			var cap := PackedVector2Array()
-			for i in 9:
-				var a3: float = PI + PI * i / 8.0
-				cap.append(top + Vector2(cos(a3) * hw * 0.66, 7.0 + sin(a3) * 18.0))
-			_fs(cap, main, 2.2, false)
-			_el(top + Vector2(hw * 0.7, 6.0), hw * 0.42, 4.5, main.darkened(0.12), 2.0, 14)
-		28: # bonnet de nuit
-			_fs(PackedVector2Array([top + Vector2(-hw * 0.6, 4), top + Vector2(-hw * 0.35, -18), top + Vector2(hw * 0.3, -27), top + Vector2(hw * 0.95, -18), top + Vector2(hw * 0.95, -8), top + Vector2(hw * 0.35, -12), top + Vector2(hw * 0.6, 4)]), Sketch.DUST_BLUE.lerp(Sketch.CREAM, 0.25), 2.2)
-			_el(top + Vector2(hw * 0.98, -4.0), 5.0, 5.0, Sketch.CREAM, 1.6, 10)
-			_fs(Sketch.rrect_pts(Rect2(top.x - hw * 0.62, top.y - 2.0, hw * 1.24, 8.0), 3.0, 3), Sketch.CREAM, 1.8, false)
-		29: # collier à médaille
-			_el(Vector2(cx, ny), hw * 0.58, 5.0, main, 1.8, 14)
-			_el(Vector2(cx, ny + 11.0), 5.0, 5.0, Sketch.GOLD, 1.6, 10)
-		30: # nœud dans les cheveux
-			var bp := top + Vector2(hw * 0.42, -2.0)
-			_fs(PackedVector2Array([bp, bp + Vector2(-14, -8), bp + Vector2(-14, 8)]), main, 1.8)
-			_fs(PackedVector2Array([bp, bp + Vector2(14, -8), bp + Vector2(14, 8)]), main, 1.8)
-			_el(bp, 3.4, 3.4, main.darkened(0.2), 1.4, 10)
+				draw_colored_polygon(PackedVector2Array([Vector2(0, -d * 1.4), Vector2(d, 0), Vector2(0, d * 1.4), Vector2(-d, 0)]), Color(dark, 0.55))
+			_:   # feuille
+				draw_colored_polygon(PackedVector2Array([Vector2(-6.5, 0), Vector2(0, 2.8), Vector2(6.5, 0), Vector2(0, -2.8)]), Color(dark, 0.55))

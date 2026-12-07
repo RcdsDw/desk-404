@@ -130,7 +130,8 @@ changement), `DrawLayer:_paint_static` du guichet 1,3-1,8 ms. Détail 0 (réglag
   return`. Le défilement doit passer UNIQUEMENT par `position` (jamais par un redraw). `flash` : ne `queue_redraw()` que si la
   valeur change réellement et seulement pendant l'animation. Mesure : 12 objets x 0,5-1,5 ms et 8-13 formes x 4 passes chacun.
 - Idée PHASE 3 (gain fort) : un cache de textures par (`item_id`, `broken`, `special`) cuit via `BakedLayer`/SubViewport, les 12
-  objets du tapis deviennent 12 quads au lieu de ~150 commandes ; à faire quand le dessin des icônes sera figé.
+  objets du tapis deviennent 12 quads au lieu de ~150 commandes ; à faire quand le dessin des icônes sera figé. **Fait
+  autrement depuis le style V3** : chaque objet est une image (1 quad), sans cuisson ; voir « Objets » en fin de fichier.
 - Mettre en cache `get_string_size`/mise en page de l'étiquette par `item_id`.
 
 ## Fichiers modifiés / créés
@@ -150,18 +151,18 @@ par image, le reste est pour la rasterisation (cf. coût d'un plein écran, plus
 | fichier | goulot | coût estimé | correctif |
 |---|---|---|---|
 | `workshop_view.gd` `_rebuild` | SubViewport de l'icône agrandie en `UPDATE_ALWAYS` : re-rendu CHAQUE image tant qu'un travail existe, même vue fermée (icône ×2,6 = 13+ formes à 4 passes) | élevé en logiciel (un viewport complet par image), 1-3 ms GPU | figé en `UPDATE_DISABLED` après 4 images (`_sv_age`) : l'icône ne change pas |
-| `item_view.gd` (tapis) | 6 à 12 objets × ~15 formes (contour, hachures, reflets) re-rasterisés à chaque image (≈ 7 ms mesurés plus haut) | ~7 ms logiciel | mode `bake_cache` (activé par `Counter` sur les objets du tapis) : icône cuite UNE fois par (objet, brisé, spécial) via `BakedLayer`, puis 1 quad ; survol/flash/étiquette restent vectoriels et modulent la texture. Inactif sur GPU en qualité 2 (`Sketch.bake_static` faux) et en headless |
-| `item_view.gd` `_hatch`/`_arc_hatch` | 3 à 14 `draw_line` par appel (autant de commandes) | ~10 commandes/objet | un seul `draw_multiline` |
+| `item_view.gd` (tapis) | 6 à 12 objets × ~15 formes (contour, hachures, reflets) re-rasterisés à chaque image (≈ 7 ms mesurés plus haut) | ~7 ms logiciel | mode `bake_cache` (activé par `Counter` sur les objets du tapis) : icône cuite UNE fois par (objet, brisé, spécial) via `BakedLayer`, puis 1 quad ; survol/flash/étiquette restent vectoriels et modulent la texture. Inactif sur GPU en qualité 2 (`Sketch.bake_static` faux) et en headless. **Obsolète depuis le style V3** : plus de dessin par code ni de cuisson, un objet est une image (1 quad), voir « Objets » en fin de fichier |
+| `item_view.gd` `_hatch`/`_arc_hatch` | 3 à 14 `draw_line` par appel (autant de commandes) | ~10 commandes/objet | un seul `draw_multiline`. **Obsolète** : supprimés avec le dessin par code |
 | `counter.gd` `_process` | `_dyn_layer.queue_redraw()` à chaque image même à l'arrêt (bouton, jauge, pointillés, tampons, bourse, texte) | ~0,3-0,6 ms script + ~40 commandes/image | redessin par image seulement si le tapis bouge / bras / appui ; sinon 10 Hz |
-| `counter.gd` décor | plante/mug/chat redessinés à chaque image (formes `Sketch.shape` + polylignes) | ~0,3 ms + ~25 commandes | 20 Hz (image par image pendant la caresse du chat) |
-| `spirit_view.gd` | `_draw` ~150 commandes (corps, polygone à couleurs de sommets + grain, aura, visage) à chaque image sur GPU | ~1-2 ms script GDScript | 30 Hz (20 Hz en logiciel) ; le mouvement le plus rapide (bouche, sin 6t) reste fluide |
+| `counter.gd` décor | plante/mug/chat redessinés à chaque image (formes `Sketch.shape` + polylignes) | ~0,3 ms + ~25 commandes | 20 Hz (image par image pendant la caresse du chat). **Obsolète depuis le décor V3** : ce sont des images (≤ 7 quads), toujours à 20 Hz et seulement si la tasse ou le chat sont achetés, voir « Décor » en fin de fichier |
+| `spirit_view.gd` | `_draw` ~150 commandes (corps, polygone à couleurs de sommets + grain, aura, visage) à chaque image sur GPU | ~1-2 ms script GDScript | 30 Hz (20 Hz en logiciel) ; le mouvement le plus rapide (bouche, sin 6t) reste fluide. **Obsolète depuis le style V3** : plus aucun `_draw`, voir « Fantômes » en fin de fichier |
 | `ambient_fx.gd` | redessin à 60 Hz de ~60 commandes pour des mouvements de 2-6 px/s | ~0,2 ms | 15 Hz |
 | `workshop_view.gd` `_process` | fond + fragments + stagiaires redessinés à chaque image sur GPU | ~0,5-1 ms (vue ouverte seulement) | plafonné à 30 Hz |
 | `workshop_view.gd` `_make_pieces` | jusqu'à 40 essais de découpe (intersections de polygones) à chaque nouveau travail | quelques ms, ponctuel | mémoïsé par (objet, n) : une fois par session ; jamais par image |
 
 ### Vérifié, rien à changer
 - `main.gd` : HUD à 10 Hz, `Label.text` identique ignoré par le moteur ; `_sync_notes` par image alloue un petit tableau (négligeable, à regrouper à 10 Hz si un profil le montre).
-- `background.gd` : cuit (1 quad en logiciel), aucun `_process`. `floor_row`, vues d'écrans : cadencées et arrêtées si cachées (déjà fait).
+- `background.gd` : cuit (1 quad en logiciel), aucun `_process` (**obsolète depuis le décor V3** : des images, et un `_process` cadencé pour le cycle jour/nuit, voir « Décor » en fin de fichier). `floor_row`, vues d'écrans : cadencées et arrêtées si cachées (déjà fait).
 - `game.gd` `_process` : `total_prod()` mis en cache par image (≈ 8 `BigNum` : < 0,1 ms). Un tick à pas fixe n'apporte rien : le coût est négligeable et la précision de l'idle ne change pas.
 - `project.godot` : `max_fps=60` déjà présent ; V-Sync par défaut du moteur (activé) : ne rien ajouter.
 - Dessin des objets (`_hatch`) et des fantômes (hachures d'ourlet `draw_multiline`, 1 commande) : peu coûteux ; le coût vient du nombre de redessins, d'où le cache.
@@ -171,7 +172,7 @@ par image, le reste est pour la rasterisation (cf. coût d'un plein écran, plus
 | scène | script | cmd (logiciel, qualité 1, cuisson) | cmd (GPU, qualité 2) | pixels : plein-écrans rasterisés |
 |---|---|---|---|---|
 | Écran titre | < 1 ms | < 30 | < 60 | ≤ 1,3 |
-| Comptoir (idle, tapis à l'arrêt) | ≤ 3 ms | ≈ 20 (décor 1 quad, couche statique 1 quad, 6 objets visibles en quads, fantôme à 20 Hz) | ≈ 250 (objets vectoriels, mais redessinés seulement au changement) | ≈ 1,3 (décor + couches cuites + panneau) |
+| Comptoir (idle, tapis à l'arrêt) | ≤ 3 ms | ≈ 20 (décor 1 quad, couche statique 1 quad, 6 objets visibles en quads, fantôme : 1 image + 1 aura, sans redessin) | ≈ 250 (objets vectoriels, mais redessinés seulement au changement) | ≈ 1,3 (décor + couches cuites + panneau) |
 | Comptoir (tapis tenu) | ≤ 4 ms | ≈ 30 (+ pointillés, bouton, jauge par image) | ≈ 280 | ≈ 1,4 |
 | Atelier ouvert | ≤ 3 ms | ≈ 50 à 20 Hz | ≈ 120 à 30 Hz | ≈ 1,6 (le calque de vue + le comptoir dessous) |
 | Autres écrans (Compétences, Dossiers, Registre, Direction, Coffre, Cycles, Réglages) | ≤ 2 ms | 25-50 (voir tableau plus haut) | 60-370 à 30 Hz | ≈ 1,5 |
@@ -180,5 +181,97 @@ Budget global : script ≤ 4 ms + rasterisation ≤ 10 ms en logiciel ; sur GPU 
 ### Pistes restantes (non faites, par prudence)
 - Cuire le fond statique de l'Atelier (bureau, tapis de travail) dans un `DrawLayer(…, true)` séparé des fragments et du texte dynamique.
 - Séparer dans `_paint_dynamic` le bouton/le boîtier (rarement changeants) des pointillés du tapis, et mettre en cache `Typewriter.wrap` de la bulle.
-- Après le cache des objets : si `Sketch.bake_static` est faux sur un GPU lent (qualité 2 choisie), activer aussi `bake_cache` (condition dans `ItemView._rebuild_bake` : `BakedLayer.available()`).
-- Risque à surveiller du cache d'objets : 12 `SubViewport` recréés à chaque nouvelle âme (3 images de repli vectoriel) ; si le journal montre des à-coups au spawn, passer à un cache de textures partagé par (objet, brisé, spécial).
+- Après le cache des objets : si `Sketch.bake_static` est faux sur un GPU lent (qualité 2 choisie), activer aussi `bake_cache` (condition dans `ItemView._rebuild_bake` : `BakedLayer.available()`). **Sans objet** : les objets sont des images, voir « Objets ».
+- Risque à surveiller du cache d'objets : 12 `SubViewport` recréés à chaque nouvelle âme (3 images de repli vectoriel) ; si le journal montre des à-coups au spawn, passer à un cache de textures partagé par (objet, brisé, spécial). **Sans objet** : plus de `SubViewport` ni de repli, un cache d'images partagé (voir « Objets »).
+
+## Fantômes (âmes dessinées, style V3), mesures du 7 déc.
+Les 75 âmes (60 ordinaires, 15 de dossier) sont des images : deux PNG par âme (`art/fantomes/<id>.png` et `<id>_alt.png`, l'état
+« alt » des yeux), au double de la taille logique, produites par `dev/styles/v3_src/export_fantomes.py` avec leur table
+`scripts/art/spirit_roster.gd`. Il n'y a plus de dessin par code : `spirit_legacy.gd` est supprimé.
+
+- **Coût par image** : `SpiritView` n'a pas de `_draw`. Lévitation, balancement, respiration, saut, clignement : des
+  transformations de nœuds (un `Sprite2D`, une aura en UNE texture de 96 px étirée, 8 petits signes dessinés une fois). Seule la
+  jauge se redessine, quand elle gagne un pixel. `perf_bench` : le scénario C (grande âme, aura, signes, jauge, « ? ») coûte
+  autant que le B sans elle ; `frame_bench` mesure 1 µs pour la notification de dessin de `SpiritView`. Le « ? » est
+  dessiné une fois et respire par son échelle.
+- **Chargement** : à l'arrivée d'une âme, ses deux images sont demandées en arrière-plan (`ResourceLoader.load_threaded_request`)
+  et posées dès qu'elles sont prêtes, pendant le glissement d'entrée. Mesuré sous Xvfb (llvmpipe, deux passes) : 0,4 ms en
+  moyenne et 0,8 à 1 ms au pire restent sur le fil principal ; l'image est affichée 2 à 3 images au plus après
+  l'installation de l'âme, bien avant la fin du glissement (0,9 s, 0,18 s au plus rapide). L'aura, les signes et le « ? »
+  attendent l'image : en mouvements réduits, sans glissement, l'âme apparaît d'un bloc quelques images après avoir pris sa
+  place. En headless
+  (tests), le chargement est direct (le rendu factice refuse les textures créées par un autre fil) : 10 à 14 ms en moyenne
+  pour les deux images d'une âme, 13 à 17 ms au pire (jusqu'à 19 et 37 ms quand la machine est chargée). `ensure_loaded()`
+  force ce chargement direct là où l'âme doit être visible tout de suite (écran titre, captures).
+- **Mémoire** : import sans perte, avec mipmaps (RGBA8 en mémoire vidéo). Une âme (deux images) : 2,1 Mo en moyenne, 3,05 Mo
+  au plus (l'ours, 508 × 562 px), 1,3 Mo au moins (Léo). Le cache garde les 4 dernières âmes (`CACHE_MAX`) : 8,3 Mo en
+  moyenne, 11,6 Mo au pire ; une âme sortie du cache est libérée dès qu'elle n'est plus à l'écran. Sur disque : 17,2 Mo de
+  PNG (150 fichiers), 22,3 Mo une fois importés (`.godot/imported`).
+- **À surveiller** : une âme ordinaire ne revient jamais parmi les six dernières montrées (`RECENT_MAX` 6 > `CACHE_MAX` 4) :
+  elle n'est presque jamais déjà dans le cache, chaque arrivée relit ses deux images, et c'est le chargement en arrière-plan
+  qui rend cela indolore. Ne pas le remplacer par un chargement direct au guichet (10 à 17 ms d'un coup : une image sautée).
+  Si un jour les âmes doivent se suivre sans glissement, précharger la suivante avec `SpiritView.request(id)`.
+
+## Objets (images V3), mesures du 7 déc.
+Les 75 objets (60 ordinaires, 15 de dossier) sont des images : trois PNG par objet, produits par
+`dev/styles/v3_src/export_objets.py` : `art/objets/<id>.png` (posé) et `<id>_b.png` (brisé) en 256 px, `grand/<id>.png`
+en 512 px pour l'Atelier. `item_view.gd` ne dessine plus rien par code et ne cuit plus rien (`bake_cache` reste, sans
+effet, parce que `Counter` le règle). Les estimations « objets vectoriels » du budget par scène plus haut datent d'avant :
+un objet est 1 quad, en logiciel comme sur GPU.
+
+- **Coût par image** : un objet, c'est son image (1 quad), plus le halo en UNE texture de 64 px partagée (survol, flash
+  d'erreur, objet de dossier) et l'étiquette quand elle est montrée ; rien ne se redessine tant que l'état ne change pas.
+  `frame_bench` (headless, détail 1) : 0 à 1 µs par `_draw` d'`ItemView`, 2 µs pour une passe sur tout le tapis (avant :
+  0,5 à 1,5 ms par objet). Banc isolé sous Xvfb (llvmpipe, 12 objets sur un fond uni, trois passes) : 13 draw calls et
+  26 primitives en tout, surcoût de 2,2 à 4,2 ms par image pour les 12 objets ; autant qu'avec l'ancienne cuisson (1 quad
+  par objet), sans son coût à chaque nouvelle âme, et loin des ≈ 7 ms du dessin par code non cuit. Comptoir entier
+  (10 objets visibles) : 26 à 27 ms par image tapis à l'arrêt, 26 à 31 ms tapis qui défile.
+- **Machine pas calme** pendant ces mesures : charge 3,9 au départ, jusqu'à 10,7 (8 cœurs, d'autres Godot et des
+  compilations en parallèle). Le fond seul a peu varié (11,4 à 11,7 ms), le surcoût des objets beaucoup : ces chiffres
+  donnent un ordre de grandeur, à refaire sur machine calme avant d'en tirer plus.
+- **Chargement** : direct (`load`), à la première apparition de chaque image, puis plus jamais pour les images posées.
+  Banc isolé, 12 objets jamais vus d'un coup : +24 à 31 ms répartis sur les 8 images suivantes, pire image 50 à 56 ms ;
+  déjà vus : rien de mesurable (−14 à +2,5 ms, du bruit). Au comptoir, une nouvelle âme (distribution + 8 images) :
+  212 ms en moyenne sur les 10 premières, 203 à 208 ms ensuite, soit à peu près le prix de 8 images ordinaires ; pire
+  image 39 à 48 ms, sous le pire du tapis à l'arrêt (54 à 56 ms). Les premières apparitions coûtent donc 4 à 10 ms de
+  plus par âme, réparties, et seulement tant que tous les objets n'ont pas été vus une fois.
+- **Mémoire** : import sans perte, avec mipmaps (RGBA8 en mémoire vidéo) : 349 Ko par image de 256 px, 1,4 Mo par image
+  agrandie, 16 Ko pour le halo. Les images posées restent en cache toute la session dès qu'elles ont été vues (26 Mo au
+  plus pour les 75) ; les brisées et les agrandies ne restent que tant qu'un objet les montre. Sur disque : 13,5 Mo de
+  PNG (225 fichiers), 15,8 Mo une fois importés.
+- **À surveiller** : ce premier chargement est synchrone. Sans à-coup visible au comptoir sous llvmpipe, mais si le journal
+  montre un saut à l'arrivée d'une âme, précharger en arrière-plan les images posées de la distribution suivante
+  (`ResourceLoader.load_threaded_request`, comme `SpiritView`), en gardant le chargement direct en headless (le rendu
+  factice refuse les textures créées par un autre fil). Une image absente est signalée une fois (`push_error`) ; brisée
+  ou agrandie absente, l'image posée la remplace.
+
+## Décor (le sous-sol V3 et son cycle jour/nuit), mesures du 7 déc.
+Le décor est fait d'images : 32 PNG dans `art/decor/`, au double de la taille du jeu, produites par
+`dev/styles/v3_src/export_decor.py` avec leur table `scripts/art/decor_data.gd` (places, zones cliquables, cycle, échelle
+des âmes trop larges au guichet). `Background`, `Counter` (sa partie décor) et `AmbientFx` ne dessinent plus le décor par code.
+
+- **Couches** : derrière l'âme (`Background`), `fond_haut` opaque (1 quad, matériau sans mélange
+  `Background.opaque_material()`, teinte de l'heure par `modulate`) ; la vitre du soupirail (≤ 9 petits quads : un ou deux
+  ciels fondus, étoiles, soleil ou lune, deux nuages, herbe), redessinée à 10 Hz (2 Hz en mouvements réduits) ; le dessus
+  (≤ 9 quads : vitrage, carré de soleil, horloge, chat qui respire, trois « z », halo et lampe du guichet), à 20 Hz (4 Hz en
+  mouvements réduits), et à chaque image pendant le balancement de la lampe (4,5 s au plus). Devant l'âme (`Counter`) :
+  `fond_bas` opaque (1 quad, teinte par `modulate` : rien n'est redessiné quand l'heure change) ; les achats (flaque de la
+  lampe, plante, chat de bureau, tasse et trois filets de vapeur : ≤ 7 quads), à 20 Hz seulement si la tasse ou le chat sont
+  là, à chaque image pendant la caresse ; bouton rond, bras (3 quads) et joints du tapis (1 `draw_multiline`) avec le reste de
+  `_paint_dynamic`. `AmbientFx` : 25 grains de poussière à 15 Hz, rien d'autre.
+- **Pixels** : les deux fonds opaques couvrent la zone de jeu une seule fois (880 × 720, sans mélange) ; aucune couche
+  translucide plein écran (la teinte de l'heure est un `modulate`, gratuit). Le plus grand quad translucide est le halo de
+  la lampe (330 × 235 px, 0,08 plein écran) ; tout le reste est petit.
+- **FPS réels** (`dev/fps_bench` sous Xvfb, llvmpipe, qualité 1, cuisson, `max_fps` 0 ; machine pas calme, charge 2,6 à
+  4,8 sur 8 cœurs) : le jour, début de partie 67,6 FPS (14,8 ms par image, pire 22 ms), belle partie 68,6 FPS (14,6 ms,
+  pire 52 ms). La nuit (phase imposée 0,74 : lampe à fond, halo, étoiles, lune, poussière la plus visible) : 68,0 et
+  72,0 FPS (14,7 et 13,9 ms, pire 16 à 17 ms). Le cycle ne coûte rien de mesurable. Les écrans ouverts (Atelier, Registre,
+  Réglages : 21 à 34 FPS dans les deux passes) ne dépendent pas du décor.
+- **Mémoire** : import sans perte, avec mipmaps (filtre linéaire avec mipmaps : rien ne scintille quand la fenêtre est plus
+  petite que 1280 × 720). En mémoire vidéo, 17,9 Mo au plus (RGBA8 et mipmaps) : les deux fonds 6,9 et 5,9 Mo, le halo
+  1,6 Mo, chacune des autres images moins de 0,5 Mo ; chargées une fois pour la session (`Background._tex_cache`). Sur
+  disque : 3,1 Mo de PNG, 4,1 Mo une fois importés.
+- **À surveiller** : ne pas remplacer la teinte de l'heure par un voile plein écran (une couche translucide de plus = 0,7 plein
+  écran rasterisé de plus en logiciel) ; ne pas redessiner `fond_haut`/`fond_bas` (une teinte qui change passe par
+  `modulate`). Si la vitre ou le dessus devaient s'animer plus vite, garder la cadence : 20 Hz suffisent à des mouvements de
+  quelques pixels par seconde.

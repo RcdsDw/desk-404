@@ -15,27 +15,29 @@ const PITCH_X := 250.0
 const PITCH_Y := 66.0
 const PANEL := Rect2(18.0, 474.0, 796.0, 128.0)
 const SEAL_COUNT := 5
+const STOCK_LABEL := "En stock"   # en-tête : libellé, puis icône + montant de Poussière
+const STOCK_FS := 26
+const STOCK_W := 420.0
 
 const TAB_LABELS: Array[String] = ["Logistique", "Bureaucratie", "Empathie", "Branche cachée"]
 
 # stat -> [libellé, type]. Types : pct (add affiché en %), num, mul, flag
 const STAT_INFO := {
-	"reveal_chance": ["de chances de révéler l'objet", "pct"],
+	"reveal_chance": ["de chances d'indice précis offert", "pct"],
 	"auto_pick_level": ["niveau de bras mécanique", "num"],
 	"spawn_delay_mult": ["sur le délai entre deux âmes", "mul"],
 	"grind_unclaimed": ["Flux Tendu", "flag"],
-	"offline_eff": ["d'efficacité hors-ligne", "pct"],
 	"compound_rate": ["de production par minute sans dépense", "pct"],
 	"double_stamp_chance": ["de chances de double tampon", "pct"],
 	"all_floors_bonus": ["de production par autre étage", "pct"],
 	"repair_cost_mult": ["sur le coût des réparations", "mul"],
-	"combo_max": ["au plafond du combo", "num"],
+	"combo_max": ["au plafond du Rythme", "num"],
 	"rare_soul_chance": ["sur la chance de Dossier Prioritaire", "mul"],
 	"catharsis": ["Catharsis", "flag"],
 	"prod_mult": ["sur la production", "mul"],
 	"reward_mult": ["sur la récompense des âmes", "mul"],
 	"repair_speed_mult": ["sur la vitesse de réparation", "mul"],
-	"pn_gain_mult": ["sur la Poussière gagnée", "mul"],
+	"pn_gain_mult": ["sur la Poussière de nostalgie gagnée", "mul"],
 	"tk_gain_mult": ["sur les Tampons Karmiques", "mul"],
 }
 
@@ -45,6 +47,7 @@ var _hover_tab: int = -1
 var _kb: int = -1            # élément sous le clavier dans `_kb_list()` (onglets d'abord, puis cases de la branche)
 var _redraw_acc: float = 0.0
 var _kb_keys: bool = false   # true : on navigue au clavier (anneau visible, fiche de la case sous le clavier)
+var _hits: Array = []        # [Rect2, id] des icônes de monnaie dessinées : leur nom s'affiche au survol
 
 
 func _ready() -> void:
@@ -182,10 +185,16 @@ func _notification(what: int) -> void:
 		_hover_tab = -1
 
 
+## Nom de la monnaie dont l'icône est sous la souris.
+func _get_tooltip(at_position: Vector2) -> String:
+	return CurrencyIcons.tooltip_at(_hits, at_position)
+
+
 # ---------------------------------------------------------------- dessin
 
 func _draw() -> void:
-	Sketch.rrect(self, Rect2(4.0, 4.0, size.x - 8.0, size.y - 8.0), 10.0, Sketch.CREAM, Sketch.INK_SOFT, 2.0, 3.0)
+	_hits.clear()
+	Sketch.rrect(self, Rect2(4.0, 4.0, size.x - 8.0, size.y - 8.0), 10.0, Access.paper(Sketch.CREAM), Sketch.INK_SOFT, Access.line_w(2.0), 3.0)
 	_draw_header()
 	_draw_tabs()
 	if Game.branch_unlocked(_branch):
@@ -206,16 +215,15 @@ func _draw() -> void:
 		if _kb >= 0 and _kb < list.size():
 			var kr: Rect2 = list[_kb][1]
 			if _kb >= SkillsData.BRANCHES.size():
-				kr = kr.grow(3.0)   # case : un cran au-delà du halo « achetable » (grow 4)
+				kr = kr.grow(3.0)   # case : l'anneau entoure le cerne sans le toucher
 			Ui.focus_ring(self, kr, 8.0, 90.0 + _kb)
 
 
 func _draw_header() -> void:
-	Sketch.title(self, "Poussière de nostalgie en stock", Vector2(MARGIN + 6.0, 36.0), 18, Access.soft_col)
-	# largeur 420 (le titre à gauche s'arrête vers x 360) et réduction si le nombre est très grand : jamais de débord à droite
-	var stock := Game.pn.format() + " Poussière de nostalgie"
-	var stock_fs := Sketch.fit_size(Ui.body, stock, 26, 420.0)
-	Sketch.text(self, stock, Vector2(size.x - MARGIN - 6.0 - 420.0, 38.0), stock_fs, Sketch.INK, HORIZONTAL_ALIGNMENT_RIGHT, 420.0)
+	# stock : icône + montant à droite, précédés de leur libellé (le nom de la monnaie est dans la fiche du bas et au survol)
+	var right := size.x - MARGIN - 6.0
+	var stock_w := CurrencyIcons.text(self, "{pn} " + Game.pn.format(), Vector2(right - STOCK_W, 38.0), STOCK_FS, Access.ink_col, HORIZONTAL_ALIGNMENT_RIGHT, STOCK_W, null, _hits)
+	Sketch.title(self, STOCK_LABEL, Vector2(right - stock_w - 14.0 - 200.0, 36.0), 18, Access.soft_col, HORIZONTAL_ALIGNMENT_RIGHT, 200.0)
 
 
 func _draw_tabs() -> void:
@@ -224,12 +232,13 @@ func _draw_tabs() -> void:
 		var active := i == _branch
 		var sealed := not Game.branch_unlocked(i)
 		var fill := Sketch.CREAM if active else Sketch.PAPER_DARK
-		var stroke := Sketch.ACCENT if active else Sketch.STONE
+		# onglets : même dessin que ceux du Registre et des Réglages (actif : crème, cerne lilas ; inactif : creux, cerne délavé)
+		var stroke := Sketch.ACCENT if active else Sketch.INK_SOFT
 		if i == _hover_tab and not active:
 			fill = Sketch.PAPER
-		Sketch.rrect(self, r, 6.0, fill, stroke, 2.6 if active else 1.8, 10.0 + i, false)
+		Sketch.rrect(self, r, 6.0, Access.paper(fill) if active else fill, stroke, Access.line_w(2.6 if active else 1.6), 10.0 + i, false)
 		var label := "Scellé" if sealed else TAB_LABELS[i]
-		var col := Sketch.INK if active else Access.soft_col
+		var col := Access.ink_col if active else Access.soft_col
 		if sealed:
 			col = Access.soft_col
 		Sketch.text_fit(self, label, r.get_center().x, r.position.y + 23.0, 15, r.size.x - 14.0, col, Ui.title)
@@ -237,7 +246,7 @@ func _draw_tabs() -> void:
 
 func _draw_branch_title() -> void:
 	var b: Dictionary = SkillsData.BRANCHES[_branch]
-	Sketch.title(self, String(b["name"]), Vector2(MARGIN + 6.0, 112.0), 17, Sketch.INK)
+	Sketch.title(self, String(b["name"]), Vector2(MARGIN + 6.0, 112.0), 17, Access.ink_col)
 	Sketch.text(self, String(b["desc"]), Vector2(MARGIN + 6.0, 132.0), 15, Access.soft_col)
 	Sketch.line(self, Vector2(MARGIN + 6.0, 118.0), Vector2(size.x - MARGIN - 6.0, 118.0), Color(Sketch.INK_SOFT, 0.35), 1.2, 4.0, 0.8)
 
@@ -245,32 +254,61 @@ func _draw_branch_title() -> void:
 func _draw_sealed() -> void:
 	var c := Vector2(size.x * 0.5, 270.0)
 	Sketch.stamp(self, "SCELLÉ", c, 30, Color(Sketch.STONE, 0.9), -0.06)
-	Sketch.text(self, "Dossier scellé : restaure 5 dossiers prioritaires", c + Vector2(-300.0, 70.0), 20, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
+	Sketch.text(self, "Branche scellée jusqu'au cinquième Dossier Prioritaire.", c + Vector2(-300.0, 70.0), 20, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
 	var done := mini(Game.dossiers_done.size(), SEAL_COUNT)
 	Sketch.text(self, "%d / %d restaurés" % [done, SEAL_COUNT], c + Vector2(-300.0, 98.0), 16, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
 
 
+## Liens de l'organigramme : un seul trait opaque par lien (encre délavée s'il est acquis, pierre sinon), tracé d'un coup
+## pour que les coudes ne se doublent pas. Même colonne : trait vertical ; même rangée : trait horizontal d'un bord à
+## l'autre ; colonne voisine sous une autre case : le lien passe par la gouttière entre les colonnes (par la rangée, il
+## soulignerait cette case et semblerait partir d'elle) ; sinon, par la gouttière au-dessus de l'enfant.
 func _draw_links() -> void:
-	for n: Dictionary in SkillsData.nodes_of_branch(_branch):
+	var lw := Access.line_w(2.0)
+	var nodes := SkillsData.nodes_of_branch(_branch)
+	for n: Dictionary in nodes:
 		var child := _cell_rect(n)
+		var cp: Vector2 = n["pos"]
 		var reqs: Array = n["requires"]
 		for k in reqs.size():
 			var parent_node: Dictionary = SkillsData.by_id(String(reqs[k]))
 			if parent_node.is_empty():
 				continue
 			var parent := _cell_rect(parent_node)
-			var a := Vector2(parent.position.x + parent.size.x * 0.5, parent.end.y)
-			var b := Vector2(child.position.x + child.size.x * 0.5, child.position.y)
-			var done := Game.skill_level(String(reqs[k])) >= 1
-			var col := Color(Sketch.INK, 0.75) if done else Color(Sketch.STONE, 0.8)
-			var mid_y := b.y - 6.0
-			var sd := 20.0 + float(k)
-			if absf(a.x - b.x) < 1.0:
-				Sketch.line(self, a, b, col, 2.0, sd, 0.8)
+			var pp: Vector2 = parent_node["pos"]
+			var col := Sketch.INK_SOFT if Game.skill_level(String(reqs[k])) >= 1 else Sketch.STONE
+			var right := cp.x > pp.x
+			var pts := PackedVector2Array()
+			if is_equal_approx(pp.x, cp.x):
+				pts.append(Vector2(parent.get_center().x, parent.end.y))
+				pts.append(Vector2(child.get_center().x, child.position.y))
+			elif is_equal_approx(pp.y, cp.y):
+				pts.append(Vector2(parent.end.x if right else parent.position.x, parent.get_center().y))
+				pts.append(Vector2(child.position.x if right else child.end.x, child.get_center().y))
+			elif absf(cp.x - pp.x) < 1.5 and _cell_taken(nodes, cp + Vector2(0.0, -1.0), pp):
+				var side_a := parent.end.x if right else parent.position.x
+				var gap_x := side_a + (PITCH_X - CELL_W) * (0.5 if right else -0.5)
+				pts.append(Vector2(side_a, parent.get_center().y))
+				pts.append(Vector2(gap_x, parent.get_center().y))
+				pts.append(Vector2(gap_x, child.get_center().y))
+				pts.append(Vector2(child.position.x if right else child.end.x, child.get_center().y))
 			else:
-				Sketch.line(self, a, Vector2(a.x, mid_y), col, 2.0, sd, 0.8)
-				Sketch.line(self, Vector2(a.x, mid_y), Vector2(b.x, mid_y), col, 2.0, sd + 3.0, 0.8)
-				Sketch.line(self, Vector2(b.x, mid_y), b, col, 2.0, sd + 5.0, 0.4)
+				var mid_y := child.position.y - (PITCH_Y - CELL_H) * 0.5
+				pts.append(Vector2(parent.get_center().x, parent.end.y))
+				pts.append(Vector2(parent.get_center().x, mid_y))
+				pts.append(Vector2(child.get_center().x, mid_y))
+				pts.append(Vector2(child.get_center().x, child.position.y))
+			draw_polyline(pts, col, lw, true)
+
+
+## Une case de la branche occupe-t-elle la position `at` (autre que `except`) ?
+func _cell_taken(nodes: Array, at: Vector2, except: Vector2) -> bool:
+	if at.is_equal_approx(except):
+		return false
+	for m: Dictionary in nodes:
+		if (m["pos"] as Vector2).is_equal_approx(at):
+			return true
+	return false
 
 
 func _draw_node(n: Dictionary) -> void:
@@ -287,7 +325,7 @@ func _draw_node(n: Dictionary) -> void:
 	var fill := Sketch.CREAM
 	var stroke := Sketch.INK
 	var w := 2.5
-	var name_col := Sketch.INK
+	var name_col := Access.ink_col
 	var sub_col: Color = Access.soft_col
 	if not avail:
 		fill = Sketch.PAPER_DARK
@@ -300,11 +338,12 @@ func _draw_node(n: Dictionary) -> void:
 	if hovered and avail and not maxed:
 		fill = fill.lightened(0.25)
 
+	# achetable : UN seul cerne lilas, plus épais (le coût passe aussi en lilas : la couleur ne porte pas seule l'info)
 	if buyable:
-		Sketch.rrect(self, r.grow(4.0), 8.0, Sketch.CLEAR, Color(Sketch.ACCENT, 0.7), 2.0, sd + 1.0)
 		stroke = Sketch.ACCENT
 		w = 3.0
-	Sketch.rrect(self, r, 6.0, fill, stroke, w, sd, false)
+	# case ouverte : en relief (ombre douce en bas à droite) ; verrouillée : à plat, comme un bouton éteint
+	Sketch.rrect(self, r, 6.0, Access.paper(fill) if avail else fill, stroke, Access.line_w(w), sd, avail)
 
 	var node_name := String(n["name"])
 	Sketch.text(self, node_name, Vector2(r.position.x + 10.0, r.position.y + 22.0), Sketch.fit_size(Ui.body, node_name, 17, r.size.x - 20.0, 13), name_col)
@@ -317,43 +356,44 @@ func _draw_node(n: Dictionary) -> void:
 			cost_col = Access.soft_col
 		elif buyable:
 			cost_col = Access.accent_col
-		Sketch.text(self, Game.skill_cost(id).format() + " Poussière", Vector2(r.position.x, r.position.y + 44.0), 15, cost_col, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 10.0)
+		CurrencyIcons.text(self, "{pn} " + Game.skill_cost(id).format(), Vector2(r.position.x, r.position.y + 44.0), 15, cost_col, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 10.0, null, _hits)
 
 
 func _draw_panel() -> void:
-	Sketch.rrect(self, PANEL, 8.0, Sketch.PAPER, Sketch.INK_SOFT, 1.8, 77.0)
+	Sketch.rrect(self, PANEL, 8.0, Access.paper(Sketch.PAPER), Sketch.INK_SOFT, Access.line_w(1.8), 77.0)
 	var x := PANEL.position.x + 16.0
 	var y := PANEL.position.y
 	if _hover_id == "" or not Game.branch_unlocked(_branch):
+		# phrase d'explication : le nom reste écrit, suivi de son icône (c'est elle qui figure sur chaque case)
 		var intro: Array[String] = [
-			"Les compétences s'achètent avec la Poussière de nostalgie, gagnée en réparant des objets à l'Atelier.",
-			"Chaque niveau acheté améliore ton bureau pour toujours, même après une réincarnation.",
-			"Survole une case (ou choisis-la avec les flèches) pour lire sa fiche. Clic gauche ou Entrée : acheter un niveau.",
+			"Les compétences se paient en Poussière de nostalgie {pn}, gagnée en réparant des objets à l'Atelier.",
+			"Ce qui est appris reste appris, même après une réincarnation. C'est écrit quelque part.",
+			"Un clic, un niveau. Le Bureau ne rembourse pas, il encourage.",
 		]
 		for k in intro.size():
-			Sketch.text(self, intro[k], Vector2(x, y + 36.0 + 28.0 * k), Sketch.fit_size(Ui.body, intro[k], 17, PANEL.size.x - 32.0), Access.soft_col)
+			CurrencyIcons.text(self, intro[k], Vector2(x, y + 36.0 + 28.0 * k), CurrencyIcons.fit_size(intro[k], 17, PANEL.size.x - 32.0), Access.soft_col, HORIZONTAL_ALIGNMENT_LEFT, -1.0, null, _hits)
 		return
 	var n: Dictionary = SkillsData.by_id(_hover_id)
 	if n.is_empty():
 		return
 	var lvl := Game.skill_level(_hover_id)
 	var max_lvl := int(n["max_level"])
-	Sketch.title(self, String(n["name"]), Vector2(x, y + 26.0), 17, Sketch.INK)
+	Sketch.title(self, String(n["name"]), Vector2(x, y + 26.0), 17, Access.ink_col)
 	# chaque ligne se réduit (jusqu'à 13 px) plutôt que de déborder du cadre (764 px utiles)
 	var desc := String(n["desc"])
-	Sketch.text(self, desc, Vector2(x, y + 50.0), Sketch.fit_size(Ui.body, desc, 16, PANEL.size.x - 32.0, 13), Sketch.INK)
+	Sketch.text(self, desc, Vector2(x, y + 50.0), Sketch.fit_size(Ui.body, desc, 16, PANEL.size.x - 32.0, 13), Access.ink_col)
 	var eff := "Effet actuel : " + _effects_text(n, lvl)
 	Sketch.text(self, eff, Vector2(x, y + 74.0), Sketch.fit_size(Ui.body, eff, 16, PANEL.size.x - 32.0, 13), Access.soft_col)
 	var last := ""
 	if lvl >= max_lvl:
-		last = "Niveau maximum atteint."
+		last = "Niveau maximum. Tu peux poser le crayon."
 	elif not Game.skill_available(_hover_id):
 		last = "Verrouillé. Requiert : " + _requires_text(n)
 	else:
-		last = "Prochain niveau : %s Poussière de nostalgie" % Game.skill_cost(_hover_id).format()
+		last = "Prochain niveau : {pn} %s" % Game.skill_cost(_hover_id).format()
 		if not Game.can_buy_skill(_hover_id):
-			last += ". Pas assez de Poussière."
-	Sketch.text(self, last, Vector2(x, y + 98.0), 16, Access.accent_col if Game.can_buy_skill(_hover_id) else Access.soft_col)
+			last += ". Encore quelques réparations à faire."
+	CurrencyIcons.text(self, last, Vector2(x, y + 98.0), 16, Access.accent_col if Game.can_buy_skill(_hover_id) else Access.soft_col, HORIZONTAL_ALIGNMENT_LEFT, -1.0, null, _hits)
 
 
 func _requires_text(n: Dictionary) -> String:

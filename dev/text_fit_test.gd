@@ -132,16 +132,7 @@ func _ui_checks() -> void:
 				if dl == "" or Counter.BUBBLE_Y + 26.0 + Typewriter.wrap(body, dl, 18, Counter.BUBBLE_W - 28.0).size() * 22.0 + 12.0 > 418.0:
 					bad += 1
 					print("DÉBORD bulle de dossier ", did, " ", kind, ": ", dl)
-	# 1) consigne du guichet : tient dans la plaquette entre le chat et l'encrier à la taille normale
-	for hint in ["Clique sur l'âme pour l'écouter.", "Tiens le bouton rond (ou Espace) : le tapis défile.", "Clique sur l'objet qu'elle décrit."]:
-		var w := body.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, Counter.HINT_FS).x
-		if w > Counter.HINT_MAX_W - 24.0:
-			bad += 1
-			print("DÉBORD consigne: ", hint, " ", snappedf(w, 1.0))
-	var avancer := body.get_string_size("Avancer", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	if avancer > Counter.AVANCER_PLAQUE.size.x - 10.0:
-		bad += 1
-		print("DÉBORD plaquette Avancer: ", avancer)
+	# 1) (plus de consigne ni d'étiquette « Avancer » au guichet : retirées à la demande de l'utilisateur)
 	# 2) étages : nom sur 2 lignes max dans 196 px (Special Elite 16), texte « Niv. … +…/s » et coût dans le bouton, pires nombres
 	for f: Dictionary in FloorsData.FLOORS:
 		var lines := Typewriter.wrap(title, String(f["name"]), 16, 196.0)
@@ -152,13 +143,18 @@ func _ui_checks() -> void:
 		if body.get_string_size(req, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x > 340.0:
 			bad += 1
 			print("DÉBORD « Requiert » : ", req)
-	for worst in ["888Qa Éclats d'Éther", "8.88e45 Éclats d'Éther", "888Dc Éclats d'Éther"]:
-		var fs := Sketch.fit_size(body, worst, 17, FloorRow.BTN.size.x - 16.0)
-		if fs < 13:
+	# coûts : icône des Éclats + montant (largeur mesurée icône comprise), sans réduction de la police, pires nombres
+	for worst in ["{ee} 888Qa", "{ee} 8.88e45", "{ee} 888Dc"]:
+		var fs := CurrencyIcons.fit_size(worst, 17, FloorRow.BTN.size.x - 16.0)
+		if fs < 17:
 			bad += 1
-			print("DÉBORD coût d'étage trop réduit (", fs, " px): ", worst)
-	var worst_prod := "Niv. 888  ·  +8.88e45/s"
-	if body.get_string_size(worst_prod, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x > 196.0:
+			print("DÉBORD coût d'étage réduit (", fs, " px): ", worst)
+		var ufs := CurrencyIcons.fit_size(worst, 18, UpgradeRow.BTN.size.x - 16.0)
+		if ufs < 18:
+			bad += 1
+			print("DÉBORD coût d'amélioration réduit (", ufs, " px): ", worst)
+	var worst_prod := "Niv. 888  ·  {ee} +8.88e45 /s"
+	if CurrencyIcons.width(worst_prod, 17) > 196.0:
 		bad += 1
 		print("DÉBORD ligne de production d'étage: ", worst_prod)
 	# 3) améliorations : nom + description + interligne tiennent dans la ligne (124 px) ; bouton ≥ 32 px
@@ -182,29 +178,109 @@ func _ui_checks() -> void:
 		if Sketch.fit_size(body, d, 16, SkillTreeView.PANEL.size.x - 32.0, 10) < 13:
 			bad += 1
 			print("DÉBORD description de compétence (<13 px): ", n["id"])
-	var stock := "888Dc Poussière de nostalgie"
-	if Sketch.fit_size(body, stock, 26, 420.0) < 20:
+	# en-tête : « En stock » + icône de la Poussière + montant (pire nombre) tiennent dans la zone réservée à droite
+	var stock_w := title.get_string_size(SkillTreeView.STOCK_LABEL, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 14.0 + CurrencyIcons.width("{pn} 8.88e45", SkillTreeView.STOCK_FS)
+	if stock_w > SkillTreeView.STOCK_W:
 		bad += 1
-		print("DÉBORD stock de poussière trop réduit")
-	# 5) HUD : les lignes du compteur restent à gauche du mot de service (x 470)
-	for s in ["888Qa Éclats d'Éther par seconde", "Poussière de nostalgie : 888Qa   ·   colle : −888Qa par seconde", "Tampons Karmiques : 88   ·   Sceaux d'Éternité : 88"]:
-		var fs := 20 if "Éclats" in s else (18 if "Poussière" in s else 17)
-		var w := body.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 34.0
-		if w > 466.0:
+		print("DÉBORD stock de poussière (", snappedf(stock_w, 1.0), " px > ", SkillTreeView.STOCK_W, ")")
+	# case : « Niv. 88/88 » à gauche et « icône + coût » à droite ne se touchent pas (marges de 10 px, 8 px entre les deux)
+	var cell_w := 10.0 + body.get_string_size("Niv. 88/88", HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 8.0 + CurrencyIcons.width("{pn} 8.88e45", 15) + 10.0
+	if cell_w > SkillTreeView.CELL_W:
+		bad += 1
+		print("DÉBORD coût de compétence (", snappedf(cell_w, 1.0), " px > ", SkillTreeView.CELL_W, ")")
+	# 5) HUD (icône + montant, « +X /s » à côté du total) : pires nombres. La ligne du total s'arrête avant la lampe (x 394),
+	#    les rangées avant le mot de service (Hud.MAX_RIGHT) ; le « /s » ne touche jamais le total.
+	var lamp_x := 394.0
+	for total in ["8.88e45", "888Qa", "888Dc", "88.8Qa"]:
+		var right := Hud.total_right(total, "+8.88e45 /s")
+		if right > lamp_x - 8.0:
 			bad += 1
-			print("DÉBORD HUD (", snappedf(w, 1.0), " px > 466): ", s)
+			print("DÉBORD HUD total + production (", snappedf(right, 1.0), " px > ", lamp_x - 8.0, "): ", total)
+		var number_end := Hud.number_x() + title.get_string_size(total, HORIZONTAL_ALIGNMENT_LEFT, -1, Hud.TOTAL_FS).x
+		if Hud.rate_x(total) < number_end + 8.0:
+			bad += 1
+			print("CHEVAUCHEMENT HUD : « /s » collé au total ", total)
+	if Hud.number_x() - Hud.X < Hud.TOTAL_ICON * float(CurrencyIcons.ASPECT[CurrencyIcons.EE]) + 6.0:
+		bad += 1
+		print("CHEVAUCHEMENT HUD : le total touche son icône")
+	for glue in [Hud.glue_text("888Qa"), Hud.glue_text("")]:
+		var pn_right := Hud.pn_right("8.88e45", glue)
+		if pn_right > Hud.MAX_RIGHT:
+			bad += 1
+			print("DÉBORD HUD rangée Poussière (", snappedf(pn_right, 1.0), " px > ", Hud.MAX_RIGHT, ")")
+	var meta_right := Hud.meta_right("88888888", "88888")
+	if meta_right > Hud.MAX_RIGHT:
+		bad += 1
+		print("DÉBORD HUD rangée Tampons / Sceaux (", snappedf(meta_right, 1.0), " px > ", Hud.MAX_RIGHT, ")")
+	# icônes en ligne : jamais sous la taille lisible, et un écart d'au moins 4 px avec le montant qui suit
+	for fs in [13, 15, 17, 18, 22, 26, 30, 50]:
+		if CurrencyIcons.icon_size(fs) < CurrencyIcons.MIN_SIZE or CurrencyIcons.icon_size(fs, title) < CurrencyIcons.MIN_SIZE:
+			bad += 1
+			print("ICÔNE trop petite à ", fs, " px")
+		for id: String in CurrencyIcons.IDS:
+			var icon_w := roundf(CurrencyIcons.icon_size(fs) * float(CurrencyIcons.ASPECT[id]))
+			var with_gap := CurrencyIcons.width("{%s} 8" % id, fs) - body.get_string_size("8", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			if with_gap < icon_w + 4.0:
+				bad += 1
+				print("CHEVAUCHEMENT icône ", id, " et montant à ", fs, " px")
+	# une icône reste soudée au nom qui la précède et au montant qui la suit (jamais seule en début ou en fin de ligne)
+	for ln: String in CurrencyIcons.wrap_lines("un deux trois Tampons Karmiques {tk} : quatre cinq {ee} 12 six sept huit {pn} neuf", 18, 150.0):
+		if ln.begins_with("{") or ln.ends_with("}"):
+			bad += 1
+			print("COUPURE autour d'une icône: ", ln)
 	# 6) navigation : libellés (avec pastille) dans les boutons 118×34
 	for lab in ["Atelier •", "Compétences", "Dossiers", "Registre •", "Direction", "Coffre •", "Cycles", "Améliorations !", "Immeuble"]:
 		var bw := 148.0 if lab in ["Améliorations !", "Immeuble"] else 118.0   # boutons de nav 118×34, onglets 148
 		if body.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 17 if bw > 140.0 else 16).x > bw - 16.0:
 			bad += 1
 			print("DÉBORD bouton: ", lab)
-	# 7) atelier : message du stagiaire assembleur et de la colle sèche (une seule ligne, pas sous 12 px)
-	for msg in ["Le stagiaire assembleur attend : il lui faut 888Qa Poussière de nostalgie pour la colle (tu en as 888Qa). Pose les fragments toi-même ou sers d'autres âmes.",
-			"Pas assez de Poussière de nostalgie : la colle sèche, recollage au ralenti (4× plus lent). Sers des âmes pour en gagner."]:
-		if Sketch.fit_size(body, msg, 16, WorkshopView.VIEW_SIZE.x - 48.0, 8) < 12:
+	# 7) atelier (icône de la Poussière en ligne, largeurs mesurées icônes comprises) : le message du stagiaire assembleur
+	#    tient en 2 lignes à 15 px, ceux de la colle et de la colle sèche sur une ligne sans descendre sous 14 px
+	var wait_msg := WorkshopView.WAIT_TEXT % ["8.88e45", "8.88e45"]
+	if CurrencyIcons.wrap_lines(wait_msg, 15, WorkshopView.VIEW_SIZE.x - 48.0).size() > 2:
+		bad += 1
+		print("DÉBORD message du stagiaire assembleur (> 2 lignes)")
+	for msg: Array in [[WorkshopView.GLUE_TEXT % ["8.88e45", "8.88e45"], 16, 48.0], [WorkshopView.SLOW_TEXT, 17, 40.0]]:
+		if CurrencyIcons.fit_size(String(msg[0]), int(msg[1]), WorkshopView.VIEW_SIZE.x - float(msg[2])) < 14:
 			bad += 1
-			print("DÉBORD message d'atelier (<12 px): ", msg.substr(0, 40))
+			print("DÉBORD message d'atelier (<14 px): ", String(msg[0]).substr(0, 40))
+	# 7 bis) Direction, Cycles, Réglages, récapitulatif, mots de service : textes à icônes dans leurs cadres
+	var tk_pct := roundi(Game.TK_BONUS * 100.0)
+	if CurrencyIcons.wrap_lines(PrestigeView.INTRO_TEXT % tk_pct, 18, 800.0).size() > 2:
+		bad += 1
+		print("DÉBORD Direction : l'explication dépasse 2 lignes (elle toucherait les cadres)")
+	for s: String in [PrestigeView.RUN_TEXT % "8.88e45", PrestigeView.OWNED_TEXT % [88888888, 1777778.76], PrestigeView.GAIN_TEXT % [88888888, 3555556.52]]:
+		if CurrencyIcons.width(s, 24) > Ui.VIEW_RECT.size.x:
+			bad += 1
+			print("DÉBORD Direction (bilan): ", s)
+	if CurrencyIcons.width(CosmicView.CYCLE_TEXT % [88888888, 88888], 18) > CosmicView.CYCLE_BTN.position.x - 12.0:
+		bad += 1
+		print("DÉBORD Cycles : la ligne des gains touche le bouton du cycle")
+	if CurrencyIcons.width(CosmicView.STOCK_TEXT % 88888, 24) > CosmicView.CYCLE_BTN.position.x - 12.0:
+		bad += 1
+		print("DÉBORD Cycles : le stock de Sceaux touche le bouton du cycle")
+	for note: String in [CosmicView.NOTE_RESET, CosmicView.NOTE_FIRST]:
+		if CurrencyIcons.width(note, 16) > Ui.VIEW_RECT.size.x:
+			bad += 1
+			print("DÉBORD Cycles (note): ", note.substr(0, 40))
+	if CurrencyIcons.fit_size("{se} 88888", 18, 138.0 - 14.0) < 18:
+		bad += 1
+		print("DÉBORD Cycles : coût d'une règle réduit")
+	for s: String in ["Gains cumulés : {ee} 8.88e45", "Bonus de production : {tk} 88888888  (×1777778.76)"]:
+		if 420.0 + CurrencyIcons.width(s, 19) > Ui.VIEW_RECT.size.x:
+			bad += 1
+			print("DÉBORD Réglages (dossier de service): ", s)
+	if CurrencyIcons.width("{ee} 8.88e45", 22, title) > 200.0:
+		bad += 1
+		print("DÉBORD récapitulatif : la valeur des gains sort de sa colonne (200 px)")
+	for toast: String in ["Réincarnation signée : {tk} +88888888.", "Cycle accompli : {se} +88888. L'immeuble repart de zéro."]:
+		for ln: String in CurrencyIcons.wrap_lines(toast, MemoSlip.FS, MemoSlip.W - 2.0 * MemoSlip.PAD):
+			if CurrencyIcons.width(ln, MemoSlip.FS) > MemoSlip.W - 2.0 * MemoSlip.PAD:
+				bad += 1
+				print("DÉBORD mot de service (annonce): ", ln)
+	if CurrencyIcons.width("{ee} +8.88e45", Counter.FLOAT_FS) > 200.0:
+		bad += 1
+		print("DÉBORD gain flottant trop large")
 	# 8) vocabulaire : aucune abréviation EE / PN / TK / SE dans les textes joueur des données
 	for d: Dictionary in RulesData.RULES:
 		for k in ["name", "desc"]:

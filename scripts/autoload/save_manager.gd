@@ -8,9 +8,9 @@ const SAVE_VERSION := 1
 const AUTOSAVE_INTERVAL := 30.0
 const DISPLAY_PATH := "user://display.cfg"
 
-## Gain hors-ligne calculé au dernier chargement (lu par l'UI pour l'afficher).
-var offline_gain: BigNum = BigNum.zero()
-var offline_seconds: float = 0.0
+## Secondes écoulées depuis la dernière sauvegarde, au dernier chargement. Ne sert qu'à la note de service du retour
+## (`idle_return`) : il n'y a aucun gain hors ligne.
+var away_seconds: float = 0.0
 
 var slot: int = 0                 # emplacement en cours (0 : aucun, ex. dans les outils de test)
 var autosave_enabled: bool = false  # vrai uniquement pendant une partie (pas sur l'écran titre)
@@ -31,8 +31,7 @@ func start_slot(n: int, new_game: bool) -> void:
 	slot = n
 	save_path = SaveSlots.path(n)
 	Game.from_dict({})
-	offline_gain = BigNum.zero()
-	offline_seconds = 0.0
+	away_seconds = 0.0
 	if new_game:
 		SaveSlots.delete(n)
 	else:
@@ -152,9 +151,8 @@ func load_game() -> void:
 	Game.from_dict(data)
 	var saved_at := float(data.get("saved_at", 0.0))
 	var elapsed := Time.get_unix_time_from_system() - saved_at
-	if saved_at > 0.0 and elapsed > 10.0:   # sans date (sauvegarde ancienne) : pas de gain hors-ligne de plusieurs décennies
-		offline_seconds = elapsed
-		offline_gain = Game.apply_offline(elapsed)
+	if saved_at > 0.0 and elapsed > 10.0:   # sans date (sauvegarde ancienne) : pas d'absence de plusieurs décennies
+		away_seconds = elapsed
 
 
 func _migrate(data: Dictionary) -> Dictionary:

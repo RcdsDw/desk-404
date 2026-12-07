@@ -43,7 +43,7 @@ func _buttons() -> Array:
 	else:
 		out.append(["Relire la révélation", "scenes", BTN_A])
 		if Game.ending == "door":
-			out.append(["Reprendre la décision", "choice", BTN_B])
+			out.append(["Changer d'avis", "choice", BTN_B])
 	return out
 
 
@@ -101,18 +101,18 @@ func _draw() -> void:
 	# état
 	var msg := ""
 	if Game.levels[Game.F_DIRECTION] < 1:
-		msg = "Achète le Bureau de la Direction : le coffre est dans la pièce du fond."
+		msg = "Le coffre est au Bureau de la Direction. Achète l'étage : on n'y monte pas sans rendez-vous."
 	elif not ready:
-		msg = "Le coffre porte une étiquette : « Ne s'ouvre qu'après le dernier dossier. »"
+		msg = "Sur le coffre, une étiquette : « Ne s'ouvre qu'après le dernier dossier. Inutile de frapper. »"
 	elif Game.ending == "":
-		msg = "Les quinze dossiers sont restaurés. Quelque chose a cliqué à l'intérieur."
+		msg = "Les quinze dossiers sont restaurés. Dans le coffre, quelque chose a fait clic. Puis : « Ah, enfin. »"
 	elif Game.ending == "door":
-		msg = "Tu as choisi de traverser la porte. Le coffre accepte les ripostes tardives."
+		msg = "Tu as pris la porte. Si tu changes d'avis, le coffre accepte les décisions en retard. C'est la maison qui veut ça."
 	else:
-		msg = "Tu es le Directeur. Le coffre est ouvert ; la lumière du guichet reste allumée."
+		msg = "Tu es le Directeur. La lumière du guichet est allumée. Le mot de Félicie est dans ta poche."
 	var y := 346.0
 	for ln: String in Typewriter.wrap(Ui.body, msg, 20, 700.0):
-		Sketch.text(self, ln, Vector2(66.0, y), 20, ink)
+		Sketch.text(self, ln, Vector2(66.0, y), 20, Access.ink_col)
 		y += 26.0
 
 	# progression des dossiers : une pastille par dossier
@@ -128,6 +128,6 @@ func _draw() -> void:
 		var r: Rect2 = b[2]
 		if k == _kb and has_focus():
 			Ui.focus_ring(self, r, 12.0, 171.0)
-		var fill := Sketch.CREAM.lightened(0.2) if _hover == b[1] else Sketch.CREAM
-		Sketch.rrect(self, r, 12.0, fill, ink, 2.8, 170.0)
-		Sketch.title(self, String(b[0]), Vector2(r.position.x, r.position.y + 34.0), 17, ink, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		var fill := Sketch.CREAM.lerp(Sketch.WHITE, 0.6) if _hover == b[1] else Sketch.CREAM   # survol : s'éclaircit (comme PaperBox)
+		Sketch.rrect(self, r, 12.0, Access.paper(fill), ink, Access.line_w(2.8), 170.0)
+		Sketch.title(self, String(b[0]), Vector2(r.position.x, r.position.y + 34.0), 17, Access.ink_col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)

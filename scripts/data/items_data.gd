@@ -3,10 +3,10 @@ extends RefCounted
 ## Émotions (couleur d'aura) et objets perdus associés.
 
 const EMOTIONS := [
-	{"name": "Joie", "color": Color("#cdbb84")},
-	{"name": "Regret", "color": Color("#8fa3b5")},
-	{"name": "Fierté", "color": Color("#a396b3")},
-	{"name": "Espoir", "color": Color("#93aa95")},
+	{"name": "Joie", "color": Color("#ddb05c")},
+	{"name": "Regret", "color": Color("#7397c0")},
+	{"name": "Fierté", "color": Color("#a99bc4")},
+	{"name": "Espoir", "color": Color("#8dbb97")},
 ]
 
 ## L'index de l'objet sert aussi à choisir son dessin dans ItemView (ids 0..59 ; les objets de dossier sont 100..114).
@@ -82,13 +82,14 @@ const CONFUSABLE := {
 	0: [9, 102],            # Balle de tennis : Ballon, Balle mâchouillée
 	1: [29],                # Boîte à musique : Singe à cymbales (jouets à remonter)
 	2: [38, 100],           # Montre à gousset : Réveil arrêté, Montre arrêtée
+	3: [49],                # Lettre : Sceau de cire (cachet rouge sur un courrier)
 	4: [22],                # Médaille : Écusson de scout
 	5: [21, 44],            # Plume : Épingle, Épée (longs et fins)
 	6: [21, 41],            # Clé : Épingle, Journal intime (petite clé, tige)
 	7: [53],                # Pousse : Trèfle (petites plantes vertes)
 	8: [28],                # Pot de confiture : Cornet de glace (sucré, collant)
-	9: [0],
-	10: [34],               # Toupie : Moulin à vent (ça tourne)
+	9: [0, 104],            # Ballon : Balle de tennis, Cerf-volant (tous deux au bout d'un fil)
+	10: [34],              # Toupie : Moulin à vent (ça tourne)
 	13: [111],              # Cadre photo vide : Appareil photo
 	14: [37],               # Écharpe : Gant dépareillé (laine, hiver)
 	16: [18],               # Tasse ébréchée : Coupe en étain (récipient à anses)
@@ -115,7 +116,7 @@ const CONFUSABLE := {
 	44: [5, 21],
 	45: [31],
 	47: [21, 49, 113],      # Chevalière : Épingle, Sceau, Bague de mariage
-	49: [21, 47],
+	49: [21, 47, 3],
 	51: [22],
 	52: [53, 59],           # Fer à cheval : Trèfle, Ancre (métal courbe, chance)
 	53: [7, 52, 54],        # Trèfle : Pousse, Fer à cheval, Étoile en papier
@@ -125,7 +126,7 @@ const CONFUSABLE := {
 	59: [52],
 	100: [2, 38],           # Montre arrêtée (dossier) : Montre à gousset, Réveil arrêté
 	102: [0],               # Balle mâchouillée (dossier) : Balle de tennis
-	104: [34],              # Cerf-volant : Moulin à vent
+	104: [34, 9],           # Cerf-volant : Moulin à vent, Ballon (au bout d'un fil)
 	105: [41],              # Carnet de poèmes : Journal intime
 	108: [37],              # Gant de boxe : Gant dépareillé
 	109: [21],              # Dé à coudre : Épingle (aiguilles, pointes)

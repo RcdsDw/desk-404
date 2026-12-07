@@ -28,20 +28,20 @@ func _ready() -> void:
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_panel)
 	var bg := ColorRect.new()
-	bg.color = Color(0.08, 0.08, 0.09, 0.82)
+	bg.color = Color(Sketch.SLATE.darkened(0.3), 0.92)   # ardoise sombre de la palette V3 (jamais de noir pur ni de gris neutre)
 	bg.size = _panel.size
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(bg)
 	_label = Label.new()
 	_label.position = Vector2(8.0, 4.0)
 	_label.add_theme_font_size_override("font_size", 14)
-	_label.add_theme_color_override("font_color", Color(0.92, 0.92, 0.88))
+	_label.add_theme_color_override("font_color", Sketch.CREAM)   # ≈ 10:1 sur l'ardoise
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(_label)
 	_warn = Label.new()
 	_warn.position = Vector2(8.0, 4.0)
 	_warn.add_theme_font_size_override("font_size", 15)
-	_warn.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
+	_warn.add_theme_color_override("font_color", Sketch.STAMP.lerp(Sketch.CREAM, 0.5))   # brique claire : ≈ 6:1 sur l'ardoise
 	_warn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(_warn)
 	_panel.visible = "--fps" in OS.get_cmdline_user_args() or "--fps" in OS.get_cmdline_args()

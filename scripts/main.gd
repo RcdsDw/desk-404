@@ -7,10 +7,7 @@ const NAV_ROWS := [604.0, 642.0, 680.0]
 const NAV_SIZE := Vector2(118.0, 34.0)
 
 var _counter: Counter
-var _ee_label: Label
-var _rate_label: Label
-var _pn_label: Label
-var _meta_label: Label
+var _hud: Hud                        # bandeau des monnaies : icônes + montants, noms au survol
 var _slip: MemoSlip
 var _rows: Array[FloorRow] = []
 var _upgrade_rows: Array[UpgradeRow] = []
@@ -22,8 +19,6 @@ var _tab_buttons: Dictionary = {}
 var _amount_buttons: Array[Button] = []
 var _tab: String = "Immeuble"
 var _eggs: EasterEggs
-var _caption: Label
-var _caption_t: float = 20.0
 var _vis_t: float = 0.0
 var _buy_streak: int = 0
 var _last_buy_ms: int = 0
@@ -43,8 +38,10 @@ const SHORTCUTS := {
 	KEY_E: "Registre", KEY_W: "Atelier", KEY_K: "Compétences", KEY_D: "Dossiers",
 	KEY_R: "Direction", KEY_O: "Réglages",
 }
-const ALERT := Color("#6c342e")           # rouge tampon assombri : texte d'alerte ≥ 4,5:1 sur crème
-const SOFT := Color("#3f4145")
+# Couleurs du texte : celles d'Access (encre, alerte en brique sombre ≥ 4,5:1 sur crème), lues au moment du dessin pour
+# suivre le contraste élevé. Les boutons standard sont recolorés quand il bascule (voir `_restyle_buttons`).
+var _styled: Array[Button] = []
+var _acc_version: int = Access.version
 
 
 func _ready() -> void:
@@ -74,8 +71,8 @@ func _ready() -> void:
 	Game.soul_served.connect(_on_soul_served)
 	Game.floor_bought.connect(func(_i: int) -> void: _on_bought(false))   # le bouton de l'étage joue déjà son son
 	Game.equipment_changed.connect(_on_bought)
-	Game.prestiged.connect(func(n: int) -> void: _show_toast("Réincarnation signée : +%d Tampons Karmiques." % n))
-	Game.cosmic_done.connect(func(n: int) -> void: _show_toast("Cycle accompli : +%d Sceau(x) d'Éternité. L'immeuble repart de zéro." % n))
+	Game.prestiged.connect(func(n: int) -> void: _show_toast("Réincarnation signée : {tk} +%d." % n))
+	Game.cosmic_done.connect(func(n: int) -> void: _show_toast("Cycle accompli : {se} +%d. L'immeuble repart de zéro." % n))
 	Narrator.memo_posted.connect(_on_memo)
 	add_child(_eggs.fx)
 	_slip = MemoSlip.new()
@@ -83,17 +80,12 @@ func _ready() -> void:
 	_add_paper_effects()
 	add_child(FpsOverlay.new())   # touche F3 : images par seconde, GPU utilisé
 	_build_pause_and_recap()
-	_show_offline_toast()
 	Audio.start_music()
 	if Game.souls_served == 0 and Game.jobs_done == 0 and Game.ee_lifetime.is_zero():
 		add_child(Intro.new())
 
 
 func _process(delta: float) -> void:
-	_caption_t -= delta
-	if _caption_t <= 0.0 and not FlavorData.HUD_CAPTIONS.is_empty():
-		_caption_t = randf_range(18.0, 34.0)
-		_caption.text = String(FlavorData.HUD_CAPTIONS.pick_random())
 	_vis_t -= delta
 	if _vis_t <= 0.0:
 		_vis_t = 0.35
@@ -103,29 +95,17 @@ func _process(delta: float) -> void:
 	if _ui_t > 0.0:
 		return
 	_ui_t = 0.1   # le texte du HUD, les lignes et la navigation se rafraîchissent à 10 Hz
-	_ee_label.text = Game.ee.format()
-	_rate_label.text = "%s Éclats d'Éther par seconde" % Game.total_prod().format()
-	_pn_label.visible = Game.levels[Game.F_WORKSHOP] >= 1
-	var pn_txt := "Poussière de nostalgie : %s" % Game.pn.format()
-	if Game.has_job() and bool(Game.current_job.get("assembled", false)):
-		var glue := Game.repair_pn_rate()
-		if glue > 0.0:
-			pn_txt += "   ·   colle : −%s par seconde" % BigNum.from_float(glue).format()
-		else:
-			pn_txt += "   ·   colle à sec : ralenti"
-	_pn_label.text = pn_txt
-	var meta := ""
-	if Game.tk > 0:
-		meta += "Tampons Karmiques : %d" % Game.tk
-	if Game.se > 0:
-		meta += ("   ·   " if meta != "" else "") + "Sceaux d'Éternité : %d" % Game.se
-	_meta_label.text = meta
+	if _acc_version != Access.version:
+		_acc_version = Access.version
+		_restyle_buttons()
+	_hud.refresh()
 	_update_rows()
 	_update_nav()
 
 
 ## Le mot de service se range à droite quand un écran est ouvert ; la bulle de l'âme et les bulles de
-## curiosité contournent sa place.
+## curiosité contournent sa place. Une bulle de curiosité ne couvre jamais non plus la bulle ni la fiche de l'âme,
+## et ne s'affiche pas par-dessus un écran ouvert (son calque est ajouté après les écrans).
 func _sync_notes() -> void:
 	var any_open := false
 	for k: String in _overlays:
@@ -135,7 +115,16 @@ func _sync_notes() -> void:
 	_slip.dock_overlay = any_open
 	var r := _slip.screen_rect()
 	_counter.avoid_top = r.end.y if (r.size != Vector2.ZERO and not any_open) else 0.0
-	_eggs.protected = [r] if r.size != Vector2.ZERO else []
+	var zones: Array = []
+	if r.size != Vector2.ZERO:
+		zones.append(r)
+	if _counter.bubble_k > 0.01 and _counter._bubble_rect.size.x > 0.0:
+		zones.append(_counter._bubble_rect)   # le comptoir est posé en (0, 0) : ses coordonnées sont celles de l'écran
+	var card := _counter.card
+	if card.visible and card.modulate.a > 0.01 and not card.data.is_empty():
+		zones.append(Rect2(card.global_position, card.size))
+	_eggs.protected = zones
+	_eggs.fx.visible = not any_open
 
 
 ## Touche de raccourci d'un évènement. Sur un clavier AZERTY, la rangée du haut donne « & é " » : on retombe alors sur la
@@ -190,13 +179,13 @@ func _add_paper_effects() -> void:
 	add_child(layer)
 	var paper := TextureRect.new()
 	paper.texture = Sketch.paper_texture()
-	paper.stretch_mode = TextureRect.STRETCH_TILE
+	paper.stretch_mode = TextureRect.STRETCH_SCALE   # étirée : de grandes nuances très douces, sans motif répété
 	paper.size = Vector2(1280.0, 720.0)
 	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(paper)
 	var grad := Gradient.new()
 	grad.offsets = PackedFloat32Array([0.55, 1.0])
-	grad.colors = PackedColorArray([Color(0.1, 0.08, 0.05, 0.0), Color(0.1, 0.08, 0.05, 0.24)])
+	grad.colors = PackedColorArray([Color(Sketch.SHADOW, 0.0), Color(Sketch.SHADOW, 0.12)])   # ombre violette, jamais de brun-noir
 	var gt := GradientTexture2D.new()
 	gt.gradient = grad
 	gt.fill = GradientTexture2D.FILL_RADIAL
@@ -215,14 +204,10 @@ func _add_paper_effects() -> void:
 # --- HUD et notes de service -----------------------------------------------------
 
 func _build_hud() -> void:
-	_caption = _label("Éclats d'Éther", Vector2(32.0, 14.0), 17, INK)
-	_caption.add_theme_font_override("font", Ui.title)
-	_ee_label = _label("0", Vector2(32.0, 30.0), 50, INK)
-	_ee_label.add_theme_font_override("font", Ui.title)
-	_ee_label.pivot_offset = Vector2(0.0, 56.0)
-	_rate_label = _label("", Vector2(34.0, 92.0), 20, INK)
-	_pn_label = _label("", Vector2(34.0, 116.0), 18, INK)
-	_meta_label = _label("", Vector2(34.0, 138.0), 17, INK)
+	_hud = Hud.new()
+	add_child(_hud)
+	# le bandeau recouvre la curiosité du compteur : un clic sur le total la déclenche comme avant
+	_hud.total_clicked.connect(func() -> void: _eggs.trigger("ee_counter", Vector2(182.0, 59.0)))
 
 
 func _show_toast(text: String, hold: float = 7.0, from_text: String = "") -> void:
@@ -234,13 +219,6 @@ func _on_memo(memo: Dictionary) -> void:
 	_show_toast(String(memo["text"]), 9.0, "De : %s" % memo["from"])
 
 
-func _show_offline_toast() -> void:
-	if SaveManager.offline_gain.is_zero():
-		return
-	var secs := int(SaveManager.offline_seconds)
-	_show_toast("%d h %02d min d'absence : +%s Éclats d'Éther" % [secs / 3600, (secs % 3600) / 60, SaveManager.offline_gain.format()], 7.0, "Pendant ton absence")
-
-
 func _on_dossier_restored(id: int) -> void:
 	var d := DossiersData.by_id(id)
 	var thought := String(d.get("restored_line", ""))
@@ -250,11 +228,7 @@ func _on_dossier_restored(id: int) -> void:
 
 
 func _on_soul_served(_reward: BigNum, _info: Dictionary) -> void:
-	if Access.reduced_motion:
-		return
-	var tw := create_tween()
-	tw.tween_property(_ee_label, "scale", Vector2(1.06, 1.06), 0.07)
-	tw.tween_property(_ee_label, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_SINE)
+	_hud.pop()
 
 
 func _on_job_sent() -> void:
@@ -271,7 +245,7 @@ func _build_building() -> void:
 		b.position = Vector2(902.0 if key == "Immeuble" else 1054.0, 12.0)
 		b.size = Vector2(148.0, 36.0)
 		b.tooltip_text = String(FlavorData.NAV.get(key, ""))
-		_style_button(b, 17, Sketch.CREAM, Sketch.ACCENT.lerp(Sketch.CREAM, 0.55))
+		_style_button(b, 17, Sketch.CREAM, Sketch.ACCENT.lerp(Sketch.CREAM, 0.62))   # enfoncé : lilas pâle des PaperButton
 		var k: String = key
 		b.pressed.connect(func() -> void: _select_tab(k))
 		add_child(b)
@@ -311,17 +285,18 @@ func _build_building() -> void:
 	ubox.add_theme_constant_override("separation", 8)
 	ubox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_upgrade_scroll.add_child(ubox)
-	var intro_text := "Ici, tu achètes du matériel avec des Éclats d'Éther, gagnés en servant les âmes. Chaque niveau acheté t'aide pour de bon : tapis plus rapide, âmes plus patientes, meilleures récompenses. Survole une ligne pour le détail."
-	var intro_lines: PackedStringArray = Typewriter.wrap(Ui.body, intro_text, 16, 344.0)
+	# phrase d'explication : le nom reste écrit, suivi de son icône (c'est elle qui figure ensuite sur chaque bouton)
+	var intro_text := "Catalogue du matériel de bureau, payable en Éclats d'Éther {ee}, gagnés en servant les âmes. Livraison immédiate, notice au survol."
+	var intro_lines: PackedStringArray = CurrencyIcons.wrap_lines(intro_text, 16, 344.0)
 	var intro := DrawLayer.new(func(ci: CanvasItem) -> void:
 		for k in intro_lines.size():
-			Sketch.text(ci, intro_lines[k], Vector2(8.0, 17.0 + 20.0 * k), 16, Access.ink_col))
+			CurrencyIcons.text(ci, intro_lines[k], Vector2(8.0, 17.0 + 20.0 * k), 16, Access.ink_col))
 	intro.custom_minimum_size = Vector2(364.0, 8.0 + 20.0 * intro_lines.size())
 	ubox.add_child(intro)
 	_upgrade_intro = intro
 	for cat: Dictionary in EquipmentData.CATEGORIES:
 		var header := DrawLayer.new(func(ci: CanvasItem) -> void:
-			Sketch.title(ci, String(cat["name"]), Vector2(8.0, 20.0), 15, Sketch.ACCENT)
+			Sketch.title(ci, String(cat["name"]), Vector2(8.0, 20.0), 15, Access.accent_col)
 			Sketch.line(ci, Vector2(8.0, 26.0), Vector2(356.0, 26.0), Color(Sketch.INK, 0.35), 1.6, 3.0))
 		header.custom_minimum_size = Vector2(364.0, 30.0)
 		ubox.add_child(header)
@@ -365,12 +340,16 @@ func _select_tab(key: String) -> void:
 
 
 var _building_clicks: int = 0
+var _rows_primed: bool = false
+var _upgrades_primed: bool = false
 
 
 ## N'affiche que les étages débloqués plus le suivant (verrouillé, en teaser).
 func _update_rows() -> void:
+	var sc: ScrollContainer = _floor_scroll if _rows_primed else null   # 1er passage : pas d'animation
 	for i in _rows.size():
-		_rows[i].visible = Game.is_unlocked(i) or Game.is_unlocked(i - 1)
+		ListReveal.set_shown(_rows[i], Game.is_unlocked(i) or Game.is_unlocked(i - 1), sc)
+	_rows_primed = true
 
 
 ## Une amélioration apparaît quand on a gagné assez d'Éclats d'Éther ; l'onglet clignote en rouge quand on peut acheter.
@@ -383,18 +362,19 @@ func _refresh_upgrades() -> void:
 		if Game.equip_level(row.id) > 0:
 			any_bought = true
 		var show := Game.equip_level(row.id) > 0 or Game.ee_lifetime.gte(BigNum.from_float(float(e["unlock_at"])))
-		row.visible = show
+		ListReveal.set_shown(row, show, _upgrade_scroll if _upgrades_primed else null)
 		if show:
 			shown[e["category"]] = true
 			if Game.can_buy_equip(row.id):
 				affordable = true
 	for cat_id: String in _upgrade_headers:
-		(_upgrade_headers[cat_id] as Control).visible = shown.has(cat_id)
+		ListReveal.set_shown(_upgrade_headers[cat_id] as Control, shown.has(cat_id), _upgrade_scroll if _upgrades_primed else null)
 	if _upgrade_intro != null:
-		_upgrade_intro.visible = not any_bought   # l'explication n'a plus d'utilité une fois le premier achat fait
+		ListReveal.set_shown(_upgrade_intro, not any_bought, _upgrade_scroll if _upgrades_primed else null)   # l'explication n'a plus d'utilité une fois le premier achat fait
+	_upgrades_primed = true
 	var tab: Button = _tab_buttons["Améliorations"]
 	tab.text = "Améliorations !" if affordable and _tab != "Améliorations" else "Améliorations"
-	tab.add_theme_color_override("font_color", ALERT if affordable and _tab != "Améliorations" else INK)
+	tab.add_theme_color_override("font_color", Access.alert_col if affordable and _tab != "Améliorations" else Access.ink_col)
 
 
 func _on_bought(play_sound: bool = true) -> void:
@@ -418,8 +398,8 @@ func _float_at(text: String, pos: Vector2) -> void:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_override("font", Ui.body)
 	label.add_theme_font_size_override("font_size", 18)
-	label.add_theme_color_override("font_color", Sketch.INK)
-	label.add_theme_color_override("font_outline_color", Sketch.CREAM)
+	label.add_theme_color_override("font_color", Access.ink_col)
+	label.add_theme_color_override("font_outline_color", Access.paper(Sketch.CREAM))   # léger contour clair, sans plaque
 	label.add_theme_constant_override("outline_size", 7)
 	add_child(label)
 	var tw := create_tween()
@@ -430,7 +410,7 @@ func _float_at(text: String, pos: Vector2) -> void:
 
 
 func _on_egg_discovered(_id: String, count: int, total: int) -> void:
-	_show_toast("Curiosité n°%d sur %d. Bien vu : une poignée d'Éclats en cadeau." % [count, total], 6.0, "Trouvaille")
+	_show_toast("Curiosité n°%d sur %d. Bien vu : une poignée d'Éclats d'Éther, offerte par la maison." % [count, total], 6.0, "Trouvaille")
 
 
 func _amount_label(amount: int) -> String:
@@ -444,8 +424,8 @@ func _amount_button(amount: int, x: float, group: ButtonGroup) -> void:
 	b.button_group = group
 	b.position = Vector2(x, 54.0)
 	b.size = Vector2(58.0, 32.0)
-	b.tooltip_text = ("Acheter autant que possible" if amount == 0 else "Acheter %d niveau(x) à la fois" % amount)
-	_style_button(b, 16, Sketch.CREAM, Sketch.ACCENT.lerp(Sketch.CREAM, 0.55))
+	b.tooltip_text = ("Acheter autant que la caisse le permet" if amount == 0 else "Acheter %d à la fois" % amount)
+	_style_button(b, 16, Sketch.CREAM, Sketch.ACCENT.lerp(Sketch.CREAM, 0.62))
 	add_child(b)
 	_amount_buttons.append(b)
 	b.button_pressed = Game.buy_amount == amount
@@ -487,22 +467,21 @@ func _make_atelier_badge(b: Button) -> void:
 	badge.pivot_offset = badge.size * 0.5
 	badge.visible = false
 	badge.draw.connect(func() -> void:
-		badge.draw_rect(Rect2(Vector2.ZERO, badge.size), Color(Sketch.CREAM, 0.94))
-		badge.draw_rect(Rect2(Vector2.ZERO, badge.size), Color(ALERT, 0.8), false, 1.5)
-		Sketch.stamp(badge, "À RÉPARER", badge.size * 0.5, 12, ALERT, -0.03))
+		# une seule étiquette : le tampon (cadre et texte brique sombre) sur un papier crème taillé à sa mesure et penché
+		# comme lui (avant : un rectangle droit cerné en plus du cadre penché du tampon, soit deux cadres)
+		var txt := "À RÉPARER"
+		var c := badge.size * 0.5
+		var w := Ui.title.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 18.0
+		badge.draw_set_transform(c, -0.03, Vector2.ONE)
+		Sketch.rrect(badge, Rect2(-w * 0.5, -12.0, w, 24.0), 4.0, Access.paper(Sketch.CREAM), Sketch.CLEAR, 0.0, 60.0, false)
+		badge.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		Sketch.stamp(badge, txt, c, 12, Access.alert_col, -0.03))
 	b.add_child(badge)
 	_atelier_badge = badge
 	if not Access.reduced_motion:
 		var tw := badge.create_tween().set_loops()
 		tw.tween_property(badge, "scale", Vector2(1.1, 1.1), 0.55).set_trans(Tween.TRANS_SINE)
 		tw.tween_property(badge, "scale", Vector2.ONE, 0.55).set_trans(Tween.TRANS_SINE)
-
-
-func _key_hint(screen: String) -> String:
-	for k: int in SHORTCUTS:
-		if SHORTCUTS[k] == screen:
-			return "  [touche %s]" % OS.get_keycode_string(k)
-	return ""
 
 
 func _update_nav() -> void:
@@ -529,7 +508,7 @@ func _update_nav() -> void:
 func _set_nav_label(key: String, text: String, alert: bool) -> void:
 	var b: Button = _nav[key]
 	b.text = text
-	b.add_theme_color_override("font_color", ALERT if alert else INK)
+	b.add_theme_color_override("font_color", Access.alert_col if alert else Access.ink_col)
 
 
 func _build_overlays() -> void:
@@ -587,9 +566,9 @@ func _on_ending_finished() -> void:
 	Audio.duck(false)
 	SaveManager.save_game()
 	if Game.ending == "door":
-		_show_toast("Le guichet reste ouvert. Tu peux reprendre ta décision depuis le coffre.", 10.0)
+		_show_toast("Le guichet reste ouvert, la lampe aussi. Le coffre accepte les décisions en retard.", 10.0)
 	elif Game.ending == "director":
-		_show_toast("Tu es le Directeur. Les Cycles cosmiques sont ouverts.", 10.0)
+		_show_toast("Tu es le Directeur. Les Cycles cosmiques sont ouverts : le formulaire attend dans le tiroir, en triplicata.", 10.0)
 	_recap.open("end")
 
 
@@ -603,40 +582,44 @@ func _style_button(b: Button, font_size: int, normal: Color, pressed: Color) -> 
 			b.release_focus.call_deferred())
 	b.add_theme_font_size_override("font_size", font_size)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(c, INK)
+		b.add_theme_color_override(c, Access.ink_col)
+	_styled.append(b)
+	b.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED   # le grain de papier du fond se répète (voir PaperBox)
 	b.add_theme_stylebox_override("normal", _box(normal))
-	b.add_theme_stylebox_override("hover", _box(normal.lightened(0.25)))
-	b.add_theme_stylebox_override("pressed", _box(pressed))
-	b.add_theme_stylebox_override("hover_pressed", _box(pressed))
+	b.add_theme_stylebox_override("hover", _box(normal.lerp(Sketch.WHITE, 0.6)))
+	b.add_theme_stylebox_override("pressed", _box(pressed, false))
+	b.add_theme_stylebox_override("hover_pressed", _box(pressed, false))
 	var fo := StyleBoxFlat.new()
 	fo.draw_center = false
 	fo.set_border_width_all(3)
-	fo.border_color = Sketch.ACCENT.darkened(0.35)
+	fo.border_color = Access.accent_col
 	fo.set_corner_radius_all(10)
 	fo.set_expand_margin_all(2.0)
 	b.add_theme_stylebox_override("focus", fo)
 
 
-func _box(col: Color) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = col
-	s.set_corner_radius_all(9)
-	s.set_border_width_all(2)
-	s.border_color = INK
-	s.set_border_width_all(3 if Access.high_contrast else 2)
-	s.set_content_margin_all(4.0)
-	return s
+## Contraste élevé basculé : les boutons standard reprennent l'encre et l'anneau de focus du réglage (les libellés en
+## alerte sont recolorés au rafraîchissement suivant de la navigation), et leur cerne se redessine à la bonne épaisseur.
+func _restyle_buttons() -> void:
+	for b: Button in _styled:
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+			b.add_theme_color_override(c, Access.ink_col)
+		var fo := b.get_theme_stylebox("focus") as StyleBoxFlat
+		if fo != null:
+			fo.border_color = Access.accent_col
+		b.queue_redraw()
+	# l'explication et les titres de catégorie de l'onglet Améliorations (couches dessinées une seule fois)
+	if _upgrade_intro != null:
+		_upgrade_intro.queue_redraw()
+	for cat_id: String in _upgrade_headers:
+		(_upgrade_headers[cat_id] as Control).queue_redraw()
 
 
-func _label(text: String, pos: Vector2, font_size: int, col: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.position = pos
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", col)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l)
-	return l
+## Fond d'un bouton au style V3 (aplat grainé, ombre douce, cerne brun). `relief` faux : bouton enfoncé, à plat.
+func _box(col: Color, relief: bool = true) -> StyleBox:
+	# Préchargé, sans nommer la classe : le bouton se dessine même si le cache des `class_name` n'a pas été régénéré.
+	# Cerne INK de 2 px (3 en contraste élevé, via Access.line_w) et rayon 9 : les valeurs par défaut de PaperBox.
+	return preload("res://scripts/art/paper_box.gd").new(col, relief)
 
 
 # --- Menu pause, retour au titre, récapitulatif ---------------------------------------

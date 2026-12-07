@@ -1,8 +1,9 @@
 class_name OptionsView
 extends Control
-## Réglages : volumes, sauvegarde, statistiques.
+## Réglages : volumes, voix des fantômes, sauvegarde, confort de lecture, statistiques.
 
 const SLIDERS := [["master", "Volume général"], ["sfx", "Effets sonores"], ["music", "Musique"]]
+const VOICE_BTN := Rect2(0.0, 182.0, 320.0, 48.0)   # sous les curseurs de volume : les petites voix des âmes
 const SAVE_BTN := Rect2(0.0, 280.0, 320.0, 48.0)
 const WIPE_BTN := Rect2(0.0, 344.0, 320.0, 48.0)
 const FULL_BTN := Rect2(0.0, 408.0, 320.0, 48.0)
@@ -15,14 +16,14 @@ const KEYS := [
 	["Espace ou →  (maintenu)", "Faire avancer le tapis"],
 	["1", "Onglet Immeuble"],
 	["2", "Onglet Améliorations"],
-	["X", "Changer le lot d'achat (×1, ×10, ×100, Max)"],
+	["X", "Changer le lot d'achat : ×1, ×10, ×100, Max"],
 	["E", "Registre"],
 	["W", "Atelier"],
 	["K", "Compétences"],
 	["D", "Dossiers"],
 	["R", "Direction"],
 	["O", "Réglages"],
-	["Flèches, Entrée ou Espace", "Dans un écran : choisir, valider (← → : volume)"],
+	["Flèches, Entrée ou Espace", "Choisir et valider dans un écran, régler un volume"],
 	["Échap", "Fermer l'écran ouvert, ou menu pause"],
 	["F11", "Plein écran"],
 	["F3", "Images par seconde et carte graphique"],
@@ -35,6 +36,7 @@ var _drag: String = ""
 var _wipe_armed: float = 0.0
 var _saved_flash: float = 0.0
 var _redraw_acc: float = 0.0
+var _hits: Array = []   # [Rect2, id] des icônes de monnaie dessinées : leur nom s'affiche au survol
 
 
 func _init() -> void:
@@ -43,8 +45,13 @@ func _init() -> void:
 	Ui.kb_enable(self)
 
 
+## Nom de la monnaie dont l'icône est sous la souris.
+func _get_tooltip(at_position: Vector2) -> String:
+	return CurrencyIcons.tooltip_at(_hits, at_position)
+
+
 func _slider_rect(i: int) -> Rect2:
-	return Rect2(240.0, 70.0 + i * 56.0, 340.0, 20.0)
+	return Rect2(240.0, 58.0 + i * 44.0, 340.0, 20.0)   # trois curseurs serrés (y 58..166) : le bouton des voix tient dessous
 
 
 ## Éléments navigables au clavier : [id, rect]. Les onglets d'abord (leurs index ne changent pas d'une page à l'autre).
@@ -54,6 +61,7 @@ func _kb_list() -> Array:
 		return out
 	for i in SLIDERS.size():
 		out.append(["slider:%d" % i, _slider_rect(i).grow(5.0)])
+	out.append(["voices", VOICE_BTN])
 	out.append(["save", SAVE_BTN])
 	out.append(["full", FULL_BTN])
 	out.append(["qual", QUAL_BTN])
@@ -86,6 +94,9 @@ func _press(id: String) -> void:
 			SaveManager.save_game()
 			_saved_flash = 2.0
 			Audio.sfx("stamp")
+		"voices":
+			Audio.set_voices(not Audio.voices_on)
+			Audio.sfx("click")
 		"contrast":
 			Access.set_high_contrast(not Access.high_contrast)
 			Audio.sfx("click")
@@ -210,27 +221,31 @@ func _wipe() -> void:
 	get_tree().change_scene_to_file("res://scenes/title.tscn")
 
 
+## Onglets : même dessin que ceux du Registre et des Compétences (actif : crème, cerne lilas ; inactif : creux, cerne délavé).
 func _draw_tabs(ink: Color) -> void:
 	for k in 2:
 		var r := TAB_SETTINGS if k == 0 else TAB_KEYS
 		var on := _page == k
-		Sketch.rrect(self, r, 8.0, Sketch.CREAM if on else Sketch.PAPER_DARK, ink, 2.4 if on else 1.4, 110.0 + k, false)
-		Sketch.text_fit(self, "Réglages" if k == 0 else "Touches", r.get_center().x, r.position.y + 25.0, 19, r.size.x - 16.0, ink)
+		Sketch.rrect(self, r, 8.0, Access.paper(Sketch.CREAM) if on else Sketch.PAPER_DARK, Sketch.ACCENT if on else Sketch.INK_SOFT, Access.line_w(2.6 if on else 1.6), 110.0 + k, false)
+		Sketch.text_fit(self, "Réglages" if k == 0 else "Touches", r.get_center().x, r.position.y + 25.0, 19, r.size.x - 16.0, ink if on else Access.soft_col)
 
 
 func _draw_keys(ink: Color) -> void:
 	Sketch.title(self, "Touches", Vector2(0.0, 24.0), 22, ink)
 	var y := 70.0   # 14 lignes au pas de 38 px : la dernière finit à y 572, la note à y 594 (la vue mesure 612)
 	for row: Array in KEYS:
-		Sketch.rrect(self, Rect2(0.0, y - 26.0, 250.0, 34.0), 8.0, Sketch.CREAM, ink, 2.0, 120.0 + y, false)
+		Sketch.rrect(self, Rect2(0.0, y - 26.0, 250.0, 34.0), 8.0, Access.paper(Sketch.CREAM), Sketch.INK, Access.line_w(2.0), 120.0 + y, false)
 		Sketch.text_fit(self, String(row[0]), 125.0, y - 2.0, 19, 234.0, ink)
 		Sketch.text(self, String(row[1]), Vector2(274.0, y - 2.0), 20, ink)
 		y += 38.0
-	Sketch.text(self, "Les touches ne sont pas modifiables. La souris fait le reste.", Vector2(0.0, y - 8.0), 18, Access.soft_col)
+	Sketch.text(self, "Les touches sont fixées par le règlement. La souris fait tout le reste.", Vector2(0.0, y - 8.0), 18, Access.soft_col)
 
 
 func _draw() -> void:
-	var ink := Sketch.INK
+	_hits.clear()
+	var ink := Access.ink_col     # textes (plus sombres en contraste élevé) ; les cernes restent Sketch.INK
+	var lw := Access.line_w(2.4)  # cerne des boutons (plus épais en contraste élevé)
+	var card := Access.paper(Sketch.CREAM)
 	_draw_tabs(ink)
 	if _page == 1:
 		_draw_keys(ink)
@@ -241,38 +256,41 @@ func _draw() -> void:
 		var r := _slider_rect(i)
 		var v := Audio.get_volume(SLIDERS[i][0])
 		Sketch.text(self, SLIDERS[i][1], Vector2(0.0, r.position.y + 17.0), 20, ink)
-		Sketch.rrect(self, r, 8.0, Sketch.PAPER_DARK, ink, 2.0, 90.0 + i)
+		Sketch.rrect(self, r, 8.0, Sketch.PAPER_DARK, Sketch.INK, Access.line_w(2.0), 90.0 + i, false)   # rainure : en creux, sans relief
 		if v > 0.01:
-			Sketch.rrect(self, Rect2(r.position, Vector2(maxf(r.size.x * v, 16.0), r.size.y)), 8.0, Sketch.ACCENT.lerp(Sketch.CREAM, 0.35), ink, 2.0, 95.0 + i)
+			Sketch.rrect(self, Rect2(r.position, Vector2(maxf(r.size.x * v, 16.0), r.size.y)), 8.0, Sketch.ACCENT.lerp(Sketch.CREAM, 0.35), Sketch.INK, Access.line_w(2.0), 95.0 + i)
 		Sketch.text(self, "%d %%" % roundi(v * 100.0), Vector2(r.end.x + 16.0, r.position.y + 17.0), 18, Access.soft_col)
+	# tous les boutons de la page ont le même relief V3 (avant : la moitié était à plat, sans raison visible)
+	Sketch.rrect(self, VOICE_BTN, 10.0, card, Sketch.INK, lw, 106.0)
+	Sketch.text_fit(self, "Voix des fantômes : %s" % ("oui" if Audio.voices_on else "non"), VOICE_BTN.get_center().x, VOICE_BTN.position.y + 31.0, 20, VOICE_BTN.size.x - 20.0, ink)
 
 	Sketch.title(self, "Partie", Vector2(0.0, 258.0), 22, ink)
-	Sketch.rrect(self, SAVE_BTN, 10.0, Sketch.CREAM, ink, 2.4, 100.0)
+	Sketch.rrect(self, SAVE_BTN, 10.0, card, Sketch.INK, lw, 100.0)
 	Sketch.text_fit(self, "Sauvegardé !" if _saved_flash > 0.0 else "Sauvegarder maintenant", SAVE_BTN.get_center().x, SAVE_BTN.position.y + 31.0, 20, SAVE_BTN.size.x - 20.0, ink)
-	Sketch.rrect(self, FULL_BTN, 10.0, Sketch.CREAM, ink, 2.4, 102.0)
+	Sketch.rrect(self, FULL_BTN, 10.0, card, Sketch.INK, lw, 102.0)
 	var full_label := "Quitter le plein écran" if SaveManager.is_fullscreen() else "Plein écran"
 	Sketch.text_fit(self, full_label, FULL_BTN.get_center().x, FULL_BTN.position.y + 31.0, 20, FULL_BTN.size.x - 20.0, ink)
-	Sketch.rrect(self, QUAL_BTN, 10.0, Sketch.CREAM, ink, 2.4, 103.0, false)
-	Sketch.rrect(self, CONTRAST_BTN, 10.0, Sketch.CREAM, ink, 2.4, 104.0, false)
+	Sketch.rrect(self, QUAL_BTN, 10.0, card, Sketch.INK, lw, 103.0)
+	Sketch.rrect(self, CONTRAST_BTN, 10.0, card, Sketch.INK, lw, 104.0)
 	Sketch.text_fit(self, "Contraste élevé : %s" % ("oui" if Access.high_contrast else "non"), CONTRAST_BTN.get_center().x, CONTRAST_BTN.position.y + 31.0, 20, CONTRAST_BTN.size.x - 20.0, ink)
-	Sketch.rrect(self, MOTION_BTN, 10.0, Sketch.CREAM, ink, 2.4, 105.0, false)
+	Sketch.rrect(self, MOTION_BTN, 10.0, card, Sketch.INK, lw, 105.0)
 	Sketch.text_fit(self, "Mouvements réduits : %s" % ("oui" if Access.reduced_motion else "non"), MOTION_BTN.get_center().x, MOTION_BTN.position.y + 31.0, 20, MOTION_BTN.size.x - 20.0, ink)
 	var q_names := ["Basse", "Moyenne", "Haute"]
 	Sketch.text_fit(self, "Qualité du dessin : %s" % q_names[SaveManager.quality], QUAL_BTN.get_center().x, QUAL_BTN.position.y + 31.0, 20, QUAL_BTN.size.x - 20.0, ink)
 	if SaveManager.autosave_enabled:   # le bouton n'existe qu'en partie (sur l'écran titre, on supprime depuis la liste des parties)
 		var armed := _wipe_armed > 0.0
-		Sketch.rrect(self, WIPE_BTN, 10.0, Sketch.STAMP.lerp(Sketch.CREAM, 0.7) if armed else Sketch.CREAM, Sketch.STAMP if armed else ink, 2.4, 101.0)
+		Sketch.rrect(self, WIPE_BTN, 10.0, Access.paper(Sketch.STAMP.lerp(Sketch.CREAM, 0.7)) if armed else card, Sketch.STAMP if armed else Sketch.INK, lw, 101.0)
 		Sketch.text_fit(self, "Confirmer : tout effacer ?" if armed else "Effacer cette partie", WIPE_BTN.get_center().x, WIPE_BTN.position.y + 31.0, 20, WIPE_BTN.size.x - 20.0, Access.alert_col if armed else ink)
-	Sketch.para(self, "La partie se sauvegarde toute seule toutes les 30 secondes et à la fermeture.", Vector2(0.0, 560.0), 17, 340.0, Access.soft_col)
+	Sketch.para(self, "La partie est classée aux Archives toutes les 30 secondes, et à la fermeture.", Vector2(0.0, 560.0), 17, 340.0, Access.soft_col)
 
 	Sketch.title(self, "Dossier de service", Vector2(420.0, 258.0), 22, ink)
 	var lines := [
 		"Âmes servies : %d" % Game.souls_served,
 		"Objets restaurés : %d" % Game.jobs_done,
 		"Dossiers prioritaires : %d / %d" % [Game.dossiers_done.size(), DossiersData.DOSSIERS.size()],
-		"Éclats d'Éther cumulés : %s" % Game.ee_lifetime.format(),
-		"Tampons Karmiques : %d  (×%.2f)" % [Game.tk, Game.global_mult()],
+		"Gains cumulés : {ee} %s" % Game.ee_lifetime.format(),          # montants : icône de la monnaie, pas son nom
+		"Bonus de production : {tk} %d  (×%.2f)" % [Game.tk, Game.global_mult()],
 	]
 	for i in lines.size():
-		Sketch.text(self, lines[i], Vector2(420.0, 292.0 + i * 30.0), 19, ink)
+		CurrencyIcons.text(self, lines[i], Vector2(420.0, 292.0 + i * 30.0), 19, ink, HORIZONTAL_ALIGNMENT_LEFT, -1.0, null, _hits)
 	_draw_kb_ring()

@@ -35,11 +35,12 @@ func _ready() -> void:
 		if r.visible:
 			n1 += 1
 	print("améliorations visibles: début=", n0, " → après 100K EE cumulés=", n1, " (sur ", _main._upgrade_rows.size(), ")")
-	print("conseil affiché à la première amélioration abordable: ", "tip_upgrades" in Game.events_fired)
+	# plus de bulle « conseil » à la première amélioration abordable : les phrases d'aide ont été retirées (demande de l'utilisateur)
+	print("aucune phrase d'aide à la première amélioration abordable: ", not ("tip_upgrades" in Game.events_fired))
 
 	# --- achats et effets des nouvelles stats
 	var before := Game.stat("reward_mult")
-	print("achat tampon_double: ", Game.buy_equip("tampon_double"), " | récompense ×", snappedf(before, 0.01), " → ×", snappedf(Game.stat("reward_mult"), 0.01), " (attendu 1.2)")
+	print("achat tampon_double: ", Game.buy_equip("tampon_double"), " | récompense ×", snappedf(before, 0.01), " → ×", snappedf(Game.stat("reward_mult"), 0.01), " (attendu 1.06 : +6 % par niveau)")
 	Game.buy_equip("assurance")
 	print("assurance: pénalité d'erreur ", snappedf(Game.stat("mistake_penalty"), 0.01), " (attendu 0.17)")
 	Game.buy_equip("fiches")

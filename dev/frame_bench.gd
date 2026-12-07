@@ -62,7 +62,7 @@ func _run() -> void:
 		if String(r[0]).ends_with("(tapis)"):
 			sum_belt += r[1]
 	print("Σ objets du tapis (une passe) : %.0f µs  (redessinés seulement à un changement d'état)" % sum_belt)
-	print("Cadence visée : SpiritView 30 Hz, AmbientFx 15 Hz, couche dynamique du comptoir 10 Hz à l'arrêt, décor 20 Hz.")
+	print("Cadence visée : SpiritView sans redessin (image animée par transformations), AmbientFx 15 Hz, couche dynamique du comptoir 10 Hz à l'arrêt, décor 20 Hz.")
 
 
 func _find(root: Node, cls: String) -> Node:

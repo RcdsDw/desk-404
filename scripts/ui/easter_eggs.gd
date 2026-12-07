@@ -6,15 +6,6 @@ extends Control
 
 signal discovered(id: String, count: int, total: int)
 
-const FALLBACK_HOTSPOTS := {
-	"clock": Rect2(770.0, 40.0, 80.0, 80.0),
-	"window": Rect2(70.0, 170.0, 130.0, 130.0),
-	"lamp": Rect2(395.0, 50.0, 90.0, 40.0),
-	"plant_wall": Rect2(772.0, 235.0, 40.0, 66.0),
-	"cabinet_left": Rect2(50.0, 320.0, 100.0, 100.0),
-	"cabinet_right": Rect2(740.0, 300.0, 100.0, 118.0),
-	"poster": Rect2(770.0, 136.0, 84.0, 64.0),
-}
 const KONAMI := [KEY_UP, KEY_UP, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_LEFT, KEY_RIGHT, KEY_B, KEY_A]
 const SCREEN := Vector2(1280.0, 720.0)
 
@@ -24,9 +15,9 @@ var protected: Array = []
 
 ## Texte du jeu que les bulles ne doivent jamais recouvrir (coordonnées écran).
 const PROTECTED := [
-	Rect2(24.0, 8.0, 310.0, 150.0),      # HUD : Éclats, taux, PN, TK/SE
-	Rect2(20.0, 156.0, 332.0, 214.0),    # fiche d'âme
-	Rect2(766.0, 132.0, 92.0, 72.0),     # affiche « Veuillez patienter »
+	Rect2(24.0, 8.0, 350.0, 124.0),      # bandeau des monnaies (Hud) : total et « /s » jusqu'à x 372 au pire, rangées jusqu'à y 126
+	Rect2(16.0, 232.0, 334.0, 218.0),    # fiche d'âme (Counter.CARD_POS, penchée, pleine)
+	Rect2(533.5, 102.0, 90.5, 123.0),    # affiche « Perdu ? » (DecorData.HOTSPOTS["poster"])
 	Rect2(896.0, 6.0, 376.0, 84.0),      # onglets, lots d'achat, rouage
 	Rect2(896.0, 598.0, 380.0, 120.0),   # boutons de navigation
 	Rect2(880.0, 90.0, 400.0, 508.0),    # liste des étages / améliorations (la bulle reste dans la zone gauche)
@@ -42,6 +33,7 @@ var _particles: Array[Dictionary] = []
 var _cat_x: float = -1000.0
 var _keys: Array[int] = []
 var _typed: String = ""
+var _desk_zones: Dictionary = {}   # id → [achat, zone]
 
 
 func _init() -> void:
@@ -52,30 +44,38 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	var spots: Dictionary = FALLBACK_HOTSPOTS.duplicate()
-	var bg_script: Script = load("res://scripts/ui/background.gd")
-	var consts: Dictionary = bg_script.get_script_constant_map()
-	if consts.has("HOTSPOTS"):
-		for k: String in consts["HOTSPOTS"]:
-			spots[k] = consts["HOTSPOTS"][k]
-	for id: String in spots:
-		add_hotspot(id, spots[id])
-	# éléments du guichet et du HUD
-	add_hotspot("sign", Rect2(340.0, 484.0, 200.0, 42.0))
-	add_hotspot("stamp", Rect2(730.0, 378.0, 56.0, 48.0))
-	add_hotspot("ghost_cat", Rect2(780.0, 12.0, 70.0, 32.0))   # le chat noir fantôme qui dort sur l'horloge
+	# le décor (DecorData, généré avec ses images) : horloge, le chat qui dort sur l'horloge, fenêtre, lampe du guichet,
+	# plante, classeurs, affiche « Perdu ? », tampon, plaque. Dans cet ordre : ce qui est devant est ajouté après.
+	for id: String in DecorData.HOTSPOTS:
+		add_hotspot(id, DecorData.HOTSPOTS[id])
+	# les objets achetés posés sur le guichet (plante de bureau, tasse) : leur zone ne sert que quand ils sont là
+	for id: String in DecorData.DESK_HOTSPOTS:
+		var e: Array = DecorData.DESK_HOTSPOTS[id]
+		_desk_zones[id] = [String(e[0]), add_hotspot(id, e[1])]
+	_update_desk_zones()
+	Game.equipment_changed.connect(_update_desk_zones)
+	# le compteur d'Éclats du HUD
 	add_hotspot("ee_counter", Rect2(32.0, 28.0, 300.0, 62.0))
 
 
-func add_hotspot(id: String, rect: Rect2) -> void:
+func add_hotspot(id: String, rect: Rect2) -> Control:
 	var c := Control.new()
 	c.position = rect.position
 	c.size = rect.size
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	c.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			Background.poke(id)
 			trigger(id, rect.get_center()))
 	add_child(c)
+	return c
+
+
+## Zones des objets du guichet : visibles (cliquables) seulement si l'objet a été acheté.
+func _update_desk_zones() -> void:
+	for id: String in _desk_zones:
+		var e: Array = _desk_zones[id]
+		(e[1] as Control).visible = Game.equip_level(String(e[0])) >= 1
 
 
 ## Joue la curiosité `id` : réplique suivante de la série, petite récompense la première fois.

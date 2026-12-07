@@ -24,6 +24,7 @@ var _tween: Tween
 var _closing: bool = false
 var _h: float = 80.0
 var _lines := PackedStringArray()   # texte déjà découpé (calculé une fois par note, pas à chaque image)
+var _acc_version: int = Access.version
 var _slide: float = 0.0:          # 0 = rangé hors de l'écran, 1 = posé
 	set(value):
 		_slide = value
@@ -69,14 +70,14 @@ func screen_rect() -> Rect2:
 
 ## Hauteur de la fiche pour un texte donné (aussi utilisée par les tests).
 static func height_for(from_text: String, body: String) -> float:
-	var lines := Typewriter.wrap(Ui.body, body, FS, W - 2.0 * PAD)
+	var lines := CurrencyIcons.wrap_lines(body, FS, W - 2.0 * PAD)
 	return PAD + (22.0 if from_text != "" else 0.0) + lines.size() * LH + PAD
 
 
 func show_memo(from_text: String, body: String, hold: float = 8.0) -> void:
 	_from = from_text
 	_body = body
-	_lines = Typewriter.wrap(Ui.body, body, FS, W - 2.0 * PAD)
+	_lines = CurrencyIcons.wrap_lines(body, FS, W - 2.0 * PAD)   # un gain s'écrit avec l'icône de sa monnaie (« {ee} +12 »)
 	_h = PAD + (22.0 if from_text != "" else 0.0) + _lines.size() * LH + PAD
 	size = Vector2(W, _h)
 	_typer.start(body, 0.55, 36.0, false)
@@ -97,24 +98,28 @@ func _process(delta: float) -> void:
 		var typing := not _typer.done
 		_typer.tick(delta)
 		_place()
-		if typing:   # la fiche est immobile une fois écrite : plus de redessin (le glissement ne fait que bouger le nœud)
+		# la fiche est immobile une fois écrite : plus de redessin (le glissement ne fait que bouger le nœud), sauf si le
+		# contraste élevé vient d'être basculé
+		if typing or _acc_version != Access.version:
+			_acc_version = Access.version
 			queue_redraw()
 
 
 func _draw() -> void:
 	var bg := Access.paper(Sketch.CREAM)
 	draw_set_transform(Vector2(W * 0.5, 0.0), 0.0 if Access.reduced_motion else 0.012, Vector2.ONE)
-	Sketch.rrect(self, Rect2(-W * 0.5, 0.0, W, _h), 6.0, bg, Sketch.INK_SOFT, Access.line_w(2.2), 23.0, false)
+	# cerne brun comme la fiche d'âme et les cartes (V3) ; la fiche reste à plat : elle glisse, elle ne se soulève pas
+	Sketch.rrect(self, Rect2(-W * 0.5, 0.0, W, _h), 6.0, bg, Sketch.INK, Access.line_w(2.2), 23.0, false)
 	draw_rect(Rect2(-W * 0.5 + 10.0, 0.0, W - 20.0, 4.0), Color(Sketch.ACCENT, 0.55))
 	var x := -W * 0.5 + PAD
 	var y := PAD + 4.0
 	if _from != "":
-		draw_string(Ui.title, Vector2(x, y + 8.0), _from, HORIZONTAL_ALIGNMENT_LEFT, W - 2.0 * PAD, 14, Access.text_col(Sketch.ACCENT.darkened(0.4)))
+		draw_string(Ui.title, Vector2(x, y + 8.0), _from, HORIZONTAL_ALIGNMENT_LEFT, W - 2.0 * PAD, 14, Access.accent_col)
 		y += 22.0
 	var left := _typer.shown
 	for ln: String in _lines:
 		y += LH
 		if left > 0:
-			draw_string(Ui.body, Vector2(x, y - 5.0), ln.substr(0, left), HORIZONTAL_ALIGNMENT_LEFT, -1, FS, Access.text_col(Sketch.INK))
+			CurrencyIcons.text(self, CurrencyIcons.cut(ln, left), Vector2(x, y - 5.0), FS, Access.ink_col)
 		left -= ln.length() + 1
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

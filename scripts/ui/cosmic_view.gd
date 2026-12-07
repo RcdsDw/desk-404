@@ -10,12 +10,18 @@ const ROW_GAP := 4.0
 const DESC_FS := 16          # description de règle : 16 px, interligne 20 px (1,25), 2 lignes max
 const DESC_LH := 20.0
 const DESC_W := 560.0
+const STOCK_TEXT := "{se} %d"
+const CYCLE_TEXT := "Gagnés dans ce cycle : {tk} %d  ·  à gagner : {se} +%d"
+# notes d'explication : les noms y restent écrits, chacun suivi de son icône (l'une des deux est toujours affichée)
+const NOTE_RESET := "Un cycle remet à zéro l'immeuble et les Tampons Karmiques {tk}. Les Sceaux d'Éternité {se} et les règles ci-dessous te suivent."
+const NOTE_FIRST := "Le premier Sceau d'Éternité {se} se délivre à 20 Tampons Karmiques {tk} gagnés dans le cycle."
 
 var _hover: String = ""
 var _armed: float = 0.0
 var _flash: float = 0.0
 var _redraw_acc: float = 0.0
 var _kb: int = -1   # 0 : bouton du cycle ; 1 + i : bouton d'achat de la règle i (-1 : anneau caché)
+var _hits: Array = []   # [Rect2, id] des icônes de monnaie dessinées : leur nom s'affiche au survol
 
 
 func _init() -> void:
@@ -107,22 +113,30 @@ func _on_cycle() -> void:
 			SaveManager.save_game()
 
 
+## Nom de la monnaie dont l'icône est sous la souris.
+func _get_tooltip(at_position: Vector2) -> String:
+	return CurrencyIcons.tooltip_at(_hits, at_position)
+
+
 func _draw() -> void:
-	var ink := Sketch.INK
+	_hits.clear()
+	var ink := Access.ink_col   # textes et cernes (plus sombres en contraste élevé)
 	Sketch.title(self, "Cycle cosmique", Vector2(0.0, 26.0), 22, ink)
-	Sketch.text(self, "Sceaux d'Éternité : %d" % Game.se, Vector2(0.0, 62.0), 24, Access.accent_col)
+	# montants : icône de la monnaie ; phrases d'explication : nom écrit, suivi de son icône à la première mention
+	CurrencyIcons.text(self, STOCK_TEXT % Game.se, Vector2(0.0, 62.0), 24, Access.accent_col, HORIZONTAL_ALIGNMENT_LEFT, -1.0, null, _hits)
 	var gain := Game.cosmic_preview()
-	Sketch.text(self, "Tampons de ce cycle : %d  ·  à gagner : +%d Sceau(x)" % [Game.tk_cycle, gain], Vector2(0.0, 92.0), 18, ink)
-	var note := "Un cycle remet à zéro l'immeuble ET les Tampons Karmiques. Les règles ci-dessous restent."
+	CurrencyIcons.text(self, CYCLE_TEXT % [Game.tk_cycle, gain], Vector2(0.0, 92.0), 18, ink, HORIZONTAL_ALIGNMENT_LEFT, -1.0, null, _hits)
+	var note := NOTE_RESET
 	if gain < 1:
-		note = "Il faut 20 Tampons Karmiques gagnés dans le cycle pour obtenir un premier Sceau."
-	Sketch.text(self, note, Vector2(0.0, 112.0), 16, Access.soft_col)
+		note = NOTE_FIRST
+	CurrencyIcons.text(self, note, Vector2(0.0, 112.0), 16, Access.soft_col, HORIZONTAL_ALIGNMENT_LEFT, -1.0, null, _hits)
 
 	var can := Game.can_cosmic()
 	var fill := Sketch.CREAM.lightened(0.2) if (_hover == "cycle" and can) else Sketch.CREAM
 	if not can:
 		fill = Sketch.PAPER_DARK
-	Sketch.rrect(self, CYCLE_BTN, 12.0, fill, Color(ink, 1.0 if can else 0.4), 3.0, 180.0)
+	# disponible : bouton en relief ; indisponible : à plat, cerne effacé
+	Sketch.rrect(self, CYCLE_BTN, 12.0, Access.paper(fill) if can else fill, Color(ink, 1.0 if can else 0.4), Access.line_w(3.0), 180.0, can)
 	var label := "Lancer le cycle" if _armed <= 0.0 else "Confirmer : tout recommencer ?"
 	Sketch.title(self, label, Vector2(CYCLE_BTN.position.x, CYCLE_BTN.position.y + 38.0), 17, ink if can else Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, CYCLE_BTN.size.x)
 
@@ -132,9 +146,10 @@ func _draw() -> void:
 		var r := _row_rect(i)
 		var lvl := Game.rule_level(id)
 		var maxed := lvl >= int(rule["max_level"])
-		Sketch.rrect(self, r.grow(-2.0), 9.0, Sketch.CREAM, ink, 2.0, 190.0 + i)
+		# carte de 62 px (6 px entre deux cartes) : le nom et les deux lignes de description gardent 2 px d'air sous et sur le cerne
+		Sketch.rrect(self, r.grow(-1.0), 9.0, Access.paper(Sketch.CREAM), ink, Access.line_w(2.0), 190.0 + i)
 		Sketch.text(self, String(rule["name"]), Vector2(14.0, r.position.y + 19.0), 19, ink)
-		var ly := r.position.y + 37.0
+		var ly := r.position.y + 36.0
 		var lines := Typewriter.wrap(Ui.body, String(rule["desc"]), DESC_FS, DESC_W)
 		for k in mini(lines.size(), 2):
 			Sketch.text(self, lines[k], Vector2(14.0, ly), DESC_FS, Access.soft_col)
@@ -145,10 +160,10 @@ func _draw() -> void:
 		var bfill := Sketch.SAGE.lerp(Sketch.CREAM, 0.35) if can_buy else Sketch.PAPER_DARK
 		if can_buy and _hover == "rule_%d" % i:
 			bfill = bfill.lightened(0.15)
-		Sketch.rrect(self, b, 9.0, bfill, ink, 2.2, 200.0 + i)
+		Sketch.rrect(self, b, 9.0, Access.paper(bfill), ink, Access.line_w(2.2), 200.0 + i, false)
 		var cost := Game.rule_cost(id)
-		var txt := "Maximum" if maxed else "%d Sceau%s" % [cost, "x" if cost > 1 else ""]   # jamais « SE » abrégé
-		Sketch.text_fit(self, txt, b.position.x + b.size.x * 0.5, b.position.y + 27.0, 18, b.size.x - 14.0, ink if (can_buy or maxed) else Access.alert_col)
+		var txt := "Maximum" if maxed else "{se} %d" % cost   # icône du Sceau, jamais « SE » abrégé
+		CurrencyIcons.text_fit(self, txt, b.position.x + b.size.x * 0.5, b.position.y + 27.0, 18, b.size.x - 14.0, ink if (can_buy or maxed) else Access.alert_col, null, _hits)
 
 	if _kb >= 0 and has_focus():
 		var kr: Rect2 = CYCLE_BTN if _kb == 0 else _buy_rect(_kb - 1)

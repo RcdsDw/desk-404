@@ -33,9 +33,8 @@ var _credits_total: float = 0.0
 var _credits_end: bool = false
 var _t: float = 0.0
 var _cursor: Vector2 = Vector2.ZERO
-
-
-const SOFT := Color("#3f4145")   # texte secondaire : ≥ 4,5:1 sur PAPER
+# Couleurs du texte : Access.ink_col (encre) et Access.soft_col (texte secondaire brun, ≥ 4,5:1 sur PAPER, mesuré par
+# dev/a11y_test) ; elles suivent le contraste élevé. Jamais de gris neutre.
 
 
 func _ready() -> void:
@@ -270,27 +269,27 @@ func _draw_story() -> void:
 	if _qi < _queue.size():
 		y = _draw_q(_queue[_qi], _typer.shown, y, true)
 	if _await_click and fmod(_t, 1.4) < 0.9:
-		Sketch.text(self, "Clique ou Espace pour continuer", Vector2(0.0, 690.0), 18, _c(SOFT), HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		Sketch.text(self, "Clique pour continuer", Vector2(0.0, 690.0), 18, _c(Access.soft_col), HORIZONTAL_ALIGNMENT_CENTER, size.x)
 
 
 func _draw_q(q: Dictionary, shown: int, y: float, current: bool) -> float:
 	var is_title: bool = q["kind"] == "title"
 	var fs := 30 if is_title else 22
-	var col := Sketch.INK if (is_title or current) else Sketch.INK.lerp(Sketch.PAPER, 0.2)
+	var col := Access.ink_col if (is_title or current) else Access.ink_col.lerp(Sketch.PAPER, 0.2)
 	var y2 := _block(q["text"], shown, Ui.title, fs, col, y)
 	if current and not _typer.done and fmod(_t, 0.7) < 0.4:
-		draw_rect(Rect2(_cursor.x, _cursor.y - fs * 0.8, 3.0, fs), _c(Color(Sketch.INK, 0.6)))
+		draw_rect(Rect2(_cursor.x, _cursor.y - fs * 0.8, 3.0, fs), _c(Color(Access.ink_col, 0.6)))
 	return y2 + (26.0 if is_title else 16.0)
 
 
 func _draw_choice() -> void:
 	var prompt := String(EndingData.CHOICE["prompt"])
-	var y := _block(prompt, _choice_typer.shown, Ui.title, 28, Sketch.INK, 160.0)
+	var y := _block(prompt, _choice_typer.shown, Ui.title, 28, Access.ink_col, 160.0)
 	if _choice_typer.done:
 		_draw_choice_card(DOOR_RECT, EndingData.CHOICE["door"], _hover == "door")
 		_draw_choice_card(DIRECTOR_RECT, EndingData.CHOICE["director"], _hover == "director")
 	elif fmod(_t, 0.7) < 0.4:
-		draw_rect(Rect2(_cursor.x, _cursor.y - 22.0, 3.0, 28.0), Color(Sketch.INK, 0.6))
+		draw_rect(Rect2(_cursor.x, _cursor.y - 22.0, 3.0, 28.0), Color(Access.ink_col, 0.6))
 	if y > 330.0:
 		pass
 
@@ -298,24 +297,23 @@ func _draw_choice() -> void:
 func _draw_choice_card(r: Rect2, d: Dictionary, hover: bool) -> void:
 	var fill := Sketch.CREAM.lightened(0.25) if hover else Sketch.CREAM
 	var lift := 4.0 if (hover and not Access.reduced_motion) else 0.0
-	Sketch.rrect(self, Rect2(r.position + Vector2(0.0, -lift), r.size), 12.0, fill, Sketch.INK, 3.0, 140.0 + r.position.x)
-	Sketch.title(self, String(d["label"]), Vector2(r.position.x + 24.0, r.position.y + 48.0 - lift), 25, Sketch.INK)
+	Sketch.rrect(self, Rect2(r.position + Vector2(0.0, -lift), r.size), 12.0, Access.paper(fill), Sketch.INK, Access.line_w(3.0), 140.0 + r.position.x)
+	Sketch.title(self, String(d["label"]), Vector2(r.position.x + 24.0, r.position.y + 48.0 - lift), 25, Access.ink_col)
 	var hint_y := r.position.y + 84.0 - lift
 	for ln: String in Typewriter.wrap(Ui.body, String(d["hint"]), 19, r.size.x - 48.0):
-		draw_string(Ui.body, Vector2(r.position.x + 24.0, hint_y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, SOFT)
+		draw_string(Ui.body, Vector2(r.position.x + 24.0, hint_y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Access.soft_col)
 		hint_y += 24.0
-	Sketch.text(self, "Touche %d" % (1 if r == DOOR_RECT else 2), Vector2(r.position.x + 24.0, r.end.y - 14.0 - lift), 16, SOFT)
 
 
 func _draw_credits() -> void:
 	var y := _credits_y
-	Sketch.title(self, "Desk 404", Vector2(0.0, y), 54, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	Sketch.title(self, "Desk 404", Vector2(0.0, y), 54, Access.ink_col, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	y += 120.0
 	for e: Dictionary in EndingData.CREDITS:
-		Sketch.text(self, String(e["role"]), Vector2(0.0, y), 22, SOFT, HORIZONTAL_ALIGNMENT_CENTER, size.x)
-		Sketch.title(self, String(e["name"]), Vector2(0.0, y + 34.0), 28, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		Sketch.text(self, String(e["role"]), Vector2(0.0, y), 22, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		Sketch.title(self, String(e["name"]), Vector2(0.0, y + 34.0), 28, Access.ink_col, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		y += 104.0
 	y += 40.0
-	Sketch.title(self, String(EndingData.AUTHOR_LINE), Vector2(0.0, y), 24, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	Sketch.title(self, String(EndingData.AUTHOR_LINE), Vector2(0.0, y), 24, Access.ink_col, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	if _credits_end and fmod(_t, 1.4) < 0.9:
-		Sketch.text(self, "Clique ou Espace pour revenir au guichet", Vector2(0.0, 690.0), 18, SOFT, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		Sketch.text(self, "Clique pour revenir au guichet", Vector2(0.0, 690.0), 18, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, size.x)

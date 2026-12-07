@@ -9,6 +9,7 @@ var mode: String = "pause"       # "pause" ou "end"
 var _typer := Typewriter.new()
 var _t: float = 0.0
 var _rows: Array = []
+var _hits: Array = []   # [Rect2, id] des icônes de monnaie dessinées : leur nom s'affiche au survol
 
 
 func _init() -> void:
@@ -25,29 +26,29 @@ static func rows() -> Array:
 	var corridors := int(m / 40.0)
 	var souls_note := "Un début de carrière."
 	if Game.souls_served >= 500:
-		souls_note = "Plus personne ne compte, sauf le Service Qualité."
+		souls_note = "Plus personne ne compte, sauf le Service des Doublons. Deux fois."
 	elif Game.souls_served >= 50:
-		souls_note = "La file ne désemplit pas. Elle n'a jamais désempli."
+		souls_note = "La file ne désemplit pas. Elle te fait confiance."
 	var ending_text := "Pas encore choisie."
 	if Game.ending == "door":
 		ending_text = "La porte."
 	elif Game.ending == "director":
-		ending_text = "Le siège."
+		ending_text = "Le fauteuil."
 	return [
 		["Temps de service", SaveSlots.format_playtime(Game.playtime), "Un stage à durée indéterminée, vu de près."],
 		["Âmes accueillies", str(Game.souls_served), souls_note],
-		["Objets restaurés", str(Game.jobs_done), "Recollés à la colle astrale, avec amour."],
-		["Dossiers prioritaires", "%d / %d" % [Game.dossiers_done.size(), DossiersData.DOSSIERS.size()], "Chacun avait une vie. Ça se voyait sur la fiche."],
-		["Éclats d'Éther gagnés", Game.ee_lifetime.format(), "Non remboursables, ni échangeables."],
-		["Erreurs de guichet", str(Game.mistakes_total), "Aucune. Suspect." if Game.mistakes_total == 0 else "Le Service Qualité a tout noté. Tout."],
-		["Plus long combo", "×%d" % maxi(Game.best_combo, 1), "Un rythme de tampon presque musical."],
-		["Distance du tapis", dist, "Soit %d aller%s du couloir (40 m)." % [corridors, "s-retours" if corridors > 1 else "-retour"]],
+		["Objets restaurés", str(Game.jobs_done), "Recollés à la colle astrale. Certains tiennent mieux qu'avant."],
+		["Dossiers prioritaires", "%d / %d" % [Game.dossiers_done.size(), DossiersData.DOSSIERS.size()], "Une vie par chemise cartonnée. Elles se lisent d'une traite."],
+		["Gains cumulés", "{ee} " + Game.ee_lifetime.format(), "Non remboursables, ni échangeables."],   # montant : icône des Éclats
+		["Erreurs de guichet", str(Game.mistakes_total), "Aucune. Suspect." if Game.mistakes_total == 0 else "Le Service Qualité a tout noté. Il t'aime bien quand même."],
+		["Meilleur rythme", "×%d" % maxi(Game.best_combo, 1), "Le tampon a battu la mesure."],
+		["Distance du tapis", dist, "Soit %d aller%s dans le couloir de 40 m." % [corridors, "s-retours" if corridors > 1 else "-retour"]],
 		["Objets attrapés par le bras", str(Game.arm_grabs), "Il ne prend jamais de congés. Il n'en demande pas."],
 		["Fantômes chatouillés", str(Game.tickles), "Ils ont tous fini par rire."],
 		["Caresses au chat", str(Game.cat_pets), "Le chat n'a fait aucune déclaration."],
 		["Curiosités trouvées", "%d / %d" % [Game.eggs_found.size(), maxi(FlavorData.EGGS.size(), 1)], "Il y en a d'autres. Probablement."],
 		["Réincarnations et cycles", "%d · %d" % [Game.prestige_count, Game.cosmic_count], "Tout recommencer, mais avec de l'expérience."],
-		["Ta fin", ending_text, "On peut toujours changer d'avis depuis le coffre." if Game.ending == "door" else ""],
+		["Ta fin", ending_text, "Le coffre accepte les décisions en retard." if Game.ending == "door" else ""],
 	]
 
 
@@ -58,7 +59,7 @@ func open(new_mode: String = "pause") -> void:
 	_typer.start("Dossier de service" if mode == "pause" else "Fin de stage : le récapitulatif", 0.2, 26.0, true)
 	for c in get_children():
 		c.queue_free()
-	var by := 660.0
+	var by := 642.0   # boutons de 48 px : ils finissent à y 690, dans la feuille (bas à y 704) au lieu de mordre son cerne
 	if mode == "end":
 		var cont := PaperButton.new("Continuer à jouer")
 		cont.position = Vector2(300.0, by)
@@ -104,19 +105,26 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+## Nom de la monnaie dont l'icône est sous la souris.
+func _get_tooltip(at_position: Vector2) -> String:
+	return CurrencyIcons.tooltip_at(_hits, at_position)
+
+
 func _draw() -> void:
+	_hits.clear()
+	var ink := Access.ink_col   # textes (plus sombres en contraste élevé)
 	draw_rect(Rect2(Vector2.ZERO, size), Sketch.PAPER)
-	Sketch.rrect(self, Rect2(20.0, 16.0, 1240.0, 688.0), 16.0, Sketch.CREAM.lerp(Sketch.PAPER, 0.25), Sketch.INK, 3.0, 170.0)
-	Sketch.title(self, _typer.shown_text(), Vector2(70.0, 80.0), 36, Sketch.INK)
-	Sketch.line(self, Vector2(70.0, 98.0), Vector2(640.0, 98.0), Color(Sketch.INK, 0.5), 2.0, 171.0)
+	Sketch.rrect(self, Rect2(20.0, 16.0, 1240.0, 688.0), 16.0, Access.paper(Sketch.CREAM.lerp(Sketch.PAPER, 0.25)), Sketch.INK, Access.line_w(3.0), 170.0)
+	Sketch.title(self, _typer.shown_text(), Vector2(70.0, 80.0), 36, ink)
+	Sketch.line(self, Vector2(70.0, 98.0), Vector2(640.0, 98.0), Color(Sketch.INK, 0.5), Access.line_w(2.0), 171.0)
 	var y := 142.0
 	for i in _rows.size():
 		var row: Array = _rows[i]
 		var a := clampf((_t - 0.5 - i * 0.12) / 0.3, 0.0, 1.0)
 		if a <= 0.0:
 			break
-		draw_string(Ui.body, Vector2(70.0, y), String(row[0]), HORIZONTAL_ALIGNMENT_LEFT, 360.0, 22, Color(Sketch.INK, a))
-		draw_string(Ui.title, Vector2(380.0, y), String(row[1]), HORIZONTAL_ALIGNMENT_RIGHT, 200.0, 22, Color(Sketch.INK, a))
+		draw_string(Ui.body, Vector2(70.0, y), String(row[0]), HORIZONTAL_ALIGNMENT_LEFT, 360.0, 22, Color(ink, a))
+		CurrencyIcons.text(self, String(row[1]), Vector2(380.0, y), 22, Color(ink, a), HORIZONTAL_ALIGNMENT_RIGHT, 200.0, Ui.title, _hits)
 		draw_string(Ui.hand, Vector2(620.0, y), String(row[2]), HORIZONTAL_ALIGNMENT_LEFT, 600.0, 21, Color(Access.accent_col, a))
 		Sketch.line(self, Vector2(70.0, y + 9.0), Vector2(1210.0, y + 9.0), Color(Sketch.INK, 0.12 * a), 1.2, 180.0 + i, 0.5)
 		y += 36.0

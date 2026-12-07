@@ -1,0 +1,2180 @@
+{
+ "echelle": 2,
+ "ames": {
+  "chat": {
+   "fichier": "chat.png",
+   "alt_fichier": "chat_alt.png",
+   "alt": "ouvert",
+   "emotion": 0,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Chat",
+   "dossier": null,
+   "taille": [
+    200.0,
+    244.0
+   ],
+   "ancre": [
+    100.0,
+    214.0
+   ],
+   "tete": [
+    100.0,
+    2.0
+   ],
+   "corps": [
+    28.5,
+    2.0,
+    167.5,
+    212.0
+   ],
+   "flotte": 26.0
+  },
+  "chien": {
+   "fichier": "chien.png",
+   "alt_fichier": "chien_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Chien",
+   "dossier": null,
+   "taille": [
+    216.0,
+    263.0
+   ],
+   "ancre": [
+    108.0,
+    233.0
+   ],
+   "tete": [
+    108.0,
+    29.5
+   ],
+   "corps": [
+    25.0,
+    29.5,
+    166.0,
+    203.5
+   ],
+   "flotte": 22.0
+  },
+  "souris": {
+   "fichier": "souris.png",
+   "alt_fichier": "souris_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "animal",
+   "sexe": "f",
+   "libelle": "Souris",
+   "dossier": null,
+   "taille": [
+    162.0,
+    191.0
+   ],
+   "ancre": [
+    80.0,
+    161.0
+   ],
+   "tete": [
+    80.0,
+    2.0
+   ],
+   "corps": [
+    15.5,
+    2.0,
+    145.0,
+    159.0
+   ],
+   "flotte": 34.0
+  },
+  "lapin": {
+   "fichier": "lapin.png",
+   "alt_fichier": "lapin_alt.png",
+   "alt": "ouvert",
+   "emotion": 0,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Lapin",
+   "dossier": null,
+   "taille": [
+    185.0,
+    291.0
+   ],
+   "ancre": [
+    93.0,
+    261.0
+   ],
+   "tete": [
+    88.0,
+    1.5
+   ],
+   "corps": [
+    26.0,
+    1.5,
+    143.0,
+    259.5
+   ],
+   "flotte": 24.0
+  },
+  "hibou": {
+   "fichier": "hibou.png",
+   "alt_fichier": "hibou_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Hibou",
+   "dossier": null,
+   "taille": [
+    222.0,
+    224.0
+   ],
+   "ancre": [
+    111.0,
+    194.0
+   ],
+   "tete": [
+    111.0,
+    14.0
+   ],
+   "corps": [
+    16.0,
+    14.0,
+    190.0,
+    180.0
+   ],
+   "flotte": 22.0
+  },
+  "renard": {
+   "fichier": "renard.png",
+   "alt_fichier": "renard_alt.png",
+   "alt": "ouvert",
+   "emotion": 2,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Renard",
+   "dossier": null,
+   "taille": [
+    211.0,
+    251.0
+   ],
+   "ancre": [
+    98.0,
+    221.0
+   ],
+   "tete": [
+    98.0,
+    2.0
+   ],
+   "corps": [
+    28.5,
+    2.0,
+    181.0,
+    219.0
+   ],
+   "flotte": 24.0
+  },
+  "ours": {
+   "fichier": "ours.png",
+   "alt_fichier": "ours_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Ours",
+   "dossier": null,
+   "taille": [
+    254.0,
+    281.0
+   ],
+   "ancre": [
+    127.0,
+    251.0
+   ],
+   "tete": [
+    127.0,
+    14.5
+   ],
+   "corps": [
+    29.5,
+    14.5,
+    195.0,
+    236.5
+   ],
+   "flotte": 20.0
+  },
+  "grenouille": {
+   "fichier": "grenouille.png",
+   "alt_fichier": "grenouille_alt.png",
+   "alt": "clos",
+   "emotion": 0,
+   "genre": "animal",
+   "sexe": "f",
+   "libelle": "Grenouille",
+   "dossier": null,
+   "taille": [
+    198.0,
+    175.0
+   ],
+   "ancre": [
+    99.0,
+    145.0
+   ],
+   "tete": [
+    99.0,
+    11.5
+   ],
+   "corps": [
+    29.5,
+    11.5,
+    139.0,
+    133.5
+   ],
+   "flotte": 30.0
+  },
+  "pingouin": {
+   "fichier": "pingouin.png",
+   "alt_fichier": "pingouin_alt.png",
+   "alt": "ouvert",
+   "emotion": 2,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Pingouin",
+   "dossier": null,
+   "taille": [
+    198.0,
+    224.0
+   ],
+   "ancre": [
+    99.0,
+    194.0
+   ],
+   "tete": [
+    99.0,
+    29.5
+   ],
+   "corps": [
+    7.5,
+    29.5,
+    183.0,
+    164.5
+   ],
+   "flotte": 22.0
+  },
+  "poisson": {
+   "fichier": "poisson.png",
+   "alt_fichier": "poisson_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Poisson",
+   "dossier": null,
+   "taille": [
+    178.0,
+    229.0
+   ],
+   "ancre": [
+    89.0,
+    199.0
+   ],
+   "tete": [
+    89.0,
+    1.0
+   ],
+   "corps": [
+    1.5,
+    1.0,
+    175.0,
+    198.0
+   ],
+   "flotte": 38.0
+  },
+  "herisson": {
+   "fichier": "herisson.png",
+   "alt_fichier": "herisson_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Hérisson",
+   "dossier": null,
+   "taille": [
+    182.0,
+    181.0
+   ],
+   "ancre": [
+    91.0,
+    151.0
+   ],
+   "tete": [
+    91.0,
+    10.0
+   ],
+   "corps": [
+    13.0,
+    10.0,
+    156.0,
+    141.0
+   ],
+   "flotte": 30.0
+  },
+  "tortue": {
+   "fichier": "tortue.png",
+   "alt_fichier": "tortue_alt.png",
+   "alt": "ouvert",
+   "emotion": 2,
+   "genre": "animal",
+   "sexe": "f",
+   "libelle": "Tortue",
+   "dossier": null,
+   "taille": [
+    182.0,
+    236.0
+   ],
+   "ancre": [
+    91.0,
+    206.0
+   ],
+   "tete": [
+    91.0,
+    29.5
+   ],
+   "corps": [
+    17.5,
+    29.5,
+    147.0,
+    176.5
+   ],
+   "flotte": 22.0
+  },
+  "canard": {
+   "fichier": "canard.png",
+   "alt_fichier": "canard_alt.png",
+   "alt": "ouvert",
+   "emotion": 0,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Canard",
+   "dossier": null,
+   "taille": [
+    188.0,
+    214.0
+   ],
+   "ancre": [
+    94.0,
+    184.0
+   ],
+   "tete": [
+    94.0,
+    2.0
+   ],
+   "corps": [
+    8.0,
+    2.0,
+    172.0,
+    182.0
+   ],
+   "flotte": 26.0
+  },
+  "cochon": {
+   "fichier": "cochon.png",
+   "alt_fichier": "cochon_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Cochon",
+   "dossier": null,
+   "taille": [
+    218.0,
+    221.0
+   ],
+   "ancre": [
+    109.0,
+    191.0
+   ],
+   "tete": [
+    109.0,
+    6.0
+   ],
+   "corps": [
+    29.5,
+    6.0,
+    172.5,
+    185.0
+   ],
+   "flotte": 24.0
+  },
+  "mouton": {
+   "fichier": "mouton.png",
+   "alt_fichier": "mouton_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Mouton",
+   "dossier": null,
+   "taille": [
+    194.0,
+    229.0
+   ],
+   "ancre": [
+    97.0,
+    199.0
+   ],
+   "tete": [
+    97.0,
+    8.5
+   ],
+   "corps": [
+    21.5,
+    8.5,
+    151.0,
+    190.5
+   ],
+   "flotte": 24.0
+  },
+  "elephant": {
+   "fichier": "elephant.png",
+   "alt_fichier": "elephant_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Éléphant",
+   "dossier": null,
+   "taille": [
+    232.0,
+    269.0
+   ],
+   "ancre": [
+    116.0,
+    239.0
+   ],
+   "tete": [
+    116.0,
+    29.5
+   ],
+   "corps": [
+    1.0,
+    29.5,
+    230.0,
+    209.5
+   ],
+   "flotte": 20.0
+  },
+  "raton": {
+   "fichier": "raton.png",
+   "alt_fichier": "raton_alt.png",
+   "alt": "ouvert",
+   "emotion": 2,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Raton laveur",
+   "dossier": null,
+   "taille": [
+    212.0,
+    231.0
+   ],
+   "ancre": [
+    97.0,
+    201.0
+   ],
+   "tete": [
+    97.0,
+    12.0
+   ],
+   "corps": [
+    29.5,
+    12.0,
+    181.0,
+    189.0
+   ],
+   "flotte": 24.0
+  },
+  "chauve_souris": {
+   "fichier": "chauve_souris.png",
+   "alt_fichier": "chauve_souris_alt.png",
+   "alt": "clos",
+   "emotion": 0,
+   "genre": "animal",
+   "sexe": "f",
+   "libelle": "Chauve-souris",
+   "dossier": null,
+   "taille": [
+    214.0,
+    188.0
+   ],
+   "ancre": [
+    107.0,
+    158.0
+   ],
+   "tete": [
+    107.0,
+    2.0
+   ],
+   "corps": [
+    1.5,
+    2.0,
+    211.0,
+    156.0
+   ],
+   "flotte": 44.0
+  },
+  "stagiaire": {
+   "fichier": "stagiaire.png",
+   "alt_fichier": "stagiaire_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Stagiaire",
+   "dossier": null,
+   "taille": [
+    183.0,
+    273.0
+   ],
+   "ancre": [
+    91.0,
+    243.0
+   ],
+   "tete": [
+    98.0,
+    7.5
+   ],
+   "corps": [
+    27.5,
+    7.5,
+    132.5,
+    235.5
+   ],
+   "flotte": 22.0
+  },
+  "vieille_dame": {
+   "fichier": "vieille_dame.png",
+   "alt_fichier": "vieille_dame_alt.png",
+   "alt": "ouvert",
+   "emotion": 2,
+   "genre": "humain",
+   "sexe": "f",
+   "libelle": "Vieille dame",
+   "dossier": null,
+   "taille": [
+    203.0,
+    214.0
+   ],
+   "ancre": [
+    102.0,
+    184.0
+   ],
+   "tete": [
+    96.0,
+    1.5
+   ],
+   "corps": [
+    24.0,
+    1.5,
+    151.5,
+    182.5
+   ],
+   "flotte": 22.0
+  },
+  "enfant": {
+   "fichier": "enfant.png",
+   "alt_fichier": "enfant_alt.png",
+   "alt": "clos",
+   "emotion": 0,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Enfant",
+   "dossier": null,
+   "taille": [
+    168.0,
+    185.0
+   ],
+   "ancre": [
+    84.0,
+    155.0
+   ],
+   "tete": [
+    84.0,
+    2.0
+   ],
+   "corps": [
+    28.0,
+    2.0,
+    111.5,
+    153.0
+   ],
+   "flotte": 30.0
+  },
+  "cuisinier": {
+   "fichier": "cuisinier.png",
+   "alt_fichier": "cuisinier_alt.png",
+   "alt": "ouvert",
+   "emotion": 2,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Cuisinier",
+   "dossier": null,
+   "taille": [
+    240.0,
+    290.0
+   ],
+   "ancre": [
+    120.0,
+    260.0
+   ],
+   "tete": [
+    120.0,
+    1.5
+   ],
+   "corps": [
+    30.0,
+    1.5,
+    180.0,
+    258.5
+   ],
+   "flotte": 20.0
+  },
+  "pompier": {
+   "fichier": "pompier.png",
+   "alt_fichier": "pompier_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Pompier",
+   "dossier": null,
+   "taille": [
+    210.0,
+    242.0
+   ],
+   "ancre": [
+    105.0,
+    212.0
+   ],
+   "tete": [
+    105.0,
+    15.5
+   ],
+   "corps": [
+    28.0,
+    15.5,
+    154.0,
+    196.5
+   ],
+   "flotte": 22.0
+  },
+  "marin": {
+   "fichier": "marin.png",
+   "alt_fichier": "marin_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Marin",
+   "dossier": null,
+   "taille": [
+    192.0,
+    256.0
+   ],
+   "ancre": [
+    96.0,
+    226.0
+   ],
+   "tete": [
+    100.0,
+    2.0
+   ],
+   "corps": [
+    28.5,
+    2.0,
+    137.5,
+    224.0
+   ],
+   "flotte": 22.0
+  },
+  "clown": {
+   "fichier": "clown.png",
+   "alt_fichier": "clown_alt.png",
+   "alt": "ouvert",
+   "emotion": 0,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Clown",
+   "dossier": null,
+   "taille": [
+    210.0,
+    231.0
+   ],
+   "ancre": [
+    105.0,
+    201.0
+   ],
+   "tete": [
+    105.0,
+    12.0
+   ],
+   "corps": [
+    5.0,
+    12.0,
+    200.0,
+    189.0
+   ],
+   "flotte": 24.0
+  },
+  "grand_pere": {
+   "fichier": "grand_pere.png",
+   "alt_fichier": "grand_pere_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Grand-père",
+   "dossier": null,
+   "taille": [
+    182.0,
+    269.0
+   ],
+   "ancre": [
+    93.0,
+    239.0
+   ],
+   "tete": [
+    83.0,
+    10.5
+   ],
+   "corps": [
+    23.0,
+    10.5,
+    131.5,
+    228.5
+   ],
+   "flotte": 20.0
+  },
+  "danseuse": {
+   "fichier": "danseuse.png",
+   "alt_fichier": "danseuse_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "humain",
+   "sexe": "f",
+   "libelle": "Danseuse",
+   "dossier": null,
+   "taille": [
+    159.0,
+    250.0
+   ],
+   "ancre": [
+    79.0,
+    220.0
+   ],
+   "tete": [
+    84.0,
+    1.5
+   ],
+   "corps": [
+    12.0,
+    1.5,
+    140.5,
+    218.5
+   ],
+   "flotte": 24.0
+  },
+  "magicien": {
+   "fichier": "magicien.png",
+   "alt_fichier": "magicien_alt.png",
+   "alt": "ouvert",
+   "emotion": 2,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Magicien",
+   "dossier": null,
+   "taille": [
+    202.0,
+    293.0
+   ],
+   "ancre": [
+    101.0,
+    263.0
+   ],
+   "tete": [
+    101.0,
+    1.5
+   ],
+   "corps": [
+    25.0,
+    1.5,
+    156.5,
+    261.5
+   ],
+   "flotte": 22.0
+  },
+  "pirate": {
+   "fichier": "pirate.png",
+   "alt_fichier": "pirate_alt.png",
+   "alt": "ouvert",
+   "emotion": 0,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Pirate",
+   "dossier": null,
+   "taille": [
+    220.0,
+    248.0
+   ],
+   "ancre": [
+    110.0,
+    218.0
+   ],
+   "tete": [
+    110.0,
+    24.5
+   ],
+   "corps": [
+    27.5,
+    24.5,
+    176.5,
+    193.5
+   ],
+   "flotte": 22.0
+  },
+  "facteur": {
+   "fichier": "facteur.png",
+   "alt_fichier": "facteur_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Facteur",
+   "dossier": null,
+   "taille": [
+    192.0,
+    243.0
+   ],
+   "ancre": [
+    96.0,
+    213.0
+   ],
+   "tete": [
+    96.0,
+    14.5
+   ],
+   "corps": [
+    28.5,
+    14.5,
+    135.0,
+    198.5
+   ],
+   "flotte": 22.0
+  },
+  "jardinier": {
+   "fichier": "jardinier.png",
+   "alt_fichier": "jardinier_alt.png",
+   "alt": "ouvert",
+   "emotion": 0,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Jardinier",
+   "dossier": null,
+   "taille": [
+    216.0,
+    231.0
+   ],
+   "ancre": [
+    108.0,
+    201.0
+   ],
+   "tete": [
+    108.0,
+    12.5
+   ],
+   "corps": [
+    17.0,
+    12.5,
+    182.0,
+    188.5
+   ],
+   "flotte": 24.0
+  },
+  "musicienne": {
+   "fichier": "musicienne.png",
+   "alt_fichier": "musicienne_alt.png",
+   "alt": "ouvert",
+   "emotion": 0,
+   "genre": "humain",
+   "sexe": "f",
+   "libelle": "Musicienne",
+   "dossier": null,
+   "taille": [
+    202.0,
+    253.0
+   ],
+   "ancre": [
+    91.0,
+    223.0
+   ],
+   "tete": [
+    96.0,
+    29.0
+   ],
+   "corps": [
+    11.5,
+    2.0,
+    188.5,
+    221.0
+   ],
+   "flotte": 24.0
+  },
+  "bibliothecaire": {
+   "fichier": "bibliothecaire.png",
+   "alt_fichier": "bibliothecaire_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "humain",
+   "sexe": "f",
+   "libelle": "Bibliothécaire",
+   "dossier": null,
+   "taille": [
+    180.0,
+    277.0
+   ],
+   "ancre": [
+    90.0,
+    247.0
+   ],
+   "tete": [
+    86.0,
+    1.5
+   ],
+   "corps": [
+    26.0,
+    1.5,
+    125.5,
+    245.5
+   ],
+   "flotte": 20.0
+  },
+  "chevalier": {
+   "fichier": "chevalier.png",
+   "alt_fichier": "chevalier_alt.png",
+   "alt": "ouvert",
+   "emotion": 2,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Chevalier",
+   "dossier": null,
+   "taille": [
+    198.0,
+    277.0
+   ],
+   "ancre": [
+    99.0,
+    247.0
+   ],
+   "tete": [
+    99.0,
+    1.5
+   ],
+   "corps": [
+    29.5,
+    1.5,
+    139.0,
+    245.5
+   ],
+   "flotte": 20.0
+  },
+  "astronaute": {
+   "fichier": "astronaute.png",
+   "alt_fichier": "astronaute_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "humain",
+   "sexe": "f",
+   "libelle": "Astronaute",
+   "dossier": null,
+   "taille": [
+    196.0,
+    235.0
+   ],
+   "ancre": [
+    98.0,
+    205.0
+   ],
+   "tete": [
+    98.0,
+    1.5
+   ],
+   "corps": [
+    6.5,
+    1.5,
+    183.0,
+    203.5
+   ],
+   "flotte": 34.0
+  },
+  "peintre": {
+   "fichier": "peintre.png",
+   "alt_fichier": "peintre_alt.png",
+   "alt": "ouvert",
+   "emotion": 2,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Peintre",
+   "dossier": null,
+   "taille": [
+    205.0,
+    245.0
+   ],
+   "ancre": [
+    103.0,
+    215.0
+   ],
+   "tete": [
+    98.0,
+    2.0
+   ],
+   "corps": [
+    26.0,
+    2.0,
+    151.5,
+    213.0
+   ],
+   "flotte": 22.0
+  },
+  "ecureuil": {
+   "fichier": "ecureuil.png",
+   "alt_fichier": "ecureuil_alt.png",
+   "alt": "clos",
+   "emotion": 0,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Écureuil",
+   "dossier": null,
+   "taille": [
+    200.0,
+    194.0
+   ],
+   "ancre": [
+    88.0,
+    164.0
+   ],
+   "tete": [
+    88.0,
+    6.5
+   ],
+   "corps": [
+    30.5,
+    6.5,
+    167.5,
+    157.5
+   ],
+   "flotte": 30.0
+  },
+  "perroquet": {
+   "fichier": "perroquet.png",
+   "alt_fichier": "perroquet_alt.png",
+   "alt": "clos",
+   "emotion": 0,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Perroquet",
+   "dossier": null,
+   "taille": [
+    186.0,
+    224.0
+   ],
+   "ancre": [
+    93.0,
+    194.0
+   ],
+   "tete": [
+    93.0,
+    2.0
+   ],
+   "corps": [
+    1.5,
+    2.0,
+    183.0,
+    192.0
+   ],
+   "flotte": 30.0
+  },
+  "loutre": {
+   "fichier": "loutre.png",
+   "alt_fichier": "loutre_alt.png",
+   "alt": "ouvert",
+   "emotion": 0,
+   "genre": "animal",
+   "sexe": "f",
+   "libelle": "Loutre",
+   "dossier": null,
+   "taille": [
+    193.0,
+    257.0
+   ],
+   "ancre": [
+    84.0,
+    227.0
+   ],
+   "tete": [
+    90.0,
+    29.5
+   ],
+   "corps": [
+    28.5,
+    29.5,
+    163.0,
+    197.5
+   ],
+   "flotte": 24.0
+  },
+  "nageuse": {
+   "fichier": "nageuse.png",
+   "alt_fichier": "nageuse_alt.png",
+   "alt": "clos",
+   "emotion": 0,
+   "genre": "humain",
+   "sexe": "f",
+   "libelle": "Nageuse",
+   "dossier": null,
+   "taille": [
+    186.0,
+    225.0
+   ],
+   "ancre": [
+    93.0,
+    195.0
+   ],
+   "tete": [
+    93.0,
+    19.5
+   ],
+   "corps": [
+    5.0,
+    19.5,
+    176.0,
+    175.5
+   ],
+   "flotte": 26.0
+  },
+  "boulanger": {
+   "fichier": "boulanger.png",
+   "alt_fichier": "boulanger_alt.png",
+   "alt": "ouvert",
+   "emotion": 0,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Boulanger",
+   "dossier": null,
+   "taille": [
+    228.0,
+    246.0
+   ],
+   "ancre": [
+    112.0,
+    216.0
+   ],
+   "tete": [
+    112.0,
+    12.0
+   ],
+   "corps": [
+    30.5,
+    12.0,
+    196.0,
+    204.0
+   ],
+   "flotte": 22.0
+  },
+  "koala": {
+   "fichier": "koala.png",
+   "alt_fichier": "koala_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Koala",
+   "dossier": null,
+   "taille": [
+    202.0,
+    211.0
+   ],
+   "ancre": [
+    101.0,
+    181.0
+   ],
+   "tete": [
+    101.0,
+    1.0
+   ],
+   "corps": [
+    13.5,
+    1.0,
+    175.0,
+    180.0
+   ],
+   "flotte": 24.0
+  },
+  "escargot": {
+   "fichier": "escargot.png",
+   "alt_fichier": "escargot_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Escargot",
+   "dossier": null,
+   "taille": [
+    188.0,
+    190.0
+   ],
+   "ancre": [
+    81.0,
+    160.0
+   ],
+   "tete": [
+    85.0,
+    1.0
+   ],
+   "corps": [
+    27.5,
+    1.0,
+    159.0,
+    159.0
+   ],
+   "flotte": 24.0
+  },
+  "ane": {
+   "fichier": "ane.png",
+   "alt_fichier": "ane_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Âne",
+   "dossier": null,
+   "taille": [
+    192.0,
+    276.0
+   ],
+   "ancre": [
+    94.0,
+    246.0
+   ],
+   "tete": [
+    89.0,
+    1.5
+   ],
+   "corps": [
+    25.0,
+    1.5,
+    166.0,
+    244.5
+   ],
+   "flotte": 22.0
+  },
+  "paresseux": {
+   "fichier": "paresseux.png",
+   "alt_fichier": "paresseux_alt.png",
+   "alt": "ouvert",
+   "emotion": 1,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Paresseux",
+   "dossier": null,
+   "taille": [
+    196.0,
+    241.0
+   ],
+   "ancre": [
+    99.9,
+    212.0
+   ],
+   "tete": [
+    90.0,
+    7.0
+   ],
+   "corps": [
+    24.0,
+    7.0,
+    143.5,
+    205.0
+   ],
+   "flotte": 20.0
+  },
+  "detective": {
+   "fichier": "detective.png",
+   "alt_fichier": "detective_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Détective",
+   "dossier": null,
+   "taille": [
+    187.0,
+    267.0
+   ],
+   "ancre": [
+    93.0,
+    237.0
+   ],
+   "tete": [
+    101.0,
+    14.0
+   ],
+   "corps": [
+    27.5,
+    14.0,
+    148.0,
+    223.0
+   ],
+   "flotte": 20.0
+  },
+  "pecheur": {
+   "fichier": "pecheur.png",
+   "alt_fichier": "pecheur_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Pêcheur",
+   "dossier": null,
+   "taille": [
+    202.0,
+    242.0
+   ],
+   "ancre": [
+    102.0,
+    212.0
+   ],
+   "tete": [
+    97.0,
+    30.0
+   ],
+   "corps": [
+    27.0,
+    1.5,
+    165.5,
+    210.5
+   ],
+   "flotte": 22.0
+  },
+  "rockeur": {
+   "fichier": "rockeur.png",
+   "alt_fichier": "rockeur_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Rockeur",
+   "dossier": null,
+   "taille": [
+    185.0,
+    263.0
+   ],
+   "ancre": [
+    93.0,
+    233.0
+   ],
+   "tete": [
+    87.0,
+    1.5
+   ],
+   "corps": [
+    25.0,
+    1.5,
+    131.5,
+    231.5
+   ],
+   "flotte": 20.0
+  },
+  "dormeuse": {
+   "fichier": "dormeuse.png",
+   "alt_fichier": "dormeuse_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "humain",
+   "sexe": "f",
+   "libelle": "Dormeuse",
+   "dossier": null,
+   "taille": [
+    195.0,
+    208.0
+   ],
+   "ancre": [
+    100.0,
+    178.0
+   ],
+   "tete": [
+    93.0,
+    1.0
+   ],
+   "corps": [
+    1.5,
+    1.0,
+    175.0,
+    177.0
+   ],
+   "flotte": 22.0
+  },
+  "coq": {
+   "fichier": "coq.png",
+   "alt_fichier": "coq_alt.png",
+   "alt": "ouvert",
+   "emotion": 2,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Coq",
+   "dossier": null,
+   "taille": [
+    238.0,
+    224.0
+   ],
+   "ancre": [
+    96.0,
+    194.0
+   ],
+   "tete": [
+    96.0,
+    2.5
+   ],
+   "corps": [
+    8.5,
+    2.5,
+    227.5,
+    191.5
+   ],
+   "flotte": 24.0
+  },
+  "lion": {
+   "fichier": "lion.png",
+   "alt_fichier": "lion_alt.png",
+   "alt": "ouvert",
+   "emotion": 2,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Lion",
+   "dossier": null,
+   "taille": [
+    211.0,
+    251.0
+   ],
+   "ancre": [
+    100.0,
+    221.0
+   ],
+   "tete": [
+    100.0,
+    2.0
+   ],
+   "corps": [
+    15.0,
+    2.0,
+    194.5,
+    219.0
+   ],
+   "flotte": 20.0
+  },
+  "lama": {
+   "fichier": "lama.png",
+   "alt_fichier": "lama_alt.png",
+   "alt": "ouvert",
+   "emotion": 2,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Lama",
+   "dossier": null,
+   "taille": [
+    194.0,
+    292.0
+   ],
+   "ancre": [
+    97.0,
+    262.0
+   ],
+   "tete": [
+    97.0,
+    2.0
+   ],
+   "corps": [
+    28.5,
+    2.0,
+    137.0,
+    260.0
+   ],
+   "flotte": 16.0
+  },
+  "diva": {
+   "fichier": "diva.png",
+   "alt_fichier": "diva_alt.png",
+   "alt": "ouvert",
+   "emotion": 2,
+   "genre": "humain",
+   "sexe": "f",
+   "libelle": "Diva",
+   "dossier": null,
+   "taille": [
+    244.0,
+    281.0
+   ],
+   "ancre": [
+    122.0,
+    251.0
+   ],
+   "tete": [
+    122.0,
+    1.5
+   ],
+   "corps": [
+    8.0,
+    1.5,
+    230.5,
+    249.5
+   ],
+   "flotte": 18.0
+  },
+  "catcheur": {
+   "fichier": "catcheur.png",
+   "alt_fichier": "catcheur_alt.png",
+   "alt": "clos",
+   "emotion": 2,
+   "genre": "humain",
+   "sexe": "m",
+   "libelle": "Catcheur",
+   "dossier": null,
+   "taille": [
+    240.0,
+    231.0
+   ],
+   "ancre": [
+    120.0,
+    201.0
+   ],
+   "tete": [
+    120.0,
+    26.5
+   ],
+   "corps": [
+    5.0,
+    26.5,
+    230.0,
+    174.5
+   ],
+   "flotte": 22.0
+  },
+  "maire": {
+   "fichier": "maire.png",
+   "alt_fichier": "maire_alt.png",
+   "alt": "ouvert",
+   "emotion": 2,
+   "genre": "humain",
+   "sexe": "f",
+   "libelle": "Maire",
+   "dossier": null,
+   "taille": [
+    196.0,
+    249.0
+   ],
+   "ancre": [
+    98.0,
+    219.0
+   ],
+   "tete": [
+    98.0,
+    24.5
+   ],
+   "corps": [
+    28.5,
+    24.5,
+    139.0,
+    194.5
+   ],
+   "flotte": 22.0
+  },
+  "girafe": {
+   "fichier": "girafe.png",
+   "alt_fichier": "girafe_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "animal",
+   "sexe": "f",
+   "libelle": "Girafe",
+   "dossier": null,
+   "taille": [
+    182.0,
+    297.0
+   ],
+   "ancre": [
+    91.0,
+    267.0
+   ],
+   "tete": [
+    91.0,
+    4.5
+   ],
+   "corps": [
+    21.5,
+    1.5,
+    144.5,
+    265.5
+   ],
+   "flotte": 14.0
+  },
+  "hamster": {
+   "fichier": "hamster.png",
+   "alt_fichier": "hamster_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "animal",
+   "sexe": "m",
+   "libelle": "Hamster",
+   "dossier": null,
+   "taille": [
+    186.0,
+    168.0
+   ],
+   "ancre": [
+    93.0,
+    138.0
+   ],
+   "tete": [
+    93.0,
+    6.0
+   ],
+   "corps": [
+    29.0,
+    6.0,
+    128.0,
+    132.0
+   ],
+   "flotte": 36.0
+  },
+  "savante": {
+   "fichier": "savante.png",
+   "alt_fichier": "savante_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "humain",
+   "sexe": "f",
+   "libelle": "Savante",
+   "dossier": null,
+   "taille": [
+    186.0,
+    234.0
+   ],
+   "ancre": [
+    92.0,
+    204.0
+   ],
+   "tete": [
+    92.0,
+    4.5
+   ],
+   "corps": [
+    5.5,
+    1.5,
+    178.5,
+    202.5
+   ],
+   "flotte": 26.0
+  },
+  "exploratrice": {
+   "fichier": "exploratrice.png",
+   "alt_fichier": "exploratrice_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "humain",
+   "sexe": "f",
+   "libelle": "Exploratrice",
+   "dossier": null,
+   "taille": [
+    193.0,
+    239.0
+   ],
+   "ancre": [
+    96.0,
+    209.0
+   ],
+   "tete": [
+    100.0,
+    24.0
+   ],
+   "corps": [
+    21.0,
+    18.0,
+    162.0,
+    191.0
+   ],
+   "flotte": 24.0
+  },
+  "voyante": {
+   "fichier": "voyante.png",
+   "alt_fichier": "voyante_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "humain",
+   "sexe": "f",
+   "libelle": "Voyante",
+   "dossier": null,
+   "taille": [
+    220.0,
+    239.0
+   ],
+   "ancre": [
+    110.0,
+    209.0
+   ],
+   "tete": [
+    110.0,
+    24.5
+   ],
+   "corps": [
+    22.5,
+    24.5,
+    172.5,
+    184.5
+   ],
+   "flotte": 24.0
+  },
+  "d100": {
+   "fichier": "d100.png",
+   "alt_fichier": "d100_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "dossier",
+   "sexe": "m",
+   "libelle": "Horloger",
+   "dossier": 100,
+   "taille": [
+    196.0,
+    253.0
+   ],
+   "ancre": [
+    99.0,
+    223.0
+   ],
+   "tete": [
+    88.0,
+    29.5
+   ],
+   "corps": [
+    18.0,
+    29.5,
+    150.5,
+    193.5
+   ],
+   "flotte": 20.0
+  },
+  "d101": {
+   "fichier": "d101.png",
+   "alt_fichier": "d101_alt.png",
+   "alt": "ouvert",
+   "emotion": 1,
+   "genre": "dossier",
+   "sexe": "f",
+   "libelle": "Pianiste",
+   "dossier": 101,
+   "taille": [
+    179.0,
+    281.0
+   ],
+   "ancre": [
+    89.0,
+    251.0
+   ],
+   "tete": [
+    94.0,
+    10.5
+   ],
+   "corps": [
+    27.5,
+    5.0,
+    131.5,
+    246.0
+   ],
+   "flotte": 18.0
+  },
+  "d102": {
+   "fichier": "d102.png",
+   "alt_fichier": "d102_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "dossier",
+   "sexe": "m",
+   "libelle": "Chien de quartier",
+   "dossier": 102,
+   "taille": [
+    222.0,
+    230.0
+   ],
+   "ancre": [
+    101.0,
+    200.0
+   ],
+   "tete": [
+    97.0,
+    2.0
+   ],
+   "corps": [
+    22.5,
+    2.0,
+    174.5,
+    198.0
+   ],
+   "flotte": 24.0
+  },
+  "d103": {
+   "fichier": "d103.png",
+   "alt_fichier": "d103_alt.png",
+   "alt": "ouvert",
+   "emotion": 2,
+   "genre": "dossier",
+   "sexe": "m",
+   "libelle": "Marin",
+   "dossier": 103,
+   "taille": [
+    234.0,
+    267.0
+   ],
+   "ancre": [
+    117.0,
+    237.0
+   ],
+   "tete": [
+    117.0,
+    1.5
+   ],
+   "corps": [
+    29.5,
+    1.5,
+    175.0,
+    235.5
+   ],
+   "flotte": 18.0
+  },
+  "d104": {
+   "fichier": "d104.png",
+   "alt_fichier": "d104_alt.png",
+   "alt": "clos",
+   "emotion": 0,
+   "genre": "dossier",
+   "sexe": "m",
+   "libelle": "Vieux monsieur",
+   "dossier": 104,
+   "taille": [
+    168.0,
+    183.0
+   ],
+   "ancre": [
+    83.0,
+    151.0
+   ],
+   "tete": [
+    88.0,
+    4.5
+   ],
+   "corps": [
+    3.0,
+    4.5,
+    156.0,
+    148.0
+   ],
+   "flotte": 42.0
+  },
+  "d105": {
+   "fichier": "d105.png",
+   "alt_fichier": "d105_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "dossier",
+   "sexe": "f",
+   "libelle": "Poétesse",
+   "dossier": 105,
+   "taille": [
+    183.0,
+    265.0
+   ],
+   "ancre": [
+    92.0,
+    235.0
+   ],
+   "tete": [
+    86.0,
+    1.5
+   ],
+   "corps": [
+    21.0,
+    1.5,
+    152.0,
+    233.5
+   ],
+   "flotte": 20.0
+  },
+  "d106": {
+   "fichier": "d106.png",
+   "alt_fichier": "d106_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "dossier",
+   "sexe": "m",
+   "libelle": "Astronome amateur",
+   "dossier": 106,
+   "taille": [
+    221.0,
+    251.0
+   ],
+   "ancre": [
+    101.0,
+    221.0
+   ],
+   "tete": [
+    108.0,
+    29.5
+   ],
+   "corps": [
+    27.5,
+    1.5,
+    192.0,
+    219.5
+   ],
+   "flotte": 22.0
+  },
+  "d107": {
+   "fichier": "d107.png",
+   "alt_fichier": "d107_alt.png",
+   "alt": "ouvert",
+   "emotion": 0,
+   "genre": "dossier",
+   "sexe": "f",
+   "libelle": "Jardinière",
+   "dossier": 107,
+   "taille": [
+    208.0,
+    200.0
+   ],
+   "ancre": [
+    104.0,
+    170.0
+   ],
+   "tete": [
+    104.0,
+    8.0
+   ],
+   "corps": [
+    28.5,
+    8.0,
+    162.5,
+    162.0
+   ],
+   "flotte": 26.0
+  },
+  "d108": {
+   "fichier": "d108.png",
+   "alt_fichier": "d108_alt.png",
+   "alt": "clos",
+   "emotion": 2,
+   "genre": "dossier",
+   "sexe": "f",
+   "libelle": "Boxeuse",
+   "dossier": 108,
+   "taille": [
+    236.0,
+    238.0
+   ],
+   "ancre": [
+    118.0,
+    208.0
+   ],
+   "tete": [
+    118.0,
+    9.0
+   ],
+   "corps": [
+    29.0,
+    9.0,
+    178.0,
+    199.0
+   ],
+   "flotte": 22.0
+  },
+  "d109": {
+   "fichier": "d109.png",
+   "alt_fichier": "d109_alt.png",
+   "alt": "ouvert",
+   "emotion": 2,
+   "genre": "dossier",
+   "sexe": "f",
+   "libelle": "Couturière",
+   "dossier": 109,
+   "taille": [
+    202.0,
+    225.0
+   ],
+   "ancre": [
+    101.0,
+    195.0
+   ],
+   "tete": [
+    101.0,
+    1.5
+   ],
+   "corps": [
+    27.5,
+    1.5,
+    147.0,
+    193.5
+   ],
+   "flotte": 24.0
+  },
+  "d110": {
+   "fichier": "d110.png",
+   "alt_fichier": "d110_alt.png",
+   "alt": "ouvert",
+   "emotion": 0,
+   "genre": "dossier",
+   "sexe": "m",
+   "libelle": "Clown d'hôpital",
+   "dossier": 110,
+   "taille": [
+    223.0,
+    250.0
+   ],
+   "ancre": [
+    111.0,
+    220.0
+   ],
+   "tete": [
+    115.0,
+    23.5
+   ],
+   "corps": [
+    27.5,
+    11.0,
+    169.5,
+    209.0
+   ],
+   "flotte": 24.0
+  },
+  "d111": {
+   "fichier": "d111.png",
+   "alt_fichier": "d111_alt.png",
+   "alt": "clos",
+   "emotion": 1,
+   "genre": "dossier",
+   "sexe": "f",
+   "libelle": "Photographe",
+   "dossier": 111,
+   "taille": [
+    180.0,
+    226.0
+   ],
+   "ancre": [
+    91.0,
+    196.0
+   ],
+   "tete": [
+    86.0,
+    24.5
+   ],
+   "corps": [
+    26.0,
+    24.5,
+    126.5,
+    171.5
+   ],
+   "flotte": 22.0
+  },
+  "d112": {
+   "fichier": "d112.png",
+   "alt_fichier": "d112_alt.png",
+   "alt": "ouvert",
+   "emotion": 0,
+   "genre": "dossier",
+   "sexe": "m",
+   "libelle": "Musicien de rue",
+   "dossier": 112,
+   "taille": [
+    215.0,
+    248.0
+   ],
+   "ancre": [
+    108.0,
+    218.0
+   ],
+   "tete": [
+    102.0,
+    5.5
+   ],
+   "corps": [
+    24.0,
+    5.5,
+    163.5,
+    212.5
+   ],
+   "flotte": 24.0
+  },
+  "d113": {
+   "fichier": "d113.png",
+   "alt_fichier": "d113_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "dossier",
+   "sexe": "m",
+   "libelle": "Jeune marié",
+   "dossier": 113,
+   "taille": [
+    187.0,
+    271.0
+   ],
+   "ancre": [
+    93.0,
+    241.0
+   ],
+   "tete": [
+    99.0,
+    10.0
+   ],
+   "corps": [
+    27.5,
+    10.0,
+    135.5,
+    231.0
+   ],
+   "flotte": 22.0
+  },
+  "d114": {
+   "fichier": "d114.png",
+   "alt_fichier": "d114_alt.png",
+   "alt": "clos",
+   "emotion": 3,
+   "genre": "dossier",
+   "sexe": "m",
+   "libelle": "Veilleur de nuit",
+   "dossier": 114,
+   "taille": [
+    213.0,
+    258.0
+   ],
+   "ancre": [
+    107.0,
+    228.0
+   ],
+   "tete": [
+    102.0,
+    23.5
+   ],
+   "corps": [
+    21.5,
+    19.5,
+    163.0,
+    208.5
+   ],
+   "flotte": 22.0
+  }
+ }
+}

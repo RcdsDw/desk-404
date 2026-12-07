@@ -179,8 +179,10 @@ func _run() -> void:
 	await _scenario("B. Belle partie (8 étages, tapis à 12 objets)", rich, "")
 	await _scenario("C. Fantôme à accessoires + dossier", rich, "", func(m: Node) -> void:
 		var sp: SpiritView = m._counter.spirit
-		sp.setup(2, 0, 3, 4, 7.0)
-		sp.special = true)
+		sp.setup_soul(2, -1, 7, "magicien")   # une grande âme (image 404 × 586), son aura, ses signes, sa jauge et le « ? »
+		sp.ensure_loaded()
+		sp.patience = 0.6
+		sp.story_mark = true)
 	for key in ["Atelier", "Compétences", "Dossiers", "Registre", "Direction", "Coffre", "Cycles", "Équipement", "Réglages"]:
 		await _scenario("D. Écran « %s » ouvert" % key, rich, key)
 	print("")

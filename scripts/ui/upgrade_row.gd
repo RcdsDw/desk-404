@@ -9,8 +9,8 @@ const BTN := Rect2(212.0, 30.0, 140.0, 58.0)
 const NAME_FS := 15
 const DESC_FS := 14
 const LINE := 18.0               # interligne ≥ 1,2 × la taille (15 px → 18 px)
-const SOFT := Color("#3f4145")   # texte secondaire : ≥ 4,5:1 même sur l'ombrage du papier
-const ALERT := Color("#6c342e")  # coût inabordable : rouge tampon assombri (+ contour fin du bouton, second indice)
+# Couleurs du texte : celles d'Access (encre brune, texte secondaire brun, coût inabordable en brique sombre, + contour
+# fin du bouton comme second indice), mesurées par dev/a11y_test sur la carte crème et son ombre intérieure.
 
 var id: String = ""
 var _hover_btn: bool = false
@@ -22,6 +22,7 @@ var _desc: String = ""
 var _flavor: String = ""
 var _desc_lines: PackedStringArray = PackedStringArray()
 var _name_lines: PackedStringArray = PackedStringArray()
+var _hits: Array = []   # [Rect2, id] de l'icône de monnaie du bouton : son nom s'affiche au survol
 
 
 func setup(equip_id: String) -> void:
@@ -37,6 +38,7 @@ func setup(equip_id: String) -> void:
 	tooltip_text = "%s\n\n%s%s" % [_name, _desc, ("\n\n" + _flavor) if _flavor != "" else ""]
 	_name_lines = Typewriter.wrap(Ui.title, _name, NAME_FS, 188.0)
 	_desc_lines = Typewriter.wrap(Ui.body, _desc, DESC_FS, 192.0)
+	visibility_changed.connect(func() -> void: _hover_btn = false)   # pas de survol « collé » quand la ligne se cache
 
 
 func _process(delta: float) -> void:
@@ -86,10 +88,17 @@ func _notification(what: int) -> void:
 		_hover_btn = false
 
 
+## Sur l'icône de monnaie du bouton : son nom ; ailleurs : la fiche de l'amélioration.
+func _get_tooltip(at_position: Vector2) -> String:
+	var currency := CurrencyIcons.tooltip_at(_hits, at_position)
+	return currency if currency != "" else tooltip_text
+
+
 func _draw() -> void:
+	_hits.clear()
 	var data: Dictionary = EquipmentData.by_id(id)
-	var ink := Access.text_col(Sketch.INK)
-	var soft := Access.soft(SOFT)
+	var ink := Access.ink_col
+	var soft := Access.soft_col
 	var lvl := Game.equip_level(id)
 	var maxed := lvl >= int(data["max_level"])
 	Sketch.rrect(self, Rect2(3.0, 3.0, ROW_SIZE.x - 6.0, ROW_SIZE.y - 6.0), 10.0, Access.paper(Sketch.CREAM), Sketch.INK, Access.line_w(2.4), 80.0 + float(id.hash() % 20))
@@ -109,5 +118,5 @@ func _draw() -> void:
 	Sketch.rrect(self, BTN, 11.0, Access.paper(fill), Sketch.INK, Access.line_w(3.2 if can else 1.6), 90.0 + float(id.hash() % 20), false)
 	var cx: float = BTN.position.x + BTN.size.x * 0.5
 	Sketch.text_fit(self, "Niveau %d / %d" % [lvl, int(data["max_level"])], cx, BTN.position.y + 22.0, 15, BTN.size.x - 16.0, ink)
-	var txt := "Au maximum" if maxed else "%s Éclats d'Éther" % Game.equip_cost(id).format()
-	Sketch.text_fit(self, txt, cx, BTN.position.y + 46.0, 18, BTN.size.x - 16.0, ink if (can or maxed) else Access.text_col(ALERT))
+	var txt := "Au maximum" if maxed else "{ee} %s" % Game.equip_cost(id).format()
+	CurrencyIcons.text_fit(self, txt, cx, BTN.position.y + 46.0, 18, BTN.size.x - 16.0, ink if (can or maxed) else Access.alert_col, null, _hits)

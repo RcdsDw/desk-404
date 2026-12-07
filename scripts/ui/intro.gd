@@ -7,11 +7,10 @@ signal finished
 const LINES := [
 	"BUREAU DES OBJETS TROUVÉS DE L'AU-DELÀ",
 	"Stage à durée indéterminée.",
-	"Poste : guichet, sous-sol.",
+	"Poste : guichet, sous-sol. Horaires : oui.",
 	"Matricule : 404.",
+	"Bienvenue. On t'a gardé une chaise.",
 ]
-
-const SOFT := Color("#3f4145")   # texte secondaire : ≥ 4,5:1 sur PAPER
 
 var _typer := Typewriter.new()
 var _line: int = 0
@@ -85,8 +84,9 @@ func _draw() -> void:
 			break
 		var big := i == 0
 		var fs := 30 if big else 24
-		Sketch.title(self, shown, Vector2(x, y), fs, Sketch.INK if big else SOFT)
+		# texte secondaire en brun d'Access (≥ 4,5:1 sur PAPER, mesuré par dev/a11y_test), jamais de gris neutre
+		Sketch.title(self, shown, Vector2(x, y), fs, Access.ink_col if big else Access.soft_col)
 		if i == _line - 1 and not _typer.done:
 			var w := Ui.title.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			draw_rect(Rect2(x + 3.0 + w, y - fs * 0.8, 3.0, fs), Color(Sketch.INK, 0.6))
+			draw_rect(Rect2(x + 3.0 + w, y - fs * 0.8, 3.0, fs), Color(Access.ink_col, 0.6))
 		y += 50.0 if big else 38.0

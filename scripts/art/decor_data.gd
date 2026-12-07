@@ -1,0 +1,117 @@
+class_name DecorData
+extends RefCounted
+## GÉNÉRÉ par `dev/styles/v3_src/export_decor.py` : ne pas modifier à la main, relancer l'export.
+## Le décor V3 du guichet (le sous-sol) : images de `res://art/decor/` au double de la taille du jeu, leur place dans la
+## scène (pixels du jeu, scène de 880 × 720), la géométrie que le jeu reprend, et le cycle jour/nuit.
+
+const DIR := "res://art/decor/"
+const TEX_SCALE := 2.0
+const CUT := 388.0                          # le fond est coupé à cette hauteur : fond_haut derrière l'âme, fond_bas devant
+
+## Images : rect = place dans la scène quand l'image est à sa place ; origin = point d'ancrage dans l'image (pièces
+## que le jeu déplace) ; pivot = point fixe de la respiration du chat de l'horloge.
+const PIECES := {
+	"bouton": {"rect": Rect2(58.0, 59.0, 84.0, 88.0), "origin": Vector2(42.0, 41.0)},
+	"bouton_enfonce": {"rect": Rect2(58.0, 59.0, 84.0, 88.0), "origin": Vector2(42.0, 41.0)},
+	"bras_boitier": {"rect": Rect2(478.0, 530.0, 52.0, 29.0)},
+	"bras_pince": {"rect": Rect2(84.0, 98.0, 32.0, 26.0), "origin": Vector2(16.0, 2.0)},
+	"bras_pince_serree": {"rect": Rect2(84.0, 98.0, 32.0, 26.0), "origin": Vector2(16.0, 2.0)},
+	"bras_tige": {"rect": Rect2(96.0, 99.0, 8.0, 42.0), "origin": Vector2(4.0, 1.0)},
+	"chat": {"rect": Rect2(197.0, 75.0, 132.0, 97.0), "pivot": Vector2(259.647, 123.588)},
+	"ciel_aube": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
+	"ciel_jour": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
+	"ciel_nuit": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
+	"ciel_soir": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
+	"etoiles_a": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
+	"etoiles_b": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
+	"flaque": {"rect": Rect2(279.0, 388.0, 334.0, 46.0)},
+	"fond_bas": {"rect": Rect2(0.0, 388.0, 880.0, 332.0)},
+	"fond_haut": {"rect": Rect2(0.0, 0.0, 880.0, 388.0)},
+	"halo_lampe": {"rect": Rect2(281.0, 0.0, 330.0, 235.0)},
+	"horloge": {"rect": Rect2(212.0, 122.0, 98.0, 140.0)},
+	"lampe": {"rect": Rect2(46.0, 19.0, 108.0, 111.0), "origin": Vector2(54.0, 101.0)},
+	"lune": {"rect": Rect2(74.0, 74.0, 52.0, 52.0), "origin": Vector2(26.0, 26.0)},
+	"nuage_1": {"rect": Rect2(74.0, 86.0, 52.0, 27.0), "origin": Vector2(26.0, 14.0)},
+	"nuage_2": {"rect": Rect2(81.0, 91.0, 38.0, 19.0), "origin": Vector2(19.0, 9.0)},
+	"plante_bureau": {"rect": Rect2(81.0, 65.0, 46.0, 42.0), "origin": Vector2(19.0, 35.0)},
+	"soleil": {"rect": Rect2(70.0, 70.0, 60.0, 60.0), "origin": Vector2(30.0, 30.0)},
+	"soleil_mur": {"rect": Rect2(198.0, 91.0, 113.0, 182.0)},
+	"tasse": {"rect": Rect2(81.0, 74.0, 46.0, 33.0), "origin": Vector2(19.0, 26.0)},
+	"vapeur": {"rect": Rect2(96.0, 62.0, 8.0, 38.0), "origin": Vector2(4.0, 38.0)},
+	"vitrage": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
+	"z": {"rect": Rect2(100.0, 92.0, 9.0, 8.0), "origin": Vector2(0.0, 8.0)},
+}
+
+# géométrie du décor
+const GLASS := Rect2(36.0, 67.0, 117.0, 227.0)              # boîte de la vitre de la fenêtre (mur de gauche) : le ciel s'y dessine
+const CAT_PIVOT := Vector2(259.647, 123.588)       # chat de l'horloge : milieu du corps, sur la corniche
+## Les trois « z » de la planche (ligne de base à gauche, taille relative au plus grand) : ils montent de l'un à l'autre.
+const Z_SPOTS := [Vector3(242.727, 80.348, 0.591), Vector3(252.127, 70.948, 0.773), Vector3(264.347, 59.668, 1.0)]
+const LAMP := Vector2(446.0, 64.0)            # milieu du bas de l'abat-jour
+const MUG := Vector2(771.0, 421.0)           # tasse : milieu de sa base
+const STEAM := [Vector2(768.0, 396.0), Vector2(775.0, 394.0), Vector2(771.5, 397.0)]   # pieds des filets de vapeur
+const SUCCULENT := Vector2(84.0, 427.0)       # plante de bureau : milieu du fond du pot
+const LAMP_PIVOT := Vector2(446.0, -35.0)     # point d'attache du fil de la suspension : elle se balance autour
+const BUTTON := Vector2(110.0, 623.0)            # bouton rond du pupitre (il fait défiler le tapis) : centre
+const BUTTON_RADIUS := 40.0
+const ARM_X := 500.0
+const ARM_Y0 := 549.0                   # bas du boîtier du bras (la tige en sort)
+const ARM_CLAW0 := 557.0                # haut de la pince, bras relevé
+const ARM_DROP := 26.0                  # course de la pince
+## Joints de la bande du tapis : ils fuient vers le point de fuite (VANISH) ; leur pas vaut BELT_STEP sur la ligne BELT_LINE.
+const VANISH := Vector2(640.0, 140.0)
+const BELT_X0 := 176.0
+const BELT_X1 := 824.0
+const BELT_SEAM_TOP := 576.0
+const BELT_SEAM_BOTTOM := 675.0
+const BELT_LINE := 666.0
+const BELT_STEP := 40.0
+const BELT_SEAM_COLOR := Color(0.663, 0.651, 0.69, 0.55)
+
+## Zones cliquables du décor (curiosités), au plus près de ce qui est dessiné.
+const HOTSPOTS := {
+	"clock": Rect2(212.5, 122.5, 90.0, 133.0),
+	"ghost_cat": Rect2(206.5, 80.0, 113.0, 45.6),
+	"window": Rect2(17.0, 54.5, 164.5, 265.5),
+	"lamp": Rect2(393.4, 10.0, 105.2, 63.0),
+	"plant_wall": Rect2(781.0, 173.0, 58.0, 120.0),
+	"cabinet_left": Rect2(655.9, 181.0, 106.2, 207.0),
+	"cabinet_right": Rect2(767.4, 299.3, 106.2, 88.7),
+	"poster": Rect2(533.5, 102.0, 90.5, 123.0),
+	"stamp": Rect2(669.0, 370.0, 74.0, 47.0),
+	"sign": Rect2(340.0, 484.0, 200.0, 42.0),
+}
+## Zones des objets achetés, posés sur le guichet : [achat (Game.equipment), rectangle]. Actives seulement quand l'objet est là.
+const DESK_HOTSPOTS := {
+	"desk_plant": ["plante", Rect2(68.0, 393.0, 32.0, 34.5)],
+	"desk_mug": ["mug", Rect2(758.5, 392.8, 33.0, 32.0)],
+}
+
+# les âmes au guichet
+## Les âmes trop larges pour la place du guichet sont affichées un peu plus petites (autour de leurs pieds) : à droite
+## de la fiche, même pleine, à gauche d'une bulle de trois lignes, dans leur case, et sans trop avancer devant le
+## classeur. Mesuré sur leur dessin pour cette mise en place (SOUL_FIT_LAYOUT) : si elle change, ou si les âmes sont
+## réexportées, relancer l'export (a11y_test signale un écart).
+const SOUL_FIT_LAYOUT := {"rest": Vector2(309.0, 95.0), "feet": Vector2(130.0, 275.0), "box": Vector2(260.0, 340.0), "base_lift": 22.0, "card": Rect2(18.0, 238.0, 320.0, 206.0), "bubble": Rect2(532.0, 112.0, 224.0, 104.0)}
+const SOUL_SCALE := {"d106": 0.767, "diva": 0.781, "catcheur": 0.814, "musicienne": 0.834, "elephant": 0.842, "boulanger": 0.894, "chauve_souris": 0.917, "coq": 0.928, "ane": 0.938, "ours": 0.969, "clown": 0.97, "astronaute": 0.994, "hibou": 0.999}
+
+# le cycle jour/nuit
+const CYCLE_SECONDS := 720.0
+const CYCLE_START := 0.03
+## Clés (phase, moment) : on reste sur un moment entre deux clés identiques, on glisse (en douceur) vers le suivant sinon.
+const KEYS := [[0.0, "jour"], [0.4, "jour"], [0.48, "soir"], [0.55, "soir"], [0.63, "nuit"], [0.84, "nuit"], [0.9, "aube"], [0.94, "aube"], [1.0, "jour"]]
+## Par moment : teinte de la pièce, des nuages (alpha compris), de l'herbe ; carré de soleil (opacité, teinte) ; lampe ; étoiles.
+const MOMENTS := {
+	"jour": {"room": Color(1.0, 1.0, 1.0), "cloud": Color(1.0, 1.0, 1.0, 0.96), "grass": Color(1.0, 1.0, 1.0), "patch": 1.0, "patch_col": Color(1.0, 1.0, 1.0), "lamp": 0.3, "stars": 0.0},
+	"soir": {"room": Color(1.0, 0.95, 0.89), "cloud": Color(1.0, 0.85, 0.8, 0.95), "grass": Color(0.84, 0.72, 0.62), "patch": 0.75, "patch_col": Color(1.0, 0.88, 0.74), "lamp": 0.7, "stars": 0.0},
+	"nuit": {"room": Color(0.88, 0.9, 1.0), "cloud": Color(0.42, 0.47, 0.7, 0.55), "grass": Color(0.3, 0.36, 0.56), "patch": 0.0, "patch_col": Color(0.8, 0.85, 1.0), "lamp": 1.0, "stars": 1.0},
+	"aube": {"room": Color(0.98, 0.95, 0.97), "cloud": Color(1.0, 0.9, 0.93, 0.92), "grass": Color(0.74, 0.7, 0.78), "patch": 0.4, "patch_col": Color(1.0, 0.85, 0.86), "lamp": 0.5, "stars": 0.2},
+}
+## Soleil couchant : phases de début et de fin, centre au début, centre à la fin (il passe derrière l'herbe).
+const SUN_PATH := [0.38, 0.6, Vector2(80.0, 107.0), Vector2(120.0, 318.0)]
+## Lune : phases de début et de fin, x au début et à la fin, y au plus bas, hauteur de l'arc.
+const MOON_PATH := [0.58, 0.92, 48.0, 143.0, 197.0, 70.0]
+## Nuages : [image, y dans la vitre, vitesse (px/s), x quand le mouvement est réduit].
+const CLOUDS := [["nuage_1", 52.0, 2.2, 40.0], ["nuage_2", 118.0, 1.6, 86.0]]
+## Carré de soleil : il glisse doucement de l'aube au soir [phase de l'aube, durée (en phase), décalage au début, à la fin].
+const PATCH_SLIDE := [0.84, 0.72, Vector2(-4.0, -2.0), Vector2(5.0, 3.0)]

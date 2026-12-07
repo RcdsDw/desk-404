@@ -33,6 +33,9 @@ func _ready() -> void:
 	counter._on_spirit_pressed()
 	print("indice 1: niveau=", counter.clue_level, " | texte: ", counter._clue_text)
 	counter._on_spirit_pressed()
+	print("double clic accidentel ignoré (moins de 500 ms): ", counter.clue_level == 1)
+	counter._clue_ms = -100000   # une demi-seconde plus tard : le clic suivant compte
+	counter._on_spirit_pressed()
 	print("indice 2 (coûte de la patience): niveau=", counter.clue_level, " | wait=", snappedf(counter._wait_time, 0.1))
 	var wrong := counter.belt_items[1]
 	wrong.item_id = 3

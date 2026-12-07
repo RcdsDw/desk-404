@@ -14,14 +14,16 @@ const STAMP_CENTER := Vector2(CARD_W - 14.0 - 46.0, 20.0)   # coin haut droit : 
 var data: Dictionary = {}
 var number: int = 0
 var is_dossier: bool = false
-var is_broken: bool = false
-var emotion: int = -1           # émotion de l'âme : écrite en toutes lettres (la teinte seule ne suffit pas)
+var is_broken: bool = false     # l'objet cassera à la remise (tiré à l'arrivée de l'âme)
+var broke_seen: bool = false    # il a cassé (remise au guichet, ou reprise d'une partie) : la ligne « objet brisé » s'affiche
+var emotion: int = -1           # émotion de l'âme (jamais écrite : les noms d'émotion ont été retirés à la demande de l'utilisateur)
 var stage: int = 0              # 0 arrivée, 1 inspectée, 2 servie
 
 var _serve_typer := Typewriter.new()
 var _tween: Tween
 var _stamp_k: float = 0.0       # 0 = pas de tampon, 1 = posé
 var _drawn_stamp: float = 0.0   # valeur de `_stamp_k` au dernier dessin
+var _acc_version: int = Access.version
 
 
 func _init() -> void:
@@ -35,6 +37,7 @@ func show_for(d: Dictionary, n: int, dossier: bool, broken: bool, inspected: boo
 	number = n
 	is_dossier = dossier
 	is_broken = broken
+	broke_seen = broken and inspected   # reprise d'une partie : l'objet est déjà à l'Atelier
 	stage = 1 if inspected else 0
 	_serve_typer.start("", 0.0)
 	_stamp_k = 0.0
@@ -53,6 +56,14 @@ func show_for(d: Dictionary, n: int, dossier: bool, broken: bool, inspected: boo
 func inspected() -> void:
 	if stage < 1:
 		stage = 1
+		queue_redraw()
+
+
+## L'objet vient de se briser dans les mains du guichetier : la fiche peut le dire (pas avant, sinon elle l'annonce
+## dès le premier indice).
+func object_broke() -> void:
+	if is_broken and not broke_seen:
+		broke_seen = true
 		queue_redraw()
 
 
@@ -75,8 +86,9 @@ func _process(delta: float) -> void:
 		# s'écrit ou que le tampon s'abat (le fondu passe par `modulate`, sans redessin)
 		var typing := not _serve_typer.done
 		_serve_typer.tick(delta)
-		if typing or not is_equal_approx(_stamp_k, _drawn_stamp):
+		if typing or not is_equal_approx(_stamp_k, _drawn_stamp) or _acc_version != Access.version:
 			_drawn_stamp = _stamp_k
+			_acc_version = Access.version   # contraste élevé basculé : la fiche suit
 			queue_redraw()
 
 
@@ -84,30 +96,30 @@ func _process(delta: float) -> void:
 func _blocks(fs: int) -> Array:
 	var w := CARD_W - 2.0 * PAD
 	var blocks: Array = []
-	blocks.append([header_text(), Ui.title, 14, Access.text_col(Sketch.ACCENT.darkened(0.35)) if is_dossier else Access.soft(SOFT), 5.0])
-	blocks.append([String(data.get("name", "?")), Ui.body, fs + 6, Access.text_col(Sketch.INK), 1.0])
-	blocks.append(["%d ans · %s" % [int(data.get("age", 0)), String(data.get("job", ""))], Ui.body, fs, Access.soft(SOFT), 6.0])
+	blocks.append([header_text(), Ui.title, 14, Access.accent_col if is_dossier else Access.soft_col, 5.0])
+	blocks.append([String(data.get("name", "?")), Ui.body, fs + 6, Access.ink_col, 1.0])
+	blocks.append(["%d ans · %s" % [int(data.get("age", 0)), String(data.get("job", ""))], Ui.body, fs, Access.soft_col, 6.0])
 	if stage >= 1:
-		blocks.append(["Décès : " + String(data.get("death", "")), Ui.body, fs, Access.text_col(Sketch.INK), 5.0])
+		# libellé de la cause : « Décès », ou « Plus belle bêtise » pour une âme animale (`death_label` vient de SoulsLore)
+		blocks.append([String(data.get("death_label", "Décès")) + " : " + String(data.get("death", "")), Ui.body, fs, Access.ink_col, 5.0])
 		# une fois l'objet rendu, sa ligne cède la place à la remarque du guichetier
 		var obj := String(data.get("item_line", ""))
-		if is_broken and not String(data.get("broken_line", "")).is_empty():
+		if is_broken and broke_seen and not String(data.get("broken_line", "")).is_empty():
 			obj += " " + String(data["broken_line"])
 		if stage < 2 and not obj.is_empty():
-			blocks.append([obj, Ui.body, fs, Access.soft(SOFT), 5.0])
+			blocks.append([obj, Ui.body, fs, Access.soft_col, 5.0])
 	return blocks
 
+# Texte secondaire de la fiche : Access.soft_col, brun adouci (jamais de gris neutre), ≥ 4,5:1 sur le papier ombré
+# (mesuré par dev/a11y_test).
 
-## Texte secondaire de la fiche : graphite adouci mais assez sombre pour rester ≥ 4,5:1 sur le papier ombré.
-const SOFT := Color("#3f4145")
 
-
-## En-tête : numéro + émotion en toutes lettres. Une fois servie, forme courte (le tampon occupe le coin).
+## En-tête : numéro (celui du dossier pour un Dossier Prioritaire, sinon le numéro de passage), sans l'émotion. Une fois
+## servie, forme courte (le tampon occupe le coin).
 func header_text() -> String:
-	var emo := ""
 	if stage >= 2:
-		return ("Dossier n° %03d" % number if is_dossier else "Âme n° %06d" % number) + emo
-	return ("Dossier prioritaire n° %03d" % number if is_dossier else "Fiche d'âme n° %06d" % number) + emo
+		return "Dossier n° %03d" % number if is_dossier else "Âme n° %06d" % number
+	return "Dossier prioritaire n° %03d" % number if is_dossier else "Fiche d'âme n° %06d" % number
 
 
 func _layout(fs: int) -> float:
@@ -134,7 +146,7 @@ func _draw() -> void:
 
 	draw_set_transform(Vector2(CARD_W * 0.5, 0.0), -0.025, Vector2.ONE)
 	var card := Rect2(-CARD_W * 0.5, 0.0, CARD_W, h)
-	Sketch.rrect(self, card, 5.0, Access.paper(Sketch.CREAM), Sketch.INK_SOFT, Access.line_w(2.0), 17.0)
+	Sketch.rrect(self, card, 5.0, Access.paper(Sketch.CREAM), Sketch.INK, Access.line_w(2.0), 17.0)   # cerne brun, comme les autres cartes
 	# punaise
 	draw_circle(Vector2(0.0, 5.0), 4.5, Sketch.STAMP.lerp(Sketch.CREAM, 0.25))
 	draw_circle(Vector2(-1.0, 4.0), 1.5, Sketch.CREAM)
@@ -159,7 +171,7 @@ func _draw() -> void:
 			var part := ln.substr(0, left)
 			left -= ln.length() + 1
 			y += Ui.hand.get_height(fs + 4) * HAND_LH
-			draw_string(Ui.hand, Vector2(x, y - 4.0), part, HORIZONTAL_ALIGNMENT_LEFT, -1, fs + 4, Access.text_col(Sketch.ACCENT.darkened(0.4)))
+			draw_string(Ui.hand, Vector2(x, y - 4.0), part, HORIZONTAL_ALIGNMENT_LEFT, -1, fs + 4, Access.accent_col)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if _stamp_k > 0.0:
 			var zoom := lerpf(1.9, 1.0, clampf(_stamp_k, 0.0, 1.0))

@@ -4,6 +4,7 @@ extends Node
 
 const MIN_L1 := 6
 const MIN_L2 := 5
+const MAX_LEN := 150   # au-delà, la bulle de l'âme descend trop près du bureau (voir text_fit_test)
 
 
 func _ready() -> void:
@@ -25,14 +26,11 @@ func _ready() -> void:
 				problems += 1
 			for line in lines:
 				var s := String(line)
-				if s.strip_edges() == "" or s.length() > 230:
+				if s.strip_edges() == "" or s.length() > MAX_LEN:
 					print("objet %d L%d : texte vide ou trop long (%d)" % [id, level, s.length()])
 					problems += 1
 				var low := s.to_lower()
 				for w in name_words:
-					# Le dossier 114 cite volontairement la phrase du Directeur (« Sa lampe est à vous »).
-					if id == 114 and w == "lampe":
-						continue
 					if low.contains(w):
 						print("objet %d L%d cite son nom « %s » : %s" % [id, level, w, s])
 						problems += 1

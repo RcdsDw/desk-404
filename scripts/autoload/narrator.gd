@@ -24,7 +24,7 @@ func reset() -> void:
 	_queue.clear()
 	_gap = 0.0
 	_random_timer = randf_range(RANDOM_MIN * 0.5, RANDOM_MAX * 0.5)
-	if SaveManager.offline_seconds > 3600.0:
+	if SaveManager.away_seconds > 3600.0:
 		Game.fire("idle_return", true)
 	if not "start" in Game.events_fired:
 		get_tree().create_timer(START_DELAY).timeout.connect(func() -> void: Game.fire("start"))

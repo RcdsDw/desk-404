@@ -12,6 +12,7 @@ var _tab: int = TAB_NOTES
 var _scroll: float = 0.0
 var _content_h: float = 0.0
 var _drawn_sig: int = -1
+var _acc_version: int = -1
 
 
 func _init() -> void:
@@ -30,8 +31,9 @@ func _process(_delta: float) -> void:
 		return
 	# la liste (jusqu'à des centaines de notes, découpées en lignes à chaque dessin) ne se redessine que si elle change
 	var sig := Game.memos_seen.size() * 100000 + Game.recent_souls.size()
-	if sig != _drawn_sig:
+	if sig != _drawn_sig or _acc_version != Access.version:   # (contraste élevé basculé : la liste suit)
 		_drawn_sig = sig
+		_acc_version = Access.version
 		queue_redraw()
 
 
@@ -77,11 +79,12 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	var ink := Sketch.INK
+	var ink := Access.ink_col
 	for i in 2:
 		var r := _tab_rect(i)
 		var sel := _tab == i
-		Sketch.rrect(self, r, 9.0, Sketch.CREAM if sel else Sketch.PAPER_DARK, ink if sel else Sketch.INK_SOFT, 2.4 if sel else 1.6, 210.0 + i, false)
+		# onglets : même dessin que ceux des Compétences et des Réglages (actif : crème, cerne lilas ; inactif : creux)
+		Sketch.rrect(self, r, 9.0, Access.paper(Sketch.CREAM) if sel else Sketch.PAPER_DARK, Sketch.ACCENT if sel else Sketch.INK_SOFT, Access.line_w(2.6 if sel else 1.6), 210.0 + i, false)
 		var label := "Notes de service" if i == TAB_NOTES else "Âmes accueillies"
 		Sketch.title(self, label, Vector2(r.position.x, r.position.y + 25.0), 15, ink if sel else Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 
@@ -92,16 +95,38 @@ func _draw() -> void:
 		y = _draw_souls(y)
 	_content_h = y + _scroll - LIST_TOP
 	if _scroll < _content_h - (size.y - LIST_TOP) - 1.0:
-		var hint := "Molette ou flèches : lire la suite"
-		var hw := Ui.body.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 20.0
-		Sketch.rrect(self, Rect2(size.x - hw - 12.0, size.y - 34.0, hw, 26.0), 6.0, Access.paper(Sketch.CREAM), Sketch.INK_SOFT, 1.4, 212.0, false)
-		Sketch.text(self, hint, Vector2(size.x - hw - 2.0, size.y - 15.0), 16, Access.soft_col)
+		_draw_fade()   # la liste s'efface dans le papier : c'est le seul signe qu'il y a une suite (pas de phrase d'aide)
+
+
+## Bas de la liste fondu dans la feuille du cadre (même aplat, même grain que `Overlay._paint_frame`, la vue étant posée en
+## `Ui.VIEW_RECT.position`) : la ligne coupée s'efface dans le papier, sans plaque visible.
+func _draw_fade() -> void:
+	var top := size.y - 64.0
+	var solid := size.y - 32.0
+	var fill := Sketch.CREAM.lerp(Sketch.PAPER, 0.25)
+	var grained := Sketch.detail >= 1
+	if grained:
+		fill = Color(minf(fill.r * Sketch.GRAIN_GAIN, 1.0), minf(fill.g * Sketch.GRAIN_GAIN, 1.0), minf(fill.b * Sketch.GRAIN_GAIN, 1.0))
+		texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	var clear := Color(fill, 0.0)
+	for band: Array in [[top, solid, clear, fill], [solid, size.y, fill, fill]]:
+		var y0: float = band[0]
+		var y1: float = band[1]
+		var pts := PackedVector2Array([Vector2(0.0, y0), Vector2(size.x, y0), Vector2(size.x, y1), Vector2(0.0, y1)])
+		var cols := PackedColorArray([band[2], band[2], band[3], band[3]])
+		if grained:
+			var uvs := PackedVector2Array()
+			for p in pts:
+				uvs.append((p + Ui.VIEW_RECT.position) / Sketch.GRAIN_TILE)
+			draw_polygon(pts, cols, uvs, Sketch.grain_texture())
+		else:
+			draw_polygon(pts, cols)
 
 
 func _draw_notes(y: float) -> float:
 	var ids := Game.memos_seen
 	if ids.is_empty():
-		Sketch.text(self, "Aucune note pour l'instant. La première arrive par tube pneumatique.", Vector2(0.0, y + 30.0), 20, Access.soft_col)
+		Sketch.text(self, "Aucune note pour l'instant. La première est déjà dans le tube.", Vector2(0.0, y + 30.0), 20, Access.soft_col)
 		return y + 60.0
 	for k in range(ids.size() - 1, -1, -1):
 		var memo := MemosData.by_id(ids[k])
@@ -113,7 +138,7 @@ func _draw_notes(y: float) -> float:
 			Sketch.title(self, "De : %s" % memo["from"], Vector2(0.0, y + 16.0), 14, Access.accent_col)
 			var ty := y + 42.0
 			for ln: String in lines:
-				Sketch.text(self, ln, Vector2(0.0, ty), 19, Sketch.INK)
+				Sketch.text(self, ln, Vector2(0.0, ty), 19, Access.ink_col)
 				ty += 24.0
 			Sketch.line(self, Vector2(0.0, y + h - 4.0), Vector2(size.x - 10.0, y + h - 4.0), Color(Sketch.INK_SOFT, 0.35), 1.2, 7.0 + k)
 		y += h
@@ -123,18 +148,19 @@ func _draw_notes(y: float) -> float:
 func _draw_souls(y: float) -> float:
 	var list := Game.recent_souls
 	if list.is_empty():
-		Sketch.text(self, "Aucune âme accueillie pour l'instant. Le guichet est ouvert.", Vector2(0.0, y + 30.0), 20, Access.soft_col)
+		Sketch.text(self, "Aucune âme accueillie pour l'instant. Le guichet est ouvert, la lampe aussi.", Vector2(0.0, y + 30.0), 20, Access.soft_col)
 		return y + 60.0
 	for k in range(list.size() - 1, -1, -1):
 		var e: Dictionary = list[k]
-		var death := Typewriter.wrap(Ui.body, "Décès : %s" % e.get("death", ""), 17, TEXT_W)
+		# libellé de la cause : « Décès », ou « Plus belle bêtise » pour une âme animale (absent des anciennes sauvegardes)
+		var death := Typewriter.wrap(Ui.body, "%s : %s" % [e.get("death_label", "Décès"), e.get("death", "")], 17, TEXT_W)
 		var note := Typewriter.wrap(Ui.hand, String(e.get("serve_line", "")), 20, TEXT_W)
 		var h := 34.0 + death.size() * 21.0 + note.size() * 22.0 + 14.0
 		if y + h > 0.0 and y < size.y:
 			var head := "%s · %d ans · %s" % [e.get("name", "?"), int(e.get("age", 0)), e.get("job", "")]
-			Sketch.text(self, head, Vector2(0.0, y + 22.0), 21, Sketch.INK)
+			Sketch.text(self, head, Vector2(0.0, y + 22.0), 21, Access.ink_col)
 			if bool(e.get("dossier", false)):
-				Sketch.title(self, "Dossier prioritaire", Vector2(size.x - 220.0, y + 20.0), 14, Sketch.ACCENT.darkened(0.4), HORIZONTAL_ALIGNMENT_RIGHT, 200.0)
+				Sketch.title(self, "Dossier prioritaire", Vector2(size.x - 220.0, y + 20.0), 14, Access.accent_col, HORIZONTAL_ALIGNMENT_RIGHT, 200.0)
 			var ty := y + 44.0
 			for ln: String in death:
 				Sketch.text(self, ln, Vector2(0.0, ty), 17, Access.soft_col)

@@ -3,14 +3,24 @@ extends Node
 ## Les couples « avant » documentent l'état d'origine (informatifs) ; « après » doivent passer ; « phase2 » sont
 ## les correctifs restant à appliquer dans des fichiers d'autres propriétaires (listés dans docs/ACCESSIBILITE.md).
 
-const WALL := Color("#dedcd3")
-const SOFT := Color("#3f4145")
-const ALERT := Color("#6c342e")
-const DARK_SHADE := Color(0.22, 0.17, 0.12)
-## Modèle de fond « pire cas réaliste » : grain ×0,85 (le grain varie de 0,82 à 1,0, moyenne 0,91 ; le minimum
-## absolu n'occupe que de rares pixels), papier global à 6 % (les taches sombres isolées à 16 % ne couvrent que 1,4 % des pixels).
-const GRAIN_LOW := 0.85
-const PAPER_A := 0.06
+## Couleurs de texte mesurées : celles du jeu (Access), jamais une copie.
+const SOFT := Access.SOFT
+const ALERT := Access.ALERT
+## Modèle de fond V3, « pire cas réaliste » (rendu : Sketch.paint, Sketch.grain_texture, main._add_paper_effects).
+##  - Aplat éclairci de GRAIN_GAIN puis multiplié par le grain. Le grain de la texture va de 0,923 à 0,991 (moyenne 0,958) :
+##    on prend 0,935 (98 % des pixels sont plus clairs ; le minimum n'occupe que des pixels isolés).
+##  - Ombre intérieure violette : une bande de 7 px au plus le long des bords bas et droit (SHADE_OFFSET × SHADE_SPREAD),
+##    SHADE_ALPHA sur le bord, rien au bout. `t` = position dans la forme vers le bord bas-droite (1 = sur le bord) : la bande
+##    n'en occupe que les derniers 15 % (7 px d'un bouton de 45 px), donc aucune ombre en deçà de t = 0,85.
+##  - Par-dessus le texte ET son fond (calque 80 de main.gd) : voile de papier (PAPER_VEIL au plus) et vignette violette
+##    (12 % sur les bords de l'écran). Chaque couple est mesuré sans ce voile puis sous le voile le plus fort : on garde le pire.
+const GRAIN_REAL := 0.935
+const SHADE_BAND := 0.15
+const VIGNETTE_MAX := 0.12
+const SCREEN_A := 1.0 - (1.0 - Sketch.PAPER_VEIL) * (1.0 - VIGNETTE_MAX)
+## Mur du décor : image du fond (au double de la taille du jeu, posée en DecorData.PIECES["fond_haut"]), teintée par l'heure.
+const DECOR_WALL := "res://art/decor/fond_haut.png"
+const WALL := Color("#dedcd3")   # repli si l'image manque
 
 var fails := 0
 var phase2 := 0
@@ -21,34 +31,55 @@ var rows: Array = []
 
 # --- Fonds -----------------------------------------------------------------------
 
-## Fond d'une forme Sketch (grain ×0.82..1,0 ; ombrage jusqu'à 24 % vers le bas-droite : t = position dans l'ombrage).
+## Fond d'une forme Sketch : [pixel le plus sombre, pixel le plus clair]. Sombre : grain réaliste et, tout au bord bas-droite
+## seulement (t > 1 - SHADE_BAND), l'ombre intérieure violette ; clair : l'aplat nu (le grain ne dépasse jamais 1).
 func shaded(fill: Color, t: float = 0.6, relief: bool = true) -> Array:
-	var f := Color(minf(fill.r * 1.08, 1.0), minf(fill.g * 1.08, 1.0), minf(fill.b * 1.08, 1.0), 1.0)
-	var dark := Color(f.r * GRAIN_LOW, f.g * GRAIN_LOW, f.b * GRAIN_LOW, 1.0)
+	var f := Color(minf(fill.r * Sketch.GRAIN_GAIN, 1.0), minf(fill.g * Sketch.GRAIN_GAIN, 1.0), minf(fill.b * Sketch.GRAIN_GAIN, 1.0), 1.0)
+	var dark := f
 	if relief:
-		dark = dark.lerp(DARK_SHADE, t * 0.24)
-	var light := f.lerp(Color(1.0, 1.0, 0.94), 0.2) if relief else f
-	return [_paper(dark), _paper(light, true)]
+		dark = f.lerp(Sketch.SHADOW, Sketch.SHADE_ALPHA * clampf((t - (1.0 - SHADE_BAND)) / SHADE_BAND, 0.0, 1.0))
+	return [Color(dark.r * GRAIN_REAL, dark.g * GRAIN_REAL, dark.b * GRAIN_REAL, 1.0), f]
 
 
-## Aplat sans grain (StyleBoxFlat, draw_rect) : seule la texture de papier globale passe dessus.
+## Aplat sans ombre intérieure (onglets, boutons à plat, feuille des écrans, StyleBox PaperBox) : grainé comme tout aplat V3.
 func flat(c: Color) -> Array:
-	return [_paper(c), _paper(c, true)]
+	return shaded(c, 0.0, false)
 
 
-func _paper(c: Color, light: bool = false) -> Color:
-	if light:
-		return Access.over(Color(1.0, 0.99, 0.93, 0.12), c)
-	return Access.over(Color(0.25, 0.20, 0.14, PAPER_A), c)
+var _wall_img: Image = null
+var _wall_tried := false
 
 
+## Mur du décor autour de `pos` (coordonnées écran) : pixels sombre et clair d'un carré de 40 px de l'image (les 2 % les plus
+## extrêmes sont écartés : ce sont les traits du dessin, pas le mur), sous chaque teinte de l'heure (DecorData.MOMENTS).
+## Le voile d'écran (vignette) est ajouté par pair(), comme pour tout couple.
 func wall(pos: Vector2) -> Array:
-	var dx := pos.x / 1280.0 - 0.5
-	var dy := pos.y / 720.0 - 0.5
-	var t := sqrt(dx * dx + dy * dy) / 0.5
-	var a := 0.24 * clampf((t - 0.55) / 0.45, 0.0, 1.0)
-	var base := Access.over(Color(0.1, 0.08, 0.05, a), WALL)
-	return [_paper(base), _paper(base, true)]
+	if not _wall_tried:
+		_wall_tried = true
+		if FileAccess.file_exists(DECOR_WALL):
+			var img := Image.new()
+			if img.load_png_from_buffer(FileAccess.get_file_as_bytes(DECOR_WALL)) == OK:
+				_wall_img = img
+	var piece: Rect2 = DecorData.PIECES["fond_haut"]["rect"]
+	if _wall_img == null or not piece.has_point(pos):
+		return flat(WALL)
+	var k := Vector2(_wall_img.get_width(), _wall_img.get_height()) / piece.size
+	var px: Array = []
+	for dy in range(-20, 20, 2):
+		for dx in range(-20, 20, 2):
+			var p := Vector2i((pos + Vector2(dx, dy) - piece.position) * k)
+			if p.x >= 0 and p.y >= 0 and p.x < _wall_img.get_width() and p.y < _wall_img.get_height():
+				var c := _wall_img.get_pixelv(p)
+				px.append([Access.luminance(c), c])
+	px.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var dark: Color = px[int(px.size() * 0.02)][1]
+	var light: Color = px[mini(px.size() - 1, int(px.size() * 0.98))][1]
+	var out: Array = []
+	for m: String in DecorData.MOMENTS:
+		var tint: Color = DecorData.MOMENTS[m]["room"]
+		out.append(Color(dark.r * tint.r, dark.g * tint.g, dark.b * tint.b))
+		out.append(Color(light.r * tint.r, light.g * tint.g, light.b * tint.b))
+	return out
 
 
 # --- Contraste ---------------------------------------------------------------------
@@ -56,7 +87,10 @@ func wall(pos: Vector2) -> Array:
 func pair(tag: String, name: String, fg: Color, bgs: Array, size_px: int, bold: bool = false, owner: String = "") -> void:
 	var worst := 99.0
 	for bg: Color in bgs:
-		worst = minf(worst, Access.ratio(Access.over(fg, bg), bg))
+		# sans voile, puis sous le voile d'écran le plus fort (il couvre le texte autant que son fond)
+		for a: float in [0.0, SCREEN_A]:
+			var veil := Color(Sketch.SHADOW, a)
+			worst = minf(worst, Access.ratio(Access.over(veil, Access.over(fg, bg)), Access.over(veil, bg)))
 	var need := 3.0 if (size_px >= 24 or (size_px >= 19 and bold)) else 4.5
 	var ok := worst >= need
 	rows.append([tag, name, worst, need, ok, owner])
@@ -78,16 +112,12 @@ func contrast() -> void:
 	# --- noms d'objets sur le tapis
 	pair("avant", "Nom d'objet (13 px INK sur STONE.darkened(0.12), tapis)", ink, shaded(Sketch.STONE.darkened(0.12), 0.6), 13, false, "item_view.gd")
 	pair("après", "Nom d'objet (14 px INK sur plaquette crème)", ink, cream_plain, 14)
-	# --- consigne et libellés du guichet
-	pair("avant", "Consigne (21 px INK 75 % sur le mur)", Color(ink, 0.75), wall(Vector2(425, 400)), 21, false, "counter.gd")
-	pair("après", "Consigne (19 px INK sur plaquette)", ink, cream_plain, 19)
-	pair("avant", "« Avancer » (15 px INK_SOFT sur boîtier)", Sketch.INK_SOFT, shaded(Sketch.STONE.darkened(0.06), 0.6), 15, false, "counter.gd")
-	pair("après", "« Avancer » (16 px INK sur plaquette)", ink, cream_plain, 16)
+	# --- libellés du guichet (plus de consigne ni d'étiquette « Avancer » : retirées à la demande de l'utilisateur)
 	pair("avant", "Tampon Rythme (ACCENT 90 % sur bois)", Color(Sketch.ACCENT, 0.9), shaded(Sketch.WOOD, 0.4), 20, false, "counter.gd")
 	pair("avant", "Tampon Affinité (STAMP 90 % sur bois)", Color(Sketch.STAMP, 0.9), shaded(Sketch.WOOD, 0.4), 20, false, "counter.gd")
-	pair("après", "Tampon Rythme (ACCENT -30 % sur plaquette)", Color(Sketch.ACCENT.darkened(0.3), 0.9), cream_plain, 20)
-	pair("après", "Tampon Affinité (STAMP -40 % sur plaquette)", Color(Sketch.STAMP.darkened(0.4), 0.9), cream_plain, 20)
-	pair("après", "Tampon Restauré (18 px ACCENT -30 %)", Color(Sketch.ACCENT.darkened(0.3), 0.9), cream_plain, 18)
+	pair("après", "Tampon Rythme (accent_col, liseré crème)", Color(Access.accent_col, 0.9), cream_plain, 20)
+	pair("après", "Tampon Affinité (alert_col, liseré crème)", Color(Access.alert_col, 0.9), cream_plain, 20)
+	pair("après", "Tampon Restauré (18 px accent_col)", Color(Access.accent_col, 0.9), cream_plain, 18)
 	pair("avant", "Bourse (15 px INK_SOFT sur bois)", Sketch.INK_SOFT, shaded(Sketch.WOOD, 0.4), 15, false, "counter.gd")
 	pair("après", "Bourse + initiales (INK sur plaquette)", ink, cream_plain, 15)
 	pair("après", "Bulle de l'âme (18 px INK sur crème)", ink, cream_card, 18)
@@ -106,16 +136,19 @@ func contrast() -> void:
 	pair("avant", "Mot de service : expéditeur 13 px ACCENT", Sketch.ACCENT, cream_card, 13, false, "memo_slip.gd")
 	pair("après", "Mot de service : expéditeur 14 px ACCENT -40 %", Sketch.ACCENT.darkened(0.4), cream_plain, 14)
 	pair("après", "Mot de service : texte 17 px INK", ink, cream_plain, 17)
-	# --- HUD sur le mur
+	# --- HUD sur le mur (bandeau des monnaies : icône + montant, plus aucune légende écrite ; point le plus sombre = coin)
+	var hud_wall := wall(Vector2(Hud.X, Hud.TOTAL_BASE - Hud.TOTAL_ICON))
+	# chiffres du bandeau cernés d'un liseré crème (Hud.HALO) : ils se lisent contre lui ; le mur peint ne compte plus
+	var hud_halo := flat(Access.paper(Sketch.CREAM))
 	pair("avant", "HUD légende (17 px INK_SOFT sur le mur, coin)", Sketch.INK_SOFT, wall(Vector2(40, 24)), 17, false, "main.gd")
-	pair("après", "HUD légende (17 px INK)", ink, wall(Vector2(40, 24)), 17)
-	pair("après", "HUD compteur d'EE (50 px INK)", ink, wall(Vector2(60, 50)), 50)
+	pair("après", "HUD total des Éclats (50 px INK, liseré crème)", ink, hud_halo, Hud.TOTAL_FS)
 	pair("avant", "HUD taux (20 px INK 80 %)", Color(ink, 0.8), wall(Vector2(60, 100)), 20, false, "main.gd")
-	pair("après", "HUD taux (20 px INK)", ink, wall(Vector2(60, 100)), 20)
+	pair("après", "HUD production « +X /s » (20 px INK, liseré crème)", ink, hud_halo, Hud.RATE_FS)
 	pair("avant", "HUD PN / TK (18 px INK_SOFT)", Sketch.INK_SOFT, wall(Vector2(60, 125)), 18, false, "main.gd")
-	pair("après", "HUD PN / TK (18 px INK)", ink, wall(Vector2(60, 125)), 18)
+	pair("après", "HUD Poussière / Tampons / Sceaux (18 px INK, liseré crème)", ink, hud_halo, Hud.ROW_FS)
+	pair("après", "HUD : sans liseré, INK sur le mur peint au coin (nuit, vignette) — mesure du décor, total 50 px", ink, hud_wall, Hud.TOTAL_FS)
 	# --- boutons de navigation et onglets (aplats StyleBoxFlat)
-	for n in [["normal", Sketch.CREAM], ["survol", Sketch.CREAM.lightened(0.25)], ["actif", Sketch.ACCENT.lerp(Sketch.CREAM, 0.55)]]:
+	for n in [["normal", Sketch.CREAM], ["survol", Sketch.CREAM.lerp(Sketch.WHITE, 0.6)], ["actif", Sketch.ACCENT.lerp(Sketch.CREAM, 0.62)]]:
 		pair("après", "Onglets/boutons (%s) texte INK" % n[0], ink, flat(n[1]), 16)
 	pair("avant", "Onglet « Améliorations ! » (STAMP sur crème)", Sketch.STAMP, flat(Sketch.CREAM), 17, false, "main.gd")
 	pair("après", "Onglet « Améliorations ! » (ALERT sur crème)", ALERT, flat(Sketch.CREAM), 17)
@@ -128,6 +161,32 @@ func contrast() -> void:
 	pair("après", "Amélioration : « Niveau x / y » INK sur vert", ink, shaded(sage_btn.lightened(0.15), 0.0, false), 15)
 	pair("après", "Amélioration : coût achetable INK sur vert", ink, shaded(sage_btn.lightened(0.15), 0.0, false), 18)
 	pair("après", "Amélioration : coût inabordable ALERT sur crème-gris", ALERT, shaded(Sketch.PAPER_DARK.lerp(Sketch.CREAM, 0.3), 0.0, false), 18)
+	# --- icônes de monnaie : objets graphiques, 3:1 requis (WCAG 1.4.11). Le contour porte la forme : il est mesuré sur
+	#     chaque fond où une icône est dessinée, puis contre l'aplat qu'il entoure (normal et contraste élevé).
+	var icon_bgs := {
+		"le mur (HUD)": hud_wall,
+		"crème (lignes, mots de service)": cream_card,
+		"bouton vert": shaded(sage_btn, 0.6, false) + shaded(sage_btn.lightened(0.15), 0.0, false),
+		"bouton gris": shaded(Sketch.PAPER_DARK.lerp(Sketch.CREAM, 0.3), 0.6, false) + shaded(Sketch.PAPER_DARK, 0.6, false),
+		"la feuille des écrans": flat(Sketch.PAPER) + flat(Sketch.CREAM.lerp(Sketch.PAPER, 0.25)),
+		"l'établi (bois)": shaded(Sketch.WOOD, 0.6),
+	}
+	var all_icon_bgs: Array = []
+	for bg_name: String in icon_bgs:
+		all_icon_bgs.append_array(icon_bgs[bg_name])
+	for hc: bool in [false, true]:
+		Access.high_contrast = hc
+		var mode := " (contraste élevé)" if hc else ""
+		for id: String in CurrencyIcons.IDS:
+			var icon_name := CurrencyIcons.name_of(id)
+			if hc:
+				pair("après", "Icône %s : contour sur tous les fonds%s" % [icon_name, mode], CurrencyIcons.line_col(id), all_icon_bgs, 24)
+			else:
+				for bg_name: String in icon_bgs:
+					pair("après", "Icône %s : contour sur %s" % [icon_name, bg_name], CurrencyIcons.line_col(id), icon_bgs[bg_name], 24)
+			pair("après", "Icône %s : contour contre ses aplats%s" % [icon_name, mode], CurrencyIcons.line_col(id), [CurrencyIcons.fill_col(id), CurrencyIcons.shade_col(id)], 24)
+		pair("après", "Icône Poussière de nostalgie : grains (sans contour) sur tous les fonds%s" % mode, CurrencyIcons.grain_col(), all_icon_bgs, 24)
+	Access.high_contrast = false
 	# --- fin / intro
 	pair("après", "Intro/fin : SOFT sur PAPER", SOFT, flat(Sketch.PAPER), 18)
 	pair("avant", "Intro/fin : INK_SOFT 80 % sur PAPER", Color(Sketch.INK_SOFT, 0.8), flat(Sketch.PAPER), 18, false, "ending_view.gd / intro.gd")
@@ -140,7 +199,7 @@ func contrast() -> void:
 	pair("avant", "Vues : INK_SOFT 16 px sur PAPER", Sketch.INK_SOFT, flat(Sketch.PAPER), 16, false, "workshop_view.gd…")
 	pair("avant", "Compétences : rangée verrouillée INK_SOFT 60 %", Color(Sketch.INK_SOFT, 0.6), flat(Sketch.PAPER), 15, false, "skill_tree_view.gd")
 	pair("avant", "Dossiers : tampon RESTAURÉ 11 px STAMP", Color(Sketch.STAMP, 0.9), cream_card, 11, false, "dossiers_view.gd")
-	pair("après", "Étage : « Étage verrouillé » / « Requiert » SOFT", soft, shaded(Sketch.PAPER_DARK.darkened(0.04), 0.6, false), 17)
+	pair("après", "Étage : « Étage verrouillé » / « Requiert » SOFT", soft, shaded(Sketch.PAPER_DARK, 0.6, false), 17)
 	pair("après", "Étage : coût inabordable ALERT", alert, shaded(Sketch.PAPER_DARK.lerp(Sketch.CREAM, 0.3), 0.6, false), 17)
 	pair("après", "Étage : nom court SOFT sur crème", soft, cream_card, 15)
 	pair("après", "Vues : SOFT sur PAPER (Atelier, Cycles, Coffre…)", soft, flat(Sketch.PAPER), 16)
@@ -162,7 +221,7 @@ func contrast() -> void:
 	pair("après", "Contraste élevé : secondaire sur CREAM clair", Access.soft(SOFT), shaded(Access.paper(Sketch.CREAM), 0.6), 14)
 	Access.high_contrast = false
 
-	print("\n=== 1. CONTRASTES (WCAG, pire cas : grain ×0,82 + ombrage + papier) ===")
+	print("\n=== 1. CONTRASTES (WCAG, pire cas V3 : grain ×0,935 + ombre du bord + voile d'écran %.1f %%) ===" % (SCREEN_A * 100.0))
 	for r: Array in rows:
 		var mark := "ok   " if r[4] else "ÉCHEC"
 		if r[0] == "avant":
@@ -239,11 +298,19 @@ func overlaps() -> void:
 			hit("remarque « %s »" % ln.left(18), Rect2(SoulCard.PAD, y - Ui.hand.get_ascent(fs + 4) - 2.0, tw2, Ui.hand.get_height(fs + 4)), "tampon CLASSÉ", stamp_rect, "(fiche %d)" % i)
 		if overlap_problems > 12:
 			break
-	var card_bottom := Counter.CARD_POS.y + worst_h
-	print("  fiche : hauteur max %.0f (limite %.0f), bas à y=%.0f (chat : oreilles à 372), police min %d px, en-tête le plus long finit à x=%.0f, tampon x≥%.0f" % [worst_h, SoulCard.MAX_H, card_bottom, minfs, hdr_end, stamp_rect.position.x])
-	if card_bottom > 368.0:
+	# la fiche pleine (penchée : coins à ±4 px) ne couvre ni le chat noir de l'horloge (dessin entier, queue comprise) ni
+	# le tampon Rythme sur la face du guichet (y ≥ 449)
+	var card_bottom := Counter.CARD_POS.y + 4.0 + SoulCard.MAX_H
+	var card_full := Rect2(Counter.CARD_POS.x - 2.0, Counter.CARD_POS.y - 6.0, SoulCard.CARD_W + 9.0, SoulCard.MAX_H + 12.0)
+	var cat_r: Rect2 = DecorData.HOTSPOTS["ghost_cat"]
+	var cat_full := Rect2(cat_r.position, Vector2(cat_r.size.x, 90.0))
+	print("  fiche : hauteur max %.0f (limite %.0f), bas à y=%.0f (tampon Rythme ≥ 449), haut à y=%.0f (chat noir ≤ %.0f), police min %d px, en-tête le plus long finit à x=%.0f, tampon x≥%.0f" % [worst_h, SoulCard.MAX_H, card_bottom, Counter.CARD_POS.y - 4.0, cat_full.end.y, minfs, hdr_end, stamp_rect.position.x])
+	if card_full.intersects(cat_full):
 		overlap_problems += 1
-		print("  CHEVAUCHEMENT: bas de fiche %.0f > 368 (chat)" % card_bottom)
+		print("  CHEVAUCHEMENT: la fiche pleine couvre le chat noir de l'horloge")
+	if card_bottom > 449.0:
+		overlap_problems += 1
+		print("  CHEVAUCHEMENT: bas de fiche %.0f > 449 (tampon Rythme)" % card_bottom)
 	# en-tête étape 0/1 (la plus longue) contre la largeur
 	for dossier in [false, true]:
 		card.is_dossier = dossier
@@ -257,10 +324,12 @@ func overlaps() -> void:
 			print("  PROBLÈME: en-tête trop long (passe à la ligne)")
 	card.queue_free()
 
-	# bulle de l'âme, mot de service, décor
-	var clock := Rect2(770.0, 40.0, 80.0, 80.0)
-	var poster := Rect2(770.0, 136.0, 84.0, 64.0)
-	var lamp := Rect2(394.0, 50.0, 92.0, 41.0)
+	# bulle de l'âme, mot de service, décor (zones du décor : DecorData, au plus près du dessin ; la lampe se balance
+	# d'au plus ±10 px quand on la touche)
+	var clock: Rect2 = DecorData.HOTSPOTS["clock"]
+	var clock_cat: Rect2 = DecorData.HOTSPOTS["ghost_cat"]
+	var poster: Rect2 = DecorData.HOTSPOTS["poster"]
+	var lamp: Rect2 = (DecorData.HOTSPOTS["lamp"] as Rect2).grow_individual(10.0, 0.0, 10.0, 0.0)
 	var fermer := Rect2(716.0, 24.0, 128.0, 42.0)
 	var worst_bubble := 0.0
 	for n in range(1, 7):
@@ -268,8 +337,26 @@ func overlaps() -> void:
 		worst_bubble = maxf(worst_bubble, bh2)
 		var br := Rect2(Counter.BUBBLE_X, Counter.BUBBLE_Y, Counter.BUBBLE_W, bh2)
 		hit("bulle (%d lignes)" % n, br, "horloge", clock)
-		hit("bulle (%d lignes)" % n, br, "affiche", poster)
+		hit("bulle (%d lignes)" % n, br, "chat de l'horloge", clock_cat)
+		# (l'affiche est à sa place de la planche A, derrière la bulle de l'âme quand elle parle : voulu ; les bulles des
+		# curiosités, elles, ne la couvrent jamais, EasterEggs.PROTECTED)
 		hit("bulle (%d lignes)" % n, br, "lampe", lamp)
+	# les âmes trop larges sont affichées plus petites (DecorData.SOUL_SCALE) : mesuré pour la mise en place d'aujourd'hui
+	var fit: Dictionary = DecorData.SOUL_FIT_LAYOUT
+	var fit_ok: bool = fit["rest"] == Counter.SPIRIT_REST and fit["feet"] == SpiritView.FEET and fit["box"] == SpiritView.BOX \
+			and is_equal_approx(float(fit["base_lift"]), SpiritView.BASE_LIFT) \
+			and fit["card"] == Rect2(Counter.CARD_POS, Vector2(SoulCard.CARD_W, SoulCard.MAX_H)) \
+			and fit["bubble"] == Rect2(Counter.BUBBLE_X, Counter.BUBBLE_Y, Counter.BUBBLE_W, 26.0 + 3.0 * 22.0 + 12.0)
+	for id: String in DecorData.SOUL_SCALE:
+		if not SpiritRoster.SOULS.has(id):
+			fit_ok = false
+	var smallest := 1.0
+	for id: String in DecorData.SOUL_SCALE:
+		smallest = minf(smallest, float(DecorData.SOUL_SCALE[id]))
+	print("  âmes au guichet : %d affichées plus petites (la plus réduite à %.2f), mesure à jour : %s" % [DecorData.SOUL_SCALE.size(), smallest, fit_ok])
+	if not fit_ok:
+		overlap_problems += 1
+		print("  ÉCART : la mise en place du guichet a changé depuis la mesure des âmes (relancer dev/styles/v3_src/export_decor.py)")
 	# mot de service (260 px) : tous les mots du jeu
 	var memo_h := 0.0
 	var from_w := 0.0
@@ -304,12 +391,24 @@ func overlaps() -> void:
 
 	# bulles des curiosités : jamais sur un texte protégé, pour chaque réplique et chaque point d'origine
 	var spots := {
-		"clock": Vector2(810, 80), "window": Vector2(135, 235), "lamp": Vector2(440, 70), "plant_wall": Vector2(795, 266),
-		"cabinet_left": Vector2(100, 375), "cabinet_right": Vector2(790, 365), "poster": Vector2(809, 167),
-		"sign": Vector2(440, 505), "stamp": Vector2(758, 402), "ee_counter": Vector2(182, 59), "gear": Vector2(1190, 60),
-		"building_title": Vector2(980, 60), "belt_button": Vector2(150, 563), "pet_cat": Vector2(150, 350),
+		"ee_counter": Vector2(182, 59), "gear": Vector2(1190, 60),
+		"building_title": Vector2(980, 60), "belt_button": Vector2(150, 563), "pet_cat": (DecorData.HOTSPOTS["ghost_cat"] as Rect2).get_center(),
 		"konami": Vector2(640, 200), "word_chat": Vector2(640, 640),
 	}
+	# zones du décor : la bulle part du milieu de la zone cliquée (EasterEggs.add_hotspot)
+	for id: String in DecorData.HOTSPOTS:
+		spots[id] = (DecorData.HOTSPOTS[id] as Rect2).get_center()
+	for id: String in DecorData.DESK_HOTSPOTS:
+		spots[id] = ((DecorData.DESK_HOTSPOTS[id] as Array)[1] as Rect2).get_center()
+	# chaque curiosité a sa zone (ou son déclencheur), chaque zone du décor a ses répliques
+	for id: String in FlavorData.EGGS:
+		if not spots.has(id):
+			overlap_problems += 1
+			print("  CURIOSITÉ SANS ZONE : ", id)
+	for id: String in spots:
+		if not FlavorData.EGGS.has(id):
+			overlap_problems += 1
+			print("  ZONE SANS RÉPLIQUE : ", id)
 	var egg_checked := 0
 	var egg_bad := 0
 	var slip_rect := [Rect2(MemoSlip.TOP_X, MemoSlip.REST_Y, MemoSlip.W, 120.0)]
@@ -367,17 +466,29 @@ func overlaps() -> void:
 		for k2: String in items:
 			if k2 < k:
 				hit(k, r, k2, items[k2])
-	# consigne : largeur de la plaquette contre le chat (x ≤ 212) et l'encrier (x ≥ 640)
-	var hint_w := 0.0
-	for t in ["Clique sur l'âme : elle dira ce qu'elle cherche", "Maintiens le bouton (ou Espace) : le tapis avance", "Trouve l'objet sur le tapis, ou insiste pour un indice précis", "Trouve l'objet sur le tapis", "L'âme patiente pendant la réparation…"]:
-		hint_w = maxf(hint_w, minf(Ui.body.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, Counter.HINT_FS).x + 24.0, Counter.HINT_MAX_W))
-	var hint_r := Rect2(425.0 - hint_w * 0.5, Counter.HINT_Y - 24.0, hint_w, 28.0)
-	hit("consigne", hint_r, "chat (queue)", Rect2(188.0, 388.0, 24.0, 24.0))
-	hit("consigne", hint_r, "tampon encreur", Rect2(640.0, 410.0, 142.0, 14.0))
-	hit("consigne", hint_r, "barre de patience", Rect2(390.0, 350.0, 100.0, 12.0))
-	print("  consigne : plaquette %s" % hint_r)
-	# HUD contre la fiche d'âme
-	hit("HUD (méta, y 138..156)", Rect2(34.0, 138.0, 300.0, 18.0), "fiche d'âme (haut)", Rect2(24.0, Counter.CARD_POS.y + 2.0, SoulCard.CARD_W, 10.0))
+	# bandeau des monnaies (Hud), pires nombres : la ligne du total (icône de 40 px, « +X /s » compris) s'arrête avant la lampe,
+	# les rangées restent à gauche du mot de service, la dernière au-dessus de la fiche d'âme, et aucune ne touche sa voisine
+	# (chaque rectangle part de l'icône, plus haute que les chiffres, et va jusqu'au bord droit mesuré, queue du « Q » comprise)
+	var hud_total := CurrencyIcons.icon_rect(CurrencyIcons.EE, Vector2(Hud.X, Hud.TOTAL_BASE), Hud.TOTAL_FS, Ui.title, Hud.TOTAL_ICON)
+	hud_total = hud_total.expand(Vector2(Hud.total_right("8.88e45", "+8.88e45 /s"), Hud.TOTAL_BASE + 6.0))
+	var hud_pn := CurrencyIcons.icon_rect(CurrencyIcons.PN, Vector2(Hud.X + 2.0, Hud.ROW_BASE), Hud.ROW_FS)
+	hud_pn = hud_pn.expand(Vector2(Hud.pn_right("8.88e45", Hud.glue_text("8.88e45")), Hud.ROW_BASE + 4.0))
+	var meta_base := Hud.ROW_BASE + Hud.ROW_PITCH
+	var hud_meta := CurrencyIcons.icon_rect(CurrencyIcons.TK, Vector2(Hud.X + 2.0, meta_base), Hud.ROW_FS)
+	hud_meta = hud_meta.expand(Vector2(Hud.meta_right("88888888", "88888"), meta_base + 4.0))
+	hit("HUD (total + production)", hud_total, "lampe", lamp)
+	hit("HUD (rangée Poussière)", hud_pn, "lampe", lamp)
+	hit("HUD (rangée Poussière)", hud_pn, "HUD (total)", hud_total)
+	hit("HUD (rangée Tampons / Sceaux)", hud_meta, "HUD (rangée Poussière)", hud_pn)
+	hit("HUD (rangée Tampons / Sceaux)", hud_meta, "fiche d'âme (haut)", Rect2(Counter.CARD_POS.x, Counter.CARD_POS.y + 2.0, SoulCard.CARD_W, 10.0))
+	for hr: Rect2 in [hud_total, hud_pn, hud_meta]:
+		if hr.end.x > Hud.MAX_RIGHT or hr.end.y > Hud.BOTTOM:
+			overlap_problems += 1
+			print("  DÉBORD du bandeau des monnaies : ", hr, " (limites x ", Hud.MAX_RIGHT, ", y ", Hud.BOTTOM, ")")
+		if not (EasterEggs.PROTECTED[0] as Rect2).encloses(hr):
+			overlap_problems += 1
+			print("  bandeau des monnaies hors de la zone protégée des bulles de curiosité : ", hr)
+	print("  bandeau des monnaies : total %s | Poussière %s | Tampons / Sceaux %s" % [hud_total, hud_pn, hud_meta])
 	print("  → %d chevauchement(s) détecté(s)" % overlap_problems)
 
 
@@ -387,7 +498,6 @@ func sizes() -> void:
 	print("\n=== 3. TAILLES DE TEXTE / INTERLIGNAGE ===")
 	var small := [
 		["item_view.gd", "étiquette d'objet", 14, "corrigé (était 13)"],
-		["counter.gd", "Avancer", 16, "corrigé (était 15)"],
 		["soul_card.gd", "en-tête de fiche", 14, "corrigé (était 12)"],
 		["soul_card.gd", "texte de la fiche (min)", SoulCard.MIN_FS, "corrigé (était 12)"],
 		["memo_slip.gd", "expéditeur", 14, "corrigé (était 13)"],
@@ -398,7 +508,7 @@ func sizes() -> void:
 	# balayage des sources : tout appel de dessin de texte dont la taille littérale est < 14 px
 	var small_found := 0
 	var rx := RegEx.new()
-	rx.compile("(Sketch\\.(text|title|para)\\(|draw_string\\(|draw_multiline_string\\()[^\\n]*?[ ,](8|9|10|11|12|13)[,)]")
+	rx.compile("(Sketch\\.(text|title|para)\\(|CurrencyIcons\\.(text|text_fit|para)\\(|draw_string\\(|draw_multiline_string\\()[^\\n]*?[ ,](8|9|10|11|12|13)[,)]")
 	var dirs := ["res://scripts/ui", "res://scripts"]
 	for dpath in dirs:
 		for f in DirAccess.get_files_at(dpath):
@@ -447,10 +557,14 @@ func sizes() -> void:
 	# cibles cliquables
 	var targets := {
 		"onglet Immeuble/Améliorations": Vector2(148, 36), "lots d'achat ×1/×10/×100": Vector2(58, 32),
-		"boutons de navigation": Vector2(118, 34), "rouage": Vector2(46, 42), "bouton Avancer": Vector2(80, 80),
+		"boutons de navigation": Vector2(118, 34), "rouage": Vector2(46, 42), "bouton rond du tapis": Vector2(80, 80),
 		"Fermer": Vector2(128, 42), "bouton d'étage": Vector2(134, 54), "bouton d'amélioration": UpgradeRow.BTN.size,
-		"chat": Vector2(112, 60), "curiosité « lampe »": Vector2(92, 41), "curiosité « tampon »": Vector2(56, 48),
+		"chat noir (caresse)": (DecorData.HOTSPOTS["ghost_cat"] as Rect2).size,
 	}
+	for id: String in DecorData.HOTSPOTS:
+		targets["curiosité « %s »" % id] = (DecorData.HOTSPOTS[id] as Rect2).size
+	for id: String in DecorData.DESK_HOTSPOTS:
+		targets["curiosité « %s »" % id] = ((DecorData.DESK_HOTSPOTS[id] as Array)[1] as Rect2).size
 	for k: String in targets:
 		var v: Vector2 = targets[k]
 		if v.x < 32.0 or v.y < 32.0:
@@ -509,6 +623,19 @@ func colorblind() -> void:
 		print("  bouton achetable/non achetable (%s) : ΔE fonds %.1f → second indice : contour 3,2 px / 1,6 px et texte rouge foncé" % [kind, delta_e(a, b)])
 	var ink_alert := Access.ratio(ALERT, Sketch.CREAM)
 	print("  texte d'alerte ALERT vs INK sur crème : ratio %.2f ; sous les 3 daltonismes l'alerte reste distinguée par le symbole « ! » / « • » ajouté aux onglets" % ink_alert)
+	# icônes de monnaie : la silhouette les distingue (éclat pointu, tas et grains, tampon à poignée, sceau à rubans) ;
+	# la teinte n'est qu'un second indice, mesuré ici pour information
+	for kind in ["normal", "protan", "deutan", "tritan"]:
+		var mn := 999.0
+		for i in CurrencyIcons.IDS.size():
+			for j in range(i + 1, CurrencyIcons.IDS.size()):
+				var a := CurrencyIcons.fill_col(CurrencyIcons.IDS[i])
+				var b := CurrencyIcons.fill_col(CurrencyIcons.IDS[j])
+				if kind != "normal":
+					a = Access.simulate(a, kind)
+					b = Access.simulate(b, kind)
+				mn = minf(mn, delta_e(a, b))
+		print("  icônes de monnaie (%s) : ΔE min entre aplats %.1f → second indice ; premier indice : la forme, puis le nom au survol" % [kind, mn])
 	# état désactivé ≥ 3:1
 	var dis := Access.ratio(Access.over(Color(Sketch.INK, 0.75), Sketch.PAPER_DARK), Sketch.PAPER_DARK)
 	print("  texte désactivé proposé (INK 75 %% sur PAPER_DARK) : %.2f:1 (≥ 3 requis, 4,5 visé)" % dis)
@@ -545,6 +672,106 @@ func _key(m: Node, code: int) -> void:
 	m._unhandled_key_input(ev)
 
 
+## Infobulle que Godot afficherait, souris posée en `pos` (écran) : le contrôle survolé, puis ses parents tant qu'il laisse passer.
+func _tooltip_at(pos: Vector2) -> String:
+	var ev := InputEventMouseMotion.new()
+	ev.position = pos
+	ev.global_position = pos
+	get_viewport().push_input(ev, true)   # coordonnées du jeu (la fenêtre headless ne fait que 64 px)
+	var c := get_viewport().gui_get_hovered_control()
+	while c != null:
+		var tip := c.get_tooltip(c.get_global_transform().affine_inverse() * pos)
+		if tip != "" or c.mouse_filter == Control.MOUSE_FILTER_STOP:
+			return tip
+		c = c.get_parent_control()
+	return ""
+
+
+func _click(pos: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = pressed
+		ev.position = pos
+		ev.global_position = pos
+		get_viewport().push_input(ev, true)
+
+
+## Icônes de monnaie dans la scène réelle : au survol, chaque icône du bandeau (et son montant) donne le nom complet de sa
+## monnaie ; les zones de survol ne se chevauchent pas ; le clic sur le total déclenche toujours la curiosité du compteur ;
+## dans la liste des étages, l'icône du coût donne aussi son nom (et le reste de la ligne, la fiche de l'étage).
+func _hud_runtime(m: Node) -> void:
+	Game.levels[Game.F_WORKSHOP] = 1
+	Game.pn = BigNum.from_float(1234.0)
+	Game.tk = 12
+	Game.se = 3
+	await get_tree().process_frame
+	await get_tree().process_frame
+	m._hud.refresh()   # les positions sont lues sur ce que le bandeau affiche à cet instant
+	var meta_base := Hud.ROW_BASE + Hud.ROW_PITCH
+	var se_x := Hud.X + 2.0 + CurrencyIcons.width("{tk} 12", Hud.ROW_FS) + Hud.META_GAP
+	var icons := {
+		"ee": CurrencyIcons.icon_rect("ee", Vector2(Hud.X, Hud.TOTAL_BASE), Hud.TOTAL_FS, Ui.title, Hud.TOTAL_ICON),
+		"pn": CurrencyIcons.icon_rect("pn", Vector2(Hud.X + 2.0, Hud.ROW_BASE), Hud.ROW_FS),
+		"tk": CurrencyIcons.icon_rect("tk", Vector2(Hud.X + 2.0, meta_base), Hud.ROW_FS),
+		"se": CurrencyIcons.icon_rect("se", Vector2(se_x, meta_base), Hud.ROW_FS),
+	}
+	var hud_ok := true
+	var seen := PackedStringArray()
+	var zones: Array = []
+	for id: String in CurrencyIcons.IDS:
+		var icon: Rect2 = icons[id]
+		var tip := _tooltip_at(icon.get_center())
+		seen.append("%s « %s »" % [id, tip])
+		var zone: Rect2 = (m._hud._tips[id] as Control).get_global_rect()
+		# la zone de survol couvre toute l'icône, mesure au moins 24 px de côté et ne déborde sur aucune autre
+		if tip != CurrencyIcons.name_of(id) or not zone.grow(0.5).encloses(icon) or zone.size.x < 24.0 or zone.size.y < 20.0:
+			hud_ok = false
+		for other: Rect2 in zones:
+			if zone.intersects(other):
+				hud_ok = false
+				print("  CHEVAUCHEMENT de zones de survol du bandeau : ", zone, " × ", other)
+		zones.append(zone)
+	var rate_tip := _tooltip_at(Vector2(Hud.rate_x(String(m._hud._total)) + 8.0, Hud.TOTAL_BASE - 6.0))
+	var amount_tip := _tooltip_at(Vector2(Hud.X + 2.0 + CurrencyIcons.width("{pn} 1.2", Hud.ROW_FS), Hud.ROW_BASE - 5.0))
+	if rate_tip != "%s par seconde" % CurrencyIcons.name_of("ee") or amount_tip != CurrencyIcons.name_of("pn"):
+		hud_ok = false
+	print("  survol du bandeau des monnaies : %s | « +X /s » « %s » | montant de Poussière « %s » → %s" % [", ".join(seen), rate_tip, amount_tip, hud_ok])
+	if not hud_ok:
+		overlap_problems += 1
+	# aucun nom de monnaie n'est écrit dans le bandeau : il n'y reste que des montants
+	var written := false
+	for s: String in [m._hud._total, m._hud._rate, m._hud._pn, m._hud._tk, m._hud._se]:
+		for id: String in CurrencyIcons.IDS:
+			if CurrencyIcons.name_of(id) in s:
+				written = true
+	# clic sur le total (zone de survol) puis à côté (zone de la curiosité seule) : la curiosité « ee_counter » répond deux fois
+	var before := int(m._eggs._counts.get("ee_counter", 0))
+	_click((icons["ee"] as Rect2).get_center())
+	_click(Vector2(322.0, 40.0))
+	var egg_ok := int(m._eggs._counts.get("ee_counter", 0)) == before + 2
+	print("  bandeau sans nom écrit : %s | clic sur le total → curiosité du compteur : %s" % [not written, egg_ok])
+	if written or not egg_ok:
+		overlap_problems += 1
+	# liste des étages : icône du coût → nom de la monnaie ; ailleurs sur la ligne → fiche de l'étage
+	var row: FloorRow = m._rows[0]
+	var cost_tip := ""
+	var amount_tip2 := ""
+	for h: Array in row._hits:
+		var zone: Rect2 = h[0]
+		if zone.position.x > FloorRow.BTN.position.x:
+			cost_tip = _tooltip_at(row.get_global_transform() * (zone.position + Vector2(9.0, zone.size.y * 0.5)))   # sur l'icône
+			amount_tip2 = _tooltip_at(row.get_global_transform() * (zone.end - Vector2(4.0, zone.size.y * 0.5)))     # sur le montant
+			if zone.size.x < 24.0 or not FloorRow.BTN.encloses(zone):
+				cost_tip = "zone de survol trop petite ou hors du bouton : %s" % zone
+	var row_tip := _tooltip_at(row.get_global_transform() * Vector2(60.0, 30.0))
+	var list_ok := cost_tip == CurrencyIcons.name_of("ee") and amount_tip2 == cost_tip and row_tip == row.tooltip_text and row._hits.size() == 2
+	print("  liste des étages : icône du coût « %s », son montant « %s » | reste de la ligne = fiche de l'étage : %s" % [cost_tip, amount_tip2, list_ok])
+	if not list_ok:
+		overlap_problems += 1
+	_tooltip_at(Vector2(640.0, 400.0))   # la souris quitte le bandeau
+
+
 ## Intégration : raccourcis clavier, rangement du mot de service, mouvements réduits (scène principale réelle).
 func runtime() -> void:
 	print("\n=== 6. CLAVIER ET MOUVEMENTS RÉDUITS (scène principale) ===")
@@ -555,6 +782,7 @@ func runtime() -> void:
 	for c in m.get_children():
 		if c is Intro:
 			c.free()   # l'introduction d'une nouvelle partie bloque volontairement les raccourcis
+	await _hud_runtime(m)
 	var ok := true
 	_key(m, KEY_2)
 	ok = ok and m._upgrade_scroll.visible and not m._floor_scroll.visible
@@ -569,7 +797,7 @@ func runtime() -> void:
 	var docked: bool = m._slip.dock_overlay
 	var slip_r: Rect2 = m._slip.screen_rect()
 	var fermer := Rect2(716.0, 24.0, 128.0, 42.0)
-	var clock := Rect2(770.0, 40.0, 80.0, 80.0)
+	var clock: Rect2 = DecorData.HOTSPOTS["clock"]
 	print("  touche E : Registre ouvert = %s | mot de service rangé à droite = %s (x=%.0f) | recouvre Fermer = %s | horloge = %s" % [reg_open, docked, slip_r.position.x, slip_r.intersects(fermer), slip_r.intersects(clock)])
 	if not (reg_open and docked and not slip_r.intersects(fermer) and not slip_r.intersects(clock)):
 		overlap_problems += 1

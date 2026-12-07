@@ -25,7 +25,7 @@ const F_LOVE := 6
 const F_DIRECTION := 7
 
 const STAT_DEFAULTS := {
-	"prod_mult": 1.0, "reward_mult": 1.0, "offline_eff": 0.20, "patience_grace": 0.0,
+	"prod_mult": 1.0, "reward_mult": 1.0, "patience_grace": 0.0,
 	"spawn_delay_mult": 1.0, "reveal_chance": 0.0, "auto_pick_level": 0.0,
 	"repair_cost_mult": 1.0, "repair_speed_mult": 1.0, "combo_max": 1.0,
 	"rare_soul_chance": 0.006, "double_stamp_chance": 0.0, "grind_unclaimed": 0.0,
@@ -68,6 +68,8 @@ var recent_souls: Array[Dictionary] = []
 var levels: Array[int] = []
 var skills: Dictionary = {}              # id -> niveau
 var dossiers_done: Array[int] = []
+var stories_heard: Array[int] = []       # dossiers dont le fantôme a déjà raconté son histoire au guichet (jamais rejouée)
+var story_reading: bool = false          # session : un fantôme de dossier raconte son histoire (rythme et bonus gelés)
 var current_job: Dictionary = {}
 var souls_served: int = 0
 var jobs_done: int = 0
@@ -110,11 +112,12 @@ func _process(delta: float) -> void:
 		playtime += delta
 	cat_cooldown = maxf(cat_cooldown - delta, 0.0)
 	unspent_secs += delta
-	if combo_timer > 0.0 and not has_job():   # le rythme ne s'use pas pendant qu'un objet est à l'Atelier (la réparation dure 3 s ou plus)
+	# le rythme ne s'use ni pendant qu'un objet est à l'Atelier (la réparation dure 3 s ou plus), ni pendant la lecture d'une histoire
+	if combo_timer > 0.0 and not has_job() and not story_reading:
 		combo_timer -= delta
 		if combo_timer <= 0.0:
 			combo = 0
-	if buff_left > 0.0:
+	if buff_left > 0.0 and not story_reading:
 		buff_left -= delta
 		if buff_left <= 0.0:
 			buff_mult_val = 1.0
@@ -164,7 +167,6 @@ func _rebuild_stats() -> void:
 		var b: Dictionary = DossiersData.by_id(did).get("bonus", {})
 		if not b.is_empty():
 			_apply_effect(b["stat"], b["mode"], float(b["value"]), 1)
-	_stats["offline_eff"] = minf(_stats["offline_eff"], 1.2)
 	_stats_dirty = false
 
 
@@ -428,6 +430,16 @@ func buy_skill(id: String) -> bool:
 
 func dossier_done(id: int) -> bool:
 	return id in dossiers_done
+
+
+## Le fantôme de ce dossier a-t-il déjà raconté son histoire au guichet ? (lecture obligatoire, une seule fois par partie)
+func story_heard(id: int) -> bool:
+	return id in stories_heard
+
+
+func mark_story_heard(id: int) -> void:
+	if not (id in stories_heard):
+		stories_heard.append(id)
 
 
 # --- Atelier -----------------------------------------------------------------
@@ -818,13 +830,7 @@ func log_soul(entry: Dictionary) -> void:
 		recent_souls.pop_front()
 
 
-# --- Hors-ligne --------------------------------------------------------------
-
-func apply_offline(seconds: float) -> BigNum:
-	var gain := total_prod().mul_f(seconds * stat("offline_eff"))
-	add_ee(gain)
-	return gain
-
+# Aucun gain hors ligne : le jeu ne rapporte que pendant qu'on y joue (décision de l'utilisateur).
 
 # --- Sérialisation -----------------------------------------------------------
 
@@ -835,7 +841,7 @@ func to_dict() -> Dictionary:
 		"prestige_count": prestige_count, "cosmic_count": cosmic_count, "rules": rules, "ending": ending,
 		"memos_seen": memos_seen, "events_fired": events_fired, "recent_souls": recent_souls,
 		"levels": levels, "skills": skills,
-		"dossiers_done": dossiers_done, "current_job": current_job,
+		"dossiers_done": dossiers_done, "stories_heard": stories_heard, "current_job": current_job,
 		"souls_served": souls_served, "jobs_done": jobs_done, "souls_since_dossier": souls_since_dossier,
 		"playtime": playtime, "mistakes_total": mistakes_total, "best_combo": best_combo, "cat_pets": cat_pets,
 		"tickles": tickles, "arm_grabs": arm_grabs, "belt_distance": belt_distance, "buy_amount": buy_amount,
@@ -898,6 +904,10 @@ func from_dict(d: Dictionary) -> void:
 	dossiers_done = []
 	for did in d.get("dossiers_done", []):
 		dossiers_done.append(int(did))
+	stories_heard = []
+	for sid in d.get("stories_heard", []):
+		stories_heard.append(int(sid))
+	story_reading = false
 	# état de session : jamais hérité d'une autre partie (changement d'emplacement dans la même session)
 	combo = 0
 	combo_timer = 0.0
@@ -917,6 +927,12 @@ func from_dict(d: Dictionary) -> void:
 			"placed": int(job.get("placed", 0)), "assembled": bool(job.get("assembled", false)),
 			"progress": float(job.get("progress", 0.0)),
 		}
+		# l'âme qui reviendra chercher l'objet réparé : son personnage et la graine de sa fiche (écrits par `Counter`) ;
+		# absents des anciennes sauvegardes, le comptoir tire alors un personnage de l'émotion
+		if job.has("perso"):
+			current_job["perso"] = String(job["perso"])
+		if job.has("lore_seed"):
+			current_job["lore_seed"] = int(job["lore_seed"])
 	var amount := int(d.get("buy_amount", 1))
 	buy_amount = amount if amount in [0, 1, 10, 100] else 1
 	invalidate()

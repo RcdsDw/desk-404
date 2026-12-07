@@ -2,6 +2,17 @@ extends Node
 ## Vérifie la composition du tapis : objet attendu présent une fois, intrus uniques, aucune marque qui le trahit,
 ## difficulté croissante, Tri Magnétique modéré (outil de dev, headless, sauvegarde isolée).
 
+
+## Tient (ou relâche) le bouton du tapis comme un joueur : la touche Espace, lue par `Counter._is_holding()`.
+## (`_hold_mouse` seul ne tient pas en headless : le comptoir le relâche dès que la souris n'est pas réellement enfoncée.)
+func _hold(on: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_SPACE
+	ev.physical_keycode = KEY_SPACE
+	ev.pressed = on
+	Input.parse_input_event(ev)
+
+
 func _ready() -> void:
 	Engine.time_scale = 3.0
 	SaveManager.save_path = "user://test_save.json"
@@ -96,14 +107,16 @@ func _ready() -> void:
 	counter.clue_level = 2
 	counter._clue_text = "indice"
 	counter._wait_time = 0.0
-	counter._hold_mouse = false
+	_hold(false)
 	var x0: float = counter._belt_x[0]
 	await get_tree().create_timer(0.5).timeout
 	print("tapis immobile sans bouton: ", is_equal_approx(counter._belt_x[0], x0), " (vitesse ", snappedf(counter._belt_v, 0.1), ")")
-	counter._hold_mouse = true
+	_hold(true)
 	await get_tree().create_timer(0.8).timeout
 	print("tapis qui avance en tenant le bouton: ", counter._belt_x[0] != x0, " | vitesse ", snappedf(counter._belt_v, 1.0), " px/s (max ", Game.belt_max_speed(), ")")
-	counter._hold_mouse = false
+	if counter._belt_x[0] == x0:
+		problems += 1
+	_hold(false)
 	await get_tree().create_timer(2.5).timeout
 	print("arrêt après relâchement: vitesse ", snappedf(counter._belt_v, 0.1))
 	# achats d'équipement
@@ -131,12 +144,14 @@ func _ready() -> void:
 		if v.visible and v.item_id == counter.target_item:
 			target_view = v
 	for t in 40:
-		counter._hold_mouse = true
+		_hold(true)
 		counter._arm_tried = false
 		await get_tree().create_timer(0.5).timeout
 		if counter.state != Counter.State.WAITING:
 			break
 	print("bras: objet attrapé et âme servie: ", Game.souls_served > served_before or counter.state == Counter.State.LEAVING, " | état ", counter.state)
-	counter._hold_mouse = false
+	if not (Game.souls_served > served_before or counter.state == Counter.State.LEAVING):
+		problems += 1
+	_hold(false)
 	print("PROBLÈMES: ", problems)
 	get_tree().quit()

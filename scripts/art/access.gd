@@ -17,26 +17,29 @@ static var path: String = PATH
 static var _loaded: bool = false
 
 ## Couleurs de texte « vivantes » (suivent le contraste élevé) : à utiliser pour tout texte de lecture.
-## soft_col : texte secondaire (≥ 5:1 sur crème ombré) ; alert_col : coût inabordable / alerte (≥ 5:1).
-const SOFT := Color("#3f4145")
+## Palette V3 : encre brune, jamais de gris neutre. Mesurées par dev/a11y_test sur chaque fond du jeu (≥ 4,5:1).
+## soft_col : texte secondaire (brun plus clair que l'encre) ; alert_col : coût inabordable / alerte (brique sombre) ;
+## accent_col : ACCENT assombri pour le texte et l'anneau de focus (ardoise violette).
+const SOFT := Color("#564a44")
 const ALERT := Color("#6c342e")
-static var ink_col: Color = Color("#34363a")
+const ACCENT_TEXT := Color("#50476f")
+static var ink_col: Color = Color("#443b37")
 static var soft_col: Color = SOFT
 static var alert_col: Color = ALERT
-static var accent_col: Color = Color("#4f4a73")   # ACCENT assombri pour le texte (≥ 5:1 sur PAPER)
+static var accent_col: Color = ACCENT_TEXT
 
 
 static func _apply() -> void:
 	if high_contrast:
-		ink_col = Color("#1c1d20")
-		soft_col = Color("#1c1d20")
+		ink_col = Color("#25201e")
+		soft_col = Color("#25201e")
 		alert_col = Color("#4e211c")
-		accent_col = Color("#2f2b4d")
+		accent_col = Color("#332b52")
 	else:
-		ink_col = Color("#34363a")
+		ink_col = Color("#443b37")
 		soft_col = SOFT
 		alert_col = ALERT
-		accent_col = Color("#4f4a73")
+		accent_col = ACCENT_TEXT
 
 
 static func load_settings() -> void:

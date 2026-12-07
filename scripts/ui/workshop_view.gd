@@ -10,14 +10,25 @@ const SCALE := 2.6                         # agrandissement de l'icône
 const SQ := 270.0                          # côté du carré reconstitué
 const SQ_ORIGIN := Vector2(281.0, 140.0)   # coin haut-gauche de l'emplacement
 const VP_SIZE := Vector2i(312, 338)        # 120x130 * 2.6
-const UV0 := Vector2(21.0, 15.8)           # coin du carré dans la texture (centre icône = 60*2.6, 58*2.6)
+const SV_SS := 2                           # l'icône agrandie est rendue au double : nette quand la fenêtre est agrandie
+const UV0 := Vector2(21.0, 15.8)           # coin du carré dans la texture (centre icône = 60*2.6, 58*2.6), avant SV_SS
 const SNAP_DIST := 18.0
 const DONE_DUR := 3.0
+const SV_FRAMES := 4                       # images réellement dessinées avant de figer le rendu de l'icône agrandie
 const MAX_INTERNS := 8
-const MAT_RECT := Rect2(206.0, 92.0, 420.0, 342.0)
-const BENCH_RECT := Rect2(24.0, 56.0, 784.0, 420.0)
-const SCATTER_RECT := Rect2(8.0, 56.0, 816.0, 414.0)
+# L'établi commence sous l'en-tête (trois lignes de texte, lignes de base 30, 50 et 70) : rien ne s'écrit sur le bois.
+const MAT_RECT := Rect2(206.0, 100.0, 420.0, 334.0)
+const BENCH_RECT := Rect2(24.0, 80.0, 784.0, 396.0)
+const SCATTER_RECT := Rect2(8.0, 80.0, 816.0, 390.0)
 const BAR_RECT := Rect2(150.0, 484.0, 532.0, 24.0)
+# Messages de l'établi. Les montants de Poussière portent l'icône ({pn}) ; la phrase sans montant garde le nom, suivi de l'icône.
+const WAIT_TEXT := "Le stagiaire assembleur attend : il lui faut {pn} %s pour la colle (tu as {pn} %s). Pose les fragments toi-même ou sers d'autres âmes."
+const GLUE_TEXT := "Réparation en cours : la colle consomme {pn} −%s /s. À la fin : {pn} +%s."
+## En-tête quand la Poussière manque (même règle que `Game._repair_funded`) : la colle ne consomme plus rien et recolle
+## DRY_SLOWDOWN fois moins vite. SLOW_TEXT, sous la barre, dit pourquoi et comment en sortir.
+const DRY_TEXT := "Colle à sec : elle ne te coûte plus rien, mais elle prend son temps. À la fin : {pn} +%s."
+const DRY_SLOWDOWN := 4.0   # Game._tick_repair : recollage au quart de vitesse sans Poussière
+const SLOW_TEXT :="Pas assez de Poussière de nostalgie {pn} : la colle sèche, recollage au ralenti (4× plus lent). Sers des âmes pour en gagner."
 const GLUE := Color("#a3a7c0")
 const MASK_R := 104.0          # rayon de la zone occupée par l'objet dans le carré (px)
 const MIN_AREA_FRAC := 0.5     # aire minimale d'un fragment, en fraction de la part moyenne (SQ² / n)
@@ -32,8 +43,9 @@ class Frag extends Node2D:
 	var near: bool = false
 	var selected: bool = false   # fragment choisi au clavier (anneau de focus)
 	var edge_a: float = 0.45
+	## Le morceau de l'image agrandie, rien d'autre : sans fond, le bois de l'établi se voit autour de l'objet (pas de plaque
+	## claire). Le trait de crayon du bord dit jusqu'où va le fragment, puis s'efface une fois posé.
 	var art: Polygon2D
-	var back: Polygon2D
 
 	func _draw() -> void:
 		var loop := poly.duplicate()
@@ -56,10 +68,15 @@ var _frags_root: Node2D
 var _fx: Control
 var _rd_acc: float = 0.0
 var _sv_age: int = 0
+var _was_shown: bool = false
 var _frags: Array[Frag] = []
 var _drag: Frag = null
 var _grab_off: Vector2 = Vector2.ZERO
 var _kb_frag: Frag = null   # fragment choisi au clavier (alternative au glisser-déposer)
+var _hits: Array = []       # [Rect2, id] des icônes de monnaie dessinées : leur nom s'affiche au survol
+## L'image agrandie sort d'un SubViewport transparent : ses couleurs sont déjà multipliées par l'alpha. Les fragments la
+## dessinent avec ce mélange, sinon les bords doux de l'objet et le halo d'un objet de dossier ressortiraient assombris.
+static var _art_mat: CanvasItemMaterial
 
 
 func _init() -> void:
@@ -82,6 +99,7 @@ func _ready() -> void:
 	Game.repair_finished.connect(_on_repair_finished)
 	Game.job_cancelled.connect(_clear)
 	Game.job_piece_auto.connect(_on_piece_auto)
+	RenderingServer.frame_post_draw.connect(_on_frame_drawn)
 	if Game.has_job():
 		_rebuild(Game.current_job, false)
 
@@ -150,15 +168,18 @@ func _rebuild(job: Dictionary, all_placed: bool) -> void:
 	_item_id = int(job.get("item_id", 0))
 	_n = clampi(int(job.get("fragments", 4)), 3, 5)
 	var done_count: int = _n if all_placed else clampi(int(job.get("placed", 0)), 0, _n)
-	# rendu de l'icône agrandie dans un SubViewport transparent
+	# rendu de l'icône agrandie dans un SubViewport transparent, au double de sa taille à l'écran (SV_SS)
 	_sv = SubViewport.new()
-	_sv.size = VP_SIZE
+	_sv.size = VP_SIZE * SV_SS
+	_sv.size_2d_override = VP_SIZE
+	_sv.size_2d_override_stretch = true
 	_sv.transparent_bg = true
 	_sv.disable_3d = true
 	_sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_sv_age = 0
 	var iv := ItemView.new()
 	iv.item_id = _item_id
+	iv.large = true   # l'objet seul, centré, dans son image la plus fine
 	iv.show_label = false
 	iv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	iv.set("special", int(job.get("dossier", -1)) >= 0)
@@ -166,6 +187,9 @@ func _rebuild(job: Dictionary, all_placed: bool) -> void:
 	_sv.add_child(iv)
 	add_child(_sv)
 	_tex = _sv.get_texture()
+	if _art_mat == null:
+		_art_mat = CanvasItemMaterial.new()
+		_art_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
 	# découpe déterministe
 	var polys := _make_pieces(_item_id, _n)
 	var rng := RandomNumberGenerator.new()
@@ -185,17 +209,14 @@ func _rebuild(job: Dictionary, all_placed: bool) -> void:
 			bb_min = bb_min.min(p)
 			bb_max = bb_max.max(p)
 		f.centroid = cen / float(f.poly.size())
-		f.back = Polygon2D.new()
-		f.back.polygon = f.poly
-		f.back.color = Color(Sketch.CREAM, 0.55)
-		f.add_child(f.back)
 		f.art = Polygon2D.new()
 		f.art.polygon = f.poly
 		var uvs := PackedVector2Array()
 		for p in f.poly:
-			uvs.append(p + UV0)
+			uvs.append((p + UV0) * float(SV_SS))
 		f.art.uv = uvs
 		f.art.texture = _tex
+		f.art.material = _art_mat
 		f.add_child(f.art)
 		# position éparpillée autour de l'établi
 		var a := start + TAU * float((i + shift) % _n) / float(_n) + rng.randf_range(-0.25, 0.25)
@@ -209,7 +230,6 @@ func _rebuild(job: Dictionary, all_placed: bool) -> void:
 		if i < done_count:
 			f.position = f.slot
 			f.placed = true
-			f.back.modulate.a = 0.0
 			f.edge_a = 0.0
 	_state = State.WORK
 
@@ -480,7 +500,6 @@ func _set_placed(f: Frag, notify: bool) -> void:
 	f.near = false
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(f, "position", f.slot, 0.16).from(f.slot + Vector2(0.0, -7.0)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(f.back, "modulate:a", 0.0, 0.4)
 	tw.tween_property(f, "edge_a", 0.0, 0.5)
 	f.position = f.slot
 	if notify:
@@ -503,11 +522,13 @@ func _process(delta: float) -> void:
 			_rebuild(Game.current_job, false)
 	elif _state == State.WORK:
 		_clear()
-	# PERF : l'icône agrandie est rendue UPDATE_ALWAYS à la création (même vue fermée !) : on la fige après 4 images (elle ne change pas).
-	if _sv != null and _sv_age < 4:
-		_sv_age += 1
-		if _sv_age == 4 and is_instance_valid(_sv):
-			_sv.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	# PERF : l'icône agrandie ne change pas, on la fige une fois dessinée (voir `_on_frame_drawn`). À chaque réouverture de la
+	# vue, on la redessine : les réglages d'affichage ont pu changer entre-temps.
+	var shown := is_visible_in_tree()
+	if shown and not _was_shown and _sv != null and is_instance_valid(_sv):
+		_sv_age = 0
+		_sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_was_shown = shown
 	if not is_visible_in_tree():
 		return
 	_rd_acc += delta
@@ -519,6 +540,17 @@ func _process(delta: float) -> void:
 			f.queue_redraw()
 		_fx.queue_redraw()
 		queue_redraw()
+
+
+## Fige le rendu de l'icône agrandie après SV_FRAMES images RÉELLEMENT dessinées. Une fenêtre en arrière-plan ou réduite
+## (Wayland) ne dessine plus rien alors que `_process` tourne toujours : compter les tours de `_process` figeait une texture
+## vide, et l'objet restait invisible pendant toute la réparation quand il s'était brisé jeu en arrière-plan.
+func _on_frame_drawn() -> void:
+	if _sv == null or not is_instance_valid(_sv) or _sv_age >= SV_FRAMES:
+		return
+	_sv_age += 1
+	if _sv_age >= SV_FRAMES:
+		_sv.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
 func _animate_done() -> void:
@@ -541,7 +573,13 @@ func _all_placed() -> bool:
 
 # ---------------------------------------------------------------- dessin
 
+## Nom de la monnaie dont l'icône est sous la souris.
+func _get_tooltip(at_position: Vector2) -> String:
+	return CurrencyIcons.tooltip_at(_hits, at_position)
+
+
 func _draw() -> void:
+	_hits.clear()
 	# fond : plan de travail
 	draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Sketch.PAPER_DARK)
 	Sketch.rrect(self, Rect2(3, 3, VIEW_SIZE.x - 6, VIEW_SIZE.y - 6), 10.0, Sketch.CLEAR, Sketch.INK_SOFT, 2.0, 3.0)
@@ -554,9 +592,8 @@ func _draw() -> void:
 	Sketch.rrect(self, MAT_RECT, 6.0, Sketch.PAPER, Sketch.INK_SOFT, 2.0, 11.0)
 	Sketch.rrect(self, Rect2(MAT_RECT.position + Vector2(10, 10), MAT_RECT.size - Vector2(20, 20)), 4.0, Sketch.CLEAR, Color(Sketch.STONE, 0.6), 1.4, 12.0)
 
-	# stock de PN
-	var pn_txt := "Poussière de nostalgie : %s" % Game.pn.format()
-	Sketch.text(self, pn_txt, Vector2(VIEW_SIZE.x - 424.0, 30.0), 18, Access.soft_col, HORIZONTAL_ALIGNMENT_RIGHT, 400.0)
+	# stock de Poussière : icône + montant (le nom s'affiche au survol)
+	CurrencyIcons.text(self, "{pn} " + Game.pn.format(), Vector2(VIEW_SIZE.x - 424.0, 30.0), 18, Access.soft_col, HORIZONTAL_ALIGNMENT_RIGHT, 400.0, null, _hits)
 	var interns := clampi(Game.intern_count(), 0, MAX_INTERNS)
 
 	match _state:
@@ -591,24 +628,26 @@ func _draw_work(interns: int) -> void:
 	# emplacement fantôme
 	if not assembled:
 		if _tex != null:
-			draw_texture_rect_region(_tex, Rect2(SQ_ORIGIN, Vector2(SQ, SQ)), Rect2(UV0, Vector2(SQ, SQ)), Color(1, 1, 1, 0.16))
+			draw_texture_rect_region(_tex, Rect2(SQ_ORIGIN, Vector2(SQ, SQ)), Rect2(UV0 * float(SV_SS), Vector2(SQ, SQ) * float(SV_SS)), Color(1, 1, 1, 0.16))
 		Sketch.rrect(self, Rect2(SQ_ORIGIN, Vector2(SQ, SQ)), 6.0, Sketch.CLEAR, Color(Sketch.ACCENT, 0.3), 1.6, 16.0)
 		Sketch.text(self, "Remets les morceaux en place (%d/%d)." % [placed_n, _n], Vector2(24.0, 30.0), 20, Sketch.INK)
-		Sketch.text(self, "Fais glisser chaque fragment sur son emplacement. Clavier : flèches pour en choisir un, Entrée pour le poser.", Vector2(24.0, 50.0), 16, Access.soft_col)
 		if Game.auto_assemble_blocked():
-			var wait_txt := "Le stagiaire assembleur attend : il lui faut %s Poussière de nostalgie pour la colle (tu en as %s). Pose les fragments toi-même ou sers d'autres âmes." % [Game.repair_pn_cost(job).format(), Game.pn.format()]
-			# deux lignes à 15 px plutôt qu'une seule réduite à 12 px (illisible, et encore trop longue avec de grands nombres)
-			Sketch.para(self, wait_txt, Vector2(24.0, 70.0), 15, VIEW_SIZE.x - 48.0, Access.alert_col)
+			var wait_txt := WAIT_TEXT % [Game.repair_pn_cost(job).format(), Game.pn.format()]
+			# deux lignes à 15 px au plus, plutôt qu'une seule réduite à 12 px (illisible avec de grands nombres) ; elles prennent
+			# la place de la consigne (le message dit déjà de poser les fragments soi-même) et restent au-dessus de l'établi
+			CurrencyIcons.para(self, wait_txt, Vector2(24.0, 50.0), 15, VIEW_SIZE.x - 48.0, Access.alert_col, 0.0, null, _hits)
+		else:
+			# les touches sont listées dans Réglages → Touches, jamais ici
+			Sketch.text(self, "Fais glisser chaque fragment sur son emplacement.", Vector2(24.0, 50.0), 16, Access.soft_col)
 		_draw_interns(interns, false)
 		return
-	# recollage en cours
-	var cost: BigNum = Game.repair_pn_cost(job)
-	var remain_s: float = Game.repair_duration(job) * (1.0 - progress)
+	# recollage en cours : l'en-tête et le temps restant suivent l'état réel de la colle (voir glue_funded)
+	var funded := glue_funded(job)
+	var remain_s: float = Game.repair_duration(job) * (1.0 - progress) * (1.0 if funded else DRY_SLOWDOWN)
 	Sketch.text(self, "Les stagiaires recollent…", Vector2(24.0, 30.0), 20, Sketch.INK)
 	Sketch.text(self, "Reste environ %s" % _fmt_time(remain_s), Vector2(24.0, 50.0), 16, Access.soft_col)
-	var glue_rate: float = Game.repair_pn_cost(job).to_float() / maxf(Game.repair_duration(job), 0.1)
-	var glue_txt := "Réparation en cours : la colle consomme de la Poussière de nostalgie (−%s par seconde). À la fin : +%s." % [BigNum.from_float(glue_rate).format(), Game.repair_pn_gain(job).format()]
-	Sketch.text(self, glue_txt, Vector2(24.0, 70.0), Sketch.fit_size(Ui.body, glue_txt, 16, VIEW_SIZE.x - 48.0), Access.accent_col)
+	var glue_txt := glue_header(job)
+	CurrencyIcons.text(self, glue_txt, Vector2(24.0, 70.0), CurrencyIcons.fit_size(glue_txt, 16, VIEW_SIZE.x - 48.0), Access.accent_col, HORIZONTAL_ALIGNMENT_LEFT, -1.0, null, _hits)
 	# barre façon tampon encreur
 	Sketch.rrect(self, BAR_RECT, 6.0, Sketch.CREAM, Sketch.INK, 2.2, 21.0)
 	var inner := Rect2(BAR_RECT.position + Vector2(5, 5), Vector2((BAR_RECT.size.x - 10.0) * progress, BAR_RECT.size.y - 10.0))
@@ -619,11 +658,25 @@ func _draw_work(interns: int) -> void:
 			draw_line(Vector2(x, inner.position.y + 2.0), Vector2(x, inner.end.y - 2.0), Color(Sketch.ACCENT, 0.35), 1.0)
 			x += 14.0
 	Sketch.title(self, "%d %%" % int(progress * 100.0), Vector2(BAR_RECT.position.x, BAR_RECT.position.y + 17.0), 14, Sketch.INK, HORIZONTAL_ALIGNMENT_CENTER, BAR_RECT.size.x)
-	var rest_cost: BigNum = cost.mul_f(1.0 - progress)
-	if progress < 1.0 and not Game.pn.gte(rest_cost):
-		var slow_txt := "Pas assez de Poussière de nostalgie : la colle sèche, recollage au ralenti (4× plus lent). Sers des âmes pour en gagner."
-		Sketch.text_fit(self, slow_txt, VIEW_SIZE.x * 0.5, 522.0, 17, VIEW_SIZE.x - 40.0, Access.alert_col)
+	if not funded:
+		CurrencyIcons.text_fit(self, SLOW_TEXT, VIEW_SIZE.x * 0.5, 522.0, 17, VIEW_SIZE.x - 40.0, Access.alert_col, null, _hits)
 	_draw_interns(interns, true)
+
+
+## La Poussière suffit-elle pour finir le recollage ? Même règle que `Game._repair_funded` : sinon la colle sèche, ne
+## consomme plus rien et recolle DRY_SLOWDOWN fois moins vite.
+static func glue_funded(job: Dictionary) -> bool:
+	var progress: float = clampf(float(job.get("progress", 0.0)), 0.0, 1.0)
+	return progress >= 1.0 or Game.pn.gte(Game.repair_pn_cost(job).mul_f(1.0 - progress))
+
+
+## Troisième ligne de l'en-tête pendant le recollage : ce que la colle consomme, ou la colle à sec.
+static func glue_header(job: Dictionary) -> String:
+	var gain := Game.repair_pn_gain(job).format()
+	if not glue_funded(job):
+		return DRY_TEXT % gain
+	var rate: float = Game.repair_pn_cost(job).to_float() / maxf(Game.repair_duration(job), 0.1)
+	return GLUE_TEXT % [BigNum.from_float(rate).format(), gain]
 
 
 func _fmt_time(s: float) -> String:
@@ -635,56 +688,35 @@ func _fmt_time(s: float) -> String:
 
 # ---------------------------------------------------------------- stagiaires
 
+var _crew: InternArt = null   # les pantins de la rangée (créés au premier dessin)
+
+
+## Un stagiaire squelette par niveau de l'Atelier (MAX_INTERNS au plus), en rang sous l'établi : des pantins du style V3
+## (images de `res://art/atelier/`, voir InternArt). Ils attendent, sursautent quand un fragment est posé, recollent le
+## pinceau à la main, et fêtent l'objet réparé. Rien ne monte jusqu'aux textes de la barre de recollage.
 func _draw_interns(count: int, working: bool) -> void:
 	if count <= 0:
 		return
-	var spacing := minf(90.0, 700.0 / float(count))
+	if _crew == null:
+		_crew = InternArt.new()
+	var placed_n := 0
+	for f in _frags:
+		if is_instance_valid(f) and f.placed:
+			placed_n += 1
+	_crew.watch(placed_n, _time)
+	var mood := InternArt.Mood.WAIT
+	if working:
+		mood = InternArt.Mood.WORK
+	elif _state == State.WORK:
+		mood = InternArt.Mood.WATCH
+	elif _state == State.DONE:
+		mood = InternArt.Mood.CHEER
 	for i in count:
-		var x := VIEW_SIZE.x * 0.5 + (float(i) - float(count - 1) * 0.5) * spacing
-		_draw_intern(Vector2(x, 598.0), i, working)
-	if not working and _state == State.EMPTY:
-		for i in count:
-			if int(_time * 0.5 + float(i) * 1.7) % 3 == 0:
-				var x2 := VIEW_SIZE.x * 0.5 + (float(i) - float(count - 1) * 0.5) * spacing
-				var bob := sin(_time * 2.0 + float(i)) * 3.0
-				draw_string(Ui.hand, Vector2(x2 + 12.0, 520.0 + bob), "z", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Access.soft_col)
+		_draw_intern(Vector2(InternArt.slot_x(i, count, VIEW_SIZE.x * 0.5), InternArt.FEET_Y), i, mood)
 
 
-func _draw_intern(feet: Vector2, idx: int, working: bool) -> void:
-	var sd := 40.0 + float(idx) * 3.7
-	var ink := Sketch.INK
-	var bone := Sketch.CREAM
-	var ph := _time * (5.0 if working else 1.3) + float(idx) * 1.9
-	var sway := sin(_time * 1.3 + float(idx)) * (1.0 if working else 2.0)
-	var head := feet + Vector2(sway, -64.0)
-	Sketch.line(self, feet + Vector2(-14, 0), feet + Vector2(14, 0), Color(Sketch.INK_SOFT, 0.4), 1.6, sd + 1.0, 0.4)
-	# jambes, bassin, colonne
-	Sketch.line(self, feet + Vector2(-5, -22), feet + Vector2(-7, 0), ink, 2.0, sd + 2.0, 0.4)
-	Sketch.line(self, feet + Vector2(5, -22), feet + Vector2(7, 0), ink, 2.0, sd + 3.0, 0.4)
-	Sketch.line(self, feet + Vector2(-8, -22), feet + Vector2(8, -22), ink, 2.2, sd + 4.0, 0.4)
-	Sketch.line(self, feet + Vector2(sway * 0.5, -22), feet + Vector2(sway, -48), ink, 2.2, sd + 5.0, 0.4)
-	for k in 3:
-		var y := -44.0 + float(k) * 6.0
-		Sketch.line(self, feet + Vector2(sway - 8.0 + 1.0, y), feet + Vector2(sway + 8.0 - 1.0, y), Color(ink, 0.8), 1.6, sd + 6.0 + k, 0.3)
-	# bras
-	var shoulder := feet + Vector2(sway, -45.0)
-	for side in [-1, 1]:
-		var hand: Vector2
-		if working:
-			hand = shoulder + Vector2(float(side) * 20.0, -14.0 - 8.0 * sin(ph + float(side))) + Vector2(cos(ph * 1.3), 0.0) * 4.0
-		else:
-			hand = shoulder + Vector2(float(side) * 13.0, 14.0 + sin(ph + float(side)) * 1.5)
-		var elbow := shoulder.lerp(hand, 0.5) + Vector2(float(side) * 3.0, 3.0)
-		Sketch.line(self, shoulder, elbow, ink, 2.0, sd + 9.0, 0.3)
-		Sketch.line(self, elbow, hand, ink, 2.0, sd + 10.0, 0.3)
-		if working and side == 1:
-			draw_circle(hand + Vector2(2, -3), 3.5, Color(GLUE, 0.9))
-	# crâne
-	Sketch.circle(self, head, 11.0, bone, ink, 2.2, sd + 12.0)
-	draw_circle(head + Vector2(-4, -1), 2.6, ink)
-	draw_circle(head + Vector2(4, -1), 2.6, ink)
-	Sketch.line(self, head + Vector2(-4, 7), head + Vector2(4, 7), ink, 1.6, sd + 13.0, 0.2)
-	Sketch.line(self, head + Vector2(0, 5), head + Vector2(0, 9), Color(ink, 0.6), 1.2, sd + 14.0, 0.2)
+func _draw_intern(feet: Vector2, idx: int, mood: InternArt.Mood) -> void:
+	_crew.draw(self, feet, idx, mood, _time)
 
 
 # ---------------------------------------------------------------- effets (au-dessus des fragments)

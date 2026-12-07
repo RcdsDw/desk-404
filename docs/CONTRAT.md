@@ -1,21 +1,25 @@
 # Desk 404 — contrat d'architecture (partagé entre tous les contributeurs)
 
-Jeu idle chill, Godot 4.7 / GDScript typé, 1280×720, style **dessin au crayon désaturé**, ambiance
-bureaucratie mélancolique de l'au-delà. Tout est dessiné par code (`Sketch`), pas d'images importées.
-Langue de tous les textes joueur : **français**, ton sobre, phrases courtes, pas de blague forcée.
+Jeu idle chill, Godot 4.7 / GDScript typé, 1280×720, style **« V3 » peint façon gouache** (validé par l'utilisateur le
+7 déc. 2026), bureau des objets trouvés de l'au-delà. Âmes, objets, stagiaires squelettes, décor du sous-sol et écrans
+d'accueil et de pause sont des **images** (`art/`, produites par les sources Python de `dev/styles/v3_src/`) ; l'interface
+est dessinée par code (`Sketch`) avec la palette V3.
+Langue de tous les textes joueur : **français**, tutoiement, phrases courtes, humour et une touche de chaleur (charte au §7
+de `CLAUDE.md`).
 
 ## Direction artistique (règles dures)
 - Palette : constantes de `scripts/art/sketch.gd` (INK, INK_SOFT, PAPER, PAPER_DARK, CREAM, WOOD*, GOLD, STONE, SAGE,
-  DUST_BLUE, ACCENT, STAMP). **Aucune couleur vive en dur** : tout aplat reste désaturé (~30-45 %). Les auras
-  d'émotion sont dans `ItemsData.EMOTIONS`. `ACCENT` (violet ronéo) = sélection/boutons actifs/tampons ;
-  `STAMP` (rouge passé) = alertes et tampon uniquement, avec parcimonie.
+  DUST_BLUE, ACCENT, STAMP), couleurs à peine pastel. Les auras d'émotion sont dans `ItemsData.EMOTIONS`. `ACCENT`
+  (violet) = sélection/boutons actifs/tampons ; `STAMP` (rouge passé) = alertes et tampon uniquement, avec parcimonie.
+  Couleurs de texte : `Access.ink_col`, `soft_col`, `alert_col`, `accent_col` (elles suivent le contraste élevé).
 - Polices : `Ui.title` (Special Elite, machine à écrire : titres, tampons, étiquettes) ; `Ui.body`
   (Patrick Hand : texte, nombres) ; `Ui.hand` (Caveat : annotations). Texte dessiné via `Sketch.text(...)`,
   `Sketch.title(...)`, `Sketch.stamp(...)` ; jamais `ThemeDB.fallback_font`.
-- Dessin : `Sketch.shape/rrect/circle/line` (contours tremblés déterministes). Pour un petit rayon (<8) ou une
-  forme minuscule, éviter les polygones qui s'auto-intersectent (échec de triangulation). Jamais de doublons de
+- Dessin de l'interface : `Sketch.shape/rrect/circle/line`, trait propre, ombre violette douce. Pour un petit rayon (<8) ou
+  une forme minuscule, éviter les polygones qui s'auto-intersectent (échec de triangulation). Jamais de doublons de
   points consécutifs dans un polygone rempli.
-- Pas de dégradés décoratifs, pas d'ombres portées molles, pas de coins parfaitement droits sur les formulaires.
+- Jamais de plaque claire derrière un texte posé sur le décor : un léger liseré crème autour des lettres. Aucun nom de
+  touche ni phrase d'aide dans l'interface (les touches sont listées dans Réglages → Touches).
 
 ## Fichiers et propriétaires
 Chaque contributeur n'écrit QUE dans ses fichiers. Besoin d'un changement ailleurs → le dire dans le rapport final.
@@ -78,7 +82,6 @@ Un effet = `{"stat": clé, "mode": "add"|"mul", "per_level": float}` (compétenc
 |---|---|---|
 | `prod_mult` | 1 | multiplicateur de production passive (EE/s) |
 | `reward_mult` | 1 | multiplicateur de la récompense des âmes servies à la main |
-| `offline_eff` | 0.20 | efficacité hors-ligne (max utile 1.20) |
 | `patience_grace` | 0 | secondes avant que l'impatience commence à monter |
 | `spawn_delay_mult` | 1 | multiplicateur du délai entre deux âmes (<1 = plus rapide) |
 | `reveal_chance` | 0 | chance (0..1) que l'objet de l'âme soit révélé d'office (Scanner d'Aura) |
@@ -101,10 +104,24 @@ Un effet = `{"stat": clé, "mode": "add"|"mul", "per_level": float}` (compétenc
   100 montre à gousset arrêtée à 14h12 · 101 partition déchirée · 102 balle de tennis mâchouillée · 103 boussole
   fêlée · 104 cerf-volant · 105 carnet de poèmes · 106 lunette d'astronome · 107 arrosoir · 108 gant de boxe ·
   109 dé à coudre · 110 nez de clown · 111 appareil photo à soufflet · 112 harmonica · 113 bague · 114 lampe de poche.
-- `ItemView` : nœud 120×130, icône centrée en (60, 58) dans ±50 px. Propriétés : `item_id`, `dim`, `show_label`,
-  `broken: bool` (dessine des fissures et une légère inclinaison), `special: bool` (liseré doré discret : objet de
-  dossier). Pour un id ≥ 100 le libellé vient de `DossiersData`, sinon de `ItemsData.ITEMS`.
-- `SpiritView` : constantes `BODY_COUNT`, `EYE_COUNT`, `ACCESSORY_COUNT` (variété des âmes), `static dossier_look(id) -> Dictionary`, et `special: bool` (petit halo/étoile discret au-dessus de la tête : Dossier Prioritaire).
+- `ItemView` : nœud 120×130, icône centrée en (60, 58). Chaque objet est une image V3 (`art/objets/NNN.png` posé sur son
+  ombre, `NNN_b.png` brisé en deux, `grand/NNN.png` seul et centré pour l'Atelier ; produites par
+  `dev/styles/v3_src/export_objets.py`) ; une image absente est une erreur d'export, signalée une fois. Propriétés :
+  `item_id`, `dim`, `show_label`, `label_on_hover`, `broken` (image brisée), `special` (médaillon doré : objet de dossier,
+  jamais sur le tapis), `large` (Atelier), `flash` (mauvais objet, 0..1). Pour un id ≥ 100 le libellé vient de
+  `DossiersData`, sinon de `ItemsData.ITEMS`.
+- `SpiritView` (Control 260 × 340, style V3) : un personnage dessiné du répertoire `SpiritRoster` (`scripts/art/spirit_roster.gd`,
+  généré avec les images `art/fantomes/<id>.png` et `<id>_alt.png` par `dev/styles/v3_src/export_fantomes.py` ; 60 âmes
+  ordinaires, 15 par émotion, et une par dossier 100..114). `setup_soul(emo: int, dossier := -1, graine := 0, perso := "")` :
+  le personnage `perso` s'il existe (âme qui revient chercher son objet réparé), sinon celui du dossier, sinon un personnage de
+  l'émotion tiré avec `graine` hors des six derniers montrés (`static pick(emo, graine) -> String`, `static forget_recent()`).
+  Lecture : `character_id` ("" avant la première âme), `emotion`, `dossier_id`, `soul_seed`. État : `patience` (0..1 : jauge,
+  trépignement vers la fin), `happy` (saut de joie, jauge retirée), `story_mark` (« ? » rouge au-dessus de la tête : dossier qui
+  a une histoire à raconter), `pulse()` (rebond d'une syllabe), `show_gauge` et `gauge_pos`, `show_aura` (false : ni aura ni
+  signes de l'émotion, pour l'écran titre). Images chargées à l'installation, en arrière-plan (direct en headless) :
+  `ensure_loaded()` les attend, `is_ready_to_show()`, `has_image()`, `static request(id)` pour précharger. Repères :
+  `FEET` (130, 275) = milieu du bas de l'ourlet, `BOX`, `click_rect()` ; signal `pressed`. Plus de `special` ni de
+  `dossier_look` : un dossier se reconnaît à son personnage et à son « ? ».
 
 ## Audio (`Audio`, autoload)
 `Audio.sfx(name)` avec name ∈ `stamp` (clac sec du tampon), `pneu` (shhh-plop), `ting` (cristallin, restauration),
@@ -121,11 +138,27 @@ Mixage : bus `SFX` (compresseur doux), `Music`, `Ambience` (envoyé vers `Music`
 Référence créative : `docs/NARRATION.md` (la bible : ton, personnages, arc, révélation, fins). Tout texte joueur est en français.
 
 ### Fiches d'âme ordinaires — `scripts/data/souls_lore.gd` (`class_name SoulsLore`)
-`static func generate(emotion: int, item_id: int, sd: int) -> Dictionary` — déterministe pour une même graine `sd`. Clés renvoyées :
-`name` (prénom + nom), `age` (int), `job` (métier ou condition), `death` (cause du décès, 1 phrase, humour noir ≤ 110 car.),
-`last_words` (dernière parole, ≤ 70 car.), `item_line` (lien avec l'objet perdu `item_id` 0..7, ≤ 110 car.),
-`broken_line` (remarque si l'objet est brisé, ≤ 90 car.), `serve_line` (note sèche du guichetier une fois l'âme servie, ≤ 90 car.).
-Les phrases doivent s'accorder au sexe du prénom (accords grammaticaux corrects) ; grands pools pour éviter les répétitions.
+`static func generate(emotion: int, item_id: int, sd: int, perso: String = "") -> Dictionary` — déterministe pour une même graine `sd`.
+`perso` : identifiant du dessin de l'âme (`SpiritView.character_id`) ; connu de `SoulsPersonas`, la fiche est celle de son personnage,
+sinon (vide ou inconnu) la fiche générique. Clés renvoyées :
+`name` (prénom + nom, ou petit nom), `age` (int), `job` (métier ou condition), `death` (cause du décès, 1 ou 2 phrases légères ≤ 110 car. ;
+pour une âme animale, sa plus belle bêtise), `death_label` (libellé de la ligne de cause : « Décès », ou « Plus belle bêtise » pour une
+âme animale), `last_words` (dernière parole, ≤ 70 car. ; pour un animal, ce qu'il dit au guichet), `item_line` (lien avec l'objet perdu
+`item_id` 0..59, ≤ 110 car.), `broken_line` (remarque si l'objet est brisé, ≤ 90 car.), `serve_line` (remarque du guichetier une fois
+l'âme servie, ≤ 90 car., sans un mot sur la mort).
+Sur la fiche, à 14 px : cause et libellé deux lignes, `item_line` deux, `broken_line` une, `serve_line` deux lignes manuscrites.
+Les phrases s'accordent au sexe de l'âme ; les objets 8 à 59 ne sont jamais accordés. Grands pools pour éviter les répétitions.
+La fiche s'affiche dès le premier indice : ni `item_line` ni `death` ne nomment l'objet (`names_item(s, item_id)` le détecte ; une
+cause qui le nommerait est retirée au tirage).
+`static func dossier_label(d: Dictionary) -> String` et `dossier_death(d: Dictionary) -> String` : libellé et cause d'une fiche de
+Dossier Prioritaire (clé facultative `death_label` du dossier, « Plus belle bêtise » pour Barnabé ; l'écran des Dossiers s'en sert
+aussi). `dossier_item_line(d: Dictionary) -> String` : sa ligne d'objet, sans le nom de l'objet.
+
+### Âmes dessinées — `scripts/data/souls_personas.gd` (`class_name SoulsPersonas`)
+`const PERSONAS := {id: {"emotion", "animal", "fem", "age": [min, max], "names"?, "jobs", "deaths", "words", "general"?}}` : les
+60 âmes de `SpiritRoster` (ids de `SpiritView.character_id`). 2 à 4 métiers (≤ 40 car.), 4 à 6 causes ou bêtises, 2 ou 3 paroles
+(≤ 70 car.). Une âme humaine prend une cause générale une fois sur trois (`"general": false` l'en empêche) ; une âme animale, jamais.
+`label_of(p)` donne « Décès » ou « Plus belle bêtise ». Vérifié par `dev/personas_test`.
 
 ### Notes de service — `scripts/data/memos_data.gd` (`class_name MemosData`)
 `const MEMOS := [{"id": "unique", "trigger": clé, "from": "expéditeur", "text": "…"}]` (≤ 170 car. par note).
@@ -160,13 +193,14 @@ const AUTHOR_LINE := "…"                                       # dernière lig
 ## Objets v3 (60) et stats d'équipement
 - Objets ordinaires : ids 0..59 (15 par émotion, voir `ItemsData.ITEMS`) ; objets de dossier 100..114. Les ids 28..59 sont nouveaux : ils ont besoin d'une icône (ItemView) et de leurs indices (ClueData : 6 de niveau 1 + 5 de niveau 2 chacun).
 - Nouvelles stats (équipement du guichet, achetées en EE) : `belt_speed_mult` (1, vitesse du tapis tenu), `belt_auto` (0, fraction de la vitesse maximale appliquée sans rien tenir), `ear_level` (0, l'âme est écoutée automatiquement), `arm_level` (0, un bras attrape l'objet attendu quand il passe devant lui).
-- Le tapis n'avance QUE quand on maintient le bouton « Avancer » (ou Espace) ; le moteur auto le fait avancer lentement tout seul.
+- Le tapis n'avance QUE quand on maintient le bouton rond (ou Espace) ; le moteur auto le fait avancer lentement tout seul.
+  Aucun mot n'est écrit sur ce bouton ni dessous (une flèche suffit) ; la bulle de la toute première âme explique le guichet.
 
 ## v4 : humour partout, améliorations visibles, « satisfaisant »
 Mot d'ordre du jeu : **satisfaisant** (visuel, sonore, humoristique), chill mais jamais cérémonieux : on rit souvent, petit.
 
 ### `BanterData` (`scripts/data/banter_data.gd`) : le fantôme bavarde
-`static func arrival_line(sd) -> String` (salut en arrivant, drôle, ≤ 80 car.), `mutter_line(sd)` (marmonne en attendant : digressions, plaintes, souvenirs, ≤ 90), `fast_line(sd)` (réagit quand le tapis défile très vite, ≤ 80), `grab_line(sd)` (réagit quand le bras mécanique lui prend l'objet, ≤ 80), `tickle_line(sd)` (on clique trop vite sur lui, ≤ 70), `praise_line(sd)` (le bon objet est trouvé vite, ≤ 80), puis des pools SUPPLÉMENTAIRES `wrong_line`, `impatient_line`, `waiting_line`, `thanks_line` (≤ 90) qui complètent ceux de `ClueData`. ≥ 100 variantes par fonction. Déterministe pour une graine.
+`static func arrival_line(sd) -> String` (salut en arrivant, drôle, ≤ 80 car.), `mutter_line(sd)` (marmonne en attendant : digressions, plaintes, souvenirs, ≤ 90), `fast_line(sd)` (réagit quand le tapis défile très vite, ≤ 80), `grab_line(sd)` (le bras mécanique attrape son objet sur le tapis et le lui tend, ≤ 80), `tickle_line(sd)` (on le chatouille ; sert aussi dans la file de l'écran d'accueil, ≤ 70), `praise_line(sd)` (le bon objet est trouvé vite, ≤ 80), puis des pools SUPPLÉMENTAIRES `wrong_line`, `impatient_line`, `waiting_line`, `thanks_line` (≤ 90) qui complètent ceux de `ClueData`. ≥ 100 variantes par fonction. Déterministe pour une graine. Ces pools servent à toutes les âmes : rien sur le corps, le métier, la famille ou la mort de celle qui parle, aucun accord de genre (ni pour l'âme ni pour le joueur), aucun mot qui ressemble à un indice d'objet avant l'indice, aucun chiffre sauf « 4h04 ». `line(kind, dossier_id, sd)` : pool générique si `dossier_id < 0`, sinon `dossier_line` (`DOSSIER_SPECIAL[id][kind]` s'il existe, sinon le pool commun `DOSSIER_POOLS[kind]`). `hello_for(perso, sd)` : salut personnel de l'âme dessinée `perso` (`PERSO_HELLO`, trois par personnage de `SoulsPersonas`, ≤ 90, accordé à son genre), `""` si inconnu ; le guichet le tire une arrivée sur deux. `no_clue_line(dossier_id, sd)` : réplique propre d'un fantôme de dossier qu'on fouille avant de l'écouter (Barnabé seulement), `""` sinon. `welcome_line()` : accueil du tout premier fantôme, ≤ 150, aucune touche nommée. Temps de lecture d'une bulle : `Counter.read_secs(texte)` (0,6 s + 18 car. par seconde), plancher des répliques passagères ; au départ, l'âme ne dit qu'une réplique (celle sur le bras s'il l'a servie, sinon `praise` ou `thanks`), sa bulle reste ouverte jusque-là pendant qu'elle s'en va et se ferme au plus tard à l'entrée de la suivante : le rythme des âmes ne change pas.
 
 ### `FlavorData` (`scripts/data/flavor_data.gd`) : le ton de l'interface
 `UPGRADES` (dict id → {"name", "desc" ≤ 110 car. qui garde l'effet chiffré, "flavor" ≤ 90 car. : blague de bas de fiche}) pour les 15 améliorations de `EquipmentData` (ids : moteur_vitesse, roulements, moteur_auto, etiqueteuse, oreille, bras, chaise, fiches, assurance, tampon_double, encrier, cafetiere, plante, mug, chat), `FLOORS` (8 entrées {"name","desc"} drôles qui gardent l'effet chiffré), `NAV` (infobulles drôles par bouton), `BUY_LINES` (≥ 70, ≤ 70 car.), `HUD_CAPTIONS` (≥ 40, ≤ 40 car., sous-titres du compteur d'Éclats d'Éther), `EGGS` (dict id → tableau d'au moins 5 répliques qui s'enchaînent quand on reclique ; ids : clock, window, lamp, plant_wall, cabinet_left, cabinet_right, poster, sign, stamp, ee_counter, building_title, gear, pet_cat, desk_plant, desk_mug, belt_button, konami, word_chat).
@@ -178,4 +212,8 @@ Croquants, doux, squishy, ronds : jamais secs ni stridents. API `Audio` inchang�
 Les objets ne bougent jamais d'eux-mêmes (pas de flottement, pas de survol qui les soulève) : seul le tapis les porte. Le survol éclaircit légèrement et affiche le nom.
 
 ### Décor : emplacements exposés
-`Background.HOTSPOTS: Dictionary` (id → Rect2 en coordonnées écran) pour les zones interactives : clock, window, lamp, plant_wall, cabinet_left, cabinet_right, poster. Ces rectangles doivent correspondre EXACTEMENT à ce qui est dessiné.
+`DecorData.HOTSPOTS: Dictionary` (id → Rect2 en coordonnées écran ; `scripts/art/decor_data.gd`, généré avec les images de
+`art/decor/` par `dev/styles/v3_src/export_decor.py`) pour les zones du décor, et `DecorData.DESK_HOTSPOTS` (id → [achat,
+Rect2]) pour les objets posés sur le guichet, actifs seulement une fois achetés. Chaque clé de `FlavorData.EGGS` a sa zone
+(ou son déclencheur) et chaque zone a ses répliques (`dev/a11y_test`). Ces rectangles doivent correspondre EXACTEMENT à ce
+qui est dessiné.
