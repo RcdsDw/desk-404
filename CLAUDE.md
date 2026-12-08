@@ -309,7 +309,7 @@ versionnées**, à versionner au prochain commit (sans les planches). Brouillons
     (`DecorData.SOUL_SCALE`, jauge de patience à taille fixe) ; fiche d'âme en (18, 238), sous le chat noir.
   - Chat de bureau tigré retiré (« ça fait deux chats, j'aime pas trop ») : l'amélioration « chat » devient « Permis de caresser »
     (caresser le chat noir de l'horloge : ronron, il se tasse sans se réveiller, aucun texte). Textes sobres, en attente de son avis.
-- **Faits le 8 déc. 2026, pas encore commités** :
+- **Faits le 8 déc. 2026, publiés en v0.3.0** (commit `f8a9add`, release avec `Desk404.exe` et `Desk404.x86_64`) :
   - Tapis de la planche, poire pendue, bras actuel, déco sobre (voir §2).
   - « Gisèle Péroné » renommée « **La déléguée** », à la demande de l'utilisateur (« mets un truc plus générique »). Le
     changement touche les notes, la fin, le générique, la rangée de l'Atelier et les images `deleguee_*` ; `docs/NARRATION.md`

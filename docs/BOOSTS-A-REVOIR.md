@@ -161,7 +161,7 @@ Avant de retirer quoi que ce soit, deux points :
 
 Décision de l'utilisateur : « vire les doublons et fais en sorte qu'elles soient tous utile, la bourse et l'affinité ne l'étaient pas ». Ce qui suit remplace les sections 1 à 8 pour la suite du travail.
 
-**Mis en jeu le 8 déc. 2026, pas encore commité**, sauf l'interface de la salle d'attente, le tableau de la Bourse et le stagiaire qui tient la poire (planches en cours). Les chiffres réellement retenus sont dans `docs/CONTRAT.md` et `CLAUDE.md` §5 et §6. Écarts à cette liste :
+**Mis en jeu et publié le 8 déc. 2026 (v0.3.0)**, avec le tableau de la Bourse « en toutes lettres » et la main qui tient la poire, choisis sur planches. Les chiffres réellement retenus sont dans `docs/CONTRAT.md` et `CLAUDE.md` §5 et §6. Écarts à cette liste :
 - coûts des étages 4 à 8 remontés et pitié des dossiers à 85 âmes, pour tenir les jalons ;
 - Ines donne l'indice précis : le jeu n'a que deux niveaux d'indice ;
 - le Formulaire garde aussi le Rythme ;
