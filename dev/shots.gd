@@ -41,7 +41,7 @@ func _ready() -> void:
 		Game.levels[i] = [9, 6, 4, 3, 2][i]
 	Game.ee = BigNum.from_float(8.0e4)
 	Game.ee_lifetime = BigNum.from_float(2.0e5)
-	Game.equipment = {"moteur_vitesse": 3, "moteur_auto": 1, "plante": 1, "mug": 1, "chat": 1, "bras": 2, "etiqueteuse": 1, "chaise": 2}
+	Game.equipment = {"moteur_vitesse": 3, "moteur_auto": 1, "plante": 1, "mug": 1, "chat": 1, "bras": 2, "etiqueteuse": 1, "formulaire": 1}
 	Game.invalidate()
 	_main._refresh_upgrades()
 	counter._cat_zone.visible = true

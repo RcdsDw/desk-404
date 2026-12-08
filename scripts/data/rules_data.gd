@@ -17,12 +17,6 @@ const RULES := [
 		"max_level": 5, "cost_base": 1.0, "cost_r": 1.8, "effects": [],
 	},
 	{
-		"id": "ames_patientes", "name": "Âmes patientes",
-		"desc": "Les âmes attendent 6 s de plus par niveau avant de s'agacer. On leur a mis des magazines.",
-		"max_level": 5, "cost_base": 1.0, "cost_r": 1.6,
-		"effects": [{"stat": "patience_grace", "mode": "add", "per_level": 6.0}],
-	},
-	{
 		"id": "tampons_dores", "name": "Tampons dorés",
 		"desc": "Les réincarnations rapportent 20 % de Tampons Karmiques de plus par niveau. La dorure est comprise.",
 		"max_level": 5, "cost_base": 2.0, "cost_r": 1.9,

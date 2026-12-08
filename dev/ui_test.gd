@@ -41,10 +41,8 @@ func _ready() -> void:
 	# --- achats et effets des nouvelles stats
 	var before := Game.stat("reward_mult")
 	print("achat tampon_double: ", Game.buy_equip("tampon_double"), " | récompense ×", snappedf(before, 0.01), " → ×", snappedf(Game.stat("reward_mult"), 0.01), " (attendu 1.06 : +6 % par niveau)")
-	Game.buy_equip("assurance")
-	print("assurance: pénalité d'erreur ", snappedf(Game.stat("mistake_penalty"), 0.01), " (attendu 0.17)")
-	Game.buy_equip("fiches")
-	print("fiches: coût de l'indice précis ×", snappedf(Game.stat("insist_mult"), 0.01), " (attendu 0.8)")
+	Game.buy_equip("formulaire")
+	print("formulaire de réclamation: première erreur pardonnée=", Game.stat("forgive_first") > 0.0, " (attendu true)")
 	Game.buy_equip("etiqueteuse")
 	_main._counter._apply_labels()
 	print("étiqueteuse: noms toujours visibles=", Game.stat("labels_always") > 0.0, " | label_on_hover sur un objet=", _main._counter.belt_items[0].get("label_on_hover"))

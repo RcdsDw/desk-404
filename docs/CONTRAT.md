@@ -62,6 +62,24 @@ Game.branch_unlocked(branch: int) -> bool    # branches 0..2 toujours ; branche 
 Game.dossier_done(id: int) -> bool
 Game.dossiers_done: Array[int]               # ids restaurés
 
+# Salle d'attente (étage Rêves) : 2 âmes + waiting_slots ; sans choix, la première passe ; un dossier passe toujours devant
+Game.waiting_capacity() -> int               # 0 sans l'étage Rêves
+Game.waiting_souls() -> Array[Dictionary]    # copies : emotion, dossier (-1 si âme ordinaire), perso, seed, uid, chosen
+Counter.call_waiting(i: int) -> bool         # le joueur choisit l'âme i (elle passe à la prochaine arrivée)
+# signal Game.waiting_changed
+
+# Capsules de remerciement (étage Tubes) : Game décide (2 à 4 min, ÷ capsule_rate), Counter montre et ouvre
+Game.capsule_live: bool                      # une capsule est posée sur le guichet (10 s pour l'ouvrir)
+Game.open_capsule() -> Dictionary            # {ee: BigNum, pn: BigNum} ; {} si aucune capsule
+# signaux Game.capsule_dropped, Game.capsule_missed, Game.capsule_opened(ee, pn). Rien ne tombe pendant un récit
+# (story_reading), quand un écran couvre le guichet (capsule_hold), en pause ni hors ligne.
+
+# Divers (refonte des boosts)
+Game.is_night() -> bool                      # moment « nuit » du décor (Background.moment_at)
+Game.returned_items: Array[int]              # objets différents déjà rendus (sauvegardé ; Registre des Objets Rendus)
+Game.archives_bonus() -> float               # +4 % par dossier restauré (+0,04 point par niveau d'Archives au-delà du 1er)
+Game.job_slip() -> void                      # l'Atelier signale un fragment lâché loin de sa place (Mains Douces perdues)
+
 # Atelier (un seul travail à la fois)
 Game.current_job: Dictionary                 # {} si aucun. Clés : item_id:int, fragments:int (3..5), emotion:int,
                                              #   dossier:int (-1 si objet ordinaire), placed:int, assembled:bool, progress:float 0..1
@@ -82,22 +100,45 @@ Un effet = `{"stat": clé, "mode": "add"|"mul", "per_level": float}` (compétenc
 |---|---|---|
 | `prod_mult` | 1 | multiplicateur de production passive (EE/s) |
 | `reward_mult` | 1 | multiplicateur de la récompense des âmes servies à la main |
-| `patience_grace` | 0 | secondes avant que l'impatience commence à monter |
 | `spawn_delay_mult` | 1 | multiplicateur du délai entre deux âmes (<1 = plus rapide) |
 | `reveal_chance` | 0 | chance (0..1) que l'objet de l'âme soit révélé d'office (Scanner d'Aura) |
-| `auto_pick_level` | 0 | >0 : un bras mécanique rend l'objet tout seul après `max(2, 12 − niveau)` s |
 | `repair_cost_mult` | 1 | multiplicateur du coût en PN des réparations |
 | `repair_speed_mult` | 1 | multiplicateur de vitesse de réparation |
 | `auto_assemble` | 0 | niveau du stagiaire assembleur (équipement) : pose seul un fragment toutes les 12 / 7 / 3,5 s si les PN couvrent la réparation |
 | `combo_max` | 1 | plafond du combo « Rythme du Tampon » (1 = pas de combo ; max prévu 5) |
 | `rare_soul_chance` | 0.06 | chance qu'une âme soit un Dossier Prioritaire (dès que l'Atelier est acheté) |
-| `double_stamp_chance` | 0 | chance qu'une âme compte double pour le prestige |
 | `grind_unclaimed` | 0 | >0 : Flux Tendu, une âme non servie après 10 s est broyée en PN |
-| `compound_rate` | 0 | bonus de production par minute sans dépenser d'EE (0.01 = +1 %/min, plafonné à +100 %) |
 | `all_floors_bonus` | 0 | bonus de production de chaque étage par AUTRE étage débloqué (0.25 = +25 %) |
 | `catharsis` | 0 | >0 : chaque objet restauré déclenche ×3 de production pendant 30 s |
 | `pn_gain_mult` | 1 | multiplicateur des PN gagnés |
 | `tk_gain_mult` | 1 | multiplicateur des TK gagnés au prestige |
+| `waiting_slots` | 0 | âmes de plus en salle d'attente (étage Rêves : 2 + ce nombre) |
+| `capsule_rate` | 1 | fréquence des capsules de remerciement (étage Tubes ; délai 2 à 4 min ÷ ce nombre) |
+| `capsule_value` | 1 | valeur d'une capsule, en minutes de production |
+| `capsule_pn` | 0 | part des capsules qui contiennent aussi de la Poussière (0.25 = une sur quatre ; `Game.CAPSULE_PN` × gain de PN) |
+| `recycle_pn` | 0 | PN laissés par chaque intrus que le Tri Magnétique retire du tapis |
+| `night_prod` | 0 | bonus de production la nuit (moment « nuit » du décor) |
+| `night_reward` | 0 | bonus de récompense la nuit, pour les âmes servies à la main (pas par le bras) |
+| `returned_item_bonus` | 0 | bonus de production par objet différent déjà rendu (`Game.returned_items`) |
+| `clean_repair_bonus` | 0 | bonus de PN d'une réparation dont tous les fragments ont été posés à la main sans faux pas |
+| `chain_step` | 0.5 | ce que chaque cran d'Affinité ajoute à la récompense |
+| `chain_extra` | 0 | crans d'Affinité en plus du plafond de l'étage Amours |
+| `market_top` | 1.5 | plus haut cours de la Bourse |
+| `market_floor` | 0.5 | plus bas cours de la Bourse (plafonné à 1 : Clé Perdue, jamais sous ×1) |
+| `buff_time_mult` | 1 | durée du bonus « Restauré » |
+| `magnet_extra` | 0 | intrus de plus retirés par le Tri Magnétique |
+| `combo_window` | 15 | secondes pendant lesquelles le Rythme tient sans nouvelle âme servie |
+| `skip_vague` | 0 | >0 : l'âme donne tout de suite l'indice précis |
+| `combo_guard` | 0 | >0 : une erreur ne fait plus tomber le Rythme |
+| `forgive_first` | 0 | >0 : la première erreur de chaque âme est classée sans suite (Formulaire de réclamation) |
+| `plant_pn` | 0 | bonus de PN de la Plante grasse (× `plant_mult`) |
+| `plant_mult` | 1 | multiplicateur de `plant_pn` |
+
+Retirées le 8 déc. 2026 (refonte des boosts) : `patience_grace`, `auto_pick_level`, `double_stamp_chance`, `compound_rate`,
+`insist_mult`, `mistake_penalty` ; une clé inconnue est ignorée par `Game.stat`.
+
+Compétence liée à un étage : champ facultatif `"floor": Game.F_*` dans `skills_data.gd`. Elle reste verrouillée
+(`Game.skill_floor_missing(id) >= 0`) tant que l'étage n'est pas acheté ; l'arbre affiche « Requiert : … ».
 
 ## Objets (ItemView / ItemsData)
 - Ids 0..7 : objets ordinaires (existants). Ids **100..114** : objets des 15 Dossiers Prioritaires :
@@ -167,7 +208,9 @@ Plusieurs notes peuvent partager un `trigger` (on affiche d'abord les non vues).
 `souls_2500`, `first_impatient`, `first_wrong`, `floor_0` … `floor_7` (premier achat de l'étage), `first_job` (premier objet brisé envoyé à
 l'Atelier), `repairs_10`, `repairs_50`, `dossier_1` … `dossier_15` (n-ième dossier restauré), `hidden_branch`, `first_skill`, `combo`,
 `chain`, `market`, `prestige_1`, `prestige_3`, `prestige_10`, `vault_ready` (les 15 dossiers sont restaurés), `ending_door`,
-`ending_director`, `cosmic_1`, `cosmic_3`, `random` (notes d'ambiance tirées de temps en temps ; en prévoir beaucoup).
+`ending_director`, `cosmic_1`, `cosmic_3`, `random` (notes d'ambiance tirées de temps en temps ; en prévoir beaucoup),
+`equip_<id>` (premier achat d'une amélioration), `first_capsule` (première capsule de remerciement ouverte), `boosts_refund`
+(une vieille sauvegarde a été remboursée des boosts retirés, quelques secondes après le chargement).
 Étages : 0 Guichet, 1 Tri Magnétique, 2 Atelier, 3 Tubes Pneumatiques, 4 Archives, 5 Rêves Oubliés, 6 Amours Manquées, 7 Direction.
 
 ### Dossiers Prioritaires — `scripts/data/dossiers_data.gd`
@@ -192,7 +235,7 @@ const AUTHOR_LINE := "…"                                       # dernière lig
 
 ## Objets v3 (60) et stats d'équipement
 - Objets ordinaires : ids 0..59 (15 par émotion, voir `ItemsData.ITEMS`) ; objets de dossier 100..114. Les ids 28..59 sont nouveaux : ils ont besoin d'une icône (ItemView) et de leurs indices (ClueData : 6 de niveau 1 + 5 de niveau 2 chacun).
-- Nouvelles stats (équipement du guichet, achetées en EE) : `belt_speed_mult` (1, vitesse du tapis tenu), `belt_auto` (0, fraction de la vitesse maximale appliquée sans rien tenir), `ear_level` (0, l'âme est écoutée automatiquement), `arm_level` (0, un bras attrape l'objet attendu quand il passe devant lui).
+- Nouvelles stats (équipement du guichet, achetées en EE) : `belt_speed_mult` (1, vitesse du tapis tenu), `belt_accel` (0, le tapis démarre et s'arrête plus vite), `belt_auto` (0, fraction de la vitesse maximale appliquée sans rien tenir), `ear_level` (0, l'âme est écoutée automatiquement), `arm_level` (0, un bras attrape l'objet attendu quand il passe devant lui).
 - Le tapis n'avance QUE quand on maintient le bouton rond (ou Espace) ; le moteur auto le fait avancer lentement tout seul.
   Aucun mot n'est écrit sur ce bouton ni dessous (une flèche suffit) ; la bulle de la toute première âme explique le guichet.
 

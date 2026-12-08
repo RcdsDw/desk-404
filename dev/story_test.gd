@@ -49,7 +49,7 @@ func _ready() -> void:
 	Game.buff_left = 5.0
 	Game.buff_mult_val = 2.0
 	Game.equipment["moteur_auto"] = 2
-	Game.equipment["oreille"] = 3
+	Game.equipment["oreille"] = 2
 	Game.equipment["bras"] = 8
 	Game.invalidate()
 	var served0: int = Game.souls_served

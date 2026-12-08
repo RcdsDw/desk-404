@@ -9,7 +9,9 @@ const PAD := 14.0
 const MIN_FS := 14               # aucun texte de la fiche sous 14 px
 const STAMP_FS := 18
 const HAND_LH := 0.95             # interligne de la remarque : 0,95 × hauteur de police Caveat ≈ 1,2 × la taille
-const STAMP_CENTER := Vector2(CARD_W - 14.0 - 46.0, 20.0)   # coin haut droit : jamais sur la remarque (en bas)
+## Coin haut droit, jamais sur la remarque (en bas). Centre à y 34 : le haut du tampon penché reste à ~10 px du bord
+## de la fiche (à y 20 il dépassait du haut, remarque de l'utilisateur du 8 déc.).
+const STAMP_CENTER := Vector2(CARD_W - 14.0 - 46.0, 34.0)
 
 var data: Dictionary = {}
 var number: int = 0

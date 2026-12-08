@@ -79,19 +79,19 @@ func _test_images() -> void:
 	_check("chaque stagiaire a sa tête et ses deux corps", incomplete.is_empty(), ", ".join(incomplete))
 
 
-# 2) la rangée : assez de places, une seule Gisèle, pas deux voisins identiques
+# 2) la rangée : assez de places, une seule déléguée, pas deux voisins identiques
 func _test_row() -> void:
 	var row: Array = InternRoster.ROW
 	_check("la rangée couvre le nombre maximal de stagiaires", row.size() >= WorkshopView.MAX_INTERNS,
 			"%d places pour %d" % [row.size(), WorkshopView.MAX_INTERNS])
-	var gisele := 0
+	var deleguee := 0
 	var twins := 0
 	for i in row.size():
-		if String(InternRoster.INTERNS[row[i]]["id"]) == "gisele":
-			gisele += 1
+		if String(InternRoster.INTERNS[row[i]]["id"]) == "deleguee":
+			deleguee += 1
 		if i > 0 and row[i] == row[i - 1]:
 			twins += 1
-	_check("Gisèle Péroné n'apparaît qu'une fois", gisele == 1, "%d fois" % gisele)
+	_check("la déléguée n'apparaît qu'une fois", deleguee == 1, "%d fois" % deleguee)
 	_check("jamais deux fois le même stagiaire côte à côte", twins == 0, "%d paires" % twins)
 	var bored := 0
 	for me: Dictionary in InternRoster.INTERNS:

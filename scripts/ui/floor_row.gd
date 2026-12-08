@@ -113,7 +113,7 @@ func _paint_row(ci: CanvasItem) -> void:
 	Sketch.text(ci, data["short"], Vector2(16.0, 26.0), 15, Access.soft_col)
 	ci.draw_multiline_string(Ui.title, Vector2(16.0, 48.0), data["name"], HORIZONTAL_ALIGNMENT_LEFT, 196.0, 16, 2, text)
 	var prod := Game.floor_prod(index).mul_f(Game.extra_mult())
-	CurrencyIcons.text(ci, "Niv. %d  ·  {ee} +%s /s" % [lvl, prod.format()], Vector2(16.0, 94.0), 17, Access.soft_col, HORIZONTAL_ALIGNMENT_LEFT, -1.0, null, _hits)
+	CurrencyIcons.text(ci, "Niv. %d  ·  {ee} %s/s" % [lvl, prod.format()], Vector2(16.0, 94.0), 17, Access.soft_col, HORIZONTAL_ALIGNMENT_LEFT, -1.0, null, _hits)
 
 	# stagiaires squelettes (un par niveau, jusqu'à 5)
 	for k in mini(lvl, 5):

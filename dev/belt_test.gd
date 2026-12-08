@@ -123,7 +123,7 @@ func _ready() -> void:
 	Game.ee = BigNum.from_float(1.0e6)
 	print("achat moteur_vitesse: ", Game.buy_equip("moteur_vitesse"), " | vitesse max ", Game.belt_max_speed(), " (attendu 75) | coût suivant ", Game.equip_cost("moteur_vitesse").format())
 	Game.equipment["moteur_auto"] = 2
-	Game.equipment["oreille"] = 3
+	Game.equipment["oreille"] = 2
 	Game.equipment["bras"] = 8
 	Game.invalidate()
 	var v0: float = counter._belt_x[0]
@@ -133,7 +133,7 @@ func _ready() -> void:
 	counter.clue_level = 0
 	counter._ear_t = 0.0
 	await get_tree().create_timer(1.2).timeout
-	print("oreille niveau 3: indice donné tout seul → niveau ", counter.clue_level)
+	print("oreille niveau 2: indice donné tout seul → niveau ", counter.clue_level)
 	# bras : l'objet attendu passe devant le bras et est attrapé
 	Game.equipment["bras"] = 8
 	counter.state = Counter.State.WAITING

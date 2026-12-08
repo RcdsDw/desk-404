@@ -113,6 +113,7 @@ func _sync_notes() -> void:
 			any_open = true
 			break
 	_slip.dock_overlay = any_open
+	_counter.screen_open = any_open   # capsules de remerciement : elles attendent qu'on revoie le guichet
 	var r := _slip.screen_rect()
 	_counter.avoid_top = r.end.y if (r.size != Vector2.ZERO and not any_open) else 0.0
 	var zones: Array = []

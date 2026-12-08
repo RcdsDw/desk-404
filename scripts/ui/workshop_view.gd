@@ -13,6 +13,7 @@ const VP_SIZE := Vector2i(312, 338)        # 120x130 * 2.6
 const SV_SS := 2                           # l'icône agrandie est rendue au double : nette quand la fenêtre est agrandie
 const UV0 := Vector2(21.0, 15.8)           # coin du carré dans la texture (centre icône = 60*2.6, 58*2.6), avant SV_SS
 const SNAP_DIST := 18.0
+const SLIP_DIST := 8.0                       # un fragment déplacé de plus que ça puis lâché hors de sa place : faux pas
 const DONE_DUR := 3.0
 const SV_FRAMES := 4                       # images réellement dessinées avant de figer le rendu de l'icône agrandie
 const MAX_INTERNS := 8
@@ -72,6 +73,7 @@ var _was_shown: bool = false
 var _frags: Array[Frag] = []
 var _drag: Frag = null
 var _grab_off: Vector2 = Vector2.ZERO
+var _grab_from: Vector2 = Vector2.ZERO   # où était le fragment saisi (Mains Douces : un faux pas, c'est le lâcher ailleurs)
 var _kb_frag: Frag = null   # fragment choisi au clavier (alternative au glisser-déposer)
 var _hits: Array = []       # [Rect2, id] des icônes de monnaie dessinées : leur nom s'affiche au survol
 ## L'image agrandie sort d'un SubViewport transparent : ses couleurs sont déjà multipliées par l'alpha. Les fragments la
@@ -479,6 +481,7 @@ func _grab(mpos: Vector2) -> void:
 		if Geometry2D.is_point_in_polygon(mpos - f.position, f.poly):
 			_drag = f
 			_grab_off = mpos - f.position
+			_grab_from = f.position
 			_frags_root.move_child(f, -1)
 			return
 
@@ -491,6 +494,8 @@ func _release() -> void:
 	f.near = false
 	if f.position.distance_to(f.slot) <= SNAP_DIST:
 		_set_placed(f, true)
+	elif f.position.distance_to(_grab_from) > SLIP_DIST:
+		Game.job_slip()   # Mains Douces : fragment lâché hors de sa place (un simple clic sans le bouger ne compte pas)
 
 
 func _set_placed(f: Frag, notify: bool) -> void:

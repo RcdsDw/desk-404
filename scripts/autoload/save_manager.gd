@@ -4,8 +4,25 @@ extends Node
 
 ## Chemin de la sauvegarde. Les outils de test le redirigent vers un autre fichier pour ne jamais toucher à la vraie partie.
 var save_path: String = "user://save.json"
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const AUTOSAVE_INTERVAL := 30.0
+
+## Version 2 (boosts revus, 8 déc. 2026) : boosts retirés (ou renommés) et niveaux au-delà du nouveau maximum, remboursés
+## dans leur monnaie au prix réellement payé, c'est-à-dire aux coûts d'avant. id -> [cost_base, cost_r, premier niveau
+## remboursé (0 : tous)]. Coût du niveau n : cost_base × cost_r^n (arrondi au-dessus pour les règles, payées en Sceaux).
+const REFUND_V2_EQUIPMENT := {
+	"roulements": [150.0, 3.5, 0], "chaise": [60.0, 2.2, 0], "fiches": [150.0, 3.0, 0], "assurance": [300.0, 3.0, 0],
+	"moteur_vitesse": [25.0, 3.0, 4], "oreille": [1500.0, 6.0, 2],
+}
+const REFUND_V2_SKILLS := {
+	"tubes_pneu": [20.0, 2.2, 0], "bras_meca": [25.0, 1.5, 0], "double_tampon": [60.0, 2.0, 0],
+	"interets_composes": [40.0, 1.5, 0], "colle_astrale": [6.0, 1.8, 0], "rythme_tampon": [40.0, 2.2, 0],
+	"heures_sup": [8.0, 1.3, 5], "cle_perdue": [4000.0, 3.0, 1],
+}
+const REFUND_V2_RULES := {"ames_patientes": [1.0, 1.6, 0]}
+
+## Ce que la dernière migration a rendu (pour la note de service) : {"ee": float, "pn": float, "se": int}, vide sinon.
+var last_refund: Dictionary = {}
 const DISPLAY_PATH := "user://display.cfg"
 
 ## Secondes écoulées depuis la dernière sauvegarde, au dernier chargement. Ne sert qu'à la note de service du retour
@@ -32,6 +49,7 @@ func start_slot(n: int, new_game: bool) -> void:
 	save_path = SaveSlots.path(n)
 	Game.from_dict({})
 	away_seconds = 0.0
+	last_refund = {}
 	if new_game:
 		SaveSlots.delete(n)
 	else:
@@ -156,8 +174,65 @@ func load_game() -> void:
 
 
 func _migrate(data: Dictionary) -> Dictionary:
-	# var version := int(data.get("version", 0))
-	# if version < 2: ... (futures migrations)
+	last_refund = {}
+	var version := int(data.get("version", 0))
+	if version < 2:
+		data = migrate_v2(data)
+	data["version"] = SAVE_VERSION
+	return data
+
+
+## Version 1 → 2 : rembourse les boosts retirés et les niveaux en trop (voir REFUND_V2_*), puis les retire de la partie.
+## Les Éclats et la Poussière rendus s'ajoutent au stock (pas aux cumuls de la vie : ce n'est pas un gain).
+func migrate_v2(data: Dictionary) -> Dictionary:
+	var ee_back := 0.0
+	var pn_back := 0.0
+	var se_back := 0
+	var equipment: Dictionary = data.get("equipment", {})
+	for id: String in REFUND_V2_EQUIPMENT:
+		var lvl := int(equipment.get(id, 0))
+		var t: Array = REFUND_V2_EQUIPMENT[id]
+		for k in range(int(t[2]), lvl):
+			ee_back += float(t[0]) * pow(float(t[1]), k)
+		if lvl > int(t[2]):
+			if int(t[2]) == 0:
+				equipment.erase(id)
+			else:
+				equipment[id] = int(t[2])
+	var skills: Dictionary = data.get("skills", {})
+	for id: String in REFUND_V2_SKILLS:
+		var lvl := int(skills.get(id, 0))
+		var t: Array = REFUND_V2_SKILLS[id]
+		for k in range(int(t[2]), lvl):
+			pn_back += float(t[0]) * pow(float(t[1]), k)
+		if lvl > int(t[2]):
+			if int(t[2]) == 0:
+				skills.erase(id)
+			else:
+				skills[id] = int(t[2])
+	var rules: Dictionary = data.get("rules", {})
+	for id: String in REFUND_V2_RULES:
+		var lvl := int(rules.get(id, 0))
+		var t: Array = REFUND_V2_RULES[id]
+		for k in range(int(t[2]), lvl):
+			se_back += ceili(float(t[0]) * pow(float(t[1]), k))
+		if lvl > int(t[2]):
+			rules.erase(id)
+	if data.has("equipment"):
+		data["equipment"] = equipment
+	if data.has("skills"):
+		data["skills"] = skills
+	if data.has("rules"):
+		data["rules"] = rules
+	if ee_back > 0.0:
+		data["ee"] = BigNum.from_save(data.get("ee")).add(BigNum.from_float(ee_back)).to_save()
+	if pn_back > 0.0:
+		var pn := BigNum.from_save(data.get("pn")) if data.has("pn") else BigNum.from_float(8.0)
+		data["pn"] = pn.add(BigNum.from_float(pn_back)).to_save()
+	if se_back > 0:
+		data["se"] = int(data.get("se", 0)) + se_back
+	if ee_back > 0.0 or pn_back > 0.0 or se_back > 0:
+		last_refund = {"ee": ee_back, "pn": pn_back, "se": se_back}
 	return data
 
 

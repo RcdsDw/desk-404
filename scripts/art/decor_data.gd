@@ -11,8 +11,8 @@ const CUT := 388.0                          # le fond est coupé à cette hauteu
 ## Images : rect = place dans la scène quand l'image est à sa place ; origin = point d'ancrage dans l'image (pièces
 ## que le jeu déplace) ; pivot = point fixe de la respiration du chat de l'horloge.
 const PIECES := {
-	"bouton": {"rect": Rect2(58.0, 59.0, 84.0, 88.0), "origin": Vector2(42.0, 41.0)},
-	"bouton_enfonce": {"rect": Rect2(58.0, 59.0, 84.0, 88.0), "origin": Vector2(42.0, 41.0)},
+	"bouton": {"rect": Rect2(86.0, 87.0, 28.0, 58.0), "origin": Vector2(14.0, 13.0)},
+	"bouton_enfonce": {"rect": Rect2(86.0, 87.0, 28.0, 58.0), "origin": Vector2(14.0, 13.0)},
 	"bras_boitier": {"rect": Rect2(478.0, 530.0, 52.0, 29.0)},
 	"bras_pince": {"rect": Rect2(84.0, 98.0, 32.0, 26.0), "origin": Vector2(16.0, 2.0)},
 	"bras_pince_serree": {"rect": Rect2(84.0, 98.0, 32.0, 26.0), "origin": Vector2(16.0, 2.0)},
@@ -52,21 +52,34 @@ const MUG := Vector2(771.0, 421.0)           # tasse : milieu de sa base
 const STEAM := [Vector2(768.0, 396.0), Vector2(775.0, 394.0), Vector2(771.5, 397.0)]   # pieds des filets de vapeur
 const SUCCULENT := Vector2(84.0, 427.0)       # plante de bureau : milieu du fond du pot
 const LAMP_PIVOT := Vector2(446.0, -35.0)     # point d'attache du fil de la suspension : elle se balance autour
-const BUTTON := Vector2(110.0, 623.0)            # bouton rond du pupitre (il fait défiler le tapis) : centre
+## Bouton rond du tapis (on le tient pour le faire défiler), place « poire » : ancrage de son image (« bouton »,
+## « bouton_enfonce »), centre et demi-côté de la zone qu'on tient.
+const BUTTON := Vector2(852.0, 490.0)
+const BUTTON_CENTER := Vector2(840.0, 498.0)
 const BUTTON_RADIUS := 40.0
+## Jauge de vitesse : la gorge autour du bouton [centre, rayon, largeur, angle de départ, angle de fin (degrés, sens
+## horaire, 0 à droite), aplatissement vertical]. Le jeu y peint la vitesse en arc.
+const GAUGE := [Vector2(852.0, 490.0), 15.75, 2.4, 135.0, 405.0, 1.0]
+## Déco du bureau (variante « Sobre ») : l'élément animé, s'il y en a un [image, ancrage, période (s), amplitude du
+## flottement (px)]. Vide : rien ne bouge.
+const DECO_ANIM := {}
 const ARM_X := 500.0
 const ARM_Y0 := 549.0                   # bas du boîtier du bras (la tige en sort)
-const ARM_CLAW0 := 557.0                # haut de la pince, bras relevé
+const ARM_CLAW0 := 550.0                # haut de la pince, bras relevé
 const ARM_DROP := 26.0                  # course de la pince
-## Joints de la bande du tapis : ils fuient vers le point de fuite (VANISH) ; leur pas vaut BELT_STEP sur la ligne BELT_LINE.
+## Le tapis de la planche A : case des objets (Counter.belt_clip), bande visible de BELT_X0 à BELT_X1.
+const BELT_CLIP := Rect2(0.0, 555.0, 880.0, 122.0)
+## Joints de la bande : ils fuient vers le point de fuite (VANISH) ; leur pas vaut BELT_STEP (22 cm) sur la ligne BELT_LINE.
 const VANISH := Vector2(640.0, 140.0)
-const BELT_X0 := 176.0
-const BELT_X1 := 824.0
-const BELT_SEAM_TOP := 576.0
-const BELT_SEAM_BOTTOM := 675.0
-const BELT_LINE := 666.0
-const BELT_STEP := 40.0
-const BELT_SEAM_COLOR := Color(0.663, 0.651, 0.69, 0.55)
+const BELT_X0 := 0.0
+const BELT_X1 := 880.0
+const BELT_SEAM_TOP := 586.5
+const BELT_SEAM_BOTTOM := 677.16
+const BELT_LINE := 650.0
+const BELT_STEP := 63.034
+## Couleur des joints par tranches, du fond de la bande à l'avant [y haut, y bas, couleur] : celle de la planche, mêlée
+## au reflet de la bande à cette hauteur (sur la planche, les joints sont sous le reflet ; en jeu, par-dessus).
+const BELT_SEAM_BANDS := [[586.5, 597.83, Color(0.6, 0.58, 0.631, 0.55)], [597.83, 609.17, Color(0.624, 0.608, 0.655, 0.55)], [609.17, 620.5, Color(0.651, 0.639, 0.678, 0.55)], [620.5, 631.83, Color(0.667, 0.655, 0.694, 0.55)], [631.83, 643.16, Color(0.671, 0.659, 0.698, 0.55)], [643.16, 654.5, Color(0.678, 0.667, 0.702, 0.55)], [654.5, 665.83, Color(0.682, 0.671, 0.706, 0.55)], [665.83, 677.16, Color(0.69, 0.678, 0.71, 0.55)]]
 
 ## Zones cliquables du décor (curiosités), au plus près de ce qui est dessiné.
 const HOTSPOTS := {

@@ -24,11 +24,17 @@ const TAB_LABELS: Array[String] = ["Logistique", "Bureaucratie", "Empathie", "Br
 # stat -> [libellé, type]. Types : pct (add affiché en %), num, mul, flag
 const STAT_INFO := {
 	"reveal_chance": ["de chances d'indice précis offert", "pct"],
-	"auto_pick_level": ["niveau de bras mécanique", "num"],
 	"spawn_delay_mult": ["sur le délai entre deux âmes", "mul"],
 	"grind_unclaimed": ["Flux Tendu", "flag"],
-	"compound_rate": ["de production par minute sans dépense", "pct"],
-	"double_stamp_chance": ["de chances de double tampon", "pct"],
+	"waiting_slots": ["en salle d'attente", "num"],
+	"capsule_rate": ["sur la fréquence des capsules", "mul"],
+	"capsule_value": ["de valeur des capsules", "pct_extra"],
+	"recycle_pn": ["de Poussière par intrus retiré", "dec"],
+	"night_prod": ["de production la nuit", "pct"],
+	"returned_item_bonus": ["de production par objet rendu", "pct_fine"],
+	"clean_repair_bonus": ["de Poussière par réparation sans faux pas", "pct"],
+	"chain_extra": ["au plafond de l'Affinité", "num"],
+	"market_floor": ["Cours plancher à ×1", "flag"],
 	"all_floors_bonus": ["de production par autre étage", "pct"],
 	"repair_cost_mult": ["sur le coût des réparations", "mul"],
 	"combo_max": ["au plafond du Rythme", "num"],
@@ -348,8 +354,13 @@ func _draw_node(n: Dictionary) -> void:
 	var node_name := String(n["name"])
 	Sketch.text(self, node_name, Vector2(r.position.x + 10.0, r.position.y + 22.0), Sketch.fit_size(Ui.body, node_name, 17, r.size.x - 20.0, 13), name_col)
 	Sketch.text(self, "Niv. %d/%d" % [lvl, max_lvl], Vector2(r.position.x + 10.0, r.position.y + 44.0), 15, sub_col)
+	var floor_missing := Game.skill_floor_missing(id)
 	if maxed:
 		Sketch.stamp(self, "COMPLET", Vector2(r.end.x - 52.0, r.end.y - 16.0), 14, Access.accent_col, -0.07)
+	elif floor_missing >= 0 and Game.branch_unlocked(int(n["branch"])):
+		# compétence d'un étage pas encore acheté : comme un étage verrouillé, « Requiert : … » à la place du coût
+		var req := "Requiert : %s" % String(FloorsData.FLOORS[floor_missing]["short"])
+		Sketch.text(self, req, Vector2(r.position.x, r.position.y + 44.0), Sketch.fit_size(Ui.body, req, 15, r.size.x - 90.0, 12), Access.soft_col, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 10.0)
 	else:
 		var cost_col := sub_col
 		if avail and not buyable:
@@ -398,6 +409,9 @@ func _draw_panel() -> void:
 
 func _requires_text(n: Dictionary) -> String:
 	var names: Array[String] = []
+	var f := Game.skill_floor_missing(String(n["id"]))
+	if f >= 0:
+		names.append("%s (%s)" % [String(FloorsData.FLOORS[f]["name"]), String(FloorsData.FLOORS[f]["short"])])
 	for rid in n["requires"]:
 		if Game.skill_level(String(rid)) < 1:
 			var rn: Dictionary = SkillsData.by_id(String(rid))
@@ -419,9 +433,13 @@ func _effects_text(n: Dictionary, lvl: int) -> String:
 		if kind == "flag":
 			parts.append(label + " actif")
 		elif String(e["mode"]) == "mul":
-			parts.append("×%.2f %s" % [pow(v, lvl), label])
-		elif kind == "pct":
+			parts.append(("×%.2f %s" % [pow(v, lvl), label]).replace(".", ","))
+		elif kind == "pct" or kind == "pct_extra":
 			parts.append("+%.0f %% %s" % [v * lvl * 100.0, label])
+		elif kind == "pct_fine":
+			parts.append(("+%.1f %% %s" % [v * lvl * 100.0, label]).replace(".", ","))
+		elif kind == "dec":
+			parts.append(("+%.2f %s" % [v * lvl, label]).replace(".", ","))
 		else:
 			parts.append("+%.0f %s" % [v * lvl, label])
 	return ", ".join(parts)

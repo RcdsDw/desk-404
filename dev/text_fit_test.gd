@@ -153,7 +153,7 @@ func _ui_checks() -> void:
 		if ufs < 18:
 			bad += 1
 			print("DÉBORD coût d'amélioration réduit (", ufs, " px): ", worst)
-	var worst_prod := "Niv. 888  ·  {ee} +8.88e45 /s"
+	var worst_prod := "Niv. 888  ·  {ee} 8.88e45/s"
 	if CurrencyIcons.width(worst_prod, 17) > 196.0:
 		bad += 1
 		print("DÉBORD ligne de production d'étage: ", worst_prod)
@@ -188,11 +188,11 @@ func _ui_checks() -> void:
 	if cell_w > SkillTreeView.CELL_W:
 		bad += 1
 		print("DÉBORD coût de compétence (", snappedf(cell_w, 1.0), " px > ", SkillTreeView.CELL_W, ")")
-	# 5) HUD (icône + montant, « +X /s » à côté du total) : pires nombres. La ligne du total s'arrête avant la lampe (x 394),
+	# 5) HUD (icône + montant, « X/s » à côté du total) : pires nombres. La ligne du total s'arrête avant la lampe (x 394),
 	#    les rangées avant le mot de service (Hud.MAX_RIGHT) ; le « /s » ne touche jamais le total.
 	var lamp_x := 394.0
 	for total in ["8.88e45", "888Qa", "888Dc", "88.8Qa"]:
-		var right := Hud.total_right(total, "+8.88e45 /s")
+		var right := Hud.total_right(total, "8.88e45/s")
 		if right > lamp_x - 8.0:
 			bad += 1
 			print("DÉBORD HUD total + production (", snappedf(right, 1.0), " px > ", lamp_x - 8.0, "): ", total)

@@ -15,11 +15,13 @@ const GRIND_TIME := 16.0
 const WRONG_PENALTY := 0.12      # part de la patience perdue à chaque mauvais objet
 const INSIST_PENALTY := 0.15     # part de la patience perdue pour obtenir l'indice précis
 const SPIRIT_REST := Vector2(309.0, 95.0)   # pieds en (439, 370) : sous la lampe du guichet, derrière le plateau (y ≥ 388)
-const BELT := Rect2(40.0, 548.0, 800.0, 150.0)
-const BELT_INNER := Rect2(176.0, 562.0, 648.0, 122.0)
-const HOUSING := Rect2(52.0, 556.0, 116.0, 134.0)
-const BUTTON_CENTER := Vector2(110.0, 623.0)
-const BUTTON_RADIUS := 40.0
+## Le tapis de la planche A validée : il traverse la scène, de x 0 à 880 (dessin et géométrie : DecorData, généré par
+## dev/styles/v3_src/export_decor.py). BELT_INNER : la case où défilent les objets ; le bouton rond : centre et demi-côté
+## de la zone qu'on tient (hold_zone).
+const BELT := Rect2(0.0, 567.0, 880.0, 153.0)
+const BELT_INNER: Rect2 = DecorData.BELT_CLIP
+const BUTTON_CENTER: Vector2 = DecorData.BUTTON_CENTER
+const BUTTON_RADIUS: float = DecorData.BUTTON_RADIUS
 const ZONE_X := 500.0              # abscisse (écran) devant laquelle le bras attrape l'objet
 const ZONE_HALF := 20.0
 const ITEM_W := 120.0
@@ -99,7 +101,9 @@ var avoid_top: float = 0.0
 var _acc_version: int = 0
 var _bubble_y: float = BUBBLE_Y
 var _decor_layer: DrawLayer
-var _cat_zone: Control            # le chat noir de l'horloge, une fois le chat acheté : on le caresse
+var board: BoardLettres            # tableau de la Bourse et de la salle d'attente, sur la façade (étage Rêves)
+var pear_intern: PearIntern        # la main qui tient la poire (Entraînement automatique)
+var _cat_zone: Control           # le chat noir de l'horloge, une fois le chat acheté : on le caresse
 var _tint_seen: Color = Color(-1.0, -1.0, -1.0)   # teinte de l'heure et lampe au dernier dessin du devant du décor
 var _lamp_seen: float = -1.0
 var _tween: Tween
@@ -113,13 +117,18 @@ var _story_idle: float = 0.0       # temps écoulé depuis que la phrase est ent
 var _story_t: float = 0.0          # horloge du petit chevron « suite »
 var _story_zone: Control           # la bulle devient cliquable pendant le récit
 var _bubble_rect: Rect2 = Rect2()  # rectangle de la bulle au dernier dessin
+var _forgiven: bool = false        # Formulaire de réclamation : la première erreur de cette âme a été classée sans suite
+var screen_open: bool = false      # un écran couvre le guichet (écrit par Main) : les capsules attendent
+var _capsule_zone: Control         # la capsule de remerciement posée sur le guichet (étage Tubes), et sa zone de clic
+var _capsule_shadow: TextureRect   # son ombre sur le plateau
+var _capsule_tw: Tween
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bubble_typer.silent = true
 
-	# le devant du décor (guichet, tapis, console du bouton) : une image opaque, copiée sans mélange, teintée selon l'heure
+	# le devant du décor (guichet, tapis, ce qui porte le bouton) : une image opaque, copiée sans mélange, teintée selon l'heure
 	_static_layer = DrawLayer.new(_paint_static)
 	_static_layer.size = size_hint()
 	_static_layer.material = Background.opaque_material()
@@ -132,6 +141,19 @@ func _ready() -> void:
 	_dyn_layer = DrawLayer.new(_paint_dynamic)
 	_dyn_layer.size = size_hint()
 	add_child(_dyn_layer)
+
+	# la Bourse et la salle d'attente : le tableau en toutes lettres, sur la façade (les objets du tapis passent devant son
+	# bas). Un clic sur une colonne choisit l'âme qui passera après celle du guichet.
+	board = BoardLettres.new()
+	board.visible = Game.levels[Game.F_MARKET] >= 1
+	add_child(board)
+	board.soul_called.connect(func(i: int) -> void: call_waiting(i))
+	Game.waiting_changed.connect(_sync_board)
+	_sync_board()
+	# la main qui tient la poire (par-dessus le bouton : son doigt appuie dessus)
+	pear_intern = PearIntern.new()
+	pear_intern.visible = Game.equip_level("moteur_auto") > 0
+	add_child(pear_intern)
 
 	# l'âme se tient derrière le guichet : dessinée avant tout le reste du comptoir (sa bulle, le plateau, les achats)
 	spirit = SpiritView.new()
@@ -185,6 +207,23 @@ func _ready() -> void:
 	_story_zone.visible = false
 	add_child(_story_zone)
 
+	# la capsule de remerciement (étage Tubes) : elle tombe du tuyau du plafond et se pose au bout du guichet ; son ombre
+	# sur le plateau reste en place et n'apparaît qu'une fois la capsule posée
+	_capsule_shadow = _capsule_image(CAPSULE_SHADOW_TEX)
+	_capsule_shadow.position += CAPSULE_REST - CAPSULE_ZONE * 0.5
+	_capsule_shadow.visible = false
+	add_child(_capsule_shadow)
+	_capsule_zone = Control.new()
+	_capsule_zone.size = CAPSULE_ZONE
+	_capsule_zone.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_capsule_zone.gui_input.connect(_on_capsule_input)
+	_capsule_zone.visible = false
+	_capsule_zone.add_child(_capsule_image(CAPSULE_TEX))
+	add_child(_capsule_zone)
+	Game.capsule_dropped.connect(_on_capsule_dropped)
+	Game.capsule_missed.connect(_on_capsule_missed)
+	Game.capsule_hold = false
+
 	Access.ensure_loaded()
 	Game.repair_finished.connect(_on_repair_finished)
 	Game.job_cancelled.connect(_on_job_cancelled)
@@ -195,6 +234,8 @@ func _ready() -> void:
 		_apply_labels())
 	_apply_labels()
 	_spawn(Game.has_job())
+	if Game.capsule_live:
+		_show_capsule(false)   # une capsule tombée pendant le chargement du guichet
 
 
 func size_hint() -> Vector2:
@@ -224,6 +265,16 @@ func _process(delta: float) -> void:
 		_static_layer.queue_redraw()
 		_decor_layer.queue_redraw()
 	_update_belt(delta)
+	board.visible = Game.levels[Game.F_MARKET] >= 1
+	board.love_on = Game.levels[Game.F_LOVE] >= 1
+	board.chain_from = spirit_emotion if state != State.LEAVING else Game.last_emotion
+	board.counter_pending = state != State.LEAVING
+	board.capacity = Game.waiting_capacity()
+	pear_intern.visible = Game.equip_level("moteur_auto") > 0
+	if pear_intern.forced >= 0:
+		pear_intern.pressing = pear_intern.forced == 1
+	else:
+		pear_intern.pressing = Game.stat("belt_auto") > 0.0 and not _is_holding()
 	# la bulle s'écrit : l'âme babille au même rythme et tressaille à chaque syllabe (rien si la bulle est cachée ou le texte sauté d'un clic)
 	if _bubble_typer.tick(delta) and bubble_k > 0.02 and _bubble_text != "" and Audio.voice_type(_bubble_typer.shown) and spirit.has_method("pulse"):
 		spirit.call("pulse")
@@ -234,10 +285,12 @@ func _process(delta: float) -> void:
 				_say(_clue_text, 90.0)
 			elif state == State.WAITING:
 				_hide_bubble()
+	Game.capsule_hold = screen_open   # guichet caché par un écran : la capsule attend qu'on le revoie
+	if Game.waiting.size() < Game.waiting_capacity():
+		_refill_waiting()
 	if state == State.WAITING:
 		_wait_time += delta
-		var grace := Game.stat("patience_grace")
-		patience = clampf((_wait_time - grace) / PATIENCE_TIME, 0.0, 1.0)
+		patience = clampf(_wait_time / PATIENCE_TIME, 0.0, 1.0)
 		spirit.patience = patience
 		if patience >= 1.0 and not _impatient_fired:
 			_impatient_fired = true
@@ -285,6 +338,19 @@ func _process(delta: float) -> void:
 
 func _exit_tree() -> void:
 	Game.story_reading = false   # le gel du rythme ne survit pas au guichet (retour au menu en plein récit)
+	Game.capsule_hold = true     # sans guichet (menu), aucune capsule ne tombe pour rien
+	if Game.waiting_changed.is_connected(_sync_board):
+		Game.waiting_changed.disconnect(_sync_board)
+
+
+## Le tableau de la Bourse relit la salle d'attente (âme arrivée, appelée ou choisie).
+func _sync_board() -> void:
+	var q: Array = []
+	for w: Dictionary in Game.waiting_souls():
+		q.append({"emotion": int(w.get("emotion", -1)), "dossier": int(w.get("dossier", -1)) >= 0, "chosen": bool(w.get("chosen", false))})
+	board.queue = q
+	board.capacity = Game.waiting_capacity()
+	board.queue_redraw()
 
 
 ## Le tapis n'avance que si on tient le bouton (ou si l'entraînement automatique tourne).
@@ -294,11 +360,12 @@ func _update_belt(delta: float) -> void:
 	if holding != _was_holding:
 		Audio.sfx("belt_start" if holding else "belt_stop")
 		_was_holding = holding
+	# sans le joueur, l'entraînement automatique : c'est la main du stagiaire qui tient la poire (PearIntern)
 	var target := vmax if holding else vmax * minf(Game.stat("belt_auto"), 1.0)
 	_belt_v += (target - _belt_v) * minf(delta * Game.belt_accel_rate(), 1.0)
 	if absf(_belt_v) < 0.5 and target <= 0.0:
 		_belt_v = 0.0
-	_belt_phase = fposmod(_belt_phase - _belt_v * delta, 40.0)
+	_belt_phase = fposmod(_belt_phase - _belt_v * delta, DecorData.BELT_STEP)
 	Game.belt_distance += _belt_v * delta
 	var moving := _belt_v > 6.0
 	if Audio.has_method("belt_loop"):
@@ -373,7 +440,7 @@ func _on_cat_input(event: InputEvent) -> void:
 
 func _tick_automation(delta: float) -> void:
 	# Flux Tendu : une âme non servie est broyée en poussière de nostalgie
-	if Game.stat("grind_unclaimed") > 0.0 and _wait_time >= GRIND_TIME + Game.stat("patience_grace"):
+	if Game.stat("grind_unclaimed") > 0.0 and _wait_time >= GRIND_TIME:
 		_grind()
 		return
 	# Cornet acoustique : l'âme est écoutée toute seule
@@ -407,10 +474,78 @@ func _tick_automation(delta: float) -> void:
 
 # --- Flux d'une âme ----------------------------------------------------------
 
-func _pick_emotion() -> int:
-	if Game.levels[Game.F_LOVE] >= 1 and Game.last_emotion >= 0 and randf() < 0.45:
-		return Game.partner_of(Game.last_emotion)
+## Émotion d'une nouvelle âme ; `prev` : celle de l'âme qui passera juste avant (Amours : elle attire sa voisine).
+func _pick_emotion(prev: int) -> int:
+	if Game.levels[Game.F_LOVE] >= 1 and prev >= 0 and randf() < 0.45:
+		return Game.partner_of(prev)
 	return randi() % 4
+
+
+## Tire une âme : son émotion, et si c'est un Dossier Prioritaire. `prev` : émotion de l'âme qui passera juste avant ;
+## `ahead` : âmes qui passeront avant elle (la garantie de dossier compte aussi celles-là).
+func _draw_soul(prev: int, ahead: int) -> Dictionary:
+	var workshop := Game.levels[Game.F_WORKSHOP] >= 1
+	var nxt := DossiersData.next_undone(Game.dossiers_done)
+	var emo := _pick_emotion(prev)
+	var pity := Game.FIRST_DOSSIER_PITY if Game.dossiers_done.is_empty() else Game.DOSSIER_PITY
+	if workshop and not nxt.is_empty() and not _dossier_pending(int(nxt["id"])) \
+			and (Game.souls_since_dossier + ahead >= pity or randf() < Game.stat("rare_soul_chance")):
+		return {"emotion": int(nxt["emotion"]), "dossier": int(nxt["id"])}
+	return {"emotion": emo, "dossier": -1}
+
+
+## Ce dossier est-il déjà en route : en salle d'attente, au guichet, ou à l'Atelier ?
+func _dossier_pending(id: int) -> bool:
+	for w: Dictionary in Game.waiting:
+		if int(w.get("dossier", -1)) == id:
+			return true
+	if dossier_id == id and _soul_in_progress():
+		return true
+	return Game.has_job() and int(Game.current_job.get("dossier", -1)) == id
+
+
+## Une âme est au guichet et n'a pas encore été servie.
+func _soul_in_progress() -> bool:
+	return state != State.LEAVING
+
+
+## Salle d'attente (Bureau des Rêves) : complète les places libres avec les âmes qui passeront ensuite.
+func _refill_waiting() -> void:
+	var cap := Game.waiting_capacity()
+	while Game.waiting.size() < cap:
+		var prev := Game.last_emotion
+		if not Game.waiting.is_empty():
+			prev = int(Game.waiting[Game.waiting.size() - 1]["emotion"])
+		elif _soul_in_progress():
+			prev = spirit_emotion
+		var ahead := Game.waiting.size() + (1 if _soul_in_progress() else 0)
+		var e := _draw_soul(prev, ahead)
+		e["seed"] = randi()
+		e["perso"] = _waiting_perso(e)
+		Game.waiting_add(e)
+
+
+## Le personnage d'une âme en attente : celui de son dossier, sinon un de son émotion qui n'attend pas déjà.
+func _waiting_perso(e: Dictionary) -> String:
+	var did := int(e["dossier"])
+	if did >= 0 and SpiritRoster.DOSSIERS.has(did):
+		return String(SpiritRoster.DOSSIERS[did])
+	var taken: Array = [spirit.character_id] if _soul_in_progress() else []
+	for w: Dictionary in Game.waiting:
+		taken.append(String(w.get("perso", "")))
+	var sd := int(e["seed"])
+	var id := SpiritView.pick(int(e["emotion"]), sd)
+	for k in 6:
+		if not taken.has(id):
+			break
+		id = SpiritView.pick(int(e["emotion"]), sd + 7919 * (k + 1))
+	return id
+
+
+## Choisit l'âme `i` de la salle d'attente (Game.waiting_souls) : elle passera au guichet dès qu'il sera libre, après un
+## Dossier Prioritaire s'il y en a un. Sans choix, la première passe. false si cette âme n'existe pas.
+func call_waiting(i: int) -> bool:
+	return Game.waiting_choose(i)
 
 
 func _item_emotion(id: int) -> int:
@@ -436,6 +571,7 @@ func _spawn(resume: bool = false) -> void:
 	is_broken = false
 	_resuming = resume and Game.has_job()
 	_repair_extra = 1.0
+	var entry: Dictionary = {}
 	if resume and Game.has_job():
 		var job := Game.current_job
 		spirit_emotion = int(job["emotion"])
@@ -444,11 +580,16 @@ func _spawn(resume: bool = false) -> void:
 		is_broken = true
 	else:
 		var workshop := Game.levels[Game.F_WORKSHOP] >= 1
-		var nxt := DossiersData.next_undone(Game.dossiers_done)
-		spirit_emotion = _pick_emotion()
-		if workshop and not nxt.is_empty() and (Game.souls_since_dossier >= (Game.FIRST_DOSSIER_PITY if Game.dossiers_done.is_empty() else Game.DOSSIER_PITY) or randf() < Game.stat("rare_soul_chance")):
-			dossier_id = int(nxt["id"])
-			spirit_emotion = int(nxt["emotion"])
+		# l'âme qui passe : celle de la salle d'attente (Bureau des Rêves), sinon tirée à l'instant
+		if Game.waiting_capacity() > 0:
+			state = State.LEAVING   # le guichet est libre : la salle d'attente se complète sans compter l'âme partie
+			_refill_waiting()
+			entry = Game.waiting_take()
+		if entry.is_empty():
+			entry = _draw_soul(Game.last_emotion, 0)
+		spirit_emotion = int(entry["emotion"])
+		if int(entry.get("dossier", -1)) >= 0:
+			dossier_id = int(entry["dossier"])
 			target_item = dossier_id
 			is_broken = true
 		else:
@@ -458,6 +599,7 @@ func _spawn(resume: bool = false) -> void:
 
 	clue_level = 0
 	mistakes = 0
+	_forgiven = false
 	patience = 0.0
 	bubble_k = 0.0
 	_bubble_text = ""
@@ -480,6 +622,9 @@ func _spawn(resume: bool = false) -> void:
 	if resume and Game.has_job():
 		perso = String(Game.current_job.get("perso", ""))
 		soul_seed = int(Game.current_job.get("lore_seed", soul_seed))
+	elif entry.has("seed"):   # l'âme de la salle d'attente garde le personnage qu'on y a vu
+		perso = String(entry.get("perso", ""))
+		soul_seed = int(entry["seed"])
 	spirit.setup_soul(spirit_emotion, dossier_id, soul_seed, perso)
 	fit_soul()
 	spirit.position = Vector2(-300.0, SPIRIT_REST.y)
@@ -495,6 +640,8 @@ func _spawn(resume: bool = false) -> void:
 		_tween.tween_callback(_enter_repairing)
 	else:
 		_tween.tween_callback(_arrived)
+	if Game.waiting_capacity() > 0:
+		_refill_waiting()
 
 
 ## Compose le tapis : l'objet attendu noyé parmi des intrus, de plus en plus ressemblants quand on avance.
@@ -518,15 +665,20 @@ func _build_belt(without_target: bool) -> void:
 	var want_similar := mini(roundi(decoys_needed * Game.similar_ratio()), similar.size())
 	var picked: Array = similar.slice(0, want_similar)
 	var far: Array = others.slice(0, decoys_needed - picked.size())
-	# Tri Magnétique : retire quelques intrus sans rapport avec l'émotion
+	# Tri Magnétique : retire quelques intrus sans rapport avec l'émotion (le Recyclage en tire un peu de Poussière)
 	var removed := mini(Game.magnet_removal(decoys_needed), far.size())
 	picked.append_array(far.slice(removed))
+	if not without_target:
+		var dust := Game.recycle_intruders(removed)
+		if not dust.is_zero():
+			_float_text("{pn} +%s" % dust.format(), Vector2(BELT_INNER.position.x + 24.0, BELT_INNER.position.y - 46.0))
 	if not without_target:
 		picked.append(target_item)
 	picked.shuffle()
 
 	_belt_n = picked.size()
-	var spacing := maxf(132.0, 800.0 / maxf(_belt_n, 1))
+	# la boucle du tapis fait au moins la bande visible plus une case : un objet qui repasse à droite y entre caché
+	var spacing := maxf(132.0, (BELT_INNER.size.x + ITEM_W) / maxf(_belt_n, 1))
 	_belt_len = _belt_n * spacing
 	var offset := randf() * spacing
 	for i in MAX_BELT:
@@ -697,6 +849,8 @@ func _hide_bubble() -> void:
 
 
 func _give_clue(level: int) -> void:
+	if Game.stat("skip_vague") > 0.0:
+		level = 2   # dossier d'Ines : l'âme trouve ses mots du premier coup, plus d'indice vague
 	clue_level = level
 	_clue_ms = Time.get_ticks_msec()
 	_clue_text = ClueData.clue(target_item, level, _clue_sd + level * 977)
@@ -736,7 +890,7 @@ func _on_spirit_pressed() -> void:
 		if Time.get_ticks_msec() - _clue_ms < 500:
 			return   # double clic accidentel : l'indice vague n'a pas pu être lu, on ne facture pas l'insistance
 		# insister coûte de la patience : l'âme s'agace d'avoir à se répéter
-		_wait_time += PATIENCE_TIME * INSIST_PENALTY * Game.stat("insist_mult")
+		_wait_time += PATIENCE_TIME * INSIST_PENALTY
 		_give_clue(2)
 
 
@@ -762,15 +916,22 @@ func _on_item_pressed(view: ItemView) -> void:
 	if view.item_id != target_item:
 		if view.flash > 0.0:
 			return   # même mauvais objet cliqué deux fois de suite (double clic) : une seule erreur
-		mistakes += 1
 		Game.mistakes_total += 1
-		_wait_time += PATIENCE_TIME * WRONG_PENALTY
-		Game.combo = 0
-		Game.combo_timer = 0.0
 		_wiggle(view)
 		Audio.sfx("error")
 		Game.fire("first_wrong")
 		_say_temp(_line("wrong"), 3.2)
+		if not _forgiven and Game.stat("forgive_first") > 0.0:
+			# Formulaire de réclamation : la première erreur de l'âme est classée sans suite (patience, récompense et
+			# rythme intacts)
+			_forgiven = true
+			_float_text("Classé sans suite", Vector2(BELT_INNER.position.x + view.position.x, 500.0))
+			return
+		mistakes += 1
+		_wait_time += PATIENCE_TIME * WRONG_PENALTY
+		if Game.stat("combo_guard") <= 0.0:   # dossier de Rosa : une erreur ne fait plus tomber le Rythme
+			Game.combo = 0
+			Game.combo_timer = 0.0
 		return
 	if is_broken and Game.levels[Game.F_WORKSHOP] >= 1:
 		_break_and_send(view)
@@ -834,6 +995,7 @@ func _serve(extra: float, by_arm: bool = false) -> void:
 	state = State.LEAVING
 	var reward := Game.serve_soul({
 		"emotion": spirit_emotion, "impatient": patience >= 1.0, "extra": extra, "mistakes": mistakes,
+		"item": target_item, "by_arm": by_arm,
 	})
 	spirit.happy = true
 	card.served()
@@ -930,13 +1092,103 @@ func _float_text(s: String, pos: Vector2) -> void:
 	tw.tween_callback(tag.queue_free)
 
 
+# --- Capsules de remerciement (étage Tubes) -----------------------------------------
+# Game décide quand une capsule tombe et ce qu'elle vaut ; le comptoir la montre et la fait ouvrir d'un clic.
+
+const CAPSULE_TEX := "res://art/capsule/capsule.png"
+const CAPSULE_SHADOW_TEX := "res://art/capsule/ombre.png"
+const CAPSULE_ZONE := Vector2(54.0, 38.0)         # zone de clic, plus large que la capsule (38 × 17)
+const CAPSULE_REST := Vector2(811.0, 422.0)       # milieu de la zone, capsule posée : au bout du guichet, à droite de la tasse
+const CAPSULE_FALL := 0.75                        # elle tombe tout droit du tuyau du plafond
+const CAPSULE_LAND := 0.36                        # part de la chute où elle touche le plateau la première fois (rebond)
+
+
+## Image de la capsule ou de son ombre (même cadre, au double de la taille du jeu), centrée dans la zone de clic.
+func _capsule_image(path: String) -> TextureRect:
+	var r := TextureRect.new()
+	if ResourceLoader.exists(path):
+		r.texture = load(path) as Texture2D
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if r.texture != null:
+		r.size = r.texture.get_size() / DecorData.TEX_SCALE
+	r.position = (CAPSULE_ZONE - r.size) * 0.5
+	return r
+
+
+func _on_capsule_dropped() -> void:
+	Audio.sfx("pneu")   # « pshhh »
+	_show_capsule(not Access.reduced_motion)
+
+
+## Montre la capsule : elle tombe du plafond (`fall`) ou apparaît directement à sa place (mouvements réduits).
+func _show_capsule(fall: bool) -> void:
+	if _capsule_tw:
+		_capsule_tw.kill()
+	var rest := CAPSULE_REST - CAPSULE_ZONE * 0.5
+	_capsule_zone.visible = true
+	_capsule_zone.modulate.a = 1.0
+	_capsule_shadow.visible = true
+	if fall:
+		_capsule_zone.position = Vector2(rest.x, -CAPSULE_ZONE.y)
+		_capsule_shadow.modulate.a = 0.0
+		_capsule_tw = create_tween()
+		_capsule_tw.tween_property(_capsule_zone, "position", rest, CAPSULE_FALL).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		_capsule_tw.parallel().tween_property(_capsule_shadow, "modulate:a", 1.0, 0.12).set_delay(CAPSULE_FALL * CAPSULE_LAND)
+	else:
+		_capsule_zone.position = rest
+		_capsule_shadow.modulate.a = 1.0
+
+
+func _on_capsule_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		_open_capsule()
+
+
+func _open_capsule() -> void:
+	var got := Game.open_capsule()
+	if got.is_empty():
+		return
+	Audio.sfx("paper")
+	var at := CAPSULE_REST + Vector2(-130.0, -44.0)
+	_float_text("{ee} +%s" % (got["ee"] as BigNum).format(), at)
+	var dust: BigNum = got["pn"]
+	if not dust.is_zero():
+		_float_text("{pn} +%s" % dust.format(), at + Vector2(0.0, 36.0))
+	_hide_capsule(0.18)
+
+
+## Personne ne l'a ouverte à temps : elle repart.
+func _on_capsule_missed() -> void:
+	_hide_capsule(0.35)
+
+
+func _hide_capsule(secs: float) -> void:
+	if _capsule_tw:
+		_capsule_tw.kill()
+	if Access.reduced_motion or not _capsule_zone.visible:
+		_capsule_zone.visible = false
+		_capsule_shadow.visible = false
+		return
+	_capsule_tw = create_tween()
+	_capsule_tw.tween_property(_capsule_zone, "modulate:a", 0.0, secs)
+	_capsule_tw.parallel().tween_property(_capsule_shadow, "modulate:a", 0.0, secs)
+	_capsule_tw.tween_callback(func() -> void:
+		_capsule_zone.visible = false
+		_capsule_shadow.visible = false)
+
+
 # --- Dessin -----------------------------------------------------------------------
 
 func _draw() -> void:
 	_draw_bubble()
 
 
-## Le devant du décor, devant l'âme : guichet (plaque « GUICHET 404 », papiers, sonnette, tampon), tapis et console du bouton.
+## Le devant du décor, devant l'âme : guichet (plaque « GUICHET 404 », papiers, sonnette, tampon), tapis et ce qui porte le
+## bouton.
 ## Une seule image opaque (fond_bas, sous DecorData.CUT) ; la teinte de l'heure est celle de la couche (modulate, dans _process).
 func _paint_static(ci: CanvasItem) -> void:
 	Background.put(ci, "fond_bas", Vector2.ZERO, Color.WHITE)
@@ -946,12 +1198,11 @@ func _paint_static(ci: CanvasItem) -> void:
 ## tampons d'état.
 func _paint_dynamic(ci: CanvasItem) -> void:
 	var tint := Background.room_tint
-	Background.put_at(ci, "bouton_enfonce" if _is_holding() else "bouton", DecorData.BUTTON, tint)
-	# jauge de vitesse
-	var frac := clampf(_belt_v / maxf(Game.belt_max_speed(), 1.0), 0.0, 1.0)
-	ci.draw_rect(Rect2(HOUSING.position.x + 14.0, HOUSING.position.y + 8.0, HOUSING.size.x - 28.0, 6.0), Color(Sketch.INK, 0.25))
-	ci.draw_rect(Rect2(HOUSING.position.x + 14.0, HOUSING.position.y + 8.0, (HOUSING.size.x - 28.0) * frac, 6.0), Sketch.ACCENT)
-	_paint_belt_seams(ci, DecorData.BELT_SEAM_COLOR * tint)
+	var intern_holds := pear_intern != null and pear_intern.visible and pear_intern.pressing
+	Background.put_at(ci, "bouton_enfonce" if _is_holding() or intern_holds else "bouton", DecorData.BUTTON, tint)
+	# jauge de vitesse : un arc dans la gorge autour du bouton (sa piste claire est dans le fond)
+	_paint_gauge(ci, clampf(_belt_v / maxf(Game.belt_max_speed(), 1.0), 0.0, 1.0))
+	_paint_belt_seams(ci, tint)
 	_paint_arm(ci)
 	_paint_status(ci)
 	# Ni étiquette « Avancer » sous le bouton ni consigne écrite : l'utilisateur les a fait retirer (4 déc. 2026). La
@@ -977,8 +1228,32 @@ func _paint_decor(ci: CanvasItem) -> void:
 			Background.put_at(ci, "vapeur", foot + Vector2(sway, -9.0 * u), Color(1.0, 1.0, 1.0, 0.85 * sin(PI * u)))
 
 
+## Jauge de vitesse : un arc lilas dans la gorge autour du bouton, de bas-gauche à bas-droite par le haut, sur `frac` de
+## la course (DecorData.GAUGE : centre, rayon, largeur, angles de départ et de fin, aplatissement du bouton couché).
+func _paint_gauge(ci: CanvasItem, frac: float) -> void:
+	if frac <= 0.005:
+		return
+	var g: Array = DecorData.GAUGE
+	var c: Vector2 = g[0]
+	var rg: float = g[1]
+	var w: float = g[2]
+	var ky: float = g[5]
+	var a0 := deg_to_rad(float(g[3]))
+	var a1 := a0 + (deg_to_rad(float(g[4])) - a0) * frac
+	var n := maxi(2, ceili(32.0 * frac))
+	var pts := PackedVector2Array()
+	for i in n + 1:
+		var a := lerpf(a0, a1, float(i) / n)
+		pts.append(c + Vector2(cos(a) * rg, sin(a) * rg * ky))
+	ci.draw_polyline(pts, Sketch.ACCENT, w, true)
+	ci.draw_circle(pts[0], w * 0.5, Sketch.ACCENT)          # bouts arrondis, comme la piste
+	ci.draw_circle(pts[n], w * 0.5, Sketch.ACCENT)
+
+
 ## Joints de la bande du tapis : ils fuient vers le point de fuite et défilent avec elle (même calcul que export_decor.py).
-func _paint_belt_seams(ci: CanvasItem, col: Color) -> void:
+## Chacun est peint par tranches (DecorData.BELT_SEAM_BANDS) : la couleur des joints de la planche, mêlée au reflet de la
+## bande à cette hauteur, comme s'ils étaient dessous. `tint` : la teinte de l'heure.
+func _paint_belt_seams(ci: CanvasItem, tint: Color) -> void:
 	var v := DecorData.VANISH
 	var y0 := DecorData.BELT_SEAM_TOP
 	var y1 := DecorData.BELT_SEAM_BOTTOM
@@ -986,7 +1261,8 @@ func _paint_belt_seams(ci: CanvasItem, col: Color) -> void:
 	var x_hi := DecorData.BELT_X1
 	var k := 1.0 / (DecorData.BELT_LINE - v.y)
 	var segs := PackedVector2Array()
-	for i in range(-4, 22):
+	var cols := PackedColorArray()
+	for i in range(-3, 17):
 		var xl := x_lo + i * DecorData.BELT_STEP + _belt_phase
 		var a := Vector2(v.x + (xl - v.x) * (y0 - v.y) * k, y0)
 		var b := Vector2(v.x + (xl - v.x) * (y1 - v.y) * k, y1)
@@ -1002,11 +1278,17 @@ func _paint_belt_seams(ci: CanvasItem, col: Color) -> void:
 			var t1 := (x_hi - a.x) / dx
 			lo = maxf(lo, minf(t0, t1))
 			hi = minf(hi, maxf(t0, t1))
-		if lo < hi:
-			segs.append(a.lerp(b, lo))
-			segs.append(a.lerp(b, hi))
+		if lo >= hi:
+			continue
+		for band: Array in DecorData.BELT_SEAM_BANDS:
+			var ta := maxf(lo, (float(band[0]) - y0) / (y1 - y0))
+			var tb := minf(hi, (float(band[1]) - y0) / (y1 - y0))
+			if ta < tb:
+				segs.append(a.lerp(b, ta))
+				segs.append(a.lerp(b, tb))
+				cols.append((band[2] as Color) * tint)
 	if not segs.is_empty():
-		ci.draw_multiline(segs, col, 2.0, true)
+		ci.draw_multiline_colors(segs, cols, 2.0, true)
 
 
 ## Le bras de saisie (acheté) : boîtier vissé sous la plaque, tige qui s'allonge, pince qui descend et se serre sur l'objet.
@@ -1091,30 +1373,16 @@ static func stamp_rect(text: String, center: Vector2, fs: int) -> Rect2:
 const COMBO_POS := Vector2(200.0, 468.0)
 const CHAIN_POS := Vector2(200.0, 510.0)
 const BUFF_POS := Vector2(690.0, 468.0)
-const MARKET_RECT := Rect2(556.0, 490.0, 196.0, 50.0)
-const EMOTION_INITIALS := ["J", "R", "F", "E"]
 
 
-## Tampons d'état sur la face du bureau : rythme, affinité, bonus de restauration, bourse.
+## Tampons d'état sur la face du bureau : rythme, affinité, bonus de restauration. La Bourse a son tableau (`BoardLettres`).
 func _paint_status(ci: CanvasItem) -> void:
 	if Game.combo > 1:
 		_plaque_stamp(ci, "Rythme ×%d" % Game.combo, COMBO_POS, 20, Access.accent_col, -0.04)
 	if Game.chain >= 1:
-		# virgule décimale à la française (« ×1,5 »)
-		_plaque_stamp(ci, "Affinité ×" + ("%.1f" % (1.0 + 0.5 * Game.chain)).replace(".", ","), CHAIN_POS, 20, Access.alert_col, 0.03)
+		# virgule décimale à la française (« ×1,5 », « ×1,75 » avec le dossier de Mathis)
+		var cm := Game.chain_mult()
+		var cm_txt := ("%.1f" % cm) if is_equal_approx(snappedf(cm, 0.1), cm) else ("%.2f" % cm)
+		_plaque_stamp(ci, "Affinité ×" + cm_txt.replace(".", ","), CHAIN_POS, 20, Access.alert_col, 0.03)
 	if Game.buff_left > 0.0:
 		_plaque_stamp(ci, "Restauré ×%d  %ds" % [int(Game.buff_mult_val), ceili(Game.buff_left)], BUFF_POS, 18, Access.accent_col, 0.03)
-	if Game.levels[Game.F_MARKET] >= 1:
-		var m := MARKET_RECT
-		Sketch.rrect(ci, m, 8.0, Access.paper(Sketch.CREAM), Sketch.INK_SOFT, Access.line_w(1.6), 30.0, false)
-		Sketch.text(ci, "Bourse", Vector2(m.position.x + 8.0, m.position.y + 30.0), 16, Access.text_col(Sketch.INK))
-		for e in 4:
-			var v := Game.market_mult(e)
-			var bh := clampf(6.0 + (v - 0.5) * 18.0, 6.0, 24.0)
-			var col: Color = ItemsData.EMOTIONS[e]["color"]
-			var bx := m.position.x + 78.0 + e * 28.0
-			var r := Rect2(bx, m.position.y + 28.0 - bh, 18.0, bh)
-			ci.draw_rect(r, col)
-			ci.draw_rect(r, Sketch.INK, false, 1.5)
-			# initiale sous la barre : la couleur ne porte jamais seule l'information (Joie, Regret, Fierté, Espoir)
-			Sketch.text(ci, String(EMOTION_INITIALS[e]), Vector2(bx - 3.0, m.position.y + 44.0), 15, Access.text_col(Sketch.INK), HORIZONTAL_ALIGNMENT_CENTER, 24.0)

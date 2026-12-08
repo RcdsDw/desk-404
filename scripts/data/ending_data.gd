@@ -19,7 +19,7 @@ const SCENES := [
 			"Monsieur Quint entre sans frapper, le chapeau à la main. Il a apporté sa tasse. Il compte donc rester.",
 			"Pas de « il a été décidé ». Pas de « conformément ». Il dit : « Bonsoir. » Puis il cherche la suite sur une fiche.",
 			"« Une explication vous est due. Il aurait été préférable que ce soit de l'argent. »",
-			"Dans le couloir, Péroné et Vélin passent par hasard. Trois fois. Au plafond, un tube retient son pshhh.",
+			"Dans le couloir, la déléguée et Vélin passent par hasard. Trois fois. Au plafond, un tube retient son pshhh.",
 		],
 	},
 	{
@@ -121,7 +121,7 @@ const CHOICE := {
 
 const EPILOGUE_DOOR := [
 	"Vélin ouvre le registre et écrit : « Dossier 404 : retrouvé. » Il ajoute « enfin », puis le rature. C'était un avis.",
-	"Péroné organise un pot de départ. Sans estomac, donc sans buffet. Elle a prévu des chaises et un discours en onze articles.",
+	"La déléguée organise un pot de départ. Sans estomac, donc sans buffet. Elle a prévu des chaises et un discours en onze articles.",
 	"Capsule récite le mot de Félicie à ceux qui n'étaient pas là. Par cœur. Elle maintient qu'elle ne l'a jamais lu. Pshhh.",
 	"Tu refais du thé pour Monsieur Quint. Il le boit chaud. Il dit que c'est une erreur de planning, et il en reprend.",
 	"Il garde le fauteuil. Le numéro 405 arrive lundi : il lui descendra sa tasse lui-même. Il s'entraîne déjà dans l'escalier.",
@@ -143,7 +143,7 @@ const EPILOGUE_DIRECTOR := [
 
 const CREDITS := [
 	{"role": "Direction", "name": "Monsieur Anselme Quint (thé enfin chaud)"},
-	{"role": "Délégation syndicale des stagiaires squelettes", "name": "Gisèle Péroné, article 12 bis"},
+	{"role": "Délégation syndicale des stagiaires squelettes", "name": "La déléguée, article 12 bis"},
 	{"role": "Stagiaires squelettes", "name": "Tous, sauf ceux en pause"},
 	{"role": "Voix des Tubes Pneumatiques", "name": "Capsule. Pshhh."},
 	{"role": "Archives, renvois et rectifications", "name": "Honoré Vélin (cf. note 118)"},

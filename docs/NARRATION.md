@@ -55,7 +55,7 @@ Et une plus belle bêtise, pour une âme animale : « Néant. Plus belle bêtise
 
 1. « Rappel : une âme n'est pas « en retard », elle est « en différé ». Merci de lui avancer une chaise. — La Direction »
 2. « Le thé du Directeur est froid depuis jeudi. Ce n'est pas un incident. C'est une tradition. — A. Q. »
-3. « Les stagiaires squelettes réclament une seconde pause. La première ne leur sert à rien : ils n'ont plus d'estomac. — G. Péroné »
+3. « Les stagiaires squelettes réclament une seconde pause. La première ne leur sert à rien : ils n'ont plus d'estomac. — La déléguée »
 4. « Capsule 14 perdue. Capsule 14 retrouvée. Capsule 14 ne veut pas en parler. — Tube 3 »
 5. « Voir note 118, qui renvoie à la note 40, annulée par la note 118. — H. Vélin, Archives »
 6. « L'ampoule du guichet ne figure pas au budget. Merci de ne pas la signaler : elle marche très bien. — La Direction »
@@ -90,7 +90,7 @@ Plus ancien que la numérotation. Seul à avoir un bureau avec fenêtre, qui don
 - **Ce qu'il cache** : (1) il ne peut pas franchir la porte tant qu'aucun successeur n'a repris le siège ; (2) il a gardé exprès le mot de Félicie Tache, l'épouse de Félix : il l'a laissé dans le tube n°7, qu'il a fait déclarer hors service, parce que Félix l'aurait lu et l'aurait suivie, et qu'il n'y aurait plus eu de successeur. Il a aussi déclaré « en réparation » le tampon RETARD EXCUSÉ, qui marche très bien. Ce n'est pas un méchant. C'est un homme seul qui a cru qu'un successeur valait un secret. Il le sait, et il l'avoue sans se chercher d'excuse : « Je voulais quelqu'un à qui laisser les clés. Ce n'est pas une excuse. C'est un motif. »
 - Comique : la politesse avec laquelle il avoue des absurdités. Le passif revient dès qu'il est gêné (« Le tube 7 a été déclaré hors service. Par moi. »). Tendresse : la tasse de thé qu'il prépare chaque matin pour le guichet et n'ose jamais descendre.
 
-### Gisèle Péroné, déléguée syndicale des stagiaires squelettes
+### La déléguée syndicale des stagiaires squelettes
 Squelette, claquement de dents quand elle s'énerve, un petit brassard rouge posé sur l'humérus. Habite l'Atelier.
 - **Voix** : tract. Articles, alinéas, « camarades désossés », majuscules sur le mot qui compte. Cite des droits qui n'existent pas (« article 12 bis du statut des défunts »). Sous la rhétorique : elle sait tous les prénoms. Elle refuse de dire « mort » : « terminé ».
 - Signe les **notes de syndicat** : revendications absurdes (droit au dossier froid, deuxième pause pour ceux qui n'ont plus de poumons) qui finissent toujours par une attention minuscule (« les piles de la lampe du guichet : j'ai payé. Ne dites rien. »).
@@ -119,7 +119,7 @@ Vieil homme-registre : une grande barbe de poussière, un pince-nez, des fiches 
 | **14h12** | Montre d'Arthur ; note « le départ de 14h12 » ; tampon de la porte « sortie du personnel : 14h12 » | Heure où la porte s'ouvre une seconde par jour. Arthur l'a manquée. Félicie l'a prise, un jeudi. À la fin de la révélation, l'horloge saute de 4h04 à 14h12. Voulu : Arthur arrive à 14h13 (une minute après le motif 14h12, la porte vient de se refermer), ne pas « corriger » en 14h12. |
 | **Les objets en double** | Notes du Service Doublons ; objets ordinaires avec deux exemplaires ; deux tampons dans le tiroir du guichet | La seconde lampe de poche, dans le coffre : celle de Félicie, laissée exprès. Elle s'allume avec un temps de retard. |
 | **Les tampons** | Tampon « NUMÉRO 404 » usé ; tampon « RETARD EXCUSÉ » « en réparation depuis toujours » | Il n'a jamais été en réparation : le Directeur le gardait au coffre (« Cela aussi a été décidé. Par moi. »). Félix en tamponne le mot de Félicie, pour toutes les fois où elle était en retard ; le Directeur en tamponne le formulaire de Félix. |
-| **« Merci »** | Dossiers 110, 112, 114 (« merci de veiller ») ; note de Péroné | Mot de Félicie : « Merci d'avoir veillé. » |
+| **« Merci »** | Dossiers 110, 112, 114 (« merci de veiller ») ; note de la déléguée | Mot de Félicie : « Merci d'avoir veillé. » |
 | **Le tube n°7** | Notes de Capsule (« hors service »), skill « Ligne Directe » | Il garde le mot de Félicie. Le Directeur l'a fait déclarer hors service et en garde la petite clé ; il l'ouvre lui-même pendant la révélation. |
 | **La porte qui grince** | Dossier 404 (« une porte grinçait : il ne l'a jamais huilée, par fidélité ») ; bruitage du sous-sol | La porte du fond grince comme la porte de service du Grand Magasin Delorme, celle par où le papillon de nuit est entré. |
 | **Le papillon de nuit** | Dossier 404 (« Les papillons de nuit adoraient sa lampe. ») ; celui qui fait la cour à l'ampoule du guichet ; celui qui traverse parfois la pièce | Celui que Félix a voulu raccompagner dehors à 4h04, la lampe braquée sur lui et pas sur ses pieds. Félix l'a attrapé, l'a relâché au fond du ravin. Il va très bien. |
@@ -138,8 +138,8 @@ Vieil homme-registre : une grande barbe de poussière, un pince-nez, des fiches 
 **Ton** : comédie pure. Une seule note douce, bien cachée, à `souls_100`.
 
 ### Acte 2 : L'ouverture de l'Atelier (`floor_2`, `first_job`, `dossier_1`)
-**Découverte** : les squelettes, Péroné, les premiers Dossiers Prioritaires. Le premier objet restauré, la montre d'Arthur, repart et retarde aussitôt de neuf minutes.
-**Indices** : Péroné connaît ton prénom mais pas pourquoi elle l'a oublié ; le Directeur envoie « félicitations non contractuelles » ; première mention de « la lampe du fond ».
+**Découverte** : les squelettes, la déléguée, les premiers Dossiers Prioritaires. Le premier objet restauré, la montre d'Arthur, repart et retarde aussitôt de neuf minutes.
+**Indices** : la déléguée connaît ton prénom mais pas pourquoi elle l'a oublié ; le Directeur envoie « félicitations non contractuelles » ; première mention de « la lampe du fond ».
 **Ton** : rire dominant, première chaleur.
 
 ### Acte 3 : Dossiers 1 à 5 et la branche cachée (`dossier_1`…`dossier_5`, `hidden_branch`, `floor_3`, `floor_4`)
@@ -149,7 +149,7 @@ Vieil homme-registre : une grande barbe de poussière, un pince-nez, des fiches 
 
 ### Acte 4 : Dossiers 6 à 14 (`dossier_6`…`dossier_14`, `floor_5`, `floor_6`, `floor_7`, `prestige_*`)
 **Découverte** : chaque dossier restauré aborde le même point par un côté : ces âmes sont toutes arrivées de nuit, tard. Le joueur suspecte qu'on les attendait. Le Directeur devient plus bavard puis plus silencieux. Le Bureau de la Direction s'ouvre : on voit enfin le coffre.
-**Indices** : tampon « RETARD EXCUSÉ » « en réparation depuis toujours » ; deuxième tampon dans le tiroir ; Péroné paie les piles ; Capsule murmure « capsule 7 toujours en route ».
+**Indices** : tampon « RETARD EXCUSÉ » « en réparation depuis toujours » ; deuxième tampon dans le tiroir ; la déléguée paie les piles ; Capsule murmure « capsule 7 toujours en route ».
 **Ton** : le comique de bureau à son maximum. Les gags récurrents se referment un par un : on arrive en retard, quelqu'un a laissé la lumière et avancé une chaise. Les notes deviennent plus courtes.
 
 ### Acte 5 : Dossier 15 et le coffre (`dossier_15`, `vault_ready`, `ending_*`)
@@ -197,7 +197,7 @@ Le choix est un vrai dilemme, sans mauvaise réponse. La porte rend Félicie à 
 Après la fin Porte, le coffre propose « Changer d'avis » : on reprend le choix, et l'on peut encore devenir le Directeur (« le coffre accepte les décisions en retard »).
 
 ### TRAVERSER LA PORTE (tout le monde finit bien)
-**Épilogue** : Vélin ouvre le registre et écrit « Dossier 404 : retrouvé. » ; il ajoute « enfin », puis le rature : c'était un avis. Péroné organise un pot de départ, sans estomac donc sans buffet, avec des chaises et un discours en onze articles. Capsule récite le mot de Félicie par cœur, en maintenant qu'elle ne l'a jamais lu. Félix refait du thé pour Monsieur Quint, qui le boit chaud et en reprend. Monsieur Quint garde le fauteuil ; le numéro 405 arrive lundi, il lui descendra sa tasse lui-même. À 14h12, la porte grince comme la vieille porte de service du magasin ; Félix passe, une lampe dans chaque poche. De l'autre côté, Félicie regarde sa montre : « Tu es en retard. » Elle attendait de pouvoir le dire depuis toujours. Générique ensuite : un clin d'œil de formulaire.
+**Épilogue** : Vélin ouvre le registre et écrit « Dossier 404 : retrouvé. » ; il ajoute « enfin », puis le rature : c'était un avis. La déléguée organise un pot de départ, sans estomac donc sans buffet, avec des chaises et un discours en onze articles. Capsule récite le mot de Félicie par cœur, en maintenant qu'elle ne l'a jamais lu. Félix refait du thé pour Monsieur Quint, qui le boit chaud et en reprend. Monsieur Quint garde le fauteuil ; le numéro 405 arrive lundi, il lui descendra sa tasse lui-même. À 14h12, la porte grince comme la vieille porte de service du magasin ; Félix passe, une lampe dans chaque poche. De l'autre côté, Félicie regarde sa montre : « Tu es en retard. » Elle attendait de pouvoir le dire depuis toujours. Générique ensuite : un clin d'œil de formulaire.
 **Dernier plan** :
 > Le jeudi, vous repassez prendre le thé. Tu tiens un peu le guichet, pour le plaisir. Félicie arrive après, quand elle arrive.
 
@@ -330,12 +330,12 @@ Chaque émotion a ses familles favorites : Joie, la blague, la consigne, la ques
 
 ### Évolution du ton
 - **Début (`start` à `souls_100`)** : comédie de bureau pure, notes générales du Service Qualité ou de la Direction. On fait visiter la maison : ses tampons, son café, son horloge.
-- **Milieu (`floor_*`, `dossier_1` à `dossier_5`)** : les voix arrivent (Péroné, Capsule, Vélin) et deviennent des collègues qu'on a plaisir à retrouver. Une note qui ouvre une mécanique la dit en une phrase, puis place sa blague.
+- **Milieu (`floor_*`, `dossier_1` à `dossier_5`)** : les voix arrivent (la déléguée, Capsule, Vélin) et deviennent des collègues qu'on a plaisir à retrouver. Une note qui ouvre une mécanique la dit en une phrase, puis place sa blague.
 - **Avancé (`dossier_6` à `dossier_14`, `prestige_*`)** : les gags qui reviennent se répondent (le thé froid, le tube 7, les retardataires reçus de nuit, le chapeau jamais porté). Les notes raccourcissent, le rire devient complice ; un indice par note, jamais plus.
 - **Coffre (`vault_ready`, `ending_*`)** : chaque collègue a sa note de fin, courte, drôle et chaude. Après la porte, on fête un départ ; après le fauteuil, on salue un nouveau Directeur et on lui garde le sourire.
 - **Cycles (`cosmic_*`)** : notes signées « Vous », écrites par le joueur devenu Directeur : passives, polies, avec une tendresse mal cachée.
 
-Règles communes : ≤ 170 caractères ; le joueur est tutoyé (le « vous » ne s'adresse qu'au personnel, comme le « Ne dites rien. » de Péroné) ; une mécanique se dit en peu de mots avec son chiffre ou son tampon (« Rythme », « Affinité », « Bourse ») ; jamais de nom de touche ; rien sur le chat de l'horloge.
+Règles communes : ≤ 170 caractères ; le joueur est tutoyé (le « vous » ne s'adresse qu'au personnel, comme le « Ne dites rien. » de la déléguée) ; une mécanique se dit en peu de mots avec son chiffre ou son tampon (« Rythme », « Affinité », « Bourse ») ; jamais de nom de touche ; rien sur le chat de l'horloge.
 
 ### 3 exemples par registre (≤ 170 car.)
 
@@ -345,7 +345,7 @@ Règles communes : ≤ 170 caractères ; le joueur est tutoyé (le « vous » ne
 - « Dix âmes servies. Enquête de satisfaction : neuf « très bien » et un « je cherchais les toilettes ». Tout le monde a été renseigné. — Service Qualité »
 
 **Quotas** (`souls_50` à `souls_2500`)
-- « Cinquante âmes SANS pause. Article 12 bis : tout guichetier a droit au repos. J'ai posé un tabouret derrière le guichet. Ne dites rien. — G. Péroné »
+- « Cinquante âmes SANS pause. Article 12 bis : tout guichetier a droit au repos. J'ai posé un tabouret derrière le guichet. Ne dites rien. — La déléguée »
 - « 500 âmes servies. Il se dit que personne ne relit les fiches. Je les relis toutes. Voir « personne », acception 2 : moi. — H. Vélin »
 - « 1000 âmes servies. 1000 âmes servies. Nous signalons un doublon dans la phrase précédente. Nous le gardons : il fait plaisir deux fois. — Service des Doublons »
 
@@ -360,22 +360,22 @@ Règles communes : ≤ 170 caractères ; le joueur est tutoyé (le « vous » ne
 - « Le Bureau de la Direction est ouvert : on y signe les réincarnations. Le coffre, lui, reste fermé. Ceci n'est pas une contradiction. — A. Q. »
 
 **Atelier et dossiers** (`first_job`, `repairs_*`, `dossier_n`, `hidden_branch`, `first_skill`)
-- « 10 réparations. Les stagiaires réclament un pot pour fêter ça. Accordé : un pot de colle, neuf. Ils ont trinqué avec. Ne dites rien. — G. Péroné »
+- « 10 réparations. Les stagiaires réclament un pot pour fêter ça. Accordé : un pot de colle, neuf. Ils ont trinqué avec. Ne dites rien. — La déléguée »
 - « Premier dossier restauré. L'horloge du guichet a hésité une seconde, puis a repris à 4h04. Interrogée, elle nie. — Service Qualité »
 - « Treizième dossier. Le registre du personnel reste sous scellé. Je ne l'ai jamais ouvert, par principe. Je l'époussette tous les jours, par curiosité. — H. Vélin »
 
 **Prestige** (`prestige_1`, `prestige_3`, `prestige_10`)
 - « Réincarnation de l'immeuble : formulaire en triplicata. Le troisième exemplaire est pour toi. Il est vierge. — La Direction »
 - « Troisième réincarnation. L'immeuble ne se souvient de rien. Il a pourtant retrouvé tout seul le chemin de la machine à café. — A. Q. »
-- « Dix réincarnations. Revendication : garder les mêmes tabourets d'une vie à l'autre. REJETÉE. Je les ai marqués au feutre. Ils reviennent. Ne dites rien. — G. Péroné »
+- « Dix réincarnations. Revendication : garder les mêmes tabourets d'une vie à l'autre. REJETÉE. Je les ai marqués au feutre. Ils reviennent. Ne dites rien. — La déléguée »
 
 **Fin** (`vault_ready`, `ending_door`, `ending_director`, `cosmic_*`)
-- « Pot de départ au guichet. Pas de buffet, faute d'estomac. Des chaises pour tous, un discours en onze articles. Article 11 : le jeudi, on garde ta chaise. Ne dites rien. — G. Péroné »
-- « NOUVEAU DIRECTEUR. Article 12 ter, voté ce soir : tout Directeur a le droit de penser à quelqu'un pendant le service. Sans limite de durée. Ne dites rien. — G. Péroné »
+- « Pot de départ au guichet. Pas de buffet, faute d'estomac. Des chaises pour tous, un discours en onze articles. Article 11 : le jeudi, on garde ta chaise. Ne dites rien. — La déléguée »
+- « NOUVEAU DIRECTEUR. Article 12 ter, voté ce soir : tout Directeur a le droit de penser à quelqu'un pendant le service. Sans limite de durée. Ne dites rien. — La déléguée »
 - « Cycle n°1 achevé. Le nouveau stagiaire arrive. Veuillez laisser la lumière allumée. — Vous »
 
 **Ambiance** (`random`, en prévoir beaucoup)
-- « Article 12 bis du statut des défunts : tout défunt a droit au dernier mot. Un monsieur s'en est servi pour demander l'heure. On lui a dit 4h04. Il a dit « déjà ». — G. Péroné »
+- « Article 12 bis du statut des défunts : tout défunt a droit au dernier mot. Un monsieur s'en est servi pour demander l'heure. On lui a dit 4h04. Il a dit « déjà ». — La déléguée »
 - « Chapeau trouvé dans le tube. Non réclamé. Taille : Directeur. Capsule ne dit rien. Capsule le porte quand personne ne regarde. Pshhh. — Tube 3 »
 - « Boîte à idées : deux idées reçues. La première ne rentrait pas dans la boîte. La seconde disait « merci pour tout ». Elle a été adoptée à l'unanimité. — Service Qualité »
 
@@ -386,7 +386,7 @@ Règles communes : ≤ 170 caractères ; le joueur est tutoyé (le « vous » ne
 ### Noms propres arrêtés
 - **Joueur** : Numéro 404 → **Félix Tache** (révélé seulement dans le coffre).
 - **Directeur** : Monsieur **Anselme Quint** (signe « La Direction » ou « A. Q. »).
-- **Collègues** : **Gisèle Péroné** (déléguée), **Capsule** (voix des tubes, signe « Tube 3 »), **Honoré Vélin** (archiviste).
+- **Collègues** : **La déléguée** (syndicat des stagiaires), **Capsule** (voix des tubes, signe « Tube 3 »), **Honoré Vélin** (archiviste).
 - **Épouse** : **Félicie Tache**. **Lieu de travail** : le **Grand Magasin Delorme**. **Agence** : gardiennage (ne jamais la nommer).
 - **Service interne** : Service Qualité (notes générales), Service des Doublons.
 - **Noms des lieux** : Guichet d'Accueil (sous-sol), Tri Magnétique, Atelier de Colle Astrale, Tubes Pneumatiques, Salle des Archives, Bureau des Rêves Oubliés, Service des Amours Manquées, Bureau de la Direction. Ne jamais les renommer.

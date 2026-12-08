@@ -13,7 +13,7 @@ func _rich_state() -> Dictionary:
 	return {
 		"ee": {"m": 3.2, "e": 40}, "ee_lifetime": {"m": 4.0, "e": 40}, "pn": {"m": 5.0, "e": 6},
 		"levels": [20, 15, 12, 10, 8, 6, 4, 2], "souls_served": 400, "jobs_done": 12, "dossiers_done": done,
-		"tk": 5, "se": 1, "equipment": {"moteur_vitesse": 3, "roulements": 2, "oreille": 2, "bras": 2, "chaise": 1},
+		"tk": 5, "se": 1, "equipment": {"moteur_vitesse": 3, "oreille": 2, "bras": 2, "formulaire": 1},
 		"skills": {}, "buy_amount": 10,
 	}
 

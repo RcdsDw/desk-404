@@ -57,7 +57,7 @@ func _ready() -> void:
 		t += 0.5
 	print("réparation terminée (temps jeu ~", t * 6.0, "s) job=", game.has_job())
 	print("dossier 100 restauré: ", game.dossier_done(100), " | PN ", pn0, " -> ", game.pn.to_float())
-	print("bonus prod_mult: ", game.stat("prod_mult"), " (attendu 1.15) | buff ×", game.buff_mult_val)
+	print("bonus d'Arthur, « Restauré » plus long : buff_time_mult ", game.stat("buff_time_mult"), " (attendu 1.5) | buff ×", game.buff_mult_val)
 	await _wait(3.0)
 	print("âmes servies: ", game.souls_served, " | état compteur: ", counter.state)
 	# prestige

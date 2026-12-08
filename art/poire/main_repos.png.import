@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bu61dqim5jddx"
-path="res://.godot/imported/gisele_travail.png-632207d44ddac531e0b9a4460f88eb46.ctex"
+uid="uid://b83q8mugrfmer"
+path="res://.godot/imported/main_repos.png-c68a2f5ec530f31977a0a0146a700e46.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/atelier/gisele_travail.png"
-dest_files=["res://.godot/imported/gisele_travail.png-632207d44ddac531e0b9a4460f88eb46.ctex"]
+source_file="res://art/poire/main_repos.png"
+dest_files=["res://.godot/imported/main_repos.png-c68a2f5ec530f31977a0a0146a700e46.ctex"]
 
 [params]
 

@@ -26,6 +26,9 @@ func reset() -> void:
 	_random_timer = randf_range(RANDOM_MIN * 0.5, RANDOM_MAX * 0.5)
 	if SaveManager.away_seconds > 3600.0:
 		Game.fire("idle_return", true)
+	if not SaveManager.last_refund.is_empty():   # sauvegarde d'avant la révision des boosts : ce qui a été remboursé
+		SaveManager.last_refund = {}
+		get_tree().create_timer(8.0).timeout.connect(func() -> void: Game.fire("boosts_refund"))
 	if not "start" in Game.events_fired:
 		get_tree().create_timer(START_DELAY).timeout.connect(func() -> void: Game.fire("start"))
 

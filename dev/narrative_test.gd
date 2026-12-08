@@ -92,7 +92,7 @@ func _ready() -> void:
 	print("director: ", Game.director_mode(), " | SE à gagner: ", Game.cosmic_preview(), " (attendu 2)")
 	var gained := Game.cosmic()
 	print("cycle: +", gained, " SE | se=", Game.se, " tk=", Game.tk, " niveaux=", Game.levels)
-	print("règle: ", Game.buy_rule("ames_patientes"), " | patience_grace=", Game.stat("patience_grace"), " | se=", Game.se)
+	print("règle: ", Game.buy_rule("poussiere_abondante"), " | pn_gain_mult=", Game.stat("pn_gain_mult"), " | se=", Game.se)
 	Game.rules["fonds_de_commerce"] = 2
 	Game.prestige_count = 0
 	Game.levels[7] = 1

@@ -7,7 +7,7 @@ extends RefCounted
 ## et `hull`, un polygone convexe qui contient tout ce qui s'y voit (depuis le pivot ; sert aux tests de mise en page).
 ## INTERNS : par personnage (images `<id>_tete`, `<id>_repos`, `<id>_travail`), son échelle, l'inclinaison de sa tête
 ## au repos (degrés), sa hauteur des pieds au sommet du crâne (à l'échelle 1), et `bored` pour celui qui s'ennuie.
-## ROW : qui occupe chaque place de la rangée (Gisèle Péroné n'y est qu'une fois).
+## ROW : qui occupe chaque place de la rangée (la déléguée n'y est qu'une fois).
 ## Angles du bras en degrés : 0 = pendant vers le bas, positif = sens horaire à l'écran.
 
 const DIR := "res://art/atelier/"
@@ -35,11 +35,11 @@ const PARTS := {
 		"hull": [Vector2(16.5, -10.2), Vector2(12.5, -0.5), Vector2(10.9, 1.1), Vector2(10, 1.5), Vector2(-10, 1.5), Vector2(-10.9, 1.1), Vector2(-12.5, -0.5), Vector2(-16.5, -10.2), Vector2(-16.5, -34.5), Vector2(-13.6, -41.4), Vector2(-12.9, -42.1), Vector2(-8.4, -44), Vector2(8.4, -44), Vector2(12.9, -42.1), Vector2(13.6, -41.4), Vector2(16.5, -34.5)]},
 	"zele_travail": {"size": Vector2(33, 48), "origin": Vector2(19, 45),
 		"hull": [Vector2(13, -1.7), Vector2(12.5, -0.5), Vector2(10.9, 1.1), Vector2(10, 1.5), Vector2(-10, 1.5), Vector2(-10.9, 1.1), Vector2(-12.5, -0.5), Vector2(-17.5, -12.6), Vector2(-17.5, -33.5), Vector2(-14.7, -40.3), Vector2(-12.9, -42.1), Vector2(-8.4, -44), Vector2(7, -44), Vector2(7.9, -43.6), Vector2(10.3, -41.2), Vector2(13, -34.7)]},
-	"gisele_tete": {"size": Vector2(42, 37), "origin": Vector2(21, 32),
+	"deleguee_tete": {"size": Vector2(42, 37), "origin": Vector2(21, 32),
 		"hull": [Vector2(20, -10.4), Vector2(18.6, -7.1), Vector2(9.6, 1.9), Vector2(5.8, 3.5), Vector2(-5.8, 3.5), Vector2(-9.6, 1.9), Vector2(-18.6, -7.1), Vector2(-20, -10.4), Vector2(-20, -18.6), Vector2(-17.9, -23.6), Vector2(-12.9, -28.6), Vector2(-8.3, -30.5), Vector2(8.3, -30.5), Vector2(12.9, -28.6), Vector2(17.9, -23.6), Vector2(20, -18.6)]},
-	"gisele_repos": {"size": Vector2(47, 55), "origin": Vector2(21, 52),
+	"deleguee_repos": {"size": Vector2(47, 55), "origin": Vector2(21, 52),
 		"hull": [Vector2(25, -30.7), Vector2(12.5, -0.5), Vector2(10.9, 1.1), Vector2(10, 1.5), Vector2(-10, 1.5), Vector2(-10.9, 1.1), Vector2(-12.5, -0.5), Vector2(-19.5, -17.4), Vector2(-19.5, -34.5), Vector2(-18.1, -37.9), Vector2(-14.6, -41.4), Vector2(8.5, -51), Vector2(20.4, -51), Vector2(24, -49.5), Vector2(25, -48.5), Vector2(25, -48.5)]},
-	"gisele_travail": {"size": Vector2(33, 48), "origin": Vector2(19, 45),
+	"deleguee_travail": {"size": Vector2(33, 48), "origin": Vector2(19, 45),
 		"hull": [Vector2(13, -1.7), Vector2(12.5, -0.5), Vector2(10.9, 1.1), Vector2(10, 1.5), Vector2(-10, 1.5), Vector2(-10.9, 1.1), Vector2(-12.5, -0.5), Vector2(-17.5, -12.6), Vector2(-17.5, -35.8), Vector2(-16.3, -38.7), Vector2(-12.9, -42.1), Vector2(-8.4, -44), Vector2(5.8, -44), Vector2(8.7, -42.8), Vector2(10.3, -41.2), Vector2(13, -34.7)]},
 	"reveur_tete": {"size": Vector2(45, 37), "origin": Vector2(21, 32),
 		"hull": [Vector2(23, -17.7), Vector2(18.6, -7.1), Vector2(9.6, 1.9), Vector2(5.8, 3.5), Vector2(-5.8, 3.5), Vector2(-9.6, 1.9), Vector2(-18.6, -7.1), Vector2(-20, -10.4), Vector2(-20, -18.6), Vector2(-17.9, -23.6), Vector2(-12.9, -28.6), Vector2(-8.3, -30.5), Vector2(18.8, -30.5), Vector2(22.6, -28.9), Vector2(23, -28.5), Vector2(23, -28.5)]},
@@ -63,7 +63,7 @@ const PARTS := {
 
 const INTERNS := [
 	{"id": "zele", "label": "Le zélé", "scale": 1.0, "tilt": 0.0, "height": 72.5, "bored": false},
-	{"id": "gisele", "label": "Gisèle Péroné", "scale": 0.97, "tilt": 0.0, "height": 72.5, "bored": false},
+	{"id": "deleguee", "label": "La déléguée", "scale": 0.97, "tilt": 0.0, "height": 72.5, "bored": false},
 	{"id": "reveur", "label": "Le rêveur", "scale": 0.95, "tilt": 9.0, "height": 73.0, "bored": true},
 	{"id": "nouveau", "label": "Le petit nouveau", "scale": 0.88, "tilt": -5.0, "height": 72.5, "bored": false},
 	{"id": "binocle", "label": "Le binoclard", "scale": 0.93, "tilt": 0.0, "height": 72.5, "bored": false},

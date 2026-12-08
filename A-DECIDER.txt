@@ -1,0 +1,56 @@
+DESK 404 : CE QUI ATTEND TA DÉCISION
+Mis à jour le 8 déc. 2026. Les planches sont dans dev/styles/planches_finales/ (hors git).
+Tranché le 8 déc. et intégré dans la v0.3.0 : le tableau de la Bourse « en toutes lettres » et la main du premier essai pour
+la poire.
+
+
+1. LA POIRE EN AUTOMATIQUE
+   Avec l'Entraînement automatique, le stagiaire tient la poire dès que tu la lâches. Le tapis avance alors à 20 % de sa vitesse
+   maximale par niveau, et à pleine vitesse au niveau 5.
+   1) Il appuie en continu (c'est le cas aujourd'hui).
+   2) Il appuie par petites pressions, plus rapprochées à chaque niveau, et le tapis avance par à-coups. Les objets s'arrêtent
+      entre deux à-coups : ils sont plus faciles à cliquer.
+   → Lequel ?
+
+2. LE MODE DIRECTEUR PLUS LENT
+   Depuis la refonte des boosts, le joueur virtuel sert en 8 h environ 3 100 âmes au lieu de 4 100, et peut gagner environ
+   3 700 Tampons Karmiques au lieu de 5 400. C'est parce que le moteur du tapis s'arrête maintenant au niveau 4. L'histoire, elle,
+   garde sa durée.
+   → On laisse comme ça, ou on compense ?
+
+3. LE BONUS DU DOSSIER 404 (l'Anonyme, veilleur de nuit)
+   Aujourd'hui : +10 % de production. C'est utile, mais ça ne lui ressemble pas.
+   Proposition : la nuit, les âmes ne s'impatientent plus, puisqu'il veille.
+   → On garde les +10 %, ou on prend la proposition ?
+
+4. LE CHAT BRUN CACHÉ
+   Il traverse l'écran quand on tape « chat » (voir dev/styles/animations/chat_brun.gif). C'est un deuxième chat, fait de formes
+   simples et pas peint.
+   → Je le retire ?
+
+5. LES TAMPONS RYTHME ET RESTAURÉ
+   Rien en jeu n'explique ces deux tampons du guichet.
+   - Rythme : la récompense est multipliée quand tu sers les âmes à moins de 15 s d'intervalle.
+   - Restauré : la production est doublée pendant 20 s après une réparation à l'Atelier.
+   → On les revoit, avec la même règle que la Bourse (rien qui demande une légende) ?
+
+6. LES DÉFAUTS VUS EN FILMANT LES ANIMATIONS (dev/styles/animations/ANIMATIONS.md)
+   - La curiosité du bouton de menu ouvre aussi la Pause café ; au 6e clic, sa bulle passe par-dessus le menu.
+   - Le tampon CYCLE ACCOMPLI chevauche la ligne « Gagnés dans ce cycle ».
+   - Le « +3 » de la caresse du chat passe sur le texte de la bulle.
+   - À l'écran titre, les phrases se chevauchent si on clique vite sur les âmes.
+   - Après un don, l'objet reste sur le tapis.
+   - Le chat, le ciel et la poussière sont un peu saccadés : ils ne sont redessinés que 10 à 20 fois par seconde.
+   → Je les corrige ?
+
+7. CE QUI A ÉTÉ DÉCIDÉ SANS TOI DANS LA REFONTE DES BOOSTS
+   - Pour garder la durée de l'histoire, les étages 4 à 8 coûtent plus cher. Par exemple, les Archives coûtent 3,2 M au lieu
+     de 440 K, et la Direction 25 G au lieu de 8,5 G. Les dossiers arrivent aussi plus souvent : toutes les 85 âmes au lieu de 140.
+   - Le dossier d'Ines donne l'indice précis dès le début, car le jeu n'a que deux niveaux d'indice.
+   - Le Formulaire de réclamation protège aussi le Rythme lors de la première erreur.
+   - Le bonus de nuit d'Hugo ne compte pas les âmes servies par le bras.
+   → Ça te va ?
+
+8. LES SOURCES DES DESSINS
+   Les sources Python des dessins (dev/styles/v3_src/) ne sont pas dans git, et c'est la seule copie.
+   → On les ajoute au dépôt ?

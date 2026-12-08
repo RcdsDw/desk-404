@@ -13,6 +13,10 @@ signal ending_chosen(choice: String)
 signal equipment_changed
 signal job_cancelled                       # le travail en cours est abandonné (prestige / cycle cosmique) : la vue de l'atelier doit se vider
 signal job_piece_auto(job: Dictionary)     # le stagiaire assembleur a posé un fragment tout seul
+signal waiting_changed                     # la salle d'attente a changé (âme arrivée, appelée ou choisie)
+signal capsule_dropped                     # une capsule de remerciement tombe sur le guichet (étage Tubes)
+signal capsule_missed                      # personne ne l'a ouverte à temps : elle repart
+signal capsule_opened(ee: BigNum, pn: BigNum)
 
 # Indices des étages (voir FloorsData.FLOORS)
 const F_COUNTER := 0
@@ -25,24 +29,38 @@ const F_LOVE := 6
 const F_DIRECTION := 7
 
 const STAT_DEFAULTS := {
-	"prod_mult": 1.0, "reward_mult": 1.0, "patience_grace": 0.0,
-	"spawn_delay_mult": 1.0, "reveal_chance": 0.0, "auto_pick_level": 0.0,
+	"prod_mult": 1.0, "reward_mult": 1.0,
+	"spawn_delay_mult": 1.0, "reveal_chance": 0.0,
 	"repair_cost_mult": 1.0, "repair_speed_mult": 1.0, "combo_max": 1.0,
-	"rare_soul_chance": 0.006, "double_stamp_chance": 0.0, "grind_unclaimed": 0.0,
-	"compound_rate": 0.0, "all_floors_bonus": 0.0, "catharsis": 0.0,
+	"rare_soul_chance": 0.006, "grind_unclaimed": 0.0,
+	"all_floors_bonus": 0.0, "catharsis": 0.0,
 	"pn_gain_mult": 1.0, "tk_gain_mult": 1.0,
 	"belt_speed_mult": 1.0, "belt_auto": 0.0, "belt_accel": 0.0, "ear_level": 0.0, "arm_level": 0.0,
-	"insist_mult": 1.0, "mistake_penalty": 0.2, "labels_always": 0.0,
-	"auto_assemble": 0.0,
+	"labels_always": 0.0, "auto_assemble": 0.0,
+	"forgive_first": 0.0, "plant_pn": 0.0, "plant_mult": 1.0,
+	"waiting_slots": 0.0, "capsule_rate": 1.0, "capsule_value": 1.0, "capsule_pn": 0.0, "recycle_pn": 0.0,
+	"night_prod": 0.0, "night_reward": 0.0, "returned_item_bonus": 0.0, "clean_repair_bonus": 0.0,
+	"chain_step": 0.5, "chain_extra": 0.0, "market_top": 1.5, "market_floor": 0.5,
+	"buff_time_mult": 1.0, "magnet_extra": 0.0, "combo_window": 15.0, "skip_vague": 0.0, "combo_guard": 0.0,
 }
-const COMBO_WINDOW := 15.0
+const COMBO_WINDOW := 15.0       # durée du Rythme sans dossier de Léo (stat « combo_window »)
+const MISTAKE_PENALTY := 0.2     # chaque erreur coûte 20 % de la récompense de l'âme
 const MARKET_PERIOD := 240.0
+const WAITING_BASE := 2          # âmes en salle d'attente avec le Bureau des Rêves (+1 par niveau de Salle d'Attente)
+const CAPSULE_LIFE := 10.0       # une capsule de remerciement reste 10 s sur le guichet
+const CAPSULE_SECONDS := 60.0    # elle vaut 60 s de production (× Gratitude des Âmes)
+const CAPSULE_MIN := 120.0       # une capsule toutes les 2 à 4 min (÷ Courrier Express)
+const CAPSULE_MAX := 240.0
+const CAPSULE_FIRST := 45.0      # la première tombe peu après l'achat des Tubes
+const CAPSULE_PN := 20.0         # Poussière d'une capsule « pourboire » (dossier de Tobias), × gain de Poussière
+const ARCHIVES_PER_DOSSIER := 0.04   # Archives : +4 % de production par dossier restauré…
+const ARCHIVES_PER_LEVEL := 0.0004   # … et un peu plus à chaque niveau de l'étage (8 % par dossier au niveau 101)
 const BROKEN_CHANCE := 0.22
 const HIDDEN_BRANCH_DOSSIERS := 5
 const COSMIC_TK_STEP := 20.0
 const MANUAL_PROD_SECONDS := 0.5   # une âme servie rapporte 0,5 s de production (réglage d'équilibrage)
 const BELT_BASE_SPEED := 60.0   # px/s, tapis tenu, sans amélioration
-const DOSSIER_PITY := 140      # un Dossier Prioritaire est garanti au bout de tant d'âmes ordinaires
+const DOSSIER_PITY := 85       # un Dossier Prioritaire est garanti au bout de tant d'âmes ordinaires
 const FIRST_DOSSIER_PITY := 40  # le premier arrive vite (dès l'Atelier) : c'est l'entrée dans l'histoire
 const RECENT_SOULS_MAX := 40
 const SOUL_MILESTONES := [10, 50, 100, 250, 500, 1000, 2500]
@@ -69,6 +87,7 @@ var levels: Array[int] = []
 var skills: Dictionary = {}              # id -> niveau
 var dossiers_done: Array[int] = []
 var stories_heard: Array[int] = []       # dossiers dont le fantôme a déjà raconté son histoire au guichet (jamais rejouée)
+var returned_items: Array[int] = []      # objets différents déjà rendus au moins une fois (Registre des Objets Rendus)
 var story_reading: bool = false          # session : un fantôme de dossier raconte son histoire (rythme et bonus gelés)
 var current_job: Dictionary = {}
 var souls_served: int = 0
@@ -85,7 +104,6 @@ var arm_grabs: int = 0
 var belt_distance: float = 0.0     # pixels parcourus par le tapis
 
 # --- État de session (non sauvegardé) ----------------------------------------
-var unspent_secs: float = 0.0
 var combo: int = 0
 var combo_timer: float = 0.0
 var chain: int = 0
@@ -95,6 +113,17 @@ var buff_mult_val: float = 1.0
 var play_clock: float = 0.0
 
 var cat_cooldown: float = 0.0            # délai avant de pouvoir caresser de nouveau le chat de bureau
+# salle d'attente (Bureau des Rêves) : les âmes qui passeront ensuite, tirées d'avance par le comptoir
+var waiting: Array[Dictionary] = []      # {uid, emotion, dossier, perso, seed}
+var waiting_pick: int = -1               # uid de l'âme choisie pour passer ensuite (-1 : la première)
+var _waiting_uid: int = 0
+# capsules de remerciement (étage Tubes)
+var capsule_live: bool = false           # une capsule attend sur le guichet
+var capsule_left: float = 0.0            # secondes avant qu'elle reparte
+var capsule_wait: float = -1.0           # secondes avant la prochaine (-1 : à tirer)
+var capsule_hold: bool = false           # le guichet est caché (un écran est ouvert) : les capsules attendent
+var capsules_opened: int = 0
+var _capsule_tip: float = 0.0            # part de « pourboire » accumulée (dossier de Tobias : une capsule sur quatre)
 var _stats: Dictionary = {}
 var _auto_t: float = 0.0                 # chrono du stagiaire assembleur
 var _stats_dirty: bool = true
@@ -111,7 +140,6 @@ func _process(delta: float) -> void:
 	if SaveManager.autosave_enabled:
 		playtime += delta
 	cat_cooldown = maxf(cat_cooldown - delta, 0.0)
-	unspent_secs += delta
 	# le rythme ne s'use ni pendant qu'un objet est à l'Atelier (la réparation dure 3 s ou plus), ni pendant la lecture d'une histoire
 	if combo_timer > 0.0 and not has_job() and not story_reading:
 		combo_timer -= delta
@@ -123,6 +151,7 @@ func _process(delta: float) -> void:
 			buff_mult_val = 1.0
 	add_ee(total_prod().mul_f(delta))
 	_tick_repair(delta)
+	_tick_capsule(delta)
 
 
 func add_ee(v: BigNum) -> void:
@@ -214,21 +243,30 @@ func owned_floors() -> int:
 	return c
 
 
-func compound_rate() -> float:
-	var r := stat("compound_rate")
-	if levels[F_ARCHIVES] >= 1:
-		r += 0.01 + 0.0025 * (levels[F_ARCHIVES] - 1)
-	return r
+## Bonus des Archives : +4 % de production par Dossier Prioritaire restauré, un peu plus à chaque niveau de l'étage.
+func archives_bonus() -> float:
+	var n := levels[F_ARCHIVES]
+	if n < 1:
+		return 0.0
+	return dossiers_done.size() * (ARCHIVES_PER_DOSSIER + ARCHIVES_PER_LEVEL * (n - 1))
 
 
-## Bonus des Archives : intérêts composés sur les EE non dépensés (jusqu'à +100 %).
-func compound_bonus() -> float:
-	return minf(1.0, unspent_secs / 60.0 * compound_rate())
+## Registre des Objets Rendus : +0,5 % de production par objet différent déjà rendu.
+func registre_bonus() -> float:
+	return stat("returned_item_bonus") * returned_items.size()
+
+
+## La nuit, vue par la fenêtre du guichet (Background.moment_at) : Heures Supplémentaires et dossier d'Hugo.
+func is_night() -> bool:
+	return Background.moment_at(Background.phase) == "nuit"
 
 
 func extra_mult() -> float:
-	var m := global_mult() * stat("prod_mult") * (1.0 + compound_bonus()) * buff_mult_val
+	var m := global_mult() * stat("prod_mult") * buff_mult_val
 	m *= 1.0 + stat("all_floors_bonus") * maxi(owned_floors() - 1, 0)
+	m *= (1.0 + archives_bonus()) * (1.0 + registre_bonus())
+	if stat("night_prod") > 0.0 and is_night():
+		m *= 1.0 + stat("night_prod")
 	return m
 
 
@@ -291,11 +329,12 @@ func buy(i: int, count: int) -> bool:
 	ee = ee.sub(floor_cost(i, count))
 	var first := levels[i] == 0
 	levels[i] += count
-	unspent_secs = 0.0
 	invalidate()
 	floor_bought.emit(i)
 	if first:
 		fire("floor_%d" % i)
+		if i == F_TUBES and not capsule_live:
+			capsule_wait = CAPSULE_FIRST   # la première capsule tombe peu après l'ouverture de l'étage
 		if i == F_MARKET:
 			get_tree().create_timer(30.0).timeout.connect(func() -> void: fire("market"))
 	return true
@@ -311,11 +350,15 @@ func spawn_delay_mult() -> float:
 	return m
 
 
-## Bourse des Rêves Oubliés : valeur courante d'une émotion (0.5 .. 1.5), 1 si l'étage n'est pas acheté.
+## Bourse des Rêves Oubliés : valeur courante d'une émotion, de « market_floor » (×0,5 ; ×1 avec la Clé Perdue) à
+## « market_top » (×1,5 ; ×1,75 avec le dossier d'Octave). 1 si l'étage n'est pas acheté.
 func market_mult(emotion: int) -> float:
 	if levels[F_MARKET] < 1 or emotion < 0:
 		return 1.0
-	return 1.0 + 0.5 * sin(play_clock * TAU / MARKET_PERIOD + emotion * TAU / 4.0)
+	var s := sin(play_clock * TAU / MARKET_PERIOD + emotion * TAU / 4.0)
+	if s >= 0.0:
+		return 1.0 + (stat("market_top") - 1.0) * s
+	return 1.0 + (1.0 - minf(stat("market_floor"), 1.0)) * s
 
 
 ## Émotion compatible (Joie↔Espoir, Regret↔Fierté).
@@ -323,8 +366,18 @@ static func partner_of(emotion: int) -> int:
 	return 3 - emotion
 
 
+## Famille d'une émotion pour l'Affinité : 0 pour Joie ou Espoir, 1 pour Regret ou Fierté.
+static func family_of(emotion: int) -> int:
+	return 0 if emotion == 0 or emotion == 3 else 1
+
+
 func chain_cap() -> int:
-	return mini(2 + floori(levels[F_LOVE] / 5.0), 8)
+	return mini(2 + floori(levels[F_LOVE] / 5.0), 8) + int(stat("chain_extra"))
+
+
+## Ce que chaque cran d'Affinité ajoute à la récompense (50 % ; 75 % avec le dossier de Mathis).
+func chain_mult(c: int = -1) -> float:
+	return 1.0 + stat("chain_step") * (chain if c < 0 else c)
 
 
 # --- Curiosités (easter eggs) et chat de bureau --------------------------------
@@ -376,7 +429,6 @@ func buy_equip(id: String) -> bool:
 		return false
 	ee = ee.sub(equip_cost(id))
 	equipment[id] = equip_level(id) + 1
-	unspent_secs = 0.0
 	invalidate()
 	equipment_changed.emit()
 	fire("equip_" + id)   # notes de service liées à l'achat (une fois par amélioration)
@@ -405,10 +457,18 @@ func skill_available(id: String) -> bool:
 	var node := SkillsData.by_id(id)
 	if node.is_empty() or not branch_unlocked(int(node["branch"])):
 		return false
+	if skill_floor_missing(id) >= 0:
+		return false
 	for req: String in node.get("requires", []):
 		if skill_level(req) < 1:
 			return false
 	return true
+
+
+## Étage (F_*) dont la compétence a besoin et qui n'est pas encore acheté ; -1 si rien ne manque.
+func skill_floor_missing(id: String) -> int:
+	var f := int(SkillsData.by_id(id).get("floor", -1))
+	return f if f >= 0 and levels[f] < 1 else -1
 
 
 func can_buy_skill(id: String) -> bool:
@@ -452,10 +512,17 @@ func start_job(item_id: int, fragments: int, emotion: int, dossier: int) -> void
 	current_job = {
 		"item_id": item_id, "fragments": fragments, "emotion": emotion, "dossier": dossier,
 		"placed": 0, "assembled": false, "progress": 0.0,
+		"clean": true,   # Mains Douces : tous les fragments posés à la main, sans faux pas (jusqu'ici)
 	}
 	_auto_t = 0.0
 	job_started.emit(current_job)
 	fire("first_job")
+
+
+## Mains Douces : un fragment lâché hors de sa place, ou posé par le stagiaire assembleur. La réparation n'est plus « propre ».
+func job_slip() -> void:
+	if has_job():
+		current_job["clean"] = false
 
 
 func job_piece_placed() -> void:
@@ -477,7 +544,14 @@ func intern_count() -> int:
 func repair_pn_gain(job: Dictionary) -> BigNum:
 	var per_fragment := 8.0 if int(job.get("dossier", -1)) >= 0 else 4.0
 	var workshop_bonus := 1.0 + 0.05 * intern_count()
-	return BigNum.from_float(int(job["fragments"]) * per_fragment * stat("pn_gain_mult") * workshop_bonus)
+	var clean := 1.0 + stat("clean_repair_bonus") if bool(job.get("clean", false)) else 1.0   # Mains Douces
+	return BigNum.from_float(int(job["fragments"]) * per_fragment * pn_mult() * workshop_bonus * clean)
+
+
+## Multiplicateur de toute la Poussière gagnée : compétences, règles, et la Plante grasse (deux fois plus avec le dossier
+## de Mireille).
+func pn_mult() -> float:
+	return stat("pn_gain_mult") * (1.0 + stat("plant_pn") * stat("plant_mult"))
 
 
 func repair_pn_cost(job: Dictionary) -> BigNum:
@@ -536,6 +610,7 @@ func _tick_auto_assemble(delta: float) -> void:
 	_auto_t += delta
 	if _auto_t >= delay:
 		_auto_t = 0.0
+		current_job["clean"] = false   # un fragment posé par le stagiaire n'est pas posé à la main (Mains Douces)
 		job_piece_placed()
 		job_piece_auto.emit(current_job)
 
@@ -583,8 +658,9 @@ func _finish_repair() -> void:
 	else:
 		buff_mult_val = 2.0
 		buff_left = 20.0
+	buff_left *= stat("buff_time_mult")   # dossier d'Arthur : « Restauré » dure plus longtemps
 	invalidate()
-	repair_finished.emit(job, {"pn": gain, "dossier": dossier})
+	repair_finished.emit(job, {"pn": gain, "dossier": dossier, "clean": bool(job.get("clean", false))})
 
 
 # --- Guichet -----------------------------------------------------------------
@@ -598,11 +674,9 @@ func belt_count() -> int:
 	return clampi(6 + floori(souls_served / 60.0), 6, 12)
 
 
-## Vitesse maximale du tapis (px/s) quand on tient le bouton.
+## Vitesse maximale du tapis (px/s) quand on tient le bouton : 60 px/s, +25 % par niveau du moteur (146 px/s au niveau 4).
 func belt_max_speed() -> float:
-	# Plafond lié au bras : sans bras ~165 px/s (niveau 4 du moteur), +55 px/s par niveau de bras (max 420)
-	var cap := minf(BELT_BASE_SPEED * 2.75 + 55.0 * stat("arm_level"), 420.0)
-	return minf(BELT_BASE_SPEED * stat("belt_speed_mult"), cap)
+	return BELT_BASE_SPEED * stat("belt_speed_mult")
 
 
 ## Vitesse de réaction du tapis (plus grand = plus nerveux).
@@ -610,22 +684,20 @@ func belt_accel_rate() -> float:
 	return lerpf(2.0, 12.0, clampf(stat("belt_accel") / 5.0, 0.0, 1.0))
 
 
-## Fiabilité du bras de saisie (0 sans bras).
+## Fiabilité du bras de saisie (0 sans bras) : 45 % au niveau 1, 97 % au niveau 8 (il a repris les Bras Mécaniques).
 func arm_accuracy() -> float:
 	if stat("arm_level") < 1.0:
 		return 0.0
-	return clampf(0.30 + 0.08 * stat("arm_level") + 0.04 * stat("auto_pick_level"), 0.0, 0.97)
+	return clampf(0.375 + 0.075 * stat("arm_level"), 0.0, 0.97)
 
 
-## Délai avant que l'âme soit écoutée automatiquement (-1 : jamais).
+## Délai avant que l'âme soit écoutée automatiquement (-1 : jamais) : 3 s, puis presque aussitôt.
 func ear_delay() -> float:
 	match int(stat("ear_level")):
 		0:
 			return -1.0
 		1:
-			return 4.0
-		2:
-			return 2.0
+			return 3.0
 		_:
 			return 0.6
 
@@ -634,12 +706,23 @@ func similar_ratio() -> float:
 	return lerpf(0.25, 0.7, progress_level())
 
 
-## Nombre d'intrus que le Tri Magnétique retire du tapis (jamais plus de 25 %).
+## Nombre d'intrus que le Tri Magnétique retire du tapis (jamais plus de 25 %), plus un avec le dossier de Barnabé.
+## Il en reste toujours au moins deux.
 func magnet_removal(decoys: int) -> int:
 	var lvl := levels[F_SORT]
 	if lvl < 1:
 		return 0
-	return mini(1 + floori(lvl / 10.0), floori(decoys * 0.25))   # 1 intrus, +1 tous les 10 niveaux, jamais plus de 25 %
+	var n := mini(1 + floori(lvl / 10.0), floori(decoys * 0.25))   # 1 intrus, +1 tous les 10 niveaux, jamais plus de 25 %
+	return clampi(n + int(stat("magnet_extra")), 0, maxi(decoys - 2, 0))
+
+
+## Recyclage de Poussière : chaque intrus retiré par le Tri Magnétique laisse un peu de Poussière. Renvoie le gain.
+func recycle_intruders(count: int) -> BigNum:
+	if count <= 0 or stat("recycle_pn") <= 0.0:
+		return BigNum.zero()
+	var gain := BigNum.from_float(count * stat("recycle_pn") * pn_mult())
+	add_pn(gain)
+	return gain
 
 
 ## Récompense de base d'une âme : 1 EE + ~2 s de production.
@@ -647,28 +730,33 @@ func base_soul_reward() -> BigNum:
 	return BigNum.from_float(2.0).mul_f(global_mult()).add(total_prod().mul_f(MANUAL_PROD_SECONDS))
 
 
-## Sert une âme à la main. info : {emotion:int, impatient:bool, extra:float}.
+## Sert une âme à la main. info : {emotion:int, impatient:bool, extra:float, mistakes:int, item:int}.
 func serve_soul(info: Dictionary) -> BigNum:
 	var emotion := int(info.get("emotion", -1))
-	# combo « Rythme du Tampon »
+	# combo « Rythme » (l'Encrier le laisse monter ; le dossier de Léo le fait tenir plus longtemps)
 	var cmax := maxi(1, floori(stat("combo_max")))
 	combo = mini(combo + 1, cmax) if combo_timer > 0.0 else 1
-	combo_timer = COMBO_WINDOW
-	# affinité (Service des Amours Manquées)
-	if levels[F_LOVE] >= 1 and last_emotion >= 0 and emotion == partner_of(last_emotion):
+	combo_timer = stat("combo_window")
+	# affinité (Service des Amours Manquées) : elle continue avec une âme de la même famille (Joie ou Espoir, Regret ou Fierté)
+	if levels[F_LOVE] >= 1 and last_emotion >= 0 and emotion >= 0 and family_of(emotion) == family_of(last_emotion):
 		chain = mini(chain + 1, chain_cap())
 	else:
 		chain = 0
 	last_emotion = emotion
 
-	var mult := stat("reward_mult") * market_mult(emotion) * (1.0 + 0.5 * chain) * combo * float(info.get("extra", 1.0))
-	mult *= pow(1.0 - clampf(stat("mistake_penalty"), 0.0, 0.5), int(info.get("mistakes", 0)))  # chaque erreur coûte 20 % de la récompense (moins avec l'assurance)
+	var mult := stat("reward_mult") * market_mult(emotion) * chain_mult() * combo * float(info.get("extra", 1.0))
+	mult *= pow(1.0 - MISTAKE_PENALTY, int(info.get("mistakes", 0)))  # chaque erreur coûte 20 % de la récompense
 	if bool(info.get("impatient", false)):
 		mult *= 0.5
+	if stat("night_reward") > 0.0 and is_night() and not bool(info.get("by_arm", false)):
+		mult *= 1.0 + stat("night_reward")   # dossier d'Hugo : la prime de nuit, pour les âmes servies à la main
 	var reward := base_soul_reward().mul_f(mult)
 	add_ee(reward)
-	if randf() < stat("double_stamp_chance"):
-		ee_run = ee_run.add(reward)  # « double tamponnage » : compte double pour le prestige
+	# Registre des Objets Rendus : chaque objet différent rendu au moins une fois
+	var item := int(info.get("item", -1))
+	if item >= 0 and not returned_items.has(item):
+		returned_items.append(item)
+		_prod_frame = -1
 	souls_served += 1
 	souls_since_dossier += 1
 	best_combo = maxi(best_combo, combo)
@@ -687,9 +775,132 @@ func serve_soul(info: Dictionary) -> BigNum:
 
 ## Âme broyée par Flux Tendu : un peu de PN, pas d'EE.
 func grind_soul() -> BigNum:
-	var gain := BigNum.from_float(1.0 * stat("pn_gain_mult"))
+	var gain := BigNum.from_float(1.0 * pn_mult())
 	add_pn(gain)
 	return gain
+
+
+# --- Capsules de remerciement (étage Tubes) ----------------------------------------
+
+## Délai avant la prochaine capsule : 2 à 4 min, plus court avec Courrier Express.
+func capsule_interval() -> float:
+	return randf_range(CAPSULE_MIN, CAPSULE_MAX) / maxf(stat("capsule_rate"), 0.01)
+
+
+## Les capsules ne tombent qu'avec l'étage Tubes, jamais pendant le récit d'un dossier ni quand le guichet est caché
+## (écran ouvert) ; en pause, Game ne tourne pas. Une capsule non ouverte repart au bout de 10 s.
+func _tick_capsule(delta: float) -> void:
+	if levels[F_TUBES] < 1:
+		capsule_wait = -1.0
+		if capsule_live:
+			capsule_live = false
+			capsule_missed.emit()
+		return
+	if story_reading or capsule_hold:
+		return
+	if capsule_live:
+		capsule_left -= delta
+		if capsule_left <= 0.0:
+			capsule_live = false
+			capsule_wait = capsule_interval()
+			capsule_missed.emit()
+		return
+	if capsule_wait < 0.0:
+		capsule_wait = capsule_interval()
+	capsule_wait -= delta
+	if capsule_wait <= 0.0:
+		capsule_live = true
+		capsule_left = CAPSULE_LIFE
+		capsule_dropped.emit()
+
+
+## Ouvre la capsule posée sur le guichet : 60 s de production (+50 % par niveau de Gratitude des Âmes) ; avec le dossier
+## de Tobias, une sur quatre contient aussi de la Poussière. Renvoie {"ee", "pn"} (BigNum), vide sans capsule.
+func open_capsule() -> Dictionary:
+	if not capsule_live:
+		return {}
+	capsule_live = false
+	capsule_wait = capsule_interval()
+	var gain := total_prod().mul_f(CAPSULE_SECONDS * stat("capsule_value"))
+	add_ee(gain)
+	var dust := BigNum.zero()
+	if stat("capsule_pn") > 0.0:
+		_capsule_tip += stat("capsule_pn")
+		if _capsule_tip >= 0.999:
+			_capsule_tip -= 1.0
+			dust = BigNum.from_float(CAPSULE_PN * pn_mult())
+			add_pn(dust)
+	capsules_opened += 1
+	capsule_opened.emit(gain, dust)
+	fire("first_capsule")
+	return {"ee": gain, "pn": dust}
+
+
+# --- Salle d'attente (Bureau des Rêves Oubliés) ----------------------------------------
+# Les âmes qui passeront ensuite sont tirées d'avance par le comptoir (Counter) et rangées ici. Le comptoir garde son
+# rythme : quand il est prêt, il appelle l'âme choisie, sinon la première ; un Dossier Prioritaire passe toujours devant.
+
+## Places de la salle d'attente : 0 sans le Bureau des Rêves, 2 avec, +1 par niveau de Salle d'Attente.
+func waiting_capacity() -> int:
+	if levels[F_MARKET] < 1:
+		return 0
+	return WAITING_BASE + int(stat("waiting_slots"))
+
+
+## Les âmes en attente, dans l'ordre de passage sans choix : copies {uid, emotion, dossier, perso, seed, chosen}.
+func waiting_souls() -> Array:
+	var out: Array = []
+	for w: Dictionary in waiting:
+		var c := w.duplicate()
+		c["chosen"] = int(w["uid"]) == waiting_pick
+		out.append(c)
+	return out
+
+
+## Range une âme dans la salle d'attente (écrit par Counter). Un Dossier Prioritaire se met devant.
+func waiting_add(entry: Dictionary) -> void:
+	_waiting_uid += 1
+	var e := entry.duplicate()
+	e["uid"] = _waiting_uid
+	if int(e.get("dossier", -1)) >= 0:
+		waiting.push_front(e)
+	else:
+		waiting.append(e)
+	waiting_changed.emit()
+
+
+## Choisit l'âme `i` de la salle d'attente pour le prochain passage. false si elle n'existe pas.
+func waiting_choose(i: int) -> bool:
+	if i < 0 or i >= waiting.size():
+		return false
+	waiting_pick = int(waiting[i]["uid"])
+	waiting_changed.emit()
+	return true
+
+
+## L'âme qui passe au guichet : un Dossier Prioritaire d'abord, puis l'âme choisie, sinon la première. {} si personne.
+func waiting_take() -> Dictionary:
+	if waiting.is_empty():
+		return {}
+	var idx := 0
+	if int(waiting[0].get("dossier", -1)) < 0:
+		for k in waiting.size():
+			if int(waiting[k]["uid"]) == waiting_pick:
+				idx = k
+				break
+	var e: Dictionary = waiting[idx]
+	waiting.remove_at(idx)
+	if int(e["uid"]) == waiting_pick:
+		waiting_pick = -1
+	waiting_changed.emit()
+	return e
+
+
+## Vide la salle d'attente (réincarnation, autre partie).
+func waiting_clear() -> void:
+	waiting.clear()
+	waiting_pick = -1
+	waiting_changed.emit()
 
 
 # --- Prestige ----------------------------------------------------------------
@@ -735,12 +946,16 @@ func _reset_run() -> void:
 	if fan > 0:
 		ee = BigNum.from_float(5000.0 * pow(10.0, fan - 1))
 	ee_run = BigNum.zero()
-	unspent_secs = 0.0
 	combo = 0
 	chain = 0
 	last_emotion = -1
 	buff_left = 0.0
 	buff_mult_val = 1.0
+	waiting_clear()   # les étages repartent de zéro : le Bureau des Rêves aussi
+	if capsule_live:
+		capsule_live = false
+		capsule_missed.emit()
+	capsule_wait = -1.0
 	invalidate()
 
 
@@ -841,7 +1056,7 @@ func to_dict() -> Dictionary:
 		"prestige_count": prestige_count, "cosmic_count": cosmic_count, "rules": rules, "ending": ending,
 		"memos_seen": memos_seen, "events_fired": events_fired, "recent_souls": recent_souls,
 		"levels": levels, "skills": skills,
-		"dossiers_done": dossiers_done, "stories_heard": stories_heard, "current_job": current_job,
+		"dossiers_done": dossiers_done, "stories_heard": stories_heard, "returned_items": returned_items, "current_job": current_job,
 		"souls_served": souls_served, "jobs_done": jobs_done, "souls_since_dossier": souls_since_dossier,
 		"playtime": playtime, "mistakes_total": mistakes_total, "best_combo": best_combo, "cat_pets": cat_pets,
 		"tickles": tickles, "arm_grabs": arm_grabs, "belt_distance": belt_distance, "buy_amount": buy_amount,
@@ -907,6 +1122,10 @@ func from_dict(d: Dictionary) -> void:
 	stories_heard = []
 	for sid in d.get("stories_heard", []):
 		stories_heard.append(int(sid))
+	returned_items = []   # absent des sauvegardes d'avant la version 2 : le Registre des Objets Rendus repart de zéro
+	for rid in d.get("returned_items", []):
+		if not returned_items.has(int(rid)):
+			returned_items.append(int(rid))
 	story_reading = false
 	# état de session : jamais hérité d'une autre partie (changement d'emplacement dans la même session)
 	combo = 0
@@ -915,8 +1134,14 @@ func from_dict(d: Dictionary) -> void:
 	last_emotion = -1
 	buff_left = 0.0
 	buff_mult_val = 1.0
-	unspent_secs = 0.0
 	cat_cooldown = 0.0
+	waiting.clear()
+	waiting_pick = -1
+	capsule_live = false
+	capsule_left = 0.0
+	capsule_wait = -1.0
+	capsule_hold = false
+	_capsule_tip = 0.0
 	current_job = {}
 	_auto_t = 0.0
 	var job: Dictionary = d.get("current_job", {})
@@ -926,6 +1151,7 @@ func from_dict(d: Dictionary) -> void:
 			"emotion": int(job.get("emotion", 0)), "dossier": int(job.get("dossier", -1)),
 			"placed": int(job.get("placed", 0)), "assembled": bool(job.get("assembled", false)),
 			"progress": float(job.get("progress", 0.0)),
+			"clean": bool(job.get("clean", false)),   # inconnu dans les anciennes sauvegardes : pas de bonus Mains Douces
 		}
 		# l'âme qui reviendra chercher l'objet réparé : son personnage et la graine de sa fiche (écrits par `Counter`) ;
 		# absents des anciennes sauvegardes, le comptoir tire alors un personnage de l'émotion

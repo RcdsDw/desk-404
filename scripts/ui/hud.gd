@@ -68,7 +68,7 @@ func _add_tip(key: String, tip: String, clickable: bool) -> void:
 ## Relit l'état du jeu (à appeler à 10 Hz) ; ne redessine que si un texte affiché a changé.
 func refresh() -> void:
 	var total := Game.ee.format()
-	var rate := "+%s /s" % Game.total_prod().format()
+	var rate := "%s/s" % Game.total_prod().format()   # « 2.32M/s » : pas de « + » devant (demande de l'utilisateur, 8 déc.)
 	var pn := ""
 	var glue := ""
 	if Game.levels[Game.F_WORKSHOP] >= 1:

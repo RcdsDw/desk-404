@@ -5,13 +5,8 @@ extends RefCounted
 const UPGRADES := {
 	"moteur_vitesse": {
 	 "name": "Moteur du tapis nerveux",
-	 "desc": "Le tapis tenu défile 25 % plus vite par niveau. Un bras de saisie trop lent le bride.",
+	 "desc": "Le tapis tenu défile 25 % plus vite par niveau, et il démarre et s'arrête plus vite.",
 	 "flavor": "Garantie : un an, ou jusqu'au premier objet qui s'envole."
-	},
-	"roulements": {
-	 "name": "Roulements à billes perdues",
-	 "desc": "Le tapis démarre et s'arrête plus vite : moins d'attente à chaque départ.",
-	 "flavor": "Les billes sont fournies. Les nerfs, non."
 	},
 	"moteur_auto": {
 	 "name": "Pilote automatique du tapis",
@@ -25,28 +20,18 @@ const UPGRADES := {
 	},
 	"oreille": {
 	 "name": "Cornet acoustique indiscret",
-	 "desc": "Écoute l'âme à ta place : l'indice arrive seul après 4 s, puis 2 s, puis presque aussitôt.",
+	 "desc": "Écoute l'âme à ta place : l'indice arrive seul après 3 s, puis presque aussitôt.",
 	 "flavor": "« Pardon ? » Ne le lui fais jamais répéter."
 	},
 	"bras": {
 	 "name": "Bras de saisie zélé",
-	 "desc": "Attrape l'objet attendu quand il passe devant lui. Plus fiable à chaque niveau, et le tapis peut aller plus vite.",
+	 "desc": "Attrape l'objet attendu quand il passe devant lui. Plus fiable à chaque niveau.",
 	 "flavor": "Ne confond presque plus un parapluie avec un flamant."
 	},
-	"chaise": {
-	 "name": "Chaise ergonomique à roulettes",
-	 "desc": "Les âmes patientent 3 s de plus par niveau avant de s'agacer.",
-	 "flavor": "Dossier réglable. Le tien, pas ceux des âmes."
-	},
-	"fiches": {
-	 "name": "Fiches bristol premium",
-	 "desc": "Demander l'indice précis coûte 20 % de patience en moins par niveau.",
-	 "flavor": "Classées par couleur. À l'intérieur de chaque couleur, par hasard."
-	},
-	"assurance": {
-	 "name": "Assurance Oups Intégrale",
-	 "desc": "Une erreur fait perdre moins de récompense : 20 % au départ, 3 points de moins par niveau.",
-	 "flavor": "Ne couvre ni les orages ni l'enthousiasme."
+	"formulaire": {
+	 "name": "Formulaire de réclamation",
+	 "desc": "La première erreur de chaque âme est classée sans suite : ni patience ni récompense perdues.",
+	 "flavor": "Toute réclamation est examinée avec soin, puis rangée avec le même soin."
 	},
 	"tampon_double": {
 	 "name": "Tampon double face",
@@ -65,12 +50,12 @@ const UPGRADES := {
 	},
 	"plante": {
 	 "name": "Plante grasse, vie rangée",
-	 "desc": "+5 % de Poussière de nostalgie gagnée par niveau. La Poussière paie les compétences et la colle.",
+	 "desc": "+10 % de Poussière de nostalgie gagnée par niveau. La Poussière paie les compétences et la colle.",
 	 "flavor": "Arrosage : jamais. Compliments : tous les matins. Elle pousse aux compliments."
 	},
 	"mug": {
 	 "name": "Tasse fumante, en CDI",
-	 "desc": "Tout l'immeuble sent le café : les étages produisent 4 % de plus par niveau.",
+	 "desc": "Tout l'immeuble sent le café : les étages produisent 8 % de plus par niveau.",
 	 "flavor": "Inscription : « Meilleur collègue ». Personne ne sait qui l'a offerte à qui."
 	},
 	"chat": {
@@ -109,19 +94,19 @@ const FLOORS := [
 	},
 	{
 	 "name": "Les Tubes Pneumatiques, pshhh",
-	 "desc": "Les âmes arrivent par tube, deux fois plus vite : l'attente entre deux visites est divisée par 2. Prière de ne pas parler dans le tube."
+	 "desc": "Les âmes arrivent par tube, deux fois plus vite. Parfois, une capsule de remerciement tombe du plafond : ouverte à temps, elle vaut une minute de production. Prière de ne pas parler dans le tube."
 	},
 	{
 	 "name": "Archives, rayon poussière",
-	 "desc": "Les Éclats d'Éther que tu gardes rapportent des intérêts : la production monte tant que tu ne dépenses rien, jusqu'à +100 %. Honoré Vélin compte, tu attends."
+	 "desc": "Chaque Dossier Prioritaire restauré ajoute de la production, un peu plus à chaque niveau. Honoré Vélin les relit le soir, en mettant le ton."
 	},
 	{
 	 "name": "Bureau des Rêves Oubliés, côté Bourse",
-	 "desc": "La Bourse des émotions : leurs cours montent et descendent. Une âme de l'émotion la mieux cotée rapporte davantage. Aucun rêve n'a été vendu."
+	 "desc": "La Bourse des émotions : leurs cours montent et descendent. En salle d'attente, tu choisis quelle âme appeler. Aucun rêve n'a été vendu."
 	},
 	{
 	 "name": "Service des Amours Manquées",
-	 "desc": "Sers d'affilée deux âmes d'émotions voisines, Joie et Espoir ou Regret et Fierté : la récompense est multipliée. Le service fait les présentations."
+	 "desc": "Sers d'affilée des âmes de la même famille, Joie ou Espoir, Regret ou Fierté : la récompense est multipliée. Le service fait les présentations."
 	},
 	{
 	 "name": "Bureau de la Direction, moquette",
@@ -262,7 +247,7 @@ const EGGS := {
 	 "Un trombone s'est caché dedans. Il ne veut pas qu'on le cherche.",
 	 "Elle a tout vu. Elle ne dira rien : secret végétal.",
 	 "Une feuille est tombée sur un dossier. Le dossier a été classé « végétal ».",
-	 "Gisèle l'arrose en cachette. La plante fait semblant d'être surprise.",
+	 "La déléguée l'arrose en cachette. La plante fait semblant d'être surprise.",
 	 "Elle a une feuille de plus qu'hier. Personne n'ose la féliciter trop fort."
 	],
 	"cabinet_left": [
@@ -377,7 +362,7 @@ const EGGS := {
 	],
 	"belt_button": [
 	 "Clac. Le tapis avance. Il a l'air d'accord.",
-	 "Un gros bouton rond. Rien n'explose. On le regrette un tout petit peu.",
+	 "Une poire au bout d'un fil. Rien n'explose. On le regrette un tout petit peu.",
 	 "Clac, clac. Le tapis glousse. Pas fort.",
 	 "Chaque appui réveille un rouleau. Les rouleaux font semblant de dormir.",
 	 "Tu aimes ce bouton. Il le sent. Il s'enfonce avec plaisir.",

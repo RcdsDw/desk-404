@@ -392,7 +392,7 @@ func overlaps() -> void:
 	# bulles des curiosités : jamais sur un texte protégé, pour chaque réplique et chaque point d'origine
 	var spots := {
 		"ee_counter": Vector2(182, 59), "gear": Vector2(1190, 60),
-		"building_title": Vector2(980, 60), "belt_button": Vector2(150, 563), "pet_cat": (DecorData.HOTSPOTS["ghost_cat"] as Rect2).get_center(),
+		"building_title": Vector2(980, 60), "belt_button": Counter.BUTTON_CENTER + Vector2(40, -60), "pet_cat": (DecorData.HOTSPOTS["ghost_cat"] as Rect2).get_center(),
 		"konami": Vector2(640, 200), "word_chat": Vector2(640, 640),
 	}
 	# zones du décor : la bulle part du milieu de la zone cliquée (EasterEggs.add_hotspot)
@@ -449,13 +449,13 @@ func overlaps() -> void:
 	print("  étiquettes de tapis : %d objets, ≤ %d ligne(s), plaquette h max %.0f (haut à y=%.0f), espacement mini 132 px pour 120 de large : voisins séparés de ≥ 4 px (132 - largeur max 128)" % [ItemsData.ITEMS.size(), lab_lines, worst_lab_h, ItemView.LABEL_BOTTOM - worst_lab_h])
 
 	# tampons d'état et Bourse sur la face du bureau
-	var face := Rect2(40.0, 446.0, 800.0, 96.0)
+	var face := Rect2(40.0, 446.0, 800.0, 121.0)   # jusqu'au haut du tapis (y 567)
 	var sign_r := Rect2(340.0, 484.0, 200.0, 42.0)
 	var items := {
 		"Rythme": Counter.stamp_rect("Rythme ×5", Counter.COMBO_POS, 20),
 		"Affinité": Counter.stamp_rect("Affinité ×3.0", Counter.CHAIN_POS, 20),
 		"Restauré": Counter.stamp_rect("Restauré ×10  60s", Counter.BUFF_POS, 18),
-		"Bourse": Counter.MARKET_RECT,
+		"Bourse": BoardLettres.RECT,
 	}
 	for k: String in items:
 		var r: Rect2 = items[k]
@@ -557,7 +557,7 @@ func sizes() -> void:
 	# cibles cliquables
 	var targets := {
 		"onglet Immeuble/Améliorations": Vector2(148, 36), "lots d'achat ×1/×10/×100": Vector2(58, 32),
-		"boutons de navigation": Vector2(118, 34), "rouage": Vector2(46, 42), "bouton rond du tapis": Vector2(80, 80),
+		"boutons de navigation": Vector2(118, 34), "rouage": Vector2(46, 42), "bouton rond du tapis": Vector2(Counter.BUTTON_RADIUS, Counter.BUTTON_RADIUS) * 2.0,
 		"Fermer": Vector2(128, 42), "bouton d'étage": Vector2(134, 54), "bouton d'amélioration": UpgradeRow.BTN.size,
 		"chat noir (caresse)": (DecorData.HOTSPOTS["ghost_cat"] as Rect2).size,
 	}
