@@ -114,3 +114,113 @@ static func kb_nav(event: InputEvent, rects: Array, cur: int) -> Vector2i:
 ## Anneau de focus (même style que PaperButton) : contour ardoise épais, décollé de l'élément, sans ombre.
 static func focus_ring(ci: CanvasItem, r: Rect2, radius: float = 10.0, sd: float = 130.0) -> void:
 	Sketch.rrect(ci, r.grow(3.0), radius + 1.0, Sketch.CLEAR, Access.accent_col, 3.0, sd, false)
+
+
+# --- Infobulles (tous les `tooltip_text` et `_get_tooltip` du jeu) ------------------------------------------------
+# Godot dessine les infobulles avec les types de thème TooltipPanel (le cadre) et TooltipLabel (le texte). Le thème est
+# posé sur la fenêtre racine (`install_tooltips`) : toute infobulle du jeu le prend sans rien faire, y compris celles des
+# tampons du guichet. Papier crème grainé, ombre douce, cerne brun, police manuscrite du projet : jamais de plaque
+# blanche ni de couleur vive. Trois variantes, au choix de l'utilisateur (captures : deliverables/interface_infobulles_*).
+
+## « fiche » : fiche crème comme les onglets ; « lilas » : étiquette lilas pâle à cerne lilas ; « kraft » : papier
+## de classeur plus soutenu, cerne délavé.
+const TOOLTIP_STYLES := ["fiche", "lilas", "kraft"]
+static var tooltip_style: String = "fiche"
+
+
+## Thème des infobulles dans le style demandé (couleurs relues à chaque appel : suit le contraste élevé).
+static func tooltip_theme(style: String = tooltip_style) -> Theme:
+	var fill := Sketch.CREAM
+	var line := Sketch.INK
+	var w := 2.0
+	match style:
+		"lilas":
+			fill = Sketch.CREAM.lerp(Sketch.ACCENT, 0.14)
+			line = Sketch.ACCENT.lerp(Sketch.INK, 0.35)
+		"kraft":
+			fill = Sketch.PAPER_DARK.lerp(Sketch.CREAM, 0.35)
+			line = Sketch.INK_SOFT
+			w = 1.6
+	var box: StyleBox = preload("res://scripts/art/paper_box.gd").new(Access.paper(fill), true)
+	box.set("line", line)
+	box.set("width", w)
+	box.set("radius", 8.0)
+	box.content_margin_left = 12.0
+	box.content_margin_right = 15.0    # l'ombre douce déborde à droite et en bas
+	box.content_margin_top = 6.0
+	box.content_margin_bottom = 9.0
+	var th := Theme.new()
+	th.set_stylebox("panel", "TooltipPanel", box)
+	th.set_font("font", "TooltipLabel", body)
+	th.set_font_size("font_size", "TooltipLabel", 18)
+	th.set_color("font_color", "TooltipLabel", Access.ink_col)
+	th.set_color("font_shadow_color", "TooltipLabel", Color(0.0, 0.0, 0.0, 0.0))
+	th.set_color("font_outline_color", "TooltipLabel", Color(0.0, 0.0, 0.0, 0.0))
+	th.set_constant("outline_size", "TooltipLabel", 0)
+	th.set_constant("shadow_offset_x", "TooltipLabel", 0)
+	th.set_constant("shadow_offset_y", "TooltipLabel", 0)
+	return th
+
+
+## Pose le style des infobulles pour tout le jeu (écran titre et partie l'appellent à leur ouverture, et de nouveau
+## quand le contraste élevé bascule). Un thème posé sur la fenêtre racine ne suffit pas : la bulle de Godot gardait
+## son fond gris sombre (vérifié en capture). Le style va donc dans le thème du projet, ou à défaut dans le thème par
+## défaut, que toutes les infobulles consultent en dernier recours.
+static func install_tooltips(_root: Window = null, style: String = tooltip_style) -> void:
+	var dst := _tooltip_host()
+	if dst == null:
+		return
+	if not _tooltip_saved:   # le cadre et la police d'origine, rendus à la sortie (`uninstall_tooltips`)
+		_tooltip_saved = true
+		_tooltip_orig_box = dst.get_stylebox("panel", "TooltipPanel") if dst.has_stylebox("panel", "TooltipPanel") else null
+		_tooltip_orig_font = dst.get_font("font", "TooltipLabel") if dst.has_font("font", "TooltipLabel") else null
+	dst.merge_with(tooltip_theme(style))
+
+
+## Rend au thème son cadre et sa police d'infobulle d'origine. Appelé quand l'écran titre ou la partie quittent l'arbre :
+## sans cela, le thème par défaut garderait nos ressources (cadre scripté, police) jusqu'après le ménage de fin, et
+## Godot signalerait « resources still in use at exit ».
+static func uninstall_tooltips() -> void:
+	var dst := _tooltip_host()
+	if dst == null or not _tooltip_saved:
+		return
+	_tooltip_saved = false
+	if _tooltip_orig_box != null:
+		dst.set_stylebox("panel", "TooltipPanel", _tooltip_orig_box)
+	elif dst.has_stylebox("panel", "TooltipPanel"):
+		dst.clear_stylebox("panel", "TooltipPanel")
+	if _tooltip_orig_font != null:
+		dst.set_font("font", "TooltipLabel", _tooltip_orig_font)
+	elif dst.has_font("font", "TooltipLabel"):
+		dst.clear_font("font", "TooltipLabel")
+	_tooltip_orig_box = null
+	_tooltip_orig_font = null
+
+
+static var _tooltip_saved: bool = false
+static var _tooltip_orig_box: StyleBox = null
+static var _tooltip_orig_font: Font = null
+
+
+static func _tooltip_host() -> Theme:
+	var dst := ThemeDB.get_project_theme()
+	if dst == null:
+		dst = ThemeDB.get_default_theme()
+	return dst
+
+
+## Survol commun des boutons dessinés (onglets, navigation, Menu, « Fermer », boutons papier) : l'aplat s'éclaircit vers
+## une crème ivoire à peine lilas (l'ACCENT de la sélection, très dilué), jamais vers le blanc pur. `k` : avancement 0..1.
+const HOVER_TOP := Color("#f8f3f3")
+
+
+static func hover_fill(base: Color, k: float = 1.0) -> Color:
+	return base.lerp(HOVER_TOP, 0.75 * clampf(k, 0.0, 1.0))
+
+
+## Texte d'infobulle coupé en lignes d'au plus `width` px (Patrick Hand 18 px, la taille de TooltipLabel) : une longue
+## légende tient en deux ou trois lignes près du curseur au lieu d'une bande sur toute la largeur de l'écran.
+static func wrap_tip(text: String, width: float = 380.0) -> String:
+	if text.is_empty():
+		return text
+	return "\n".join(Typewriter.wrap(body, text, 18, width))

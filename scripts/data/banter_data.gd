@@ -1464,10 +1464,103 @@ const DOSSIER_THANKS := [
 	"C'est tout ce que je voulais. Merci.",
 ]
 
+## Attente trop longue (9 déc. 2026) : une âme dont la jauge est pleine râle de nouveau toutes les dix secondes environ,
+## de plus en plus piquée (« grumble1 », puis « grumble2 », puis « grumble3 »), toujours pour rire ; servie enfin, elle
+## remercie du bout des lèvres (« late_thanks »). Pools communs ; les fantômes de dossier ont les leurs, plus sobres.
+## Trois crans : 1 un soupir poli, 2 un agacement, 3 une vraie bouderie comique. Jamais méchant, jamais triste ; aucun
+## accord de genre (toutes les âmes y puisent) ; le temps n'est jamais chiffré.
+const GRUMBLE1 := [
+	"Je ne m'impatiente pas. Je compte les dalles du plafond. Quarante-deux.",
+	"Prends ton temps. J'ai l'éternité. Mais pas que pour ça.",
+	"Je ne voudrais pas déranger. Je soupire juste un peu, pour la forme.",
+	"Tout va bien. Je regarde passer le tapis. Il passe beaucoup.",
+	"Pas de souci. J'ai pris un ticket. Je le relis.",
+	"Hm. Non, rien. C'était un soupir de politesse.",
+	"J'attends sagement. De mon vivant, je resquillais. Je me rattrape.",
+	"Je ne te presse pas. Je fais les cent pas. Sans pieds, c'est plus discret.",
+]
+const GRUMBLE2 := [
+	"J'ai lu l'affiche « Perdu ? » trois fois. Elle ne s'améliore pas.",
+	"Si je soupire encore, je vais finir par m'envoler.",
+	"Mon objet fait le tour du tapis. Il visite. Moi, j'attends.",
+	"Je connais le tapis par cœur, maintenant. Il a un accroc, là. Et là.",
+	"Je tapote le comptoir. Doucement. Pour l'instant.",
+	"C'est écrit « Accueil », à l'entrée. C'est un accueil très, très progressif.",
+	"Je ne dis rien. Je le pense très fort, c'est tout.",
+	"Je ferais bien une réclamation. Mais il faudrait attendre au guichet.",
+]
+const GRUMBLE3 := [
+	"Je bous. C'est très inconfortable, pour un fantôme.",
+	"Je vais finir par hanter ce guichet. J'ai déjà une liste de bruits.",
+	"Je boude. Officiellement. Tu peux le noter au registre.",
+	"Je ne parle plus. Sauf pour dire que je ne parle plus.",
+	"Je fais la tête. J'ai eu toute une vie pour m'entraîner.",
+	"J'écris au Directeur. En majuscules, avec un soupir en pièce jointe.",
+	"Je m'assois par terre. C'est une grève. Une toute petite.",
+	"Très bien. J'attends ici, pour toujours. Je ne plaisante qu'à moitié.",
+]
+const LATE_THANKS := [
+	"Enfin. Merci. Je le dis lentement, mais je le dis.",
+	"Ah, enfin. Aucune urgence, hein. Si, un peu. Merci.",
+	"Merci. Je retire la moitié de mes soupirs. La plus grosse.",
+	"Bon. Merci. Je boudais, mais pour la forme.",
+	"Merci. Je ne t'en veux plus. Presque plus. Voilà, plus du tout.",
+	"Merci. C'était long, mais c'était le bon. Ça compte.",
+	"Je range ma réclamation. Merci. Je la garde quand même, au cas où.",
+	"Merci. Je dirai que le service était lent, mais aimable. Surtout aimable.",
+]
+## Fantômes de dossier : mêmes crans, plus sobres. Ils sont tous arrivés de nuit, en retard, et quelqu'un les a reçus
+## sans un mot sur l'heure (NARRATION.md §3, « La chaise », « Retard ») : ils le rappellent sans dire qui.
+## Mots clés en rouge : [[mot]] (bulle du guichet seulement, voir `Typewriter.strip_marks`).
+const DOSSIER_GRUMBLE := [   # cran 1 (nom gardé : point de jonction du 9 déc.)
+	"J'attends. Je sais faire, c'est même devenu mon métier.",
+	"Je reste. Je ne suis pas à une minute près. Enfin, presque.",
+	"Je ne te presse pas. Je regarde le tapis avec beaucoup d'intérêt.",
+	"Prends ton temps. J'ai pris le mien pour venir jusqu'ici.",
+	"J'ai été en retard, une fois. On ne m'a rien reproché. Alors je ne dis rien.",
+	"Mon objet prend le chemin des écoliers. Je le connais, il fait toujours ça.",
+	"Je patiente. J'ai déjà attendu plus longtemps, et pour moins que ça.",
+	"Je relis ma vie en attendant. C'est une bonne lecture. Un peu longue au milieu.",
+]
+const DOSSIER_GRUMBLE2 := [
+	"J'ai mis toute une vie à venir. Je pensais avoir fait le plus long.",
+	"On m'attendait, la première fois. Cette fois, c'est moi qui attends. Chacun son tour.",
+	"Je ne voudrais pas me plaindre. Je me plains un tout petit peu, à voix basse.",
+	"Je tapote le comptoir. Avec respect, mais je tapote.",
+	"Mon dossier est prioritaire, paraît-il. Je le signale. Poliment. Une fois.",
+	"Je connais chaque objet du tapis. Sauf le mien, qui fait des manières.",
+	"C'est long. Je le dis sans reproche. Avec un tout petit reproche.",
+	"Je relis ma vie une deuxième fois. Je commence à sauter des passages.",
+]
+const DOSSIER_GRUMBLE3 := [
+	"Je boude. Discrètement, comme un dossier bien rangé.",
+	"Je m'assiérais bien. La nuit de mon arrivée, il y avait une [[chaise]] pour moi.",
+	"Je fais la tête. Ma fiche dira « patience exemplaire ». Elle mentira.",
+	"Je ne parle plus. Je reprendrai quand on m'aura rendu ce qui est à moi.",
+	"Je vais finir par me ranger moi-même aux objets trouvés.",
+	"Je boude en silence. Enfin, avec ce soupir-là. Et celui-là.",
+	"J'écrirai au Directeur. Une lettre très polie. Et très, très longue.",
+	"Je reste. Mais je reste en boudant. Ce n'est pas du tout pareil.",
+]
+const DOSSIER_LATE_THANKS := [
+	"Merci. Ça valait l'attente.",
+	"Enfin. Je savais que tu trouverais. Je ne savais pas quand.",
+	"Merci. Je ne boude plus. J'en avais pris l'habitude, c'est dommage.",
+	"Merci. La nuit de mon arrivée, personne n'a rien dit sur l'heure. Je ne dirai rien non plus.",
+	"Merci. C'était long. Je le dis une fois, et c'est oublié.",
+	"Merci. Je retire tous mes soupirs. Sauf le premier : il était sincère.",
+	"Enfin. Merci. On est quittes : de mon vivant, j'ai fait attendre, moi aussi.",
+	"Merci. Je le dis du bout des lèvres. Je le pense en entier.",
+]
+const EXTRA_POOLS := {
+	"grumble1": GRUMBLE1, "grumble2": GRUMBLE2, "grumble3": GRUMBLE3, "late_thanks": LATE_THANKS,
+}
+
 const DOSSIER_POOLS := {
 	"arrival": DOSSIER_ARRIVAL, "mutter": DOSSIER_MUTTER, "fast": DOSSIER_FAST, "grab": DOSSIER_GRAB,
 	"tickle": DOSSIER_TICKLE, "praise": DOSSIER_PRAISE, "wrong": DOSSIER_WRONG, "impatient": DOSSIER_IMPATIENT,
 	"waiting": DOSSIER_WAITING, "thanks": DOSSIER_THANKS,
+	"grumble1": DOSSIER_GRUMBLE, "grumble2": DOSSIER_GRUMBLE2, "grumble3": DOSSIER_GRUMBLE3, "late_thanks": DOSSIER_LATE_THANKS,
 }
 
 ## Répliques propres à un dossier (id d'objet 100..114) : remplacent le pool commun pour le type de réplique donné.
@@ -1478,16 +1571,39 @@ const DOSSIER_SPECIAL := {
 			"Bonjour. Je suis à l'heure. À la mienne, qui retarde un peu.",
 			"Elle est arrêtée, ton horloge. Je n'y touche pas, ce n'est pas mon guichet.",
 		],
-		"mutter": ["J'entends un tic-tac quelque part. Ah non, c'est le tapis.", "Neuf minutes de retard, c'est ma marge. Je la respecte."],
+		"mutter": [
+			"J'entends un tic-tac quelque part. Ah non, c'est le tapis.",
+			"Neuf minutes de retard, c'est ma marge. Je la respecte.",
+			"À mon arrivée, quelqu'un m'a avancé une [[chaise]]. Pas un mot sur l'heure. Quelqu'un de bien.",
+		],
 		"wrong": ["Non, pas celui-là. La mienne fait tic-tac. Enfin, faisait."],
 		"praise": ["La voilà. Tu as fait vite. Plus vite que moi, en tout cas.", "Déjà. Je n'ai même pas eu le temps d'être en retard."],
 		"thanks": ["Merci. Je repars à l'heure. À peu près.", "Merci. Elle repartira quand elle voudra. On s'est toujours bien entendus."],
+		"grumble1": ["Je ne dis rien. Avec ma montre, j'ai toujours un peu de marge.", "Prends ton temps. Moi, je l'ai toujours pris. Ma montre aussi."],
+		"grumble2": [
+			"D'habitude, c'est moi qui fais attendre. Je découvre l'autre côté. Il est moins bien.",
+			"Je regarde ton horloge. Elle ne m'aide pas du tout.",
+		],
+		"grumble3": [
+			"Je boude. Ça ne se voit pas, sur un horloger. Mais je boude à la seconde près.",
+			"Je remonte ma montre, par principe. Elle ne marche pas. C'est le principe qui compte.",
+		],
+		"late_thanks": ["Merci. Tu étais en retard. Je ne dirai rien : je suis mal placé.", "Merci. Nous voilà quittes. J'ai fait attendre tout un quartier, ma vie durant."],
 	},
 	101: {   # Elena Rostova, pianiste : répétait la nuit devant un ficus, garde la dernière note
 		"arrival": ["Bonsoir. Pardon, je répète toujours la nuit. Ça m'est resté.", "Il y a du public, ici. Ça change du ficus."],
-		"mutter": ["Je fredonne la fin. Il manque une note. Je la garde.", "Ton tapis a un bon tempo. Un peu pressé, mais bon."],
+		"mutter": [
+			"Je fredonne la fin. Il manque une note. Je la garde.",
+			"Ton tapis a un bon tempo. Un peu pressé, mais bon.",
+			"La nuit de mon arrivée, j'ai salué. Une seule paire de mains a applaudi. C'était bien assez.",
+		],
 		"praise": ["La voilà. En quatre, mais c'est elle.", "Déjà. On croirait que tu sais lire la musique."],
 		"thanks": ["Merci. Je vais la jouer, cette note. Enfin.", "Merci. Si tu entends du piano, ne t'inquiète pas. C'est moi qui finis."],
+		"grumble3": [
+			"Je boude. En mesure, au moins. Quatre temps, soupir compris.",
+			"Je fais un point d'orgue. C'est une bouderie qui dure aussi longtemps qu'on veut.",
+		],
+		"late_thanks": ["Merci. Tu étais en retard d'une mesure. Le ficus aussi, souvent.", "Merci. Je reprends où j'en étais. À une note de la fin."],
 	},
 	102: {   # Barnabé, chien de quartier : « Ouaf » et des didascalies, rien d'autre. Ni maître ni fin : trois cuisines,
 			# des brioches, la balle qu'on a oublié de relancer, et sa plus belle bêtise (le sifflet de l'arbitre).
@@ -1500,6 +1616,7 @@ const DOSSIER_SPECIAL := {
 			"(Il fixe le tapis. Il est prêt à rapporter n'importe quoi.)",
 			"Ouaf. (Pour lui-même. Il se raconte la finale du tournoi.)",
 			"(Il donne la patte au vide. Par habitude, et par politesse.)",
+			"(Il renifle le bas du guichet, très sérieusement. Il a déjà fait une [[ronde]] ici, une nuit. Son nez s'en souvient.)",
 		],
 		"fast": [
 			"(Il suit le tapis des yeux, la tête de droite à gauche, de plus en plus vite.)",
@@ -1535,6 +1652,22 @@ const DOSSIER_SPECIAL := {
 			"(Il repart en trottinant, la balle dans la gueule. Il se retourne une fois, au cas où tu la relances.)",
 			"Ouaf. (Il dépose une miette de brioche sur le comptoir. C'est ce qu'il a de plus précieux.)",
 		],
+		"grumble1": [
+			"(Il s'assoit. Il se relève. Il se rassoit, plus droit encore, au cas où ça aiderait.)",
+			"Ouaf. (Tout petit. Juste pour rappeler qu'il est là.)",
+		],
+		"grumble2": [
+			"Ouaf. Ouaf. (Deux. Il a compté. Au-delà, ce ne serait plus poli.)",
+			"(Il pousse le comptoir du museau. Un peu. Puis un peu plus.)",
+		],
+		"grumble3": [
+			"(Il se couche dos au guichet, très ostensiblement. Une oreille reste tournée vers toi.)",
+			"(Il pousse le soupir des chiens qu'on n'a pas sortis. Toute la pièce l'entend.)",
+		],
+		"late_thanks": [
+			"Ouaf. (Il pardonne tout de suite. C'est un chien. Il fait quand même un peu semblant, pour le principe.)",
+			"(Il remue la queue en boudant. Les deux à la fois, c'est tout un art.)",
+		],
 		"no_clue": [
 			"Ouaf. (Il pose la patte sur le comptoir. Il n'a encore rien raconté.)",
 			"(Il penche la tête. Tu fouilles avant de savoir. Il trouve ça très curieux.)",
@@ -1542,9 +1675,18 @@ const DOSSIER_SPECIAL := {
 	},
 	103: {   # Octave Marlin, marin : quarante traversées avec le mal de mer, un pédalo, une boussole fêlée par la tempête
 		"arrival": ["Ohé. Un guichet au sous-sol. C'est la cale, en somme. Je connais.", "Bonjour. Je suis venu à pied. C'est plus sûr que le pédalo."],
-		"mutter": ["Pas une mouette, ici. Je vais devoir trouver le nord tout seul.", "Le nord est par là. Je dis ça, je n'ai pas vérifié."],
+		"mutter": [
+			"Pas une mouette, ici. Je vais devoir trouver le nord tout seul.",
+			"Le nord est par là. Je dis ça, je n'ai pas vérifié.",
+			"La nuit de mon arrivée, j'ai salué du chapeau. On m'a rendu le salut. Un vrai, de marin.",
+		],
 		"praise": ["La voilà. Fêlée par la tempête, je le précise.", "Déjà. Tu as un sens de l'orientation remarquable."],
 		"thanks": ["Merci. Je mets le cap. Doucement.", "Merci. Si tu croises une mouette, dis-lui que je suis passé."],
+		"grumble3": [
+			"Je boude. Un marin boude face au large. Ici, c'est face au tapis. C'est moins beau.",
+			"J'ai jeté l'ancre. Je ne bouge plus. Ça vaut aussi pour la bonne humeur.",
+		],
+		"late_thanks": ["Merci. Le vent tourne. Je ne boude plus, je mets les voiles.", "Merci. J'ai connu des tempêtes plus courtes. Mais moins polies."],
 	},
 	104: {   # Léo : un très vieux monsieur (quatre-vingt-dix-sept bougies d'un coup) revenu à ses neuf ans, pas un enfant.
 			# Le goûter (le chocolat pour la fin), le cerf-volant en sac de courses, des genoux qui ne grincent plus.
@@ -1557,6 +1699,7 @@ const DOSSIER_SPECIAL := {
 			"Une tartine, deux carrés de chocolat. Le chocolat, c'est pour la fin.",
 			"J'ai été facteur. Les couloirs, je connais. Celui-ci est bien.",
 			"Il vole haut, mon cerf-volant. Plus haut que le plafond, si on le laisse.",
+			"La première nuit, j'ai posé une question bête. On m'a répondu oui. C'était plus simple.",
 		],
 		"fast": ["Ça va vite. Comme quand on dévale une pente, à neuf ans.", "Doucement. Le mien vole, mais pas sur un tapis."],
 		"grab": ["Il l'a attrapé. Il a de grandes mains, le bras. Enfin, une pince.", "Le bras a de bons réflexes. Meilleurs que les miens à quatre-vingt-dix ans."],
@@ -1574,10 +1717,24 @@ const DOSSIER_SPECIAL := {
 			"Merci. Il est interdit de courir, paraît-il. Alors je cours doucement.",
 			"Merci. Le chocolat, c'est pour la fin. C'est la fin, alors j'y vais.",
 		],
+		"grumble1": ["J'attends sagement. À neuf ans, c'est un exploit. Je tiens à ce qu'on le note.", "Mon goûter attend aussi. On fait équipe."],
+		"grumble2": [
+			"Je compte jusqu'à cent. Deux fois. Je saute toujours les soixante-dix.",
+			"Je fais voler un cerf-volant imaginaire. Deux fois. Il est très beau, mais ce n'est pas le mien.",
+		],
+		"grumble3": [
+			"Je boude. À neuf ans, je boude très bien. À quatre-vingt-dix-sept, encore mieux.",
+			"Je ne parle plus. Je fais la tête des grands jours. Celle des épinards.",
+		],
+		"late_thanks": ["Merci. Je ne boude plus. J'avais presque fini, de toute façon.", "Merci. Pour la peine, je garde le chocolat pour la fin. Comme d'habitude, en fait."],
 	},
 	105: {   # Ines Valcourt, poétesse : écrit au dos des tickets, un alexandrin de treize pieds
 		"arrival": ["Bonjour. J'ai compté mes pas jusqu'au guichet. Douze. Ou treize.", "Bonsoir. Je parle en prose, aujourd'hui. Ne t'inquiète pas."],
-		"mutter": ["J'écris au dos de mon ticket. Il y a de la place pour un vers.", "Je cherche une rime à « guichet ». J'ai « sachet ». Je continue."],
+		"mutter": [
+			"J'écris au dos de mon ticket. Il y a de la place pour un vers.",
+			"Je cherche une rime à « guichet ». J'ai « sachet ». Je continue.",
+			"En arrivant, je comptais sur mes doigts. Quelqu'un m'a prêté les siens. Ça faisait toujours treize.",
+		],
 		"praise": ["Le voilà. Treize pieds à la dernière page, mais c'est lui.", "Déjà. Tu lis entre les lignes, toi."],
 		"thanks": ["Merci. Je file enlever un pied. Juste un.", "Merci. Tu auras un poème. Sur douze pieds, promis."],
 	},
@@ -1592,54 +1749,100 @@ const DOSSIER_SPECIAL := {
 	},
 	107: {   # Mireille Aubrac, jardinière : un rang de trop pour les passants, des tomates vexées, une cerise
 		"arrival": ["Bonjour. Il manque de la terre, ici. Et un rang pour les passants.", "Bonjour. Mes tomates te saluent. Elles sont un peu vexées, c'est leur nature."],
-		"mutter": ["Je parlerais bien à quelque chose de vert. Le tapis fera l'affaire.", "Les limaces m'ont battue. Avec panache, je tiens à le dire."],
+		"mutter": [
+			"Je parlerais bien à quelque chose de vert. Le tapis fera l'affaire.",
+			"Les limaces m'ont battue. Avec panache, je tiens à le dire.",
+			"En arrivant, j'ai arrosé une plante en plastique. Elle a fleuri. Ne le répète pas.",
+		],
 		"praise": ["Le voilà. Cabossé, comme je l'aime.", "Déjà. Tu as la main verte, pour les objets."],
 		"thanks": ["Merci. Mes tomates vont enfin boire.", "Merci. Je te garde un rang, au cas où."],
 	},
 	108: {   # Rosa « Marteau » Lenoir, boxeuse : se relevait avant huit, vaincue par un escalier roulant à l'arrêt
 		"arrival": ["Bonjour. Je me suis relevée avant huit. Comme toujours.", "Salut. Je garde ma garde. C'est une habitude, pas une menace."],
-		"mutter": ["Je sautille sur place. Ça entretient.", "Ce tapis roule. Je me méfie des choses qui roulent, depuis un certain escalier."],
+		"mutter": [
+			"Je sautille sur place. Ça entretient.",
+			"Ce tapis roule. Je me méfie des choses qui roulent, depuis un certain escalier.",
+			"En arrivant, j'ai demandé où était l'escalier. Le vrai. Personne ne m'a ri au nez. J'ai apprécié.",
+		],
 		"praise": ["Le voilà. Le gauche. Joli direct, stagiaire.", "Déjà. Tu frappes vite, toi."],
 		"thanks": ["Merci. Je vais raccrocher. Proprement.", "Merci. Si un jour tu montes sur le ring, je te prête le droit."],
+		"grumble2": [
+			"Je sautille pour patienter. Si ça dure, je passe à la corde à sauter.",
+			"Je garde ma garde haute. Au cas où l'attente me tomberait dessus.",
+		],
+		"grumble3": [
+			"Je compte jusqu'à huit. Puis je recommence. Je boude, mais debout.",
+			"Je boude. Sur un ring, on appelle ça une garde fermée.",
+		],
+		"late_thanks": ["Merci. Tu as tenu jusqu'au gong. De justesse, mais tu as tenu.", "Merci. Je te pardonne au premier round. C'est rare, profites-en."],
 	},
 	109: {   # Adèle Fontanel, couturière : payée en café et en confidences, un dé pour la semaine, un pour le dimanche
 		"arrival": ["Bonjour. Je regarde tes ourlets. Par habitude, ne t'inquiète pas.", "Bonjour. Je ne prends pas d'argent. Les confidences, je prends."],
-		"mutter": ["Tout tient, ici. C'est bien cousu, cet endroit.", "Je reprise en pensée. Ça m'occupe."],
+		"mutter": [
+			"Tout tient, ici. C'est bien cousu, cet endroit.",
+			"Je reprise en pensée. Ça m'occupe.",
+			"La nuit de mon arrivée, j'ai recousu un bouton. Pas le mien. Il doit tenir encore.",
+		],
 		"praise": ["Le voilà. Celui de la semaine. Le dimanche, il se repose.", "Déjà. Tu as des doigts de fée."],
 		"thanks": ["Merci. Je ne compte pas me piquer de sitôt.", "Merci. Et si un bouton pend, tu sais où me trouver."],
 	},
 	110: {   # Gaspard Pimprenelle, clown d'hôpital : mort de rire devant un meilleur tour que le sien, doit l'applaudir
 		"arrival": ["Bonjour. Pas de nez, pas de spectacle. Je viens régler ça.", "Bonjour. Je suis en civil. Ne le répète pas."],
-		"mutter": ["J'ai un tour à applaudir. Je m'entraîne à applaudir.", "On ne rit pas assez, ici. Je dis ça, c'est mon métier."],
+		"mutter": [
+			"J'ai un tour à applaudir. Je m'entraîne à applaudir.",
+			"On ne rit pas assez, ici. Je dis ça, c'est mon métier.",
+			"En arrivant, j'ai raté mon tour. On a ri quand même. Et on m'a dit [[merci]]. Ça ne m'arrivait jamais.",
+		],
 		"praise": ["Le voilà. Rouge, et toujours aussi sérieux.", "Déjà. Tu ferais un bon partenaire de scène."],
 		"thanks": [
 			"Merci. J'ai un tour à applaudir. De loin, mais je l'applaudirai.",
 			"Merci. On me l'a dit une fois, je n'avais rien prévu. Toi, je te le dis exprès.",
 		],
+		"grumble3": [
+			"Je boude. C'est un numéro. Le seul que je réussis du premier coup.",
+			"Je boude. Les clowns boudent très bien, c'est dans le métier. Sans le nez, ça se voit moins.",
+		],
+		"late_thanks": ["Merci. Tu avais un tour d'avance sur moi. Enfin, de retard.", "Merci. Je t'applaudis. De loin, mais je t'applaudis."],
 	},
 	111: {   # Simone Achard, photographe : « Ne bougeons plus », jamais sur ses photos, il reste une vue
 		"arrival": ["Bonjour. Ne bouge plus. Voilà. Tu peux bouger, c'était pour voir.", "Bonjour. Ce guichet a une belle composition. Je dis ça par déformation."],
-		"mutter": ["Il me reste une vue. Je cherche le bon sujet.", "Je cadre la file, de tête. Elle bouge trop."],
+		"mutter": [
+			"Il me reste une vue. Je cherche le bon sujet.",
+			"Je cadre la file, de tête. Elle bouge trop.",
+			"En arrivant, j'ai dit à quelqu'un de ne plus bouger. Je n'ai pas pris la photo. Je lui dois une vue.",
+		],
 		"praise": ["Le voilà. Il reste une vue, je l'ai senti.", "Déjà. Tu as le coup d'œil."],
 		"thanks": ["Merci. Cette fois, je serai sur la photo.", "Merci. Souris. Non, ne bouge plus. Voilà, c'est fait."],
+		"grumble3": ["Je boude. Ne bouge plus, je veux m'en souvenir.", "Je fais la tête. De mon meilleur profil. Personne pour la prendre."],
+		"late_thanks": ["Merci. C'était long, mais le cadrage était bon.", "Merci. On peut bouger, maintenant. Enfin."],
 	},
 	112: {   # Tobias « Biscotte » Marek, musicien de rue : reconnaît les gens à leurs chaussures, doit un morceau aux bottes rouges
 		"arrival": [
 			"Salut. Je reconnais les gens à leurs chaussures. Toi, je ne vois que le comptoir.",
 			"Bonjour. Je joue à la sortie du métro, d'habitude. Ici, c'est plus calme.",
 		],
-		"mutter": ["Je répète pour les bottes rouges. Un morceau entier, sans craquer.", "Le tapis a du rythme. Je pourrais l'accompagner."],
+		"mutter": [
+			"Je répète pour les bottes rouges. Un morceau entier, sans craquer.",
+			"Le tapis a du rythme. Je pourrais l'accompagner.",
+			"La nuit de mon arrivée, j'ai joué sans casquette. Quelqu'un a payé quand même. Et a dit [[merci]].",
+		],
 		"praise": ["Le voilà. Je lui dois un morceau entier.", "Déjà. Tu mérites un air, toi."],
 		"thanks": ["Merci. Celui-là, je te le joue sans craquer. Presque.", "Merci pour ce matin. Enfin, pour cette nuit. Je ne sais plus."],
 	},
 	113: {   # Mathis Quéré, jeune marié : un discours de quatre pages qui commençait par « Je serai bref »
 		"arrival": ["Bonjour. Je serai bref. C'est ce que je dis toujours.", "Bonsoir. J'ai préparé un petit mot. Il fait quatre pages."],
-		"mutter": ["J'avais prévu un imprévu. Il a duré pile ce qu'il fallait.", "Je relis mon discours de tête. Je coupe des passages. Je les remets."],
+		"mutter": [
+			"J'avais prévu un imprévu. Il a duré pile ce qu'il fallait.",
+			"Je relis mon discours de tête. Je coupe des passages. Je les remets.",
+			"En arrivant, j'ai lu mon discours à quelqu'un. En entier. Quelqu'un de très patient.",
+		],
 		"praise": [
 			"La voilà. Je n'avais rien préparé pour ça. C'est bien la première fois.",
 			"Déjà. Tu as tout compris en une phrase. Moi, il m'en faut quatre pages.",
 		],
 		"thanks": ["Merci. Je serai bref. Merci.", "Merci. Je vais l'attendre. Elle sera en retard, c'est l'usage."],
+		"grumble3": ["Je serai bref : je boude. Voilà. Il y a une deuxième page, si tu veux.", "Je boude. C'était prévu, page trois de mon discours."],
+		"late_thanks": ["Merci. J'avais préparé un petit mot sur l'attente. Je le coupe. Je serai bref.", "Merci. Je serai bref. Voilà, c'était bref. Et sincère."],
 	},
 	114: {   # Anonyme, veilleur de nuit : la ronde, « rien à signaler », les papillons de nuit. Première personne, sans accord
 			# de genre ; rien qui relie ce dossier au guichetier, ni Félicie, ni le coffre (NARRATION.md §9).
@@ -1651,7 +1854,7 @@ const DOSSIER_SPECIAL := {
 		"mutter": [
 			"J'ai l'habitude d'attendre sans bruit. C'est presque un talent.",
 			"Je compte les objets, comme les étages pendant une ronde.",
-			"Je surveille les papillons de nuit. Par habitude. Ils ne m'en veulent pas.",
+			"Je surveille les [[papillons de nuit]]. Par habitude. Ils ne m'en veulent pas.",
 		],
 		"fast": [
 			"Doucement. Une ronde, ça se fait au pas.",
@@ -1664,6 +1867,22 @@ const DOSSIER_SPECIAL := {
 		"impatient": ["Je sais attendre. Mais la ronde, elle, n'attend pas.", "Il me la faut avant la fin de la ronde. Sans vouloir presser."],
 		"waiting": ["Qu'on la répare bien. Elle a encore du travail.", "J'attends. La nuit, j'ai l'habitude."],
 		"thanks": ["Merci. Rien à signaler. Si : merci.", "Merci de veiller.", "Merci. Elle servira encore, je te le promets."],
+		"grumble1": [
+			"Je sais attendre. Une nuit entière, s'il le faut. J'ai de l'entraînement.",
+			"Rien à signaler. Sauf moi, qui attends. Mais je ne me signale pas.",
+		],
+		"grumble2": [
+			"Rien à signaler, sauf l'attente. Pour une fois, je la signale.",
+			"La [[ronde]] m'attend. Elle est patiente, mais elle a ses limites.",
+		],
+		"grumble3": [
+			"Je rédige un rapport. Trois mots, comme d'habitude. Pas les mêmes.",
+			"Je boude à voix basse. Je suis de nuit, je boude poliment.",
+		],
+		"late_thanks": [
+			"Merci. Dernier rapport : client servi. En retard, mais servi.",
+			"Merci. Je ne t'en veux pas. La nuit est longue pour tout le monde.",
+		],
 	},
 }
 
@@ -2057,17 +2276,21 @@ static func thanks_line(sd: int) -> String:
 
 
 ## Réplique d'un fantôme de dossier (dossier_id 100..114) : pool dédié, jamais les pools génériques.
-## kind : arrival, mutter, fast, grab, tickle, praise, wrong, impatient, waiting, thanks.
+## kind : arrival, mutter, fast, grab, tickle, praise, wrong, impatient, waiting, thanks, grumble1..3, late_thanks.
+## Peut contenir des mots clés « [[mot]] » : à n'afficher que dans la bulle du guichet (`Typewriter.strip_marks` ailleurs).
 static func dossier_line(kind: String, dossier_id: int, sd: int) -> String:
 	var special: Dictionary = DOSSIER_SPECIAL.get(dossier_id, {})
 	var pool: Array = special.get(kind, DOSSIER_POOLS.get(kind, []))
 	return _pick(pool, sd, hash(kind))
 
 
-## Réplique d'ambiance du guichet : pool de dossier si dossier_id >= 0, pool générique sinon (arrival, mutter, fast, grab, tickle, praise).
+## Réplique d'ambiance du guichet : pool de dossier si dossier_id >= 0, pool générique sinon (arrival, mutter, fast, grab, tickle, praise,
+## grumble1..3, late_thanks).
 static func line(kind: String, dossier_id: int, sd: int) -> String:
 	if dossier_id >= 0:
 		return dossier_line(kind, dossier_id, sd)
+	if EXTRA_POOLS.has(kind):   # grumble1..3, late_thanks
+		return _pick(EXTRA_POOLS[kind], sd, hash(kind))
 	match kind:
 		"arrival":
 			return arrival_line(sd)

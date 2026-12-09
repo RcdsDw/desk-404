@@ -91,9 +91,9 @@ func _bank() -> void:
 	_check("15 syllabes et 2 jappements chargés", missing.is_empty() and Audio._voice_bank.size() == 3 and Audio._voice_yaps.size() == 2, str(missing))
 	var lecteurs := 0
 	for p: AudioStreamPlayer in Audio._voice_players:
-		if p.bus == "SFX":
+		if p.bus == "Voices":   # leur propre bus, réglé par le curseur « Voix des fantômes »
 			lecteurs += 1
-	_check("lecteurs de voix sur le bus SFX (2 syllabes + 1 jappement)", lecteurs == 3 and Audio._voice_players.size() == 3, "lecteurs=%d" % Audio._voice_players.size())
+	_check("lecteurs de voix sur le bus Voices (2 syllabes + 1 jappement)", lecteurs == 3 and Audio._voice_players.size() == 3 and AudioServer.get_bus_index("Voices") != -1, "lecteurs=%d" % Audio._voice_players.size())
 	_check("anti-empilement déclaré (MIN_GAP_BY, MAX_VOICES_BY)", Audio.MIN_GAP_BY.has("voix") and Audio.MIN_GAP_BY.has("voix_ouaf")
 			and int(Audio.MAX_VOICES_BY["voix"]) == 2 and int(Audio.MAX_VOICES_BY["voix_ouaf"]) == 1)
 	await get_tree().process_frame
@@ -316,26 +316,38 @@ func _setting() -> void:
 	_check("réglage persistant (écriture puis relecture)", not Audio.voices_on)
 	var view := OptionsView.new()
 	add_child(view)
+	# la voix est un curseur (comme les volumes) : listé au clavier, sans chevauchement, sous le titre « Partie »
+	var vi := -1
+	for i in OptionsView.SLIDERS.size():
+		if String(OptionsView.SLIDERS[i][0]) == "voices":
+			vi = i
 	var listed := false
 	var overlap := ""
-	for it: Array in view._kb_list():
-		if String(it[0]) == "voices":
+	var list: Array = view._kb_list()
+	for a in list.size():
+		if String(list[a][0]) == "slider:%d" % vi:
 			listed = true
-		elif (it[1] as Rect2).intersects(OptionsView.VOICE_BTN):
-			overlap += String(it[0]) + " "
-	_check("Réglages : bouton accessible au clavier, sans chevauchement", listed and overlap == "", overlap)
-	_check("Réglages : le bouton tient entre les curseurs et le titre « Partie »", OptionsView.VOICE_BTN.position.y >= view._slider_rect(2).end.y + 10.0
-			and OptionsView.VOICE_BTN.end.y <= 258.0 - 22.0, "y %d à %d" % [int(OptionsView.VOICE_BTN.position.y), int(OptionsView.VOICE_BTN.end.y)])
-	var wide := Ui.body.get_string_size("Voix des fantômes : non", HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	_check("Réglages : le libellé tient à 20 px", wide <= OptionsView.VOICE_BTN.size.x - 20.0, "%d px sur %d" % [int(wide), int(OptionsView.VOICE_BTN.size.x - 20.0)])
-	view._press("voices")
-	_check("Réglages : un appui rallume les voix", Audio.voices_on)
-	view._press("voices")
-	_check("Réglages : un second les coupe", not Audio.voices_on)
-	view._press("voices")
+		for b in range(a + 1, list.size()):
+			if (list[a][1] as Rect2).intersects(list[b][1] as Rect2):
+				overlap += "%s/%s " % [list[a][0], list[b][0]]
+	_check("Réglages : curseur des voix accessible au clavier, sans chevauchement", vi >= 0 and listed and overlap == "", overlap)
+	_check("Réglages : les curseurs tiennent au-dessus du titre « Partie »", view._slider_rect(OptionsView.SLIDERS.size() - 1).end.y <= 258.0 - 26.0,
+			"fin y %d" % int(view._slider_rect(OptionsView.SLIDERS.size() - 1).end.y))
+	view._set_from_x(vi, view._slider_rect(vi).end.x)
+	_check("Réglages : curseur au bout, les voix reviennent", Audio.voices_on and is_equal_approx(Audio.get_volume("voices"), 1.0))
+	view._set_from_x(vi, view._slider_rect(vi).position.x - 4.0)
+	_check("Réglages : curseur à 0, les voix se taisent", not Audio.voices_on)
+	view._set_from_x(vi, view._slider_rect(vi).get_center().x)
 	Audio.voices_on = false
 	Audio._load_settings()
-	_check("Réglages : le choix est enregistré", Audio.voices_on)
+	_check("Réglages : le choix est enregistré", Audio.voices_on and absf(Audio.get_volume("voices") - 0.5) < 0.02, "%.2f" % Audio.get_volume("voices"))
+	# ancienne sauvegarde de réglages : l'interrupteur « voix : non » devient un curseur à 0
+	var old := ConfigFile.new()
+	old.set_value("audio", "voices", false)
+	old.save(Audio.settings_path)
+	Audio._load_settings()
+	_check("ancien réglage « voix coupées » : curseur à 0", not Audio.voices_on and Audio.get_volume("voices") == 0.0)
+	Audio.set_voices(true)
 	view.queue_free()
 	await _speak(LINE, 42.0, "ame77")
 	_check("réglage rallumé : la voix revient", Audio.voice_count > c0)

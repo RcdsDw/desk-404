@@ -22,6 +22,10 @@ static var phase: float = DecorData.CYCLE_START
 static var room_tint: Color = Color.WHITE
 ## Intensité de la lampe du guichet (0..1) : jamais nulle, plus forte le soir et la nuit (halo, flaque sur le guichet).
 static var lamp_on: float = 0.3
+## Part de nuit dans le moment présent (0 plein jour … 1 pleine nuit), lue par les âmes (lueur, âmes de nuit) et le décor.
+static var night_k: float = 0.0
+## Part d'aube dans le moment présent (0 … 1 en pleine aube) : les oiseaux (Audio) la suivent.
+static var dawn_k: float = 0.0
 ## Phase imposée (tests, captures) : une valeur ≥ 0 fige le cycle à cette phase.
 static var forced_phase: float = -1.0
 
@@ -29,8 +33,6 @@ static var _driver: int = 0                 # le Background qui fait avancer l'h
 static var _tex_cache: Dictionary = {}
 static var _opaque_mat: ShaderMaterial
 static var _swing_t0: float = -100.0        # instant (s) où l'on a touché la lampe
-static var _pet_t0: float = -100.0          # instant (s) où l'on a caressé le chat de l'horloge
-const PET_TIME := 1.6
 
 ## Balancement de la lampe touchée : amplitude (rad), période (s), amortissement (s), durée (s).
 const SWING_AMP := 0.09
@@ -48,6 +50,18 @@ var _panel: ColorRect
 var _fond: TextureRect
 var _sky: Control
 var _over: Control
+# le ciel : des images posées une fois, qu'on déplace ou teinte (aucun redessin) ; le fondu entre deux ciels
+var _sky0: TextureRect
+var _sky1: TextureRect
+var _sky_m0: String = ""
+var _sky_m1: String = ""
+var _stars: Array[TextureRect] = []
+var _sun: TextureRect
+var _moon: TextureRect
+var _clouds: Array[TextureRect] = []
+# la nuit : flaque de lumière chaude de la suspension (ajoutée) et reflet de lune sur le mur
+var _pool: TextureRect
+var _moon_patch: TextureRect
 
 
 func _ready() -> void:
@@ -71,20 +85,58 @@ func _ready() -> void:
 	_fond.material = opaque_material()
 	_fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fond)
-	# la boîte de la vitre de la fenêtre : ce qui s'y dessine ne déborde pas
+	# la nuit, le reflet de lune sur le mur : le carré de soleil, pâle et bleuté
+	_moon_patch = _piece(self, "soleil_mur", rect_of("soleil_mur").position)
+	_moon_patch.visible = false
+	# la nuit, la suspension éclaire la pièce : une flaque de lumière chaude, fondue sur le mur (elle réchauffe et
+	# éclaircit le bleu de la nuit autour d'elle ; le reste de la pièce reste bleu)
+	var lp: Dictionary = DecorData.LIGHT_POOL
+	var lc: Color = lp["col"]
+	var grad := Gradient.new()
+	grad.set_color(0, Color(lc, 1.0))
+	grad.set_color(1, Color(lc, 0.0))
+	grad.add_point(0.45, Color(lc, 0.5))
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 128
+	gt.height = 128
+	_pool = TextureRect.new()
+	_pool.texture = gt
+	_pool.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_pool.stretch_mode = TextureRect.STRETCH_SCALE
+	_pool.size = lp["size"]
+	_pool.position = (lp["center"] as Vector2) - _pool.size * 0.5
+	_pool.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pool.visible = false
+	add_child(_pool)
+	# la boîte de la vitre de la fenêtre : ce qui s'y pose ne déborde pas. Ses images sont des nœuds qu'on déplace ou
+	# qu'on teinte à chaque image : le ciel est fluide à la cadence de l'écran, sans être redessiné.
 	_sky = Control.new()
 	_sky.position = DecorData.GLASS.position
 	_sky.size = DecorData.GLASS.size
 	_sky.clip_contents = true
 	_sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_sky.draw.connect(_draw_sky)
 	add_child(_sky)
+	var o := -DecorData.GLASS.position
+	_sky0 = _piece(_sky, "ciel_jour", rect_of("ciel_jour").position + o)
+	_sky1 = _piece(_sky, "ciel_jour", rect_of("ciel_jour").position + o)
+	for n: String in ["etoiles_a", "etoiles_b"]:
+		_stars.append(_piece(_sky, n, rect_of(n).position + o))
+	_sun = _piece(_sky, "soleil", Vector2.ZERO)
+	_moon = _piece(_sky, "lune", Vector2.ZERO)
+	for cl: Array in DecorData.CLOUDS:
+		_clouds.append(_piece(_sky, String(cl[0]), Vector2.ZERO))
 	# vitrage, carré de soleil, horloge, chat, « z », lampe du guichet, séparateur
 	_over = Control.new()
 	_over.size = Vector2(1280.0, 720.0)
 	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_over.draw.connect(_draw_over)
 	add_child(_over)
+	# le chat noir de l'horloge, ses « z », sa toilette : à part (ClockCat), à la cadence d'affichage
+	add_child(ClockCat.new())
 	_update_values()
 
 
@@ -96,14 +148,15 @@ func _process(delta: float) -> void:
 		phase = fposmod(forced_phase, 1.0)
 	elif _driver == get_instance_id():
 		phase = fposmod(phase + delta / DecorData.CYCLE_SECONDS, 1.0)
-	# PERF : le ciel bouge lentement (nuages à 2 px/s) : 10 Hz ; le chat et ses « z » : 20 Hz. Sans mouvement : 2 et 4 Hz.
+	# PERF : les teintes de l'heure changent lentement : 10 Hz (2 Hz sans mouvement). Le ciel (nuages, soleil, lune,
+	# étoiles) n'est jamais redessiné : ses nœuds bougent à chaque image, fluides. Le chat et ses « z » : 20 Hz (4 Hz).
 	var still := Access.reduced_motion
 	_sky_acc += delta
 	_over_acc += delta
 	if _sky_acc >= (0.5 if still else 0.1):
 		_sky_acc = 0.0
 		_update_values()
-		_sky.queue_redraw()
+	_place_sky()
 	if _over_acc >= (0.25 if still else 0.05) or lamp_swing() != 0.0 or pet_k() > 0.0:
 		_over_acc = 0.0
 		_over.queue_redraw()
@@ -113,8 +166,44 @@ func _update_values() -> void:
 	_v = values_at(phase)
 	room_tint = _v["room"]
 	lamp_on = _v["lamp"]
-	if _fond != null:
-		_fond.modulate = room_tint
+	night_k = moment_part(_v, "nuit")
+	dawn_k = moment_part(_v, "aube")
+	if _fond == null:
+		return
+	_fond.modulate = room_tint
+	# la flaque de la suspension : franche la nuit, à peine le soir, rien le jour
+	var lk := clampf((lamp_on - 0.3) / 0.7, 0.0, 1.0)
+	_pool.visible = lk > 0.01
+	_pool.modulate = Color(1.0, 1.0, 1.0, float(DecorData.LIGHT_POOL["strength"]) * lk * lk)
+	# le reflet de lune : tant que la lune est dans la vitre, plus net en pleine nuit ; il glisse avec elle
+	var mp: Array = DecorData.MOON_PATH
+	var mu := clampf((phase - float(mp[0])) / (float(mp[1]) - float(mp[0])), 0.0, 1.0)
+	var mk := night_k * clampf(minf(mu, 1.0 - mu) / 0.12, 0.0, 1.0)
+	_moon_patch.visible = mk > 0.01
+	_moon_patch.modulate = Color(DecorData.MOON_PATCH["col"], float(DecorData.MOON_PATCH["alpha"]) * mk)
+	var ps: Array = DecorData.PATCH_SLIDE
+	_moon_patch.position = rect_of("soleil_mur").position + (DecorData.MOON_PATCH["offset"] as Vector2) \
+		+ (ps[3] as Vector2).lerp(ps[2], mu)
+	# le ciel : fondu entre deux ciels (texture changée seulement au passage d'un moment), nuages teintés
+	var m0: String = _v["m0"]
+	var m1: String = _v["m1"]
+	if m0 != _sky_m0:
+		_sky_m0 = m0
+		_sky0.texture = tex("ciel_" + m0)
+	if m1 != _sky_m1:
+		_sky_m1 = m1
+		_sky1.texture = tex("ciel_" + m1)
+	var t: float = _v["t"]
+	_sky1.visible = m1 != m0 and t > 0.0
+	_sky1.modulate = Color(1.0, 1.0, 1.0, t)
+	for c in _clouds:
+		c.modulate = _v["cloud"]
+
+
+## Part du moment `m` ("nuit", "aube"…) dans les valeurs `v` (values_at) : 1 en plein moment, 0 s'il n'y est pas.
+static func moment_part(v: Dictionary, m: String) -> float:
+	var t: float = v["t"]
+	return (1.0 - t if String(v["m0"]) == m else 0.0) + (t if String(v["m1"]) == m else 0.0)
 
 
 # ---------------------------------------------------------------- le cycle
@@ -212,51 +301,70 @@ static func opaque_material() -> ShaderMaterial:
 
 # ---------------------------------------------------------------- dessin
 
-## La vitre : ciel de l'heure, étoiles, soleil couchant, lune, nuages, herbe (repère : coin de la vitre).
-func _draw_sky() -> void:
-	if _v.is_empty():
+## Une image du décor posée comme nœud (TextureRect) dans `parent`, en `pos`, à la taille du jeu.
+func _piece(parent: Control, name: String, pos: Vector2) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = tex(name)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.size = rect_of(name).size
+	r.position = pos
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(r)
+	return r
+
+
+## Pose une image mobile (`origin` de DecorData en `at`, repère de son parent).
+static func _place(r: TextureRect, name: String, at: Vector2) -> void:
+	var e: Dictionary = DecorData.PIECES[name]
+	r.position = at - (e.get("origin", Vector2.ZERO) as Vector2)
+
+
+## La vitre, à chaque image : étoiles qui scintillent, soleil couchant, lune, nuages (repère : coin de la vitre). Rien
+## n'est redessiné : on déplace et on teinte des images déjà posées (fluide, quelques affectations).
+func _place_sky() -> void:
+	if _v.is_empty() or _sky0 == null:
 		return
 	var g := DecorData.GLASS
 	var o := -g.position
 	var still := Access.reduced_motion
-	var m0: String = _v["m0"]
-	var m1: String = _v["m1"]
-	var t: float = _v["t"]
-	put(_sky, "ciel_" + m0, o, Color.WHITE)
-	if m1 != m0 and t > 0.0:
-		put(_sky, "ciel_" + m1, o, Color(1.0, 1.0, 1.0, t))
 	var st: float = _v["stars"]
-	if st > 0.01:
-		var tw := 0.0 if still else sin(_t * 0.9)
-		put(_sky, "etoiles_a", o, Color(1.0, 1.0, 1.0, st * (0.85 + 0.15 * tw)))
-		put(_sky, "etoiles_b", o, Color(1.0, 1.0, 1.0, st * (0.85 - 0.15 * tw)))
+	var tw := 0.0 if still else sin(_t * 0.9)
+	for k in 2:
+		_stars[k].visible = st > 0.01
+		_stars[k].modulate = Color(1.0, 1.0, 1.0, st * (0.85 + (0.15 if k == 0 else -0.15) * tw))
 	var sp: Array = DecorData.SUN_PATH
-	if phase >= float(sp[0]) and phase <= float(sp[1]):
+	_sun.visible = phase >= float(sp[0]) and phase <= float(sp[1])
+	if _sun.visible:
 		var u := (phase - float(sp[0])) / (float(sp[1]) - float(sp[0]))
-		put_at(_sky, "soleil", (sp[2] as Vector2).lerp(sp[3], u) + o, Color.WHITE)
+		_place(_sun, "soleil", (sp[2] as Vector2).lerp(sp[3], u) + o)
 	var mp: Array = DecorData.MOON_PATH
-	if phase >= float(mp[0]) and phase <= float(mp[1]):
+	_moon.visible = phase >= float(mp[0]) and phase <= float(mp[1])
+	if _moon.visible:
 		var u := (phase - float(mp[0])) / (float(mp[1]) - float(mp[0]))
 		var c := Vector2(lerpf(float(mp[2]), float(mp[3]), u), float(mp[4]) - float(mp[5]) * sin(PI * u))
-		put_at(_sky, "lune", c + o, Color.WHITE)
-	var cc: Color = _v["cloud"]
+		_place(_moon, "lune", c + o)
+	var i := 0
 	for cl: Array in DecorData.CLOUDS:
 		var x := float(cl[3]) if still else fposmod(float(cl[3]) + 30.0 + _t * float(cl[2]), g.size.x + 60.0) - 30.0
-		put_at(_sky, String(cl[0]), Vector2(x, float(cl[1])), cc)
+		_place(_clouds[i], String(cl[0]), Vector2(x, float(cl[1])))
+		i += 1
 
 
 ## Le chat de l'horloge vient d'être caressé (Counter, une fois le chat acheté) : il ronronne sans se réveiller.
+## On a tapé « chat » (EasterEggs) : le chat noir de l'horloge ouvre ses yeux jaunes, fait sa toilette, puis se rendort.
+## (Point d'entrée commun ; l'animation est celle du chat de l'horloge : ClockCat.)
+static func cat_groom() -> void:
+	ClockCat.groom()
+
+
 static func pet() -> void:
-	if not Access.reduced_motion:
-		_pet_t0 = Time.get_ticks_msec() / 1000.0
+	ClockCat.pet()
 
 
-## Force de la réaction à la caresse (0 au repos) : monte puis retombe en PET_TIME secondes.
+## Force de la réaction à la caresse (0 au repos) : monte puis retombe (ClockCat.PET_TIME secondes).
 static func pet_k() -> float:
-	var s := Time.get_ticks_msec() / 1000.0 - _pet_t0
-	if s < 0.0 or s >= PET_TIME or Access.reduced_motion:
-		return 0.0
-	return sin(PI * s / PET_TIME)
+	return ClockCat.pet_k()
 
 
 func _draw_over() -> void:
@@ -274,30 +382,7 @@ func _draw_over() -> void:
 		pc.a = patch
 		put(_over, "soleil_mur", (ps[2] as Vector2).lerp(ps[3], u), pc)
 	put(_over, "horloge", Vector2.ZERO, tint)
-	# le chat : il respire, lentement, autour du point où il est couché ; caressé, il se tasse un peu d'aise et ronronne
-	# (un frémissement), sans se réveiller
-	var br := 0.0 if still else sin(_t * TAU / 4.2)
-	var pk := pet_k()
-	var piv := DecorData.CAT_PIVOT + Vector2(0.5 * pk * sin(_t * 70.0), 0.0)
-	var r := rect_of("chat")
-	_over.draw_set_transform(piv, 0.0, Vector2(1.0 + 0.006 * br + 0.025 * pk, 1.0 + 0.022 * br - 0.05 * pk))
-	_over.draw_texture_rect(tex("chat"), Rect2(r.position - piv, r.size), false, tint)
-	_over.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# ses « z » : ils montent de sa tête vers le soupirail en grandissant (en place si les mouvements sont réduits)
-	var zs: Array = DecorData.Z_SPOTS
-	for k in 3:
-		var p: Vector3 = zs[k]
-		var at := Vector2(p.x, p.y)
-		var s := p.z
-		var a := 0.9
-		if not still:
-			var u := fposmod(_t / 6.0 + k / 3.0, 1.0)
-			var p0: Vector3 = zs[0]
-			var p2: Vector3 = zs[2]
-			at = Vector2(lerpf(p0.x, p2.x + 4.0, u), lerpf(p0.y, p2.y - 6.0, u))
-			s = lerpf(p0.z, 1.05, u)
-			a = 0.9 * sin(PI * u)
-		put_at(_over, "z", at, Color(tint, a), s)
+	# le chat, ses « z », sa toilette : ClockCat (nœud à part, à la cadence d'affichage)
 	# la lampe du guichet : jamais éteinte (de jour, une lueur discrète), son halo respire à peine ;
 	# touchée, elle se balance autour de son point d'attache
 	var sw := lamp_swing()

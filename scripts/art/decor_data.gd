@@ -18,6 +18,9 @@ const PIECES := {
 	"bras_pince_serree": {"rect": Rect2(84.0, 98.0, 32.0, 26.0), "origin": Vector2(16.0, 2.0)},
 	"bras_tige": {"rect": Rect2(96.0, 99.0, 8.0, 42.0), "origin": Vector2(4.0, 1.0)},
 	"chat": {"rect": Rect2(197.0, 75.0, 132.0, 97.0), "pivot": Vector2(259.647, 123.588)},
+	"chat_langue": {"rect": Rect2(197.0, 75.0, 132.0, 97.0)},
+	"chat_patte": {"rect": Rect2(197.0, 75.0, 132.0, 97.0)},
+	"chat_yeux": {"rect": Rect2(197.0, 75.0, 132.0, 97.0)},
 	"ciel_aube": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
 	"ciel_jour": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
 	"ciel_nuit": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
@@ -112,19 +115,23 @@ const SOUL_SCALE := {"d106": 0.767, "diva": 0.781, "catcheur": 0.814, "musicienn
 const CYCLE_SECONDS := 720.0
 const CYCLE_START := 0.03
 ## Clés (phase, moment) : on reste sur un moment entre deux clés identiques, on glisse (en douceur) vers le suivant sinon.
-const KEYS := [[0.0, "jour"], [0.4, "jour"], [0.48, "soir"], [0.55, "soir"], [0.63, "nuit"], [0.84, "nuit"], [0.9, "aube"], [0.94, "aube"], [1.0, "jour"]]
+const KEYS := [[0.0, "jour"], [0.36, "jour"], [0.42, "soir"], [0.48, "soir"], [0.54, "nuit"], [0.82, "nuit"], [0.88, "aube"], [0.93, "aube"], [1.0, "jour"]]
 ## Par moment : teinte de la pièce, des nuages (alpha compris), de l'herbe ; carré de soleil (opacité, teinte) ; lampe ; étoiles.
 const MOMENTS := {
 	"jour": {"room": Color(1.0, 1.0, 1.0), "cloud": Color(1.0, 1.0, 1.0, 0.96), "grass": Color(1.0, 1.0, 1.0), "patch": 1.0, "patch_col": Color(1.0, 1.0, 1.0), "lamp": 0.3, "stars": 0.0},
-	"soir": {"room": Color(1.0, 0.95, 0.89), "cloud": Color(1.0, 0.85, 0.8, 0.95), "grass": Color(0.84, 0.72, 0.62), "patch": 0.75, "patch_col": Color(1.0, 0.88, 0.74), "lamp": 0.7, "stars": 0.0},
-	"nuit": {"room": Color(0.88, 0.9, 1.0), "cloud": Color(0.42, 0.47, 0.7, 0.55), "grass": Color(0.3, 0.36, 0.56), "patch": 0.0, "patch_col": Color(0.8, 0.85, 1.0), "lamp": 1.0, "stars": 1.0},
-	"aube": {"room": Color(0.98, 0.95, 0.97), "cloud": Color(1.0, 0.9, 0.93, 0.92), "grass": Color(0.74, 0.7, 0.78), "patch": 0.4, "patch_col": Color(1.0, 0.85, 0.86), "lamp": 0.5, "stars": 0.2},
+	"soir": {"room": Color(1.0, 0.9, 0.8), "cloud": Color(1.0, 0.8, 0.74, 0.95), "grass": Color(0.8, 0.66, 0.56), "patch": 0.8, "patch_col": Color(1.0, 0.82, 0.64), "lamp": 0.75, "stars": 0.0},
+	"nuit": {"room": Color(0.76, 0.81, 0.97), "cloud": Color(0.38, 0.43, 0.68, 0.5), "grass": Color(0.26, 0.31, 0.52), "patch": 0.0, "patch_col": Color(0.8, 0.85, 1.0), "lamp": 1.0, "stars": 1.0},
+	"aube": {"room": Color(0.96, 0.88, 0.92), "cloud": Color(1.0, 0.86, 0.9, 0.92), "grass": Color(0.7, 0.64, 0.76), "patch": 0.45, "patch_col": Color(1.0, 0.8, 0.84), "lamp": 0.55, "stars": 0.25},
 }
 ## Soleil couchant : phases de début et de fin, centre au début, centre à la fin (il passe derrière l'herbe).
-const SUN_PATH := [0.38, 0.6, Vector2(80.0, 107.0), Vector2(120.0, 318.0)]
+const SUN_PATH := [0.32, 0.52, Vector2(80.0, 107.0), Vector2(120.0, 318.0)]
 ## Lune : phases de début et de fin, x au début et à la fin, y au plus bas, hauteur de l'arc.
-const MOON_PATH := [0.58, 0.92, 48.0, 143.0, 197.0, 70.0]
+const MOON_PATH := [0.49, 0.9, 48.0, 143.0, 197.0, 70.0]
 ## Nuages : [image, y dans la vitre, vitesse (px/s), x quand le mouvement est réduit].
 const CLOUDS := [["nuage_1", 52.0, 2.2, 40.0], ["nuage_2", 118.0, 1.6, 86.0]]
 ## Carré de soleil : il glisse doucement de l'aube au soir [phase de l'aube, durée (en phase), décalage au début, à la fin].
-const PATCH_SLIDE := [0.84, 0.72, Vector2(-4.0, -2.0), Vector2(5.0, 3.0)]
+const PATCH_SLIDE := [0.86, 0.66, Vector2(-4.0, -2.0), Vector2(5.0, 3.0)]
+## La nuit, la flaque de lumière chaude de la suspension sur le mur : centre, taille, teinte, force (en pleine nuit).
+const LIGHT_POOL := {"center": Vector2(446.0, 200.0), "size": Vector2(640.0, 480.0), "col": Color(1.0, 0.86, 0.62), "strength": 0.5}
+## La nuit, le reflet de lune sur le mur (le carré de soleil, pâle) : teinte, opacité en pleine nuit.
+const MOON_PATCH := {"col": Color(0.84, 0.9, 1.0), "alpha": 0.3, "offset": Vector2(100.0, 24.0)}

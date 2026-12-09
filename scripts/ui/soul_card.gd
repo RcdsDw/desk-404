@@ -35,7 +35,10 @@ func _init() -> void:
 
 
 func show_for(d: Dictionary, n: int, dossier: bool, broken: bool, inspected: bool = false) -> void:
-	data = d
+	data = d.duplicate()
+	for k: Variant in data:   # mots clés `[[…]]` des dossiers : sur la fiche, sans crochets (le rouge est pour la bulle)
+		if data[k] is String:
+			data[k] = Typewriter.strip_marks(data[k])
 	number = n
 	is_dossier = dossier
 	is_broken = broken

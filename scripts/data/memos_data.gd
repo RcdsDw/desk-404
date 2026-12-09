@@ -188,6 +188,8 @@ const MEMOS := [
 	{"id": "random_75", "trigger": "random", "from": "Service Qualité", "text": "Le goûter du personnel aura lieu dès que le personnel aura faim. Les estimations donnent : jamais. Les biscuits sont commandés."},
 	{"id": "random_76", "trigger": "random", "from": "La Direction", "text": "Demande reçue : éteindre la lumière du couloir pour économiser. Réponse : il pourrait arriver quelqu'un. Demande classée."},
 	{"id": "random_77", "trigger": "random", "from": "Service des Doublons", "text": "Rappel de notre précédent rappel. Rappel de notre précédent rappel."},
+	{"id": "random_78", "trigger": "random", "from": "Service Qualité", "text": "Grognements au guichet : trois niveaux homologués, du soupir poli à la grève assise. Au-delà, l'âme est servie. C'est la procédure. Elle marche."},
+	{"id": "random_79", "trigger": "random", "from": "La déléguée", "text": "Une âme qui boude a droit à une chaise. La Direction n'en a plus. J'ai prêté la mienne. Je travaille debout, par solidarité. Et par manque de chaise."},
 ]
 
 

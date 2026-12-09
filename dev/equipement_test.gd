@@ -35,13 +35,13 @@ func _ready() -> void:
 		_equip("moteur_vitesse", n)
 		speeds.append(Game.belt_max_speed())
 		accels.append(Game.belt_accel_rate())
-	_check("sans moteur : 60 px/s", is_equal_approx(speeds[0], 60.0))
-	_check("niveau 4 : 146 px/s", absf(speeds[4] - 146.48) < 0.01, "%.2f" % speeds[4])
+	_check("sans moteur : 90 px/s", is_equal_approx(speeds[0], 90.0))
+	_check("niveau 4 : 220 px/s", absf(speeds[4] - 219.73) < 0.01, "%.2f" % speeds[4])
 	var rising := true
 	for n in 4:
 		rising = rising and speeds[n + 1] > speeds[n] and accels[n + 1] > accels[n]
 	_check("chaque niveau va plus vite et démarre plus vite", rising, "%s" % [accels])
-	_check("démarrage : de 2 à 12", is_equal_approx(accels[0], 2.0) and is_equal_approx(accels[4], 12.0))
+	_check("démarrage : de 6 à 16", is_equal_approx(accels[0], 6.0) and is_equal_approx(accels[4], 16.0))
 	_equip("moteur_vitesse", 0)
 
 	# Cornet acoustique

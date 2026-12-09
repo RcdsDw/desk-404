@@ -64,7 +64,7 @@ func _draw() -> void:
 	# même boîte que les onglets (y 12..48) : aplat crème, cerne de 2 px (3 en contraste élevé), rayon 9 ; enfoncé = à plat
 	var sink := 1.0 if _down else 0.0
 	var r := Rect2(2.0, 3.0 + sink, size.x - 4.0, size.y - 6.0)
-	var fill := Sketch.CREAM.lerp(Sketch.WHITE, 0.6 * _hover_t)
+	var fill := Ui.hover_fill(Sketch.CREAM, _hover_t)   # survol commun à tous les boutons
 	Sketch.rrect(self, r, 9.0, fill, Sketch.INK, Access.line_w(2.0), 140.0, not _down)
 	if has_focus():
 		Ui.focus_ring(self, r, 9.0)

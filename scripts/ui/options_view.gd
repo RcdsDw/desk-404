@@ -2,8 +2,11 @@ class_name OptionsView
 extends Control
 ## Réglages : volumes, voix des fantômes, sauvegarde, confort de lecture, statistiques.
 
-const SLIDERS := [["master", "Volume général"], ["sfx", "Effets sonores"], ["music", "Musique"]]
-const VOICE_BTN := Rect2(0.0, 182.0, 320.0, 48.0)   # sous les curseurs de volume : les petites voix des âmes
+## Curseurs de volume : [nom du curseur dans Audio, libellé]. Les voix des âmes et l'ambiance ont chacune le leur.
+const SLIDERS := [["master", "Volume général"], ["sfx", "Effets sonores"], ["music", "Musique"],
+		["ambience", "Ambiance"], ["voices", "Voix des fantômes"]]
+const SLIDER_Y := 52.0      # premier curseur
+const SLIDER_STEP := 38.0   # cinq curseurs : y 52..224, le titre « Partie » reste à y 258
 const SAVE_BTN := Rect2(0.0, 280.0, 320.0, 48.0)
 const WIPE_BTN := Rect2(0.0, 344.0, 320.0, 48.0)
 const FULL_BTN := Rect2(0.0, 408.0, 320.0, 48.0)
@@ -51,7 +54,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 
 
 func _slider_rect(i: int) -> Rect2:
-	return Rect2(240.0, 58.0 + i * 44.0, 340.0, 20.0)   # trois curseurs serrés (y 58..166) : le bouton des voix tient dessous
+	return Rect2(240.0, SLIDER_Y + i * SLIDER_STEP, 340.0, 20.0)
 
 
 ## Éléments navigables au clavier : [id, rect]. Les onglets d'abord (leurs index ne changent pas d'une page à l'autre).
@@ -61,7 +64,6 @@ func _kb_list() -> Array:
 		return out
 	for i in SLIDERS.size():
 		out.append(["slider:%d" % i, _slider_rect(i).grow(5.0)])
-	out.append(["voices", VOICE_BTN])
 	out.append(["save", SAVE_BTN])
 	out.append(["full", FULL_BTN])
 	out.append(["qual", QUAL_BTN])
@@ -94,9 +96,6 @@ func _press(id: String) -> void:
 			SaveManager.save_game()
 			_saved_flash = 2.0
 			Audio.sfx("stamp")
-		"voices":
-			Audio.set_voices(not Audio.voices_on)
-			Audio.sfx("click")
 		"contrast":
 			Access.set_high_contrast(not Access.high_contrast)
 			Audio.sfx("click")
@@ -261,8 +260,6 @@ func _draw() -> void:
 			Sketch.rrect(self, Rect2(r.position, Vector2(maxf(r.size.x * v, 16.0), r.size.y)), 8.0, Sketch.ACCENT.lerp(Sketch.CREAM, 0.35), Sketch.INK, Access.line_w(2.0), 95.0 + i)
 		Sketch.text(self, "%d %%" % roundi(v * 100.0), Vector2(r.end.x + 16.0, r.position.y + 17.0), 18, Access.soft_col)
 	# tous les boutons de la page ont le même relief V3 (avant : la moitié était à plat, sans raison visible)
-	Sketch.rrect(self, VOICE_BTN, 10.0, card, Sketch.INK, lw, 106.0)
-	Sketch.text_fit(self, "Voix des fantômes : %s" % ("oui" if Audio.voices_on else "non"), VOICE_BTN.get_center().x, VOICE_BTN.position.y + 31.0, 20, VOICE_BTN.size.x - 20.0, ink)
 
 	Sketch.title(self, "Partie", Vector2(0.0, 258.0), 22, ink)
 	Sketch.rrect(self, SAVE_BTN, 10.0, card, Sketch.INK, lw, 100.0)

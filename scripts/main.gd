@@ -38,6 +38,8 @@ const SHORTCUTS := {
 	KEY_E: "Registre", KEY_W: "Atelier", KEY_K: "Compétences", KEY_D: "Dossiers",
 	KEY_R: "Direction", KEY_O: "Réglages",
 }
+## L'écran des Réglages : il s'ouvre par-dessus l'écran en cours au lieu de le remplacer (voir `_open`).
+const SETTINGS_KEY := "Réglages"
 # Couleurs du texte : celles d'Access (encre, alerte en brique sombre ≥ 4,5:1 sur crème), lues au moment du dessin pour
 # suivre le contraste élevé. Les boutons standard sont recolorés quand il bascule (voir `_restyle_buttons`).
 var _styled: Array[Button] = []
@@ -46,6 +48,7 @@ var _acc_version: int = Access.version
 
 func _ready() -> void:
 	Access.ensure_loaded()
+	Ui.install_tooltips(get_tree().root)   # toutes les infobulles du jeu au style V3 (voir Ui.tooltip_theme)
 	var bg := Background.new()
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -54,6 +57,7 @@ func _ready() -> void:
 	_eggs = EasterEggs.new()
 	add_child(_eggs)
 	_eggs.discovered.connect(_on_egg_discovered)
+	add_child(Moth.new())   # papillon de nuit autour de la lampe (mini-jeu sur place), sous le guichet
 
 	_counter = Counter.new()
 	_counter.size = Vector2(880.0, 720.0)
@@ -85,7 +89,14 @@ func _ready() -> void:
 		add_child(Intro.new())
 
 
+func _exit_tree() -> void:
+	Ui.uninstall_tooltips()   # le thème rend ses infobulles d'origine (l'écran suivant repose le style V3)
+
+
 func _process(delta: float) -> void:
+	if _gear_pending and not get_tree().paused and not _pause.visible:
+		_gear_pending = false   # la partie a repris : le bouton Menu dit sa réplique
+		_eggs.trigger("gear", Vector2(1190.0, 60.0))
 	_vis_t -= delta
 	if _vis_t <= 0.0:
 		_vis_t = 0.35
@@ -98,6 +109,7 @@ func _process(delta: float) -> void:
 	if _acc_version != Access.version:
 		_acc_version = Access.version
 		_restyle_buttons()
+		Ui.install_tooltips(get_tree().root)   # contraste élevé basculé : les infobulles suivent
 	_hud.refresh()
 	_update_rows()
 	_update_nav()
@@ -162,7 +174,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			b.button_pressed = b.text == _amount_label(nxt)
 		Audio.sfx("click")
 	elif _overlays.has(action) and (not _nav.has(action) or (_nav[action] as Button).visible):
-		if (_overlays[action] as Overlay).visible:
+		var settings: Overlay = _overlays[SETTINGS_KEY]
+		if action != SETTINGS_KEY and settings.visible and (_overlays[action] as Overlay).visible:
+			settings.close()   # l'écran demandé est sous les Réglages : on les referme et on le retrouve tel quel
+		elif (_overlays[action] as Overlay).visible:
 			(_overlays[action] as Overlay).close()
 		else:
 			_open(action)
@@ -245,7 +260,7 @@ func _build_building() -> void:
 		b.text = key
 		b.position = Vector2(902.0 if key == "Immeuble" else 1054.0, 12.0)
 		b.size = Vector2(148.0, 36.0)
-		b.tooltip_text = String(FlavorData.NAV.get(key, ""))
+		b.tooltip_text = Ui.wrap_tip(String(FlavorData.NAV.get(key, "")))   # légende en deux ou trois lignes
 		_style_button(b, 17, Sketch.CREAM, Sketch.ACCENT.lerp(Sketch.CREAM, 0.62))   # enfoncé : lilas pâle des PaperButton
 		var k: String = key
 		b.pressed.connect(func() -> void: _select_tab(k))
@@ -256,8 +271,10 @@ func _build_building() -> void:
 	_menu_button.tooltip_text = "Menu pause"
 	_menu_button.pressed.connect(func() -> void:
 		_gear_clicks += 1
+		# 6e clic : la curiosité attend la fin de la pause. Jouée dans le même clic, sa bulle et le mot « Trouvaille »
+		# restaient figés sous le voile de la Pause café (le jeu est en pause) et semblaient posés dessus.
 		if _gear_clicks % 6 == 0:
-			_eggs.trigger("gear", Vector2(1190.0, 60.0))
+			_gear_pending = true
 		_open_pause())
 	add_child(_menu_button)
 
@@ -278,6 +295,7 @@ func _build_building() -> void:
 		var row := FloorRow.new()
 		box.add_child(row)
 		row.setup(i)
+		row.minigame_requested.connect(func(kind: String) -> void: _open("Formulaires" if kind == "formulaires" else "Fiche"))   # mini-jeux
 		_rows[i] = row
 
 	# Améliorations : par catégorie, avec un petit titre
@@ -313,6 +331,7 @@ func _build_building() -> void:
 
 
 var _gear_clicks: int = 0
+var _gear_pending: bool = false   # curiosité du bouton Menu à jouer dès que la pause se referme
 
 
 func _make_scroll() -> ScrollContainer:
@@ -449,7 +468,7 @@ func _build_nav() -> void:
 		b.text = d[0]
 		b.position = Vector2(NAV_COLS[d[1]], NAV_ROWS[d[2]])
 		b.size = NAV_SIZE
-		b.tooltip_text = String(FlavorData.NAV.get(d[0], ""))
+		b.tooltip_text = Ui.wrap_tip(String(FlavorData.NAV.get(d[0], "")))
 		_style_button(b, 16, Sketch.CREAM, Sketch.CREAM.lightened(0.3))
 		var key: String = d[0]
 		b.pressed.connect(func() -> void: _open(key))
@@ -524,6 +543,8 @@ func _build_overlays() -> void:
 		"Coffre": ["Le coffre du Directeur", vault],
 		"Cycles": ["Cycles cosmiques", CosmicView.new()],
 		"Réglages": ["Réglages", OptionsView.new()],
+		"Formulaires": ["La pile de formulaires", FormsView.new()],   # mini-jeux (Direction, Archives)
+		"Fiche": ["La fiche égarée", ArchiveView.new()],
 	}
 	for key: String in defs:
 		var o := Overlay.new().setup(defs[key][0], defs[key][1])
@@ -533,9 +554,18 @@ func _build_overlays() -> void:
 
 
 func _open(key: String) -> void:
-	for k: String in _overlays:
-		if k != key:
-			_overlays[k].hide_now()
+	if key == SETTINGS_KEY:
+		# Les Réglages s'ouvrent PAR-DESSUS l'écran en cours (l'Atelier, par exemple) sans le fermer : à leur fermeture,
+		# on retrouve l'écran tel quel. On les remonte juste au-dessus du dernier écran (sous les bulles et la pause).
+		var reg: Overlay = _overlays[key]
+		var top := reg.get_index()
+		for k: String in _overlays:
+			top = maxi(top, (_overlays[k] as Overlay).get_index())
+		move_child(reg, top)
+	else:
+		for k: String in _overlays:
+			if k != key:
+				_overlays[k].hide_now()
 	_overlays[key].open()
 	if key == "Registre":
 		_registry_seen = Game.memos_seen.size()
@@ -587,7 +617,7 @@ func _style_button(b: Button, font_size: int, normal: Color, pressed: Color) -> 
 	_styled.append(b)
 	b.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED   # le grain de papier du fond se répète (voir PaperBox)
 	b.add_theme_stylebox_override("normal", _box(normal))
-	b.add_theme_stylebox_override("hover", _box(normal.lerp(Sketch.WHITE, 0.6)))
+	b.add_theme_stylebox_override("hover", _box(Ui.hover_fill(normal)))   # survol commun (Ui.hover_fill)
 	b.add_theme_stylebox_override("pressed", _box(pressed, false))
 	b.add_theme_stylebox_override("hover_pressed", _box(pressed, false))
 	var fo := StyleBoxFlat.new()
@@ -643,20 +673,20 @@ func _build_pause_and_recap() -> void:
 	(_overlays["Réglages"] as Overlay).process_mode = Node.PROCESS_MODE_ALWAYS
 
 
+## La pause s'ouvre aussi par-dessus un écran ouvert (Atelier, Registre…) : l'écran reste derrière, figé, et on le
+## retrouve tel quel en reprenant. (Échap, lui, ferme d'abord l'écran ouvert : c'est l'écran qui la reçoit en premier.)
 func _can_open_pause() -> bool:
 	if _pause.visible or _recap.visible:
 		return false
 	for c in get_children():
 		if c is Intro or c is EndingView:
 			return false
-	for k: String in _overlays:
-		if (_overlays[k] as Overlay).visible:
-			return false
 	return true
 
 
 func _open_pause() -> void:
 	if _can_open_pause():
+		_eggs.fx.visible = false   # pas de bulle de curiosité figée sous le voile ; `_sync_notes` la rend à la reprise
 		_pause.open()
 
 

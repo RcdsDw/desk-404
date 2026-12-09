@@ -2,9 +2,11 @@ class_name SpiritView
 extends Control
 ## Une âme au guichet (style V3) : un personnage dessiné de `SpiritRoster` (deux images par âme : yeux de base et état
 ## « alt »), devant une aura discrète à la couleur de son émotion.
-## Tout bouge par transformations de nœuds : lévitation, balancement, respiration, clignement, rebond d'une syllabe
-## (`pulse`), saut de joie (`happy`), trépignement quand la patience s'épuise. Rien n'est redessiné d'une image à l'autre.
-## Mouvements réduits (`Access.reduced_motion`) : image fixe, yeux de base.
+## Tout bouge par transformations de nœuds : lévitation, balancement, respiration, clignement, doux hochement pendant
+## qu'elle parle (`talking`), saut de joie (`happy`), trépignement quand la patience s'épuise. Colère (`anger`) : bouffées
+## de vapeur, l'âme rosit, trépigne plus fort, et prend son visage fâché s'il est peint (`<id>_fache.png`). La nuit
+## (`Background.night_k`), elle luit : un halo doux. Rien n'est redessiné d'une image à l'autre.
+## Mouvements réduits (`Access.reduced_motion`) : image fixe, yeux de base (ou visage fâché), ni vapeur ni trépignement.
 ##
 ## Repères dans la boîte 260 × 340 : milieu du bas de l'ourlet en `FEET` (130, 275) pour une âme de taille courante ; les
 ## petites flottent un peu plus haut (jusqu'à y = 253). Les images tiennent dans la boîte en hauteur (la plus haute a la
@@ -34,12 +36,24 @@ const CACHE_MAX := 4
 const BOB_AMP := 5.0               # lévitation : 5 px à 1,2 rad/s
 const BOB_W := 1.2
 const HOP_END := 0.62              # durée du saut de joie (un bond, puis un petit rebond)
+const NOD_HZ := 1.7                # hochement en parlant : 1,7 par seconde, lent et régulier
+const NOD_IN := 0.3                # il s'installe en 0,3 s et s'éteint en 0,45 s
+const NOD_OUT := 0.45
+const PULSE_HOLD := 0.3            # `pulse()` (une syllabe) entretient le hochement ce temps-là, sans sursaut
+const STOMP_PX := 7.0              # trépignement de la colère à son comble (2,4 px quand la patience s'épuise)
+const PUFFS := 6
+const PUFF_LIFE := 1.4             # une bouffée de vapeur monte et se dissipe en 1,4 s
+const FACE_ON := 0.5               # visage fâché (s'il est peint) au-delà de cette colère, quitté en dessous de FACE_OFF
+const FACE_OFF := 0.4
+const BLUSH := Color("#e59c94")    # rose passé des joues de la palette V3 (`dev/styles/v3_src/kit.py`)
+const GLOW_MARGIN := 104.0         # lueur de la nuit : déborde d'autant autour de la silhouette
 
 static var _recent: Array[String] = []
-static var _cache: Dictionary = {}          # id -> [Texture2D base, Texture2D alt (ou null)]
+static var _cache: Dictionary = {}          # id -> [Texture2D base, alt (ou null), fâché (ou null)]
 static var _cache_ids: Array[String] = []   # du plus ancien au plus récent
 static var _loading: Dictionary = {}        # id -> [chemin base, chemin alt (ou "")]
 static var _aura_tex: ImageTexture
+static var _glow_tex: ImageTexture
 ## Chargement des images : -1 automatique (en arrière-plan, sauf en headless), 0 direct, 1 en arrière-plan (mesures).
 static var threaded: int = -1
 
@@ -70,6 +84,11 @@ var happy: bool = false:
 			_hop_t = 0.0   # petit saut de joie
 		happy = value
 		_sync_gauge()
+## Points d'entrée communs du 9 déc. 2026, tenus à jour par le guichet :
+## `talking` : vrai tant que la bulle de l'âme s'écrit (elle hoche doucement la tête en parlant) ;
+## `anger` : 0 calme … 1 fâchée (attente trop longue : vapeur, joues, trépignement, visage fâché s'il est peint).
+var talking: bool = false
+var anger: float = 0.0
 var story_mark: bool = false:      # fantôme de dossier qui a une histoire à raconter : petit « ? » rouge au-dessus de la tête
 	set(value):
 		story_mark = value
@@ -100,12 +119,31 @@ var _pulse: float = 0.0
 var _hop_t: float = HOP_END
 var _still: bool = false
 var _acc_version: int = -1
+var _glow: TextureRect             # lueur de la nuit, derrière l'aura
+var _puffs: Array[Puff] = []
+var _puff_rng := RandomNumberGenerator.new()   # (à part : la vapeur ne dérange pas le rythme des yeux)
+var _puff_wait: float = 0.0
+var _puff_i: int = 0
+var _tex_fache: Texture2D
+var _fache_on: bool = false
+var _talk_k: float = 0.0           # 0 … 1 : le hochement s'installe et s'éteint en douceur
+var _talk_hold: float = 0.0
+var _nod_t: float = 0.0
+var _night_shown: float = -1.0
+var _flush: float = -1.0
 
 
 func _init() -> void:
 	size = BOX
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_glow = TextureRect.new()
+	_glow.texture = _glow_texture()
+	_glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_glow.stretch_mode = TextureRect.STRETCH_SCALE
+	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_glow.visible = false
+	add_child(_glow)
 	_aura = TextureRect.new()
 	_aura.texture = _aura_texture()
 	_aura.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -116,6 +154,11 @@ func _init() -> void:
 		var m := Mote.new()
 		add_child(m)
 		_motes.append(m)
+	for i in PUFFS:   # derrière l'âme : la vapeur sort de derrière sa tête
+		var p := Puff.new()
+		p.visible = false
+		add_child(p)
+		_puffs.append(p)
 	_rig = Node2D.new()
 	_rig.position = FEET
 	add_child(_rig)
@@ -142,12 +185,19 @@ func setup_soul(emo: int, dossier: int = -1, graine: int = 0, perso: String = ""
 	dossier_id = dossier
 	soul_seed = graine
 	_rng.seed = graine
+	_puff_rng.seed = graine + 1
 	_phase = _rng.randf() * TAU
 	patience = 0.0
 	happy = false
 	_pulse = 0.0
 	_hop_t = HOP_END
 	_still = false
+	talking = false
+	anger = 0.0
+	_talk_k = 0.0
+	_talk_hold = 0.0
+	_nod_t = 0.0
+	_puff_wait = 0.0
 	var id := perso if SpiritRoster.SOULS.has(perso) else ""
 	if id == "" and dossier >= 0:
 		id = String(SpiritRoster.DOSSIERS.get(dossier, ""))
@@ -174,7 +224,18 @@ static func pick(emo: int, graine: int) -> String:
 		fresh = pool
 	var rng := RandomNumberGenerator.new()
 	rng.seed = graine
-	return String(fresh[rng.randi() % fresh.size()])
+	# la nuit, les âmes de nuit passent plus souvent (Game.soul_weight) ; le jour, tirage inchangé
+	var total := 0.0
+	for id: String in fresh:
+		total += Game.soul_weight(id)
+	if total <= fresh.size() + 0.001:
+		return String(fresh[rng.randi() % fresh.size()])
+	var r := rng.randf() * total
+	for id: String in fresh:
+		r -= Game.soul_weight(id)
+		if r < 0.0:
+			return id
+	return String(fresh[fresh.size() - 1])
 
 
 static func _remember(id: String) -> void:
@@ -212,6 +273,13 @@ func _show_character(id: String) -> void:
 	_aura.size = Vector2(half_w * 2.0, body.size.y) + Vector2(AURA_MARGIN, AURA_MARGIN) * 2.0
 	_aura.pivot_offset = _aura.size * 0.5
 	_aura.position = _center - _aura.size * 0.5
+	_glow.size = Vector2(half_w * 2.0, body.size.y) + Vector2(GLOW_MARGIN, GLOW_MARGIN) * 2.0
+	_glow.pivot_offset = _glow.size * 0.5
+	_glow.position = _center - _glow.size * 0.5
+	for p in _puffs:
+		p.rest()
+	_tex_fache = null
+	_fache_on = false
 	# zone cliquable : la silhouette, un peu élargie, sans sortir de l'image (le coq et sa queue en touchent le bord)
 	_click = Rect2(origin + body.position, body.size).grow(6.0).intersection(Rect2(origin, _info["size"] as Vector2))
 	if _click.end.y > CLICK_BOTTOM:
@@ -232,6 +300,7 @@ func _show_character(id: String) -> void:
 func _set_emotion_look() -> void:
 	var col: Color = ItemsData.EMOTIONS[emotion]["color"]
 	_aura.modulate = col
+	_glow.self_modulate = Sketch.WHITE.lerp(col, 0.3)   # lumière pâle, à peine teintée par l'émotion
 	for i in _motes.size():
 		_motes[i].configure(emotion, col, _rng.randf(), _rng.randf())
 	_place_motes()
@@ -243,7 +312,8 @@ static func _paths(id: String) -> Array:
 	var info: Dictionary = SpiritRoster.SOULS[id]
 	var base := SpiritRoster.DIR + id + ".png"
 	var alt := SpiritRoster.DIR + id + "_alt.png"
-	return [base, alt if String(info["alt"]) != "" and ResourceLoader.exists(alt) else ""]
+	var fache := SpiritRoster.DIR + id + "_fache.png"   # visage fâché, quand il sera peint
+	return [base, alt if String(info["alt"]) != "" and ResourceLoader.exists(alt) else "", fache if ResourceLoader.exists(fache) else ""]
 
 
 ## Vrai si les images se chargent en arrière-plan. Pas en headless : le rendu factice des tests ne supporte pas qu'un
@@ -311,6 +381,8 @@ func _apply_textures() -> void:
 	_waiting_id = ""
 	_tex_base = texs[0]
 	_tex_alt = texs[1]
+	_tex_fache = texs[2] if texs.size() > 2 else null
+	_fache_on = false
 	_spr.texture = _tex_base
 	if _tex_alt == null:
 		_alt_kind = ""
@@ -345,10 +417,11 @@ func has_image() -> bool:
 
 # ---------------------------------------------------------------- animation
 
-## Petit rebond, le temps d'une syllabe : à appeler à chaque son de voix.
+## Une syllabe (appelée à chaque son de voix) : plus de sursaut, elle entretient seulement le doux hochement un instant
+## (`talking` le tient pendant toute la bulle). Seule, elle donne un petit hochement.
 func pulse() -> void:
 	if not Access.reduced_motion:
-		_pulse = 1.0
+		_talk_hold = PULSE_HOLD
 
 
 func _process(delta: float) -> void:
@@ -364,17 +437,26 @@ func _process(delta: float) -> void:
 		_still = false
 	if character_id == "":
 		return   # pas encore d'âme installée
+	_sync_face()
+	_sync_flush()
+	_sync_night()
 	if Access.reduced_motion:
-		if not _still:   # image fixe : pose de repos, yeux de base
+		if not _still:   # image fixe : pose de repos, yeux de base (ou visage fâché), ni vapeur ni trépignement
 			_still = true
 			_pulse = 0.0
 			_hop_t = HOP_END
 			_eye_left = 0.0
+			_talk_k = 0.0
+			_talk_hold = 0.0
+			_nod_t = 0.0
 			if _tex_base != null:
-				_spr.texture = _tex_base
+				_spr.texture = _tex_fache if _fache_on else _tex_base
 			_apply_pose(0.0, 0.0, Vector2.ONE)
 			_aura.scale = Vector2.ONE
+			_glow.scale = Vector2.ONE
 			_mark.scale = Vector2.ONE
+			for p in _puffs:
+				p.rest()
 			_place_motes()
 		return
 	_still = false
@@ -383,27 +465,119 @@ func _process(delta: float) -> void:
 	var rot := 0.014 * sin(_t * 0.7 + _phase * 1.3)              # léger balancement
 	var breath := sin(_t * 1.2 + _phase + 1.0)                   # respiration : s'étire et s'affine à peine
 	var sc := Vector2(1.0 - 0.006 * breath, 1.0 + 0.012 * breath)
-	if _pulse > 0.0:                                             # rebond d'une syllabe
-		_pulse = maxf(0.0, _pulse - delta / 0.16)
-		var k := sin(_pulse * PI)
-		sc *= Vector2(1.0 - 0.02 * k, 1.0 + 0.035 * k)
-		y -= 1.5 * k
+	# elle parle : doux hochement régulier (la tête descend un peu, le corps suit), qui s'installe et s'éteint en douceur
+	_talk_hold = maxf(0.0, _talk_hold - delta)
+	var speaking := talking or _talk_hold > 0.0
+	_talk_k = move_toward(_talk_k, 1.0 if speaking else 0.0, delta / (NOD_IN if speaking else NOD_OUT))
+	if _talk_k > 0.0:
+		_nod_t += delta
+		var n := smoothstep(0.0, 1.0, _talk_k) * 0.5 * (1.0 - cos(TAU * NOD_HZ * _nod_t))
+		sc *= Vector2(1.0 + 0.006 * n, 1.0 - 0.016 * n)
+		y += 1.0 * n
+	else:
+		_nod_t = 0.0
 	if _hop_t < HOP_END:                                         # saut de joie : un bond, puis un petit rebond
 		_hop_t += delta
 		var h := hop_height(_hop_t)
 		y -= 15.0 * h
 		sc *= Vector2(1.0 - 0.035 * h, 1.0 + 0.05 * h)
 	var fret := 0.0 if happy else clampf((patience - 0.82) / 0.18, 0.0, 1.0)
-	if fret > 0.0:                                               # la patience s'épuise : elle trépigne
-		y -= 2.4 * fret * absf(sin(_t * 8.5))
-		rot += 0.014 * fret * sin(_t * 4.25)
+	var fury := 0.0 if happy else clampf(anger, 0.0, 1.0)
+	if fret > 0.0 or fury > 0.0:                                 # patience à bout, colère : elle trépigne, plus fort fâchée
+		y -= maxf(2.4 * fret, STOMP_PX * fury) * absf(sin(_t * 8.5))
+		rot += maxf(0.014 * fret, 0.02 * fury) * sin(_t * 4.25)
 	_apply_pose(y, rot, sc)
 	_tick_eyes(delta)
+	_tick_puffs(delta)
 	if show_aura:
 		_aura.scale = Vector2.ONE * (1.0 + sin(_t * 1.2) * 0.04)
 		_place_motes()
+		if _glow.visible:
+			_glow.scale = _aura.scale
 	if _mark.visible:
 		_mark.scale = Vector2.ONE * (1.0 + 0.07 * sin(_t * 2.6))
+
+
+## Visage fâché (image `<id>_fache.png`, s'il est peint) au-delà de FACE_ON de colère, quitté sous FACE_OFF. Sans image,
+## l'âme garde ses yeux : la vapeur, le rose et le trépignement disent la colère.
+func _sync_face() -> void:
+	var want := _tex_fache != null and not happy and (anger >= FACE_ON or (_fache_on and anger > FACE_OFF))
+	if want == _fache_on:
+		return
+	_fache_on = want
+	_spr.texture = _tex_fache if want else _tex_base
+	_eye_left = 0.0
+	_eye_again = false
+	_eye_wait = _next_eye_wait() * 0.5
+
+
+## Fâchée, elle rosit : l'image se teinte à peine du rose passé des joues (un réglage de couleur, pas un redessin).
+func _sync_flush() -> void:
+	var f := 0.0 if happy else 0.2 * smoothstep(0.1, 1.0, anger)   # (plus fort, les couleurs pastel deviennent ternes)
+	if is_equal_approx(f, _flush):
+		return
+	_flush = f
+	_spr.modulate = Color.WHITE.lerp(BLUSH, f)
+
+
+## La nuit, les âmes luisent : la lueur (une texture calculée une fois) suit `Background.night_k` par son opacité.
+func _sync_night() -> void:
+	var a := clampf(Background.night_k, 0.0, 1.0)
+	if is_equal_approx(a, _night_shown):
+		return
+	_night_shown = a
+	_glow.modulate.a = a
+	_glow.visible = _aura.visible and a > 0.01
+
+
+## Vapeur de la colère : des bouffées pastel sortent de derrière la tête, de plus en plus souvent ; chacune est dessinée
+## une fois, puis monte, grossit et s'efface par sa transformation.
+func _tick_puffs(delta: float) -> void:
+	var fury := 0.0 if happy else clampf(anger, 0.0, 1.0)
+	if fury > 0.05 and _tex_base != null and _waiting_id == "":
+		_puff_wait -= delta
+		if _puff_wait <= 0.0:
+			_puff_wait = lerpf(1.6, 0.3, fury) * _puff_rng.randf_range(0.8, 1.2)
+			_spawn_puff()
+	else:
+		_puff_wait = minf(_puff_wait, 0.25)   # la première bouffée vient vite
+	for p in _puffs:
+		if not p.active:
+			continue
+		p.age += delta
+		if p.age >= PUFF_LIFE:
+			p.rest()
+			continue
+		var u := p.age / PUFF_LIFE
+		var rise := 1.0 - (1.0 - u) * (1.0 - u)
+		p.position = p.start + Vector2(p.dir * 18.0 * rise, -42.0 * rise)
+		p.scale = Vector2.ONE * p.big * lerpf(0.45, 1.15, rise)
+		p.modulate.a = sin(PI * u * 1.25) if u < 0.4 else 1.0 - smoothstep(0.4, 1.0, u)
+
+
+func _spawn_puff() -> void:
+	var p := _puffs[_puff_i]
+	_puff_i = (_puff_i + 1) % _puffs.size()
+	var head: Vector2 = (_info["head"] as Vector2) - (_info["anchor"] as Vector2)
+	p.dir = -1.0 if _puff_i % 2 == 0 else 1.0
+	var side := p.dir * _puff_rng.randf_range(16.0, 34.0)
+	p.start = _rig.position + Vector2(head.x + side, head.y + 18.0) * _rig.scale
+	p.big = _puff_rng.randf_range(0.85, 1.15)
+	p.age = 0.0
+	p.position = p.start
+	p.scale = Vector2.ONE * p.big * 0.45
+	p.modulate.a = 0.0
+	p.active = true
+	p.visible = true   # une fois pour toutes : montrer un nœud caché le redessine, l'opacité nulle non
+
+
+## Nombre de bouffées de vapeur en train de monter (tests).
+func puffs_shown() -> int:
+	var n := 0
+	for p in _puffs:
+		if p.active:
+			n += 1
+	return n
 
 
 ## Hauteur du saut de joie (0..1) à l'instant `t` : un bond de 0,34 s, puis un rebond plus petit.
@@ -428,7 +602,7 @@ func _next_eye_wait() -> float:
 ## Yeux : « clos » = clignement de 0,12 s toutes les 2,5 à 6 s, parfois double ; « ouvert » = l'âme qui sourit les yeux
 ## fermés les entrouvre 0,7 s toutes les 6 à 12 s.
 func _tick_eyes(delta: float) -> void:
-	if _tex_alt == null or _alt_kind == "":
+	if _tex_alt == null or _alt_kind == "" or _fache_on:
 		return
 	if _eye_left > 0.0:
 		_eye_left -= delta
@@ -497,6 +671,7 @@ func _sync_aura() -> void:
 		return
 	var on := show_aura and character_id != "" and _waiting_id == ""
 	_aura.visible = on
+	_glow.visible = on and _night_shown > 0.01   # la lueur de la nuit suit l'aura (l'écran titre la retire aussi)
 	for m in _motes:
 		m.visible = on
 
@@ -551,6 +726,22 @@ static func _aura_texture() -> ImageTexture:
 	return _aura_tex
 
 
+## Lueur de la nuit : UNE texture blanche calculée une fois, plus large et plus douce que l'aura ; la nuit la fait
+## apparaître par son opacité (`_sync_night`).
+static func _glow_texture() -> ImageTexture:
+	if _glow_tex != null:
+		return _glow_tex
+	var n := 96
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var d := Vector2(x + 0.5 - n * 0.5, y + 0.5 - n * 0.5).length() / (n * 0.5)
+			var k := 1.0 - smoothstep(0.2, 1.0, d)
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, 0.55 * pow(k, 1.8)))
+	_glow_tex = ImageTexture.create_from_image(img)
+	return _glow_tex
+
+
 ## Le « ? » rouge, comme un coup de tampon un peu de travers, au-dessus d'un fantôme de dossier qui a une histoire à
 ## raconter. Dessiné une fois ; il respire par son échelle.
 class Mark extends Node2D:
@@ -581,6 +772,30 @@ class Gauge extends Control:
 		Sketch.rrect(self, bar, 4.0, Sketch.CREAM, Sketch.INK, 1.8, 7.0)
 		var inner := Rect2(bar.position + Vector2(2.0, 2.0), Vector2((bar.size.x - 4.0) * clampf(value, 0.0, 1.0), bar.size.y - 4.0))
 		draw_rect(inner, Sketch.SAGE.lerp(Sketch.GOLD.lerp(Sketch.STAMP, 0.5), value))
+
+
+## Une bouffée de vapeur de la colère : un petit nuage crème cerné d'un trait brun rosé, dessiné une fois ; il monte,
+## grossit et s'efface par sa transformation.
+class Puff extends Node2D:
+	var active: bool = false
+	var age: float = 0.0
+	var dir: float = 1.0
+	var big: float = 1.0
+	var start: Vector2 = Vector2.ZERO
+
+	## Au repos : transparente (elle reste « visible » pour ne pas être redessinée à la bouffée suivante).
+	func rest() -> void:
+		active = false
+		modulate.a = 0.0
+
+	func _draw() -> void:
+		var blobs: Array[Vector3] = [Vector3(-8.5, 3.0, 7.0), Vector3(8.5, 2.5, 7.8), Vector3(0.0, -3.5, 10.4)]
+		var rim := Color(Sketch.INK_SOFT.lerp(Sketch.STAMP, 0.35), 0.7)
+		for b in blobs:
+			draw_circle(Vector2(b.x, b.y), b.z + 1.8, rim)
+		for b in blobs:
+			draw_circle(Vector2(b.x, b.y), b.z, Color(Sketch.WHITE.lerp(SpiritView.BLUSH, 0.12), 0.94))
+		draw_circle(Vector2(-2.6, -6.5), 3.2, Color(Sketch.WHITE, 0.8))   # reflet
 
 
 ## Un petit signe d'émotion : dessiné une fois, déplacé ensuite par sa transformation.

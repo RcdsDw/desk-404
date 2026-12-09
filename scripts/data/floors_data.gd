@@ -5,7 +5,7 @@ extends RefCounted
 ## Les effets spéciaux de chaque étage sont codés dans Game (indices F_*).
 
 const TIER_SIZE := 25
-const COST_SCALE := 1.5   # réglage global de la difficulté : multiplie tous les coûts d'achat (voir la simulation dans CLAUDE.md)
+const COST_SCALE := 3.5   # réglage global de la difficulté : multiplie tous les coûts d'achat (voir la simulation dans CLAUDE.md)
 
 const FLOORS := [
 	{
@@ -44,7 +44,7 @@ const FLOORS := [
 		"short": "3e étage",
 		"name": "La Salle des Archives",
 		"desc": "Chaque Dossier Prioritaire restauré ajoute 4 % de production, un peu plus à chaque niveau. Honoré Vélin les relit le soir, en mettant le ton.",
-		"base_cost": 3200000.0,
+		"base_cost": 900000.0,
 		"cost_r": 1.19,
 		"base_prod": 2200.0,
 	},
@@ -52,7 +52,7 @@ const FLOORS := [
 		"short": "4e étage",
 		"name": "Le Bureau des Rêves Oubliés",
 		"desc": "La Bourse des émotions : chaque émotion a son cours, qui fait varier la récompense de ×0,5 à ×1,5. Deux âmes patientent en salle d'attente : tu choisis laquelle appeler, un Dossier Prioritaire passe toujours devant. Aucun rêve n'a été vendu.",
-		"base_cost": 45000000.0,
+		"base_cost": 25000000.0,
 		"cost_r": 1.19,
 		"base_prod": 19000.0,
 	},
@@ -60,7 +60,7 @@ const FLOORS := [
 		"short": "5e étage",
 		"name": "Le Service des Amours Manquées",
 		"desc": "Sers à la suite des âmes de la même famille, Joie ou Espoir, Regret ou Fierté : le tampon « Affinité » ajoute 50 % à la récompense à chaque fois. Le service fait les présentations.",
-		"base_cost": 680000000.0,
+		"base_cost": 780000000.0,
 		"cost_r": 1.20,
 		"base_prod": 160000.0,
 	},

@@ -30,6 +30,12 @@ var _choice_n: int = 0
 var _ee_floors: float = 0.0    # EE gagnés : production des étages, âmes servies, capsules (parts affichées aux points d'étape)
 var _ee_souls: float = 0.0
 var _ee_caps: float = 0.0
+var _ee_afk: float = 0.0       # ce que les âmes auraient rapporté sans personne au guichet (bras seul), même progression
+var _old: bool = false         # ECON_OLD=1 : ancien rythme du guichet (avant le 9 déc. 2026), pour comparer
+var _last_main: float = 0.0    # cumuls au point d'étape précédent (gain main / AFK sur l'intervalle)
+var _last_afk: float = 0.0
+var _chain_sum: float = 0.0    # somme des multiplicateurs d'Affinité des âmes servies (moyenne pour le modèle AFK)
+var _chain_n: float = 0.0
 
 
 func _log(txt: String) -> void:
@@ -48,8 +54,10 @@ func _soul_period() -> float:
 	var belt_len := n_eff * maxf(132.0, 800.0 / n_eff)
 	var v := Game.belt_max_speed()
 	var accel := Game.belt_accel_rate()
-	var over := 3.75 * d + 0.6
-	var clue := 1.92 * (1.0 - Game.stat("reveal_chance"))
+	# guichet du 9 déc. 2026 : l'âme suivante est jouable ~1,2·d s après le service, les indices s'écrivent à 60 car./s
+	# (ECON_OLD=1 : l'ancien rythme, 3,75·d + 0,6 s et 42 car./s, pour comparer)
+	var over := 3.75 * d + 0.6 if _old else 1.2 * d
+	var clue := (1.92 if _old else 1.92 * 42.0 / 60.0) * (1.0 - Game.stat("reveal_chance"))
 	var dist := pow(maxf(belt_len - 648.0, 0.0), 2.0) / (2.0 * belt_len)
 	var scroll := dist / (0.8 * v) + 1.5 / accel
 	var scan := 2.0 + 0.3 * (n_eff - 1)
@@ -61,6 +69,31 @@ func _soul_period() -> float:
 		var arm_t := over + clue + belt_len / 2.0 / v + 1.5 / accel + (1.0 - acc) * (scan + 2.0 + belt_len / v * 0.3)
 		best = minf(best, arm_t)
 	return best + 2.5 * _error_rate()   # erreurs : ~2,5 s chacune
+
+
+## Gain d'Éclats par seconde des âmes servies sans personne au guichet (AFK) : la main du stagiaire tient la poire
+## (belt_auto), le cornet écoute, le bras attrape l'objet quand il passe (fiabilité arm_accuracy), sans prime de la main
+## ni Rythme. 0 tant qu'il manque l'un des trois.
+func _afk_soul_rate() -> float:
+	var acc := Game.arm_accuracy()
+	var auto := minf(Game.stat("belt_auto"), 1.0)
+	var ear := Game.ear_delay()
+	if acc <= 0.0 or auto <= 0.0 or ear < 0.0:
+		return 0.0
+	var d := maxf(Game.spawn_delay_mult(), 0.2)
+	var n_eff := Game.belt_count() - _removed()
+	var belt_len := n_eff * maxf(132.0, 800.0 / n_eff)
+	var v := Game.belt_max_speed() * auto
+	var t := (3.75 * d + 0.6 if _old else 1.2 * d) + ear + belt_len / 2.0 / v + (1.0 - acc) / acc * belt_len / v
+	# Affinité : la même suite d'émotions que pour la main (moyenne mesurée sur les âmes servies)
+	var r := Game.base_soul_reward().to_float() * Game.stat("reward_mult") * (_chain_sum / maxf(_chain_n, 1.0))
+	# le bras n'a pas la prime de la main ; il touche la moitié du Rythme (tout le Rythme avant le 9 déc.)
+	if Game.stat("combo_max") > 1.0 and t < Game.stat("combo_window"):
+		var cmax := floorf(Game.stat("combo_max"))
+		r *= cmax if _old else 1.0 + (cmax - 1.0) * Game.ARM_RHYTHM_SHARE
+	if t > 30.0:
+		r *= 0.5   # l'âme s'impatiente (Counter.PATIENCE_TIME)
+	return r / t
 
 
 ## Erreurs par âme (mauvais objet cliqué) : plus d'intrus ressemblants, moins avec le bras, moins avec l'indice précis d'emblée.
@@ -184,6 +217,7 @@ func _ready() -> void:
 	Game.from_dict({})
 	_emo_rng.seed = randi()
 	_choice = OS.get_environment("ECON_CHOICE") == "1"
+	_old = OS.get_environment("ECON_OLD") == "1"
 	if _choice:
 		SKILL_CAP = {}
 	Background.forced_phase = -1.0
@@ -194,7 +228,10 @@ func _ready() -> void:
 		if randf() < CATCH_RATE:
 			_capsule_at = _t + randf_range(1.0, 7.0))
 	Game.capsule_opened.connect(func(ee: BigNum, _pn: BigNum) -> void: _ee_caps += ee.to_float())
-	Game.soul_served.connect(func(reward: BigNum, _info: Dictionary) -> void: _ee_souls += reward.to_float())
+	Game.soul_served.connect(func(reward: BigNum, info: Dictionary) -> void:
+		_ee_souls += reward.to_float()
+		_chain_sum += Game.chain_mult(int(info.get("chain", 0)))
+		_chain_n += 1.0)
 	var next_soul := 24.0
 	var vault_logged := false
 	var first_floor := {}
@@ -234,6 +271,7 @@ func _ready() -> void:
 				Game.serve_soul({"emotion": emo, "impatient": false, "extra": 1.0, "mistakes": _mistakes(), "item": _item_for(emo)})
 				next_soul = _t + _soul_period()
 		if int(_t) % 5 == 0:
+			_ee_afk += 5.0 * _afk_soul_rate()
 			# floors : meilleur retour parmi les abordables
 			var bought := true
 			while bought:
@@ -271,6 +309,12 @@ func _ready() -> void:
 			print("         EE gagnés : étages %.0f %% | âmes %.0f %% | capsules %.0f %% | archives +%.0f %% | registre +%.0f %% | prod_mult ×%.2f" % [
 				100.0 * _ee_floors / tot, 100.0 * _ee_souls / tot, 100.0 * _ee_caps / tot, 100.0 * Game.archives_bonus(),
 				100.0 * Game.registre_bonus(), Game.stat("prod_mult")])
+			# à progression égale : ce que la main a gagné sur l'intervalle / ce que l'AFK aurait gagné (étages + bras seul)
+			var main_cum := _ee_floors + _ee_souls + _ee_caps
+			var afk_cum := _ee_floors + _ee_afk
+			print("         main / AFK sur l'intervalle : ×%.2f" % ((main_cum - _last_main) / maxf(afk_cum - _last_afk, 1e-9)))
+			_last_main = main_cum
+			_last_afk = afk_cum
 			ci += 1
 	print("--- chronologie des premiers achats")
 	for e in _events:

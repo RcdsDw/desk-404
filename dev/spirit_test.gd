@@ -56,6 +56,9 @@ func _ready() -> void:
 	_test_choice()
 	_test_geometry()
 	_test_motion()
+	_test_talking()
+	_test_anger()
+	_test_night()
 	_test_eyes()
 	_test_reduced_motion()
 	await _test_counter()
@@ -322,12 +325,19 @@ func _test_motion() -> void:
 	var same := p._rig.position == q._rig.position and p._rig.scale == q._rig.scale
 	p.pulse()
 	var peak := 0.0
-	for i in 12:
+	var jolt := 0.0
+	var prev_d := 0.0
+	for i in 60:
 		p._process(DT)
 		q._process(DT)
-		peak = maxf(peak, p._rig.scale.y / q._rig.scale.y - 1.0)
-	_check("pulse() : petit rebond d'une syllabe (0,16 s), puis plus rien", same and peak > 0.02 and peak < 0.05 and p._rig.scale.is_equal_approx(q._rig.scale)
-			and is_equal_approx(p._rig.position.y, q._rig.position.y), "étirement de %.1f %%" % (peak * 100.0))
+		var d := p._rig.scale.y / q._rig.scale.y - 1.0
+		jolt = maxf(jolt, absf(d - prev_d))
+		prev_d = d
+		peak = maxf(peak, absf(d))
+	# (l'ancien rebond d'une syllabe sautait de 1,1 % d'une image à l'autre : l'âme semblait trembler en parlant)
+	_check("pulse() : plus de sursaut à chaque syllabe, au plus un petit hochement doux, puis plus rien", same and jolt < 0.004 and peak < 0.02
+			and p._rig.scale.is_equal_approx(q._rig.scale) and is_equal_approx(p._rig.position.y, q._rig.position.y),
+			"écart %.2f %%, au plus %.2f %% d'une image à l'autre" % [peak * 100.0, jolt * 100.0])
 
 	p.happy = true
 	var up := 0.0
@@ -354,6 +364,143 @@ func _test_motion() -> void:
 	_check("patience remontée : plus de trépignement", is_equal_approx(p._rig.position.y, q._rig.position.y) and is_equal_approx(p._rig.rotation, q._rig.rotation))
 	p.free()
 	q.free()
+
+
+## Elle parle (`talking`) : un doux hochement lent et régulier qui s'installe et s'éteint en douceur.
+func _test_talking() -> void:
+	var id: String = SpiritRoster.BY_EMOTION[1][0]
+	var p := _soul(id, 31)
+	var q := _soul(id, 31)
+	_run(p, 0.5)
+	_run(q, 0.5)
+	p.talking = true
+	var ds: Array[float] = []
+	var dy := 0.0
+	for i in 60 * 3:
+		p._process(DT)
+		q._process(DT)
+		ds.append(p._rig.scale.y / q._rig.scale.y - 1.0)
+		dy = maxf(dy, p._rig.position.y - q._rig.position.y)
+	var dips := 0
+	var peak := 0.0
+	var jolt := 0.0
+	for i in range(1, ds.size() - 1):
+		peak = maxf(peak, -ds[i])
+		jolt = maxf(jolt, absf(ds[i] - ds[i - 1]))
+		if ds[i] < ds[i - 1] and ds[i] <= ds[i + 1] and ds[i] < -0.006:
+			dips += 1
+	var head_px := peak * float((SpiritRoster.SOULS[id]["anchor"] as Vector2).y - (SpiritRoster.SOULS[id]["head"] as Vector2).y)
+	_check("talking : doux hochement de 1,5 à 2 par seconde, tête et corps, petite amplitude", dips >= 4 and dips <= 6 and peak > 0.008 and peak < 0.03
+			and dy > 0.5 and dy < 2.0 and head_px > 2.0 and head_px < 6.0, "%d hochements en 3 s, la tête descend de %.1f px, le corps de %.1f px" % [dips, head_px, dy])
+	_check("talking : il s'installe en douceur et sans à-coup", absf(ds[1]) < 0.002 and jolt < 0.004, "au plus %.2f %% d'une image à l'autre" % (jolt * 100.0))
+	p.talking = false
+	var tail := 0.0
+	var prev := ds[ds.size() - 1]
+	for i in 60:
+		p._process(DT)
+		q._process(DT)
+		var d := p._rig.scale.y / q._rig.scale.y - 1.0
+		tail = maxf(tail, absf(d - prev))
+		prev = d
+	_check("talking faux : le hochement s'éteint en douceur, puis l'âme reprend sa pose", tail < 0.004 and p._rig.scale.is_equal_approx(q._rig.scale)
+			and is_equal_approx(p._rig.position.y, q._rig.position.y))
+	p.free()
+	q.free()
+
+
+## Colère (`anger` 0..1) : vapeur de plus en plus fréquente, l'âme rosit, trépigne plus fort ; visage fâché s'il est peint.
+func _test_anger() -> void:
+	var id: String = SpiritRoster.BY_EMOTION[1][0]
+	var spawns: Array[int] = []
+	var amps: Array[float] = []
+	var tints: Array[float] = []
+	var from_head := true
+	for a: float in [0.0, 0.5, 1.0]:
+		var p := _soul(id, 41)
+		var q := _soul(id, 41)
+		p.anger = a
+		var n := 0
+		var last := p._puff_i
+		var jit := 0.0
+		for i in 60 * 8:
+			p._process(DT)
+			q._process(DT)
+			jit = maxf(jit, q._rig.position.y - p._rig.position.y)
+			if p._puff_i != last:
+				n += 1
+				last = p._puff_i
+				var started: Vector2 = p._puffs[(p._puff_i + SpiritView.PUFFS - 1) % SpiritView.PUFFS].start
+				if started.y > p._center.y or absf(started.x - SpiritView.FEET.x) > 60.0:
+					from_head = false
+		spawns.append(n)
+		amps.append(jit)
+		tints.append(p._spr.modulate.g)
+		p.free()
+		q.free()
+	_check("colère : pas de vapeur au calme, des bouffées de plus en plus fréquentes, qui sortent de la tête", spawns[0] == 0 and spawns[1] >= 5
+			and spawns[2] > spawns[1] * 2 and from_head, "en 8 s : %d, %d, %d bouffées" % spawns)
+	_check("colère : trépignement de plus en plus fort (plus que la patience à bout)", amps[0] < 0.01 and amps[1] > 2.5 and amps[2] > 6.0
+			and amps[2] < 8.0, "%.1f, %.1f, %.1f px" % amps)
+	_check("colère : l'âme rosit à peine (rose passé), pas au calme", is_equal_approx(tints[0], 1.0) and tints[2] < 0.95 and tints[2] > 0.8
+			and tints[1] > tints[2], "vert %.2f, %.2f, %.2f" % tints)
+
+	# visage fâché : pris s'il est peint (image `<id>_fache.png`), quitté quand la colère retombe ou quand l'âme est servie
+	var f := _soul(id, 51)
+	# depuis le 9 déc. 2026, les 75 âmes ont leur visage fâché peint (art/fantomes/<id>_fache.png)
+	var painted := f._tex_fache != null and String(SpiritView._paths(id)[2]) != ""
+	f.anger = 1.0
+	_run(f, 0.5)
+	var takes_face := painted and f._spr.texture == f._tex_fache
+	f.anger = 0.0   # retour au calme avant de substituer une image d'essai
+	f._process(DT)
+	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	var fake := ImageTexture.create_from_image(img)
+	f._tex_fache = fake
+	f.anger = 0.6
+	f._process(DT)
+	var on := f._spr.texture == fake
+	f.anger = 0.45
+	_run(f, 3.0)
+	var held := f._spr.texture == fake
+	f.anger = 0.3
+	f._process(DT)
+	var off := f._spr.texture == f._tex_base
+	f.anger = 1.0
+	f._process(DT)
+	f.happy = true
+	f._process(DT)
+	var served := f._spr.texture == f._tex_base and is_equal_approx(f._spr.modulate.g, 1.0)
+	_check("visage fâché : l'image peinte est chargée et prise à pleine colère", takes_face, "peint : %s" % str(painted))
+	_check("visage fâché peint : pris au-delà de 0,5, gardé jusqu'à 0,4, quitté au calme ou servie", on and held and off and served)
+	f.free()
+
+
+## La nuit (`Background.night_k`), les âmes luisent : un halo doux, texture calculée une fois, modulée par la nuit.
+func _test_night() -> void:
+	var id: String = SpiritRoster.BY_EMOTION[2][0]
+	var g := _soul(id, 61)
+	var h := _soul(SpiritRoster.BY_EMOTION[0][0], 62)
+	Background.night_k = 0.0
+	g._process(DT)
+	var day := not g._glow.visible
+	Background.night_k = 0.5
+	g._process(DT)
+	var half := g._glow.visible and absf(g._glow.modulate.a - 0.5) < 0.01
+	Background.night_k = 1.0
+	_run(g, 1.0)
+	h._process(DT)
+	var night := g._glow.visible and g._glow.modulate.a > 0.99 and g._glow.size.x > g._aura.size.x
+	var shared := g._glow.texture == h._glow.texture and g._glow.texture == SpiritView._glow_texture()
+	g.show_aura = false
+	var hidden := not g._glow.visible
+	g.show_aura = true
+	_check("nuit : les âmes luisent (halo nul le jour, à moitié au crépuscule, plein la nuit, plus large que l'aura)", day and half and night)
+	_check("nuit : une seule texture de lueur pour toutes les âmes ; show_aura la retire aussi", shared and hidden and g._glow.visible)
+	Background.night_k = 0.0
+	g._process(DT)
+	_check("jour revenu : plus de lueur", not g._glow.visible)
+	g.free()
+	h.free()
 
 
 # ---------------------------------------------------------------- 5) yeux
@@ -440,20 +587,27 @@ func _test_reduced_motion() -> void:
 	r.pulse()
 	r.happy = true
 	r.happy = false
+	r.talking = true
+	r.anger = 1.0
 	var rest := Vector2(SpiritView.FEET.x, SpiritView.FEET.y - r._lift)
 	r._process(DT)
 	var mote0: Vector2 = r._motes[0].position
 	var moved := false
 	var blinked := false
+	var steam := 0
 	for i in 60 * 30:
 		r._process(DT)
 		if r._rig.position != rest or r._rig.rotation != 0.0 or r._rig.scale != Vector2.ONE or r._aura.scale != Vector2.ONE \
 				or r._mark.scale != Vector2.ONE or r._motes[0].position != mote0:
 			moved = true
-		if r.eyes_alt_shown() or r._spr.texture != r._tex_base:
-			blinked = true
-	_check("mouvements réduits : image fixe pendant 30 s (ni lévitation, ni saut, ni rebond, ni trépignement)", not moved)
+		if r.eyes_alt_shown() or (r._spr.texture != r._tex_base and r._spr.texture != r._tex_fache):
+			blinked = true   # (le visage fâché, image fixe, reste permis)
+		steam = maxi(steam, r.puffs_shown())
+	_check("mouvements réduits : image fixe pendant 30 s (ni lévitation, ni saut, ni hochement, ni trépignement, même fâchée)", not moved)
 	_check("mouvements réduits : yeux de base, jamais l'état alt", not blinked and r._tex_base != null)
+	_check("mouvements réduits : pas de vapeur", steam == 0)
+	r.talking = false
+	r.anger = 0.0
 
 	Access.reduced_motion = false
 	_run(r, 1.0)
@@ -503,13 +657,26 @@ func _test_counter() -> void:
 	sp._gauge.draw.connect(func() -> void: n[1] += 1)
 	for m: Node2D in sp._motes:
 		m.draw.connect(func() -> void: n[2] += 1)
+	var puff_draws := [0]
+	for pf: Node2D in sp._puffs:
+		pf.draw.connect(func() -> void: puff_draws[0] += 1)
 	get_tree().process_frame.connect(func() -> void: n[3] += 1)
+	# fâchée et en pleine nuit pendant la mesure : la vapeur et la lueur ne redessinent rien non plus. Le comptoir écrit
+	# la colère à chaque image d'après l'attente : on le met en retard (colère pleine) plutôt que d'écrire sp.anger
+	counter._wait_time = Counter.PATIENCE_TIME * 1.8
 	var p0 := counter.patience
+	var night0 := Background.night_k
+	Background.night_k = 1.0
 	await _wait(12.0)
 	var gauge_px := int((counter.patience - p0) * (SpiritView.GAUGE_SIZE.x - 4.0)) + 2
 	# (un redessin d'ensemble reste permis : en rendu logiciel, la cuisson des couches du comptoir en déclenche un)
 	_check("aucun redessin par image : le « ? » et les signes restent tels quels, la jauge se redessine à chaque pixel gagné", n[3] > 40 and n[0] <= 1
 			and n[2] <= sp._motes.size() and n[1] <= gauge_px, "%d images : « ? » %d, signes %d, jauge %d (elle a avancé de %d px)" % [n[3], n[0], n[2], n[1], gauge_px - 2])
+	_check("fâchée, la nuit : chaque bouffée de vapeur n'est dessinée qu'une fois", puff_draws[0] <= SpiritView.PUFFS and sp.puffs_shown() > 0,
+			"%d dessins pour %d bouffées" % [puff_draws[0], SpiritView.PUFFS])
+	counter._wait_time = 0.0
+	sp.anger = 0.0
+	Background.night_k = night0
 	_check("la jauge suit la patience du comptoir", is_equal_approx(sp.patience, counter.patience) and counter.patience > 0.1 and sp._gauge.visible, "%.2f" % sp.patience)
 
 	# douze âmes de suite au vrai comptoir : jamais un des six derniers personnages

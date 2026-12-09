@@ -11,6 +11,9 @@ enum State { ENTERING, WAITING, REPAIRING, LEAVING, STORY }
 
 const STORY_MIN_READ := 0.35     # une phrase affichée depuis moins longtemps n'est pas sautée (double clic)
 const PATIENCE_TIME := 30.0
+const SERVE_PAUSE := 0.3           # l'âme servie s'attarde 0,3 × délai, puis part pendant que la suivante entre
+const ANGER_FROM := 0.82           # colère : nulle avant le seuil d'inquiétude de la jauge de patience…
+const ANGER_RAMP := 20.0           # … 0,3 quand la patience est à bout, puis pleine en 20 s de retard de plus
 const GRIND_TIME := 16.0
 const WRONG_PENALTY := 0.12      # part de la patience perdue à chaque mauvais objet
 const INSIST_PENALTY := 0.15     # part de la patience perdue pour obtenir l'indice précis
@@ -73,6 +76,7 @@ var _bubble_text: String = ""
 var _bubble_typer := Typewriter.new()
 var _temp_t: float = 0.0
 var _wait_time: float = 0.0
+var _idle_time: float = 0.0       # temps réel passé à attendre son objet (Flux Tendu), même quand la patience ne s'use pas
 var _impatient_fired: bool = false
 var _belt_x := PackedFloat32Array()
 var _belt_n: int = 0
@@ -85,6 +89,15 @@ var _arm_tried: bool = false
 var _arm_drop: float = 0.0         # 0 bras relevé, 1 bras abaissé
 var _mutter_t: float = 8.0
 var _arm_grabbing: bool = false
+## La prise de la pince (agent pince) : descente, serrage, remontée ; le tapis s'arrête le temps de la prise.
+const ItemFlight := preload("res://scripts/ui/item_flight.gd")
+var _arm_tw: Tween
+var _arm_hold_t: float = 0.0       # > 0 : la pince tient l'objet, le tapis reste arrêté
+var _arm_closed: bool = false      # pince refermée (sur l'objet ou dans le vide)
+var _arm_dx: float = 0.0           # décalage de la pince pour se placer devant l'objet choisi
+var _arm_carry: ItemView = null    # copie de l'objet que la pince tient (elle est dessinée par-dessus)
+var _arm_carry_y0: float = 0.0     # hauteur de cette copie posée sur le tapis
+var _arm_head: TextureRect = null  # la pince fermée sur l'objet tenu
 var _fast_t: float = 0.0
 var _fast_said: bool = false
 var _click_times: Array[float] = []
@@ -122,6 +135,17 @@ var screen_open: bool = false      # un écran couvre le guichet (écrit par Mai
 var _capsule_zone: Control         # la capsule de remerciement posée sur le guichet (étage Tubes), et sa zone de clic
 var _capsule_shadow: TextureRect   # son ombre sur le plateau
 var _capsule_tw: Tween
+var _bubble_marks: Array = []      # mots clés de la bulle (Typewriter.mark_ranges, texte sans crochets) : en rouge
+var _gauge_k: float = 0.0          # jauge de la poire : 0 relâchée … 1 appuyée (joueur ou stagiaire)
+var _gauge_drawn: float = 0.0
+var _was_angry: bool = false       # l'âme s'est fâchée pendant l'attente : elle ronchonne, puis remercie du bout des lèvres
+var _grumble_t: float = 0.0        # prochain ronchonnement
+var _grumble_n: int = 0            # cran du dernier ronchonnement (0 aucun, 1..3)
+var _parting_t: float = 0.0        # temps de lecture qui reste au dernier mot de l'âme qui part (sa bulle reste ouverte)
+var _tip_combo: Control            # légendes au survol des tampons Rythme, Affinité, Restauré
+var _tip_chain: Control
+var _tip_buff: Control
+var _tips_acc: float = 1.0
 
 
 func _ready() -> void:
@@ -206,6 +230,10 @@ func _ready() -> void:
 	_story_zone.gui_input.connect(_on_story_zone_input)
 	_story_zone.visible = false
 	add_child(_story_zone)
+	# légendes au survol des tampons d'état : zones transparentes posées sur chaque tampon (textes de FlavorData.STAMP_TIPS)
+	_tip_combo = _stamp_tip_zone()
+	_tip_chain = _stamp_tip_zone()
+	_tip_buff = _stamp_tip_zone()
 
 	# la capsule de remerciement (étage Tubes) : elle tombe du tuyau du plafond et se pose au bout du guichet ; son ombre
 	# sur le plateau reste en place et n'apparaît qu'une fois la capsule posée
@@ -275,9 +303,14 @@ func _process(delta: float) -> void:
 		pear_intern.pressing = pear_intern.forced == 1
 	else:
 		pear_intern.pressing = Game.stat("belt_auto") > 0.0 and not _is_holding()
-	# la bulle s'écrit : l'âme babille au même rythme et tressaille à chaque syllabe (rien si la bulle est cachée ou le texte sauté d'un clic)
-	if _bubble_typer.tick(delta) and bubble_k > 0.02 and _bubble_text != "" and Audio.voice_type(_bubble_typer.shown) and spirit.has_method("pulse"):
-		spirit.call("pulse")
+	# la bulle s'écrit : l'âme parle (SpiritView.talking, un doux hochement rendu par l'âme ; plus de sursaut à chaque syllabe)
+	if _bubble_typer.tick(delta) and bubble_k > 0.02 and _bubble_text != "":
+		Audio.voice_type(_bubble_typer.shown)   # sa voix : au plus une syllabe à mesure que la bulle s'écrit
+	spirit.talking = bubble_k > 0.02 and _bubble_text != "" and not _bubble_typer.done
+	if _parting_t > 0.0:
+		_parting_t -= delta
+		if _parting_t <= 0.0 and (state == State.ENTERING or state == State.LEAVING):
+			_hide_bubble()   # le dernier mot de l'âme partie est lu : la bulle se ferme pendant l'entrée de la suivante
 	if _temp_t > 0.0:
 		_temp_t -= delta
 		if _temp_t <= 0.0:
@@ -288,10 +321,17 @@ func _process(delta: float) -> void:
 	Game.capsule_hold = screen_open   # guichet caché par un écran : la capsule attend qu'on le revoie
 	if Game.waiting.size() < Game.waiting_capacity():
 		_refill_waiting()
+	if state != State.WAITING:
+		spirit.anger = 0.0   # écrite à chaque image (setup_soul la remet à 0) : on ne se fâche qu'en attendant son objet
 	if state == State.WAITING:
-		_wait_time += delta
+		_wait_time += delta * Game.patience_rate()   # 0 : aucune impatience (dossier 114, la nuit)
+		_idle_time += delta
 		patience = clampf(_wait_time / PATIENCE_TIME, 0.0, 1.0)
 		spirit.patience = patience
+		spirit.anger = anger_for(_wait_time / PATIENCE_TIME)
+		if spirit.anger > 0.0 and not _was_angry:
+			_was_angry = true
+			_grumble_t = randf_range(9.0, 11.0)   # premier ronchonnement après la réplique d'impatience
 		if patience >= 1.0 and not _impatient_fired:
 			_impatient_fired = true
 			Game.fire("first_impatient")
@@ -302,10 +342,14 @@ func _process(delta: float) -> void:
 	# à l'arrêt (cas courant d'un idle) on la rafraîchit à 10 Hz (tampons d'état, compte à rebours, bourse).
 	_dyn_acc += delta
 	var holding_now := _is_holding()
-	if _belt_v != 0.0 or _arm_drop > 0.0 or holding_now != _dyn_holding or _dyn_acc >= 0.1:
+	if _belt_v != 0.0 or _arm_drop > 0.0 or holding_now != _dyn_holding or _dyn_acc >= 0.1 or absf(_gauge_k - _gauge_drawn) > 0.002:
 		_dyn_acc = 0.0
 		_dyn_holding = holding_now
 		_dyn_layer.queue_redraw()
+	_tips_acc += delta
+	if _tips_acc >= 0.1:
+		_tips_acc = 0.0
+		_sync_stamp_tips()
 	# devant du décor : la teinte de l'heure (modulate du plateau, gratuit) et la lampe changent lentement ; vapeur de la
 	# tasse : 20 Hz suffisent
 	_decor_acc += delta
@@ -330,7 +374,8 @@ func _process(delta: float) -> void:
 	if in_story:
 		_story_t += delta
 		_story_idle = _story_idle + delta if _bubble_typer.done else 0.0
-	_story_zone.visible = in_story and bubble_shown and _bubble_rect.size.x > 0.0
+	# hors récit, la bulle n'est cliquable que pendant la frappe : un clic l'écrit d'un coup
+	_story_zone.visible = (in_story or not _bubble_typer.done) and bubble_shown and _bubble_rect.size.x > 0.0
 	if _story_zone.visible:
 		_story_zone.position = _bubble_rect.position
 		_story_zone.size = _bubble_rect.size
@@ -362,6 +407,15 @@ func _update_belt(delta: float) -> void:
 		_was_holding = holding
 	# sans le joueur, l'entraînement automatique : c'est la main du stagiaire qui tient la poire (PearIntern)
 	var target := vmax if holding else vmax * minf(Game.stat("belt_auto"), 1.0)
+	if _arm_hold_t > 0.0:   # la pince tient l'objet : le tapis s'arrête un court instant (agent pince)
+		_arm_hold_t -= delta
+		target = 0.0
+		_belt_v = 0.0
+	# la jauge montre l'appui (pas la vitesse) : elle monte vite et en douceur quand on appuie, joueur ou stagiaire (qui
+	# appuie en continu : sous lui elle reste pleine), et redescend quand on lâche
+	var pressed := holding or (pear_intern != null and pear_intern.visible and pear_intern.pressing)
+	var gk := 1.0 if pressed else 0.0
+	_gauge_k = gk if Access.reduced_motion or absf(gk - _gauge_k) < 0.01 else _gauge_k + (gk - _gauge_k) * minf(delta * 14.0, 1.0)
 	_belt_v += (target - _belt_v) * minf(delta * Game.belt_accel_rate(), 1.0)
 	if absf(_belt_v) < 0.5 and target <= 0.0:
 		_belt_v = 0.0
@@ -385,6 +439,14 @@ func _update_belt(delta: float) -> void:
 func _tick_banter(delta: float) -> void:
 	if _temp_t > 0.0 or state != State.WAITING:
 		return   # ni marmonnement à l'entrée, ni râlerie qui couvre le remerciement pendant le départ
+	# âme fâchée : elle ronchonne à peu près toutes les 10 s, d'un cran de plus à chaque fois
+	if _was_angry:
+		_grumble_t -= delta
+		if _grumble_t <= 0.0:
+			_grumble_n = mini(_grumble_n + 1, 3)
+			_grumble_t = randf_range(9.0, 11.0)
+			_say_temp(BanterData.line("grumble%d" % _grumble_n, dossier_id, randi()), 3.4)
+			return
 	if clue_level == 0 and bubble_k < 0.05:
 		_mutter_t -= delta
 		if _mutter_t <= 0.0:
@@ -435,12 +497,14 @@ func _on_cat_input(event: InputEvent) -> void:
 		else:
 			egg_triggered.emit("ghost_cat", r.get_center())   # la curiosité ronronne elle-même
 		if not gain.is_zero():
-			_float_text("{ee} +%s" % gain.format(), Vector2(r.position.x, r.end.y + 60.0))
+			# sous la bulle de la curiosité (EasterEggs, dessinée après le guichet) : le gain ne passe plus par-dessus
+			_float_text("{ee} +%s" % gain.format(), Vector2(r.position.x, r.end.y + 60.0), 0)
 
 
 func _tick_automation(delta: float) -> void:
 	# Flux Tendu : une âme non servie est broyée en poussière de nostalgie
-	if Game.stat("grind_unclaimed") > 0.0 and _wait_time >= GRIND_TIME:
+	# (temps réel : avec le veilleur de nuit, la patience ne s'use plus, mais une âme non servie est quand même broyée)
+	if Game.stat("grind_unclaimed") > 0.0 and maxf(_wait_time, _idle_time) >= GRIND_TIME:
 		_grind()
 		return
 	# Cornet acoustique : l'âme est écoutée toute seule
@@ -461,15 +525,150 @@ func _tick_automation(delta: float) -> void:
 			if absf(cx - ZONE_X) <= reach and not _arm_tried:
 				_arm_tried = true
 				if randf() < acc:
-					_arm_drop = 1.0
-					Game.arm_grabs += 1
-					Audio.sfx("grab")
-					_arm_grabbing = true
-					_on_item_pressed(v)
-					_arm_grabbing = false
+					_arm_grab(v, cx)
+				else:
+					_arm_miss(v, cx, randf() < 0.5)   # raté visible : dans le vide, ou l'objet glisse et retombe
 			elif cx < ZONE_X - 140.0 or cx > ZONE_X + 140.0:
 				_arm_tried = false
 			break
+
+
+## La pince attrape l'objet attendu : elle se place devant lui, le tapis s'arrête un court instant, elle se referme dessus,
+## le soulève, puis l'objet s'envole jusqu'à l'âme. Le service a lieu tout de suite, comme avant (économie inchangée).
+func _arm_grab(v: ItemView, cx: float) -> void:
+	Game.arm_grabs += 1
+	Audio.sfx("grab")
+	_arm_dx = clampf(cx - DecorData.ARM_X, -18.0, 24.0)   # la tige reste sous son boîtier
+	_arm_hold_t = ItemFlight.ARM_HOLD * _arm_pace()
+	_arm_grabbing = true
+	_on_item_pressed(v)   # le don (_give_item) voit _arm_grabbing : la pince emporte l'objet
+	_arm_grabbing = false
+	if _arm_tw == null:
+		_arm_play(null, false, null)   # objet brisé dans la pince (part à l'Atelier) : elle se referme dessus
+
+
+## Raté de la pince : elle se referme dans le vide derrière l'objet qui file, ou l'objet glisse et retombe sur le tapis
+## (le tapis s'arrête alors le temps de la chute). L'âme attend toujours son objet.
+func _arm_miss(v: ItemView, cx: float, slip: bool) -> void:
+	_arm_dx = clampf(cx - DecorData.ARM_X, -18.0, 24.0)
+	if not slip:
+		_arm_play(null, false, null)
+		return
+	_arm_hold_t = ItemFlight.SLIP_HOLD * _arm_pace()
+	var c := ItemFlight.make_copy(self, v)
+	v.visible = false
+	_arm_play(c, true, v)
+
+
+## Les prises se resserrent quand les âmes s'enchaînent vite : l'objet arrive toujours avant le départ de l'âme.
+func _arm_pace() -> float:
+	return clampf(maxf(Game.spawn_delay_mult(), 0.2), 0.4, 1.0)
+
+
+## La course de la pince : descente (ouverte), serrage, remontée. `c` : copie de l'objet tenu (null : dans le vide) ;
+## `slip` : l'objet glisse à mi-course et retombe sur le tapis, où `v` le reprend. Mouvements réduits : pas de course, la
+## pince se montre fermée un instant.
+func _arm_play(c: ItemView, slip: bool, v: ItemView) -> void:
+	if _arm_tw:
+		_arm_tw.kill()
+	_arm_let_go()
+	var k := _arm_pace()
+	var m := 0.0 if Access.reduced_motion else 1.0
+	_arm_closed = false
+	var tw := create_tween()
+	_arm_tw = tw
+	tw.tween_method(_arm_pose, 0.0, 1.0, ItemFlight.ARM_DOWN * k * m)
+	tw.tween_callback(_arm_shut.bind(c))
+	tw.tween_method(_arm_pose, 1.0, 1.0, maxf(ItemFlight.ARM_SHUT * k, 0.15 * (1.0 - m)))
+	if c != null and slip:
+		tw.tween_method(_arm_pose, 1.0, 0.45, ItemFlight.ARM_UP * 0.6 * k * m)
+		tw.tween_callback(_arm_slip.bind(c, v))
+		tw.tween_method(_arm_pose, 0.45, 0.0, 0.14 * k * m)
+	elif c != null:
+		tw.tween_method(_arm_pose, 1.0, 0.0, ItemFlight.ARM_UP * k * m)
+		tw.tween_callback(_arm_release.bind(c))
+	else:
+		tw.tween_method(_arm_pose, 1.0, 0.0, ItemFlight.ARM_UP * k * m)
+	tw.tween_method(_arm_slide, _arm_dx, 0.0, 0.12 * m)
+	tw.tween_callback(_arm_rest)
+
+
+## Hauteur de la pince (0 relevée, 1 abaissée) ; l'objet tenu monte avec elle. Seule la couche dynamique se redessine
+## (comme quand le tapis tourne) ; la copie de l'objet ne fait que bouger.
+func _arm_pose(d: float) -> void:
+	_arm_drop = d
+	if _arm_carry != null and is_instance_valid(_arm_carry):
+		_arm_carry.position.y = _arm_carry_y0 - DecorData.ARM_DROP * (1.0 - d)
+	_dyn_layer.queue_redraw()
+
+
+func _arm_slide(dx: float) -> void:
+	_arm_dx = dx
+	_dyn_layer.queue_redraw()
+
+
+## La pince se referme : sur l'objet `c` (elle le tient, dessinée par-dessus), ou dans le vide.
+func _arm_shut(c: ItemView) -> void:
+	_arm_closed = true
+	if c == null or not is_instance_valid(c):
+		return
+	_arm_carry = c
+	_arm_carry_y0 = c.position.y
+	var claw_at := Vector2(DecorData.ARM_X + _arm_dx, DecorData.ARM_CLAW0 + DecorData.ARM_DROP * _arm_drop)
+	_arm_head = ItemFlight.claw_on(c, claw_at, Background.room_tint)
+	_dyn_layer.queue_redraw()
+
+
+## La pince lâche ce qu'elle tient (elle se rouvre).
+func _arm_let_go() -> void:
+	if _arm_head != null and is_instance_valid(_arm_head):
+		_arm_head.queue_free()
+	_arm_head = null
+	_arm_carry = null
+	_arm_closed = false
+
+
+## En haut de sa course, la pince rouvre : l'objet s'envole jusqu'à l'âme.
+func _arm_release(c: ItemView) -> void:
+	_arm_let_go()
+	if is_instance_valid(c):
+		ItemFlight.fly(c, _give_target(), _arm_pace())
+
+
+## L'objet glisse de la pince et retombe sur le tapis, à sa place : il redevient l'objet du tapis.
+func _arm_slip(c: ItemView, v: ItemView) -> void:
+	var y0 := _arm_carry_y0
+	_arm_let_go()
+	if not is_instance_valid(c):
+		return
+	var want := v.item_id
+	ItemFlight.fall(c, y0, func() -> void:
+		# l'âme a pu changer pendant la chute : le tapis a alors été recomposé, on n'y remet rien
+		if belt_items.find(v) < _belt_n and v.item_id == want:
+			v.visible = true)
+
+
+func _arm_rest() -> void:
+	_arm_let_go()
+	_arm_dx = 0.0
+	_arm_pose(0.0)
+	_arm_tw = null
+
+
+## Le don : l'objet quitte le tapis aussitôt (il y restait jusqu'à l'âme suivante) et vole jusqu'à l'âme. Pris par la
+## pince, il est d'abord soulevé par elle.
+func _give_item(view: ItemView) -> void:
+	var c := ItemFlight.make_copy(self, view)
+	view.visible = false
+	if _arm_grabbing:
+		_arm_play(c, false, view)
+	else:
+		ItemFlight.fly(c, _give_target(), _arm_pace())
+
+
+## Où l'objet donné arrive : dans les mains de l'âme, au milieu de son corps.
+func _give_target() -> Vector2:
+	return spirit.position + spirit.size * Vector2(0.5, 0.62)
 
 
 # --- Flux d'une âme ----------------------------------------------------------
@@ -601,13 +800,20 @@ func _spawn(resume: bool = false) -> void:
 	mistakes = 0
 	_forgiven = false
 	patience = 0.0
-	bubble_k = 0.0
-	_bubble_text = ""
+	if _parting_t <= 0.0:   # sinon le dernier mot de l'âme qui part reste lisible pendant l'entrée de celle-ci
+		bubble_k = 0.0
+		_bubble_text = ""
+		_bubble_marks = []
 	_clue_text = ""
 	_temp_t = 0.0
 	_clue_sd = randi()
 	_wait_time = 0.0
+	_idle_time = 0.0
 	_impatient_fired = false
+	_was_angry = false
+	_grumble_n = 0
+	_grumble_t = 0.0
+	spirit.anger = 0.0
 	_ear_t = 0.0
 	_arm_tried = false
 	_story_lines = []
@@ -729,6 +935,8 @@ func _arrived() -> void:
 	var first_soul: bool = Game.souls_served == 0
 	if first_soul:
 		_say_temp(BanterData.welcome_line(), 8.0)
+	elif _parting_t > 0.2 and _bubble_text != "":
+		_temp_t = _parting_t   # le merci de l'âme précédente finit d'être lu : celle qui arrive ne salue pas par-dessus
 	else:
 		# une âme dessinée sur deux salue à sa façon (BanterData.PERSO_HELLO) ; les fantômes de dossier ont leurs répliques
 		var hello := BanterData.hello_for(spirit.character_id, randi()) if dossier_id < 0 and randf() < 0.5 else ""
@@ -793,6 +1001,7 @@ func _finish_story() -> void:
 	_story_i = -1
 	state = State.WAITING
 	_wait_time = 0.0
+	_idle_time = 0.0
 	_mutter_t = randf_range(6.0, 10.0)
 	_fast_t = 0.0
 	_fast_said = false
@@ -801,7 +1010,11 @@ func _finish_story() -> void:
 
 func _on_story_zone_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_advance_story()
+		if state == State.STORY:
+			_advance_story()
+		elif not _bubble_typer.done:
+			_bubble_typer.finish()   # un clic sur la bulle : la réplique s'écrit d'un coup
+			Audio.voice_end()
 
 
 func _enter_repairing() -> void:
@@ -817,7 +1030,11 @@ func _enter_repairing() -> void:
 
 # --- Paroles de l'âme ----------------------------------------------------------
 
-func _say(text: String, speed: float = 42.0) -> void:
+func _say(text: String, speed: float = 60.0) -> void:
+	# mots clés : `[[mot]]` dans les données ; frappe, voix, longueurs et découpage sur le texte sans crochets
+	_bubble_marks = Typewriter.mark_ranges(text)
+	text = Typewriter.strip_marks(text)
+	_parting_t = 0.0   # une nouvelle réplique remplace le dernier mot de l'âme partie
 	_bubble_text = text
 	_bubble_typer.start(text, 0.05, speed, false)
 	# sa voix : celle de son personnage s'il en a un, sinon celle de son dossier ou de sa graine (muette si le texte revient d'un trait)
@@ -835,9 +1052,19 @@ func _say_temp(text: String, secs: float) -> void:
 	_say(text)
 
 
+## Colère de l'âme (SpiritView.anger) selon son attente `l`, comptée en patiences (1 = 30 s d'usure) : nulle avant le seuil
+## d'inquiétude (0,82), elle point jusqu'à 0,3 quand la patience est à bout (1), puis monte jusqu'à 1 en 20 s de retard.
+static func anger_for(l: float) -> float:
+	if l <= ANGER_FROM:
+		return 0.0
+	if l < 1.0:
+		return 0.3 * smoothstep(ANGER_FROM, 1.0, l)
+	return 0.3 + 0.7 * smoothstep(1.0, 1.0 + ANGER_RAMP / PATIENCE_TIME, l)
+
+
 ## Temps qu'il faut pour lire `text` dans la bulle, depuis le début de la frappe.
 static func read_secs(text: String) -> float:
-	return READ_PAD + text.length() / READ_CPS
+	return READ_PAD + Typewriter.strip_marks(text).length() / READ_CPS
 
 
 func _hide_bubble() -> void:
@@ -936,6 +1163,7 @@ func _on_item_pressed(view: ItemView) -> void:
 	if is_broken and Game.levels[Game.F_WORKSHOP] >= 1:
 		_break_and_send(view)
 	else:
+		_give_item(view)   # l'objet vole jusqu'à l'âme et quitte le tapis (agent pince)
 		_serve(1.0, _arm_grabbing)
 
 
@@ -1001,7 +1229,7 @@ func _serve(extra: float, by_arm: bool = false) -> void:
 	card.served()
 	Game.log_soul({
 		"name": lore.get("name", "?"), "job": lore.get("job", ""), "age": lore.get("age", 0),
-		"death": lore.get("death", ""), "serve_line": lore.get("serve_line", ""), "dossier": dossier_id >= 0,
+		"death": lore.get("death", ""), "serve_line": Typewriter.strip_marks(String(lore.get("serve_line", ""))), "dossier": dossier_id >= 0,
 		"death_label": lore.get("death_label", "Décès"),   # « Plus belle bêtise » pour une âme animale (lu par le Registre)
 	})
 	Audio.sfx("pick")
@@ -1018,8 +1246,11 @@ func _serve(extra: float, by_arm: bool = false) -> void:
 		said = BanterData.line("grab", dossier_id, randi())
 	elif quick:
 		said = BanterData.line("praise", dossier_id, randi())
+	if _was_angry:   # servie enfin après s'être fâchée : un merci du bout des lèvres
+		said = BanterData.line("late_thanks", dossier_id, randi())
+	spirit.anger = 0.0
 	_say(said)
-	_leave(1.6, read_secs(said))
+	_leave(SERVE_PAUSE, read_secs(said))
 
 
 func _grind() -> void:
@@ -1031,21 +1262,41 @@ func _grind() -> void:
 	_leave(0.2)
 
 
-## L'âme repart après `pause` × délai d'âme, au rythme habituel : la lecture ne retarde jamais l'âme suivante (l'économie
-## n'en dépend pas). `read` : temps de lecture de sa dernière réplique, compté depuis le service ; sa bulle reste ouverte
-## jusque-là pendant qu'elle s'en va, et se ferme au plus tard à l'entrée de l'âme suivante (`_spawn`).
+## L'âme repart pendant que la suivante entre (chevauchement, 9 déc. 2026 : le jeu à la main doit avoir du rythme). Après
+## `pause` × délai d'âme, une copie d'elle s'envole en s'effaçant (`_part_ghost`) et la vue accueille l'âme suivante, qui
+## entre en 0,9 × délai : elle est jouable (SERVE_PAUSE + 0,9) = 1,2 × délai après le service (avant : 3,75 × délai + 0,6 s).
+## `read` : temps de lecture de sa dernière réplique, compté depuis le service ; sa bulle reste ouverte jusque-là, pendant
+## l'entrée de la suivante (qui ne salue pas par-dessus), sauf si une nouvelle réplique la remplace.
 func _leave(pause: float, read: float = 0.0) -> void:
 	var d := maxf(Game.spawn_delay_mult(), 0.2)
+	_parting_t = read
 	_tween = create_tween()
 	_tween.tween_interval(pause * d)
-	_tween.tween_property(spirit, "position", SPIRIT_REST + Vector2(170.0, -140.0), Access.dur(0.9 * d)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	_tween.parallel().tween_property(spirit, "modulate:a", 0.0, Access.dur(0.9 * d))
-	_tween.tween_interval(0.35 * d + 0.6)  # laisse le temps de lire la remarque du guichetier
-	_tween.tween_callback(_spawn)
-	var leaving := _tween
-	create_tween().tween_callback(func() -> void:
-		if _tween == leaving and state == State.LEAVING:
-			_hide_bubble()).set_delay(maxf(pause * d, read))
+	_tween.tween_callback(func() -> void:
+		_part_ghost()
+		_spawn())
+
+
+## Copie de l'âme qui part : elle monte vers la droite et s'efface, pendant que la vraie vue accueille l'âme suivante.
+func _part_ghost() -> void:
+	if spirit.character_id == "" or spirit.modulate.a < 0.05:
+		return
+	var d := maxf(Game.spawn_delay_mult(), 0.2)
+	var ghost := SpiritView.new()
+	ghost.show_behind_parent = true
+	add_child(ghost)
+	move_child(ghost, spirit.get_index())   # même plan que l'âme : derrière le guichet
+	ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ghost.setup_soul(spirit_emotion, dossier_id, spirit.soul_seed, spirit.character_id)
+	ghost.pivot_offset = spirit.pivot_offset
+	ghost.scale = spirit.scale
+	ghost.keep_gauge_size(spirit.scale.x)
+	ghost.position = spirit.position
+	ghost.happy = true
+	var tw := ghost.create_tween()
+	tw.tween_property(ghost, "position", SPIRIT_REST + Vector2(170.0, -140.0), Access.dur(0.9 * d)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(ghost, "modulate:a", 0.0, Access.dur(0.9 * d))
+	tw.tween_callback(ghost.queue_free)
 
 
 func _shake(node: Control, base_x: float) -> void:
@@ -1064,7 +1315,7 @@ func _wiggle(node: ItemView) -> void:
 
 
 ## Texte qui s'envole au-dessus du guichet. Un gain s'écrit « {ee} +12 » : l'icône de la monnaie, puis le montant.
-func _float_text(s: String, pos: Vector2) -> void:
+func _float_text(s: String, pos: Vector2, z: int = 10) -> void:
 	var tag: Control
 	if CurrencyIcons.has_token(s):
 		# icône + montant dessinés ensemble, avec le même liseré crème que le texte seul
@@ -1082,7 +1333,7 @@ func _float_text(s: String, pos: Vector2) -> void:
 		label.add_theme_constant_override("outline_size", FLOAT_OUTLINE)
 		tag = label
 	tag.position = pos
-	tag.z_index = 10
+	tag.z_index = z
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tag)
 	var tw := create_tween()
@@ -1200,8 +1451,9 @@ func _paint_dynamic(ci: CanvasItem) -> void:
 	var tint := Background.room_tint
 	var intern_holds := pear_intern != null and pear_intern.visible and pear_intern.pressing
 	Background.put_at(ci, "bouton_enfonce" if _is_holding() or intern_holds else "bouton", DecorData.BUTTON, tint)
-	# jauge de vitesse : un arc dans la gorge autour du bouton (sa piste claire est dans le fond)
-	_paint_gauge(ci, clampf(_belt_v / maxf(Game.belt_max_speed(), 1.0), 0.0, 1.0))
+	# jauge d'appui : un arc dans la gorge autour du bouton (sa piste claire est dans le fond), pleine quand on appuie
+	_gauge_drawn = _gauge_k
+	_paint_gauge(ci, _gauge_k)
 	_paint_belt_seams(ci, tint)
 	_paint_arm(ci)
 	_paint_status(ci)
@@ -1298,12 +1550,15 @@ func _paint_arm(ci: CanvasItem) -> void:
 	var tint := Background.room_tint
 	Background.put(ci, "bras_boitier", Vector2.ZERO, tint)
 	var claw_y := DecorData.ARM_CLAW0 + DecorData.ARM_DROP * _arm_drop
+	var arm_x := DecorData.ARM_X + _arm_dx   # la pince se place devant l'objet choisi
 	var rod: Dictionary = DecorData.PIECES["bras_tige"]
 	var rod_tex := Background.tex("bras_tige")
 	if rod_tex != null:
 		var ro: Vector2 = rod["origin"]
-		ci.draw_texture_rect(rod_tex, Rect2(DecorData.ARM_X - ro.x, DecorData.ARM_Y0 - 1.0, (rod["rect"] as Rect2).size.x, claw_y - DecorData.ARM_Y0 + 1.0), false, tint)
-	Background.put_at(ci, "bras_pince_serree" if _arm_drop > 0.35 else "bras_pince", Vector2(DecorData.ARM_X, claw_y), tint)
+		ci.draw_texture_rect(rod_tex, Rect2(arm_x - ro.x, DecorData.ARM_Y0 - 1.0, (rod["rect"] as Rect2).size.x, claw_y - DecorData.ARM_Y0 + 1.0), false, tint)
+	# fermée sur un objet tenu, la pince est dessinée par-dessus lui (ItemFlight.claw_on), pas ici
+	if _arm_head == null:
+		Background.put_at(ci, "bras_pince_serree" if _arm_closed else "bras_pince", Vector2(arm_x, claw_y), tint)
 	# repère de la zone de saisie sur le tapis
 	ci.draw_line(Vector2(ZONE_X - ZONE_HALF, 676.0), Vector2(ZONE_X - ZONE_HALF, 682.0), Color(Sketch.ACCENT, 0.7), 2.0, true)
 	ci.draw_line(Vector2(ZONE_X + ZONE_HALF, 676.0), Vector2(ZONE_X + ZONE_HALF, 682.0), Color(Sketch.ACCENT, 0.7), 2.0, true)
@@ -1327,11 +1582,15 @@ func _draw_bubble() -> void:
 	if k < 0.9:
 		return
 	var left := _bubble_typer.shown
+	var start := 0   # position de la ligne dans le texte sans crochets (mots clés en rouge passé)
 	var y := by + 28.0
+	var ink := Access.text_col(Sketch.INK)
+	var red: Color = Access.alert_col if Access.high_contrast else Sketch.STAMP.darkened(0.18)
 	for ln: String in lines:
 		if left > 0:
-			draw_string(Ui.body, Vector2(BUBBLE_X + 14.0, y), ln.substr(0, left), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Access.text_col(Sketch.INK))
+			Typewriter.draw_marked(self, Ui.body, Vector2(BUBBLE_X + 14.0, y), ln.substr(0, left), start, _bubble_marks, 18, ink, red)
 		left -= ln.length() + 1
+		start += ln.length() + 1
 		y += 22.0
 	if state == State.STORY and _story_i >= 0:
 		_draw_story_marks(rect)
@@ -1380,9 +1639,46 @@ func _paint_status(ci: CanvasItem) -> void:
 	if Game.combo > 1:
 		_plaque_stamp(ci, "Rythme ×%d" % Game.combo, COMBO_POS, 20, Access.accent_col, -0.04)
 	if Game.chain >= 1:
-		# virgule décimale à la française (« ×1,5 », « ×1,75 » avec le dossier de Mathis)
-		var cm := Game.chain_mult()
-		var cm_txt := ("%.1f" % cm) if is_equal_approx(snappedf(cm, 0.1), cm) else ("%.2f" % cm)
-		_plaque_stamp(ci, "Affinité ×" + cm_txt.replace(".", ","), CHAIN_POS, 20, Access.alert_col, 0.03)
+		_plaque_stamp(ci, _chain_text(), CHAIN_POS, 20, Access.alert_col, 0.03)
 	if Game.buff_left > 0.0:
 		_plaque_stamp(ci, "Restauré ×%d  %ds" % [int(Game.buff_mult_val), ceili(Game.buff_left)], BUFF_POS, 18, Access.accent_col, 0.03)
+
+
+## Texte du tampon d'Affinité, virgule décimale à la française (« ×1,5 », « ×1,75 » avec le dossier de Mathis).
+func _chain_text() -> String:
+	var cm := Game.chain_mult()
+	var cm_txt := ("%.1f" % cm) if is_equal_approx(snappedf(cm, 0.1), cm) else ("%.2f" % cm)
+	return "Affinité ×" + cm_txt.replace(".", ",")
+
+
+## Zone transparente posée sur un tampon d'état : sa légende s'affiche au survol (infobulle habillée par le thème).
+func _stamp_tip_zone() -> Control:
+	var zone := Control.new()
+	zone.mouse_filter = Control.MOUSE_FILTER_PASS
+	zone.visible = false
+	add_child(zone)
+	return zone
+
+
+## Légendes des tampons Rythme, Affinité et Restauré (FlavorData.STAMP_TIPS), avec les vrais chiffres ; à 10 Hz.
+func _sync_stamp_tips() -> void:
+	_tip_combo.visible = Game.combo > 1
+	if _tip_combo.visible:
+		var tip := String(FlavorData.STAMP_TIPS["rythme"]) % roundi(Game.stat("combo_window"))
+		if Game.stat("combo_guard") <= 0.0:   # dossier de Rosa : une erreur ne fait plus retomber le Rythme
+			tip += "\n" + String(FlavorData.STAMP_TIPS["rythme_erreur"])
+		_fit_tip(_tip_combo, stamp_rect("Rythme ×%d" % Game.combo, COMBO_POS, 20), tip)
+	_tip_chain.visible = Game.chain >= 1
+	if _tip_chain.visible:
+		_fit_tip(_tip_chain, stamp_rect(_chain_text(), CHAIN_POS, 20), String(FlavorData.STAMP_TIPS["affinite"]))
+	_tip_buff.visible = Game.buff_left > 0.0
+	if _tip_buff.visible:
+		var buff := "Restauré ×%d  %ds" % [int(Game.buff_mult_val), ceili(Game.buff_left)]
+		_fit_tip(_tip_buff, stamp_rect(buff, BUFF_POS, 18), String(FlavorData.STAMP_TIPS["restaure"]) % int(Game.buff_mult_val))
+
+
+func _fit_tip(zone: Control, r: Rect2, tip: String) -> void:
+	zone.position = r.position
+	zone.size = r.size
+	if zone.tooltip_text != tip:
+		zone.tooltip_text = tip

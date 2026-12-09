@@ -4,6 +4,13 @@ extends Control
 
 const BTN := Rect2(216.0, 42.0, 134.0, 54.0)
 const ROW_SIZE := Vector2(364.0, 108.0)
+## Mini-jeux : un petit signe (pile de feuilles à la Direction, fiche qui dépasse aux Archives) apparaît sur la ligne
+## toutes les SIGN_EVERY âmes servies une fois l'étage acheté ; un clic ouvre le mini-jeu. Jamais sur un minuteur.
+## Le compteur n'est pas sauvegardé : il repart de zéro au chargement.
+const SIGN_EVERY := 15
+const SIGN_RECT := Rect2(120.0, 0.0, 46.0, 34.0)   # à droite de « 3e étage », au-dessus du nom de la pièce
+
+signal minigame_requested(kind: String)
 
 var index: int = 0
 var _hover_btn: bool = false
@@ -13,6 +20,9 @@ var _acc: float = 0.0
 var _key: String = ""
 var _art: DrawLayer   # le dessin de la ligne : cuit en texture en rendu logiciel (1 quad au lieu de ~40 primitives)
 var _hits: Array = []   # [Rect2, id] des icônes de monnaie dessinées : leur nom s'affiche au survol
+var sign_ready: bool = false
+var _toward: int = 0     # âmes servies depuis le dernier signe (hors sauvegarde)
+var _sign: _Sign
 
 
 func setup(i: int) -> void:
@@ -27,6 +37,44 @@ func setup(i: int) -> void:
 	_art.size = ROW_SIZE
 	add_child(_art)
 	visibility_changed.connect(func() -> void: _hover_btn = false)   # pas de survol « collé » quand la ligne se cache
+	if minigame_kind() != "":
+		_sign = _Sign.new()
+		_sign.kind = minigame_kind()
+		_sign.position = SIGN_RECT.position
+		_sign.size = SIGN_RECT.size
+		_sign.visible = false
+		_sign.tooltip_text = "Une pile de formulaires attend ton tampon." if _sign.kind == "formulaires" else "Une fiche s'est égarée dans les tiroirs."
+		_sign.pressed.connect(_on_sign_pressed)
+		add_child(_sign)
+		Game.soul_served.connect(_on_soul_served)
+
+
+## « formulaires » (Direction), « fiche » (Archives), "" pour les autres étages.
+func minigame_kind() -> String:
+	if index == Game.F_DIRECTION:
+		return "formulaires"
+	if index == Game.F_ARCHIVES:
+		return "fiche"
+	return ""
+
+
+func _on_soul_served(_reward: BigNum, _info: Dictionary) -> void:
+	if sign_ready or Game.levels[index] < 1:
+		return
+	_toward += 1
+	if _toward >= SIGN_EVERY:
+		sign_ready = true
+		_sign.show_sign()
+
+
+func _on_sign_pressed() -> void:
+	if not sign_ready:
+		return
+	sign_ready = false
+	_toward = 0
+	_sign.visible = false
+	Audio.sfx("paper")
+	minigame_requested.emit(minigame_kind())
 
 
 func _process(delta: float) -> void:
@@ -134,3 +182,48 @@ func _paint_row(ci: CanvasItem) -> void:
 ## l'ancien dessin (crâne et mâchoire). `sd` est le rang du crâne dans la ligne : chacun penche à sa façon.
 func _skull(ci: CanvasItem, p: Vector2, sd: float) -> void:
 	InternArt.draw_mini(ci, p + Vector2(0.0, 2.0), int(sd))
+
+
+## Le signe dessiné du mini-jeu : une pile de formulaires (Direction) ou une fiche qui dépasse d'un tiroir (Archives).
+class _Sign extends Control:
+	signal pressed
+	var kind: String = ""
+	var _k: float = 1.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+	func show_sign() -> void:
+		visible = true
+		_k = 1.0 if Access.reduced_motion else 0.0
+		if not Access.reduced_motion:
+			create_tween().tween_method(func(v: float) -> void:
+				_k = v
+				queue_redraw(), 0.0, 1.0, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		queue_redraw()
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			pressed.emit()
+			accept_event()
+
+	func _draw() -> void:
+		var c := Vector2(size.x * 0.5, 18.0)
+		draw_set_transform(c, 0.0, Vector2.ONE * lerpf(0.45, 0.85, _k))
+		var ink := Sketch.INK
+		var w := Access.line_w(1.6)
+		if kind == "formulaires":
+			for k in 3:   # trois feuilles en pile, la dernière tamponnée
+				var r := Rect2(-17.0 + k * 3.0, -14.0 - k * 4.0, 30.0, 30.0)
+				Sketch.rrect(self, r, 2.0, Sketch.CREAM, ink, w, 90.0 + k, false)
+			draw_line(Vector2(-6.0, -16.0), Vector2(14.0, -16.0), Color(ink, 0.5), 1.2)
+			draw_line(Vector2(-6.0, -10.0), Vector2(10.0, -10.0), Color(ink, 0.5), 1.2)
+			Sketch.circle(self, Vector2(6.0, -1.0), 5.5, Sketch.CLEAR, Color(Sketch.STAMP, 0.9), 1.8, 94.0)
+		else:
+			Sketch.rrect(self, Rect2(-14.0, -17.0, 26.0, 26.0), 2.0, Sketch.CREAM, ink, w, 95.0, false)   # la fiche qui dépasse
+			draw_rect(Rect2(-8.0, -17.0, 10.0, 5.0), Color(Sketch.STAMP, 0.85))   # son onglet rouge
+			draw_line(Vector2(-9.0, -6.0), Vector2(7.0, -6.0), Color(ink, 0.5), 1.2)
+			Sketch.rrect(self, Rect2(-21.0, 1.0, 42.0, 16.0), 3.0, Sketch.WOOD_LIGHT, ink, w, 96.0, false)   # le tiroir
+			Sketch.rrect(self, Rect2(-6.0, 7.0, 12.0, 4.0), 2.0, Sketch.GOLD, ink, 1.0, 97.0, false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -16,6 +16,28 @@ func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec).timeout
 
 
+## Même phrase, une fois les doubles crochets des mots clés retirés.
+func _same(a: String, b: String) -> bool:
+	return Typewriter.strip_marks(a) == Typewriter.strip_marks(b)
+
+
+## Mots clés d'une réplique : crochets bien appariés, 2 au plus, jamais vides. Renvoie "" si tout va bien.
+func _marks_problem(s: String) -> String:
+	if s.count(Typewriter.MARK_OPEN) != s.count(Typewriter.MARK_CLOSE):
+		return "crochets mal appariés"
+	var ranges: Array = Typewriter.mark_ranges(s)
+	if ranges.size() != s.count(Typewriter.MARK_OPEN):
+		return "crochets mal placés"
+	if ranges.size() > 2:
+		return "plus de 2 mots clés"
+	for r: Array in ranges:
+		if int(r[1]) <= int(r[0]):
+			return "mot clé vide"
+	if "[" in Typewriter.strip_marks(s) or "]" in Typewriter.strip_marks(s):
+		return "crochet orphelin"
+	return ""
+
+
 func _ready() -> void:
 	SaveManager.save_path = "user://test_save.json"
 	Game.from_dict({})
@@ -78,7 +100,8 @@ func _ready() -> void:
 	var telling: Array = counter._story_source()
 	_check("le récit a trois phrases", telling.size() == 3, "phrases=%d" % telling.size())
 	counter._on_spirit_pressed()
-	_check("1er clic : première phrase", counter._story_i == 0 and counter._bubble_text == String(telling[0]))
+	# comparaison sans les crochets des mots clés (le guichet peut ranger la phrase avec ou sans eux)
+	_check("1er clic : première phrase", counter._story_i == 0 and _same(counter._bubble_text, String(telling[0])))
 	counter._on_spirit_pressed()
 	_check("clic pendant la frappe : la phrase s'affiche en entier", counter._story_i == 0 and counter._bubble_typer.done)
 	counter._on_spirit_pressed()
@@ -86,7 +109,7 @@ func _ready() -> void:
 	for i in range(1, telling.size()):
 		await _wait(1.0)
 		counter._on_spirit_pressed()
-		_check("phrase %d" % (i + 1), counter._story_i == i and counter._bubble_text == String(telling[i]), counter._bubble_text)
+		_check("phrase %d" % (i + 1), counter._story_i == i and _same(counter._bubble_text, String(telling[i])), counter._bubble_text)
 		await _wait(8.0)   # le temps que la phrase s'écrive
 		_check("phrase %d écrite en entier" % (i + 1), counter._bubble_typer.done)
 	_check("toujours pas servi pendant le récit", counter.state == Counter.State.STORY and not Game.story_heard(100))
@@ -133,13 +156,56 @@ func _ready() -> void:
 		var lines: Array = d.get("telling", [])
 		_check("dossier %d : récit de 3 phrases" % int(d["id"]), lines.size() == 3, "phrases=%d" % lines.size())
 		for ln: Variant in lines:
-			var txt := String(ln)
+			var raw := String(ln)
+			var txt := Typewriter.strip_marks(raw)   # longueurs et découpage sans les crochets des mots clés
 			longest = maxi(longest, txt.length())
 			var bottom := Counter.BUBBLE_Y + 26.0 + Typewriter.wrap(body, txt, 18, Counter.BUBBLE_W - 28.0).size() * 22.0 + 12.0
 			worst = maxf(worst, bottom)
 			if txt.strip_edges() == "" or bottom > 376.0 or txt.length() > 165:
 				_check("dossier %d : phrase trop longue ou vide" % int(d["id"]), false, "%d car., bas à y=%d : %s" % [txt.length(), int(bottom), txt])
+			var mp := _marks_problem(raw)
+			if mp != "":
+				_check("dossier %d : mots clés du récit" % int(d["id"]), false, mp + " : " + raw)
+		# les mots clés ne vont que dans la bulle du guichet : rien dans la fiche, le registre ni la révélation
+		for key in ["story", "death", "epitaph", "serve_line", "restored_line", "post_reveal", "item_name", "name", "job"]:
+			var v: Variant = d.get(key, "")
+			for s: Variant in (v if v is Array else [v]):
+				if Typewriter.MARK_OPEN in String(s) or Typewriter.MARK_CLOSE in String(s):
+					_check("dossier %d : pas de mot clé hors de la bulle (%s)" % [int(d["id"]), key], false, String(s))
 	print("récits : phrase la plus longue ", longest, " car. | bulle la plus basse : y=", int(worst), " (limite 376)")
+
+	# 9 bis) répliques des fantômes de dossier : mots clés bien formés, aucun dans les pools communs (titre, âmes ordinaires),
+	# grognements et merci tardif fournis (8 répliques par pool commun), jamais de prénom interdit
+	var marked := 0
+	for did in range(100, 115):
+		for kind in BanterData.DOSSIER_POOLS:
+			var special: Dictionary = BanterData.DOSSIER_SPECIAL.get(did, {})
+			for s: Variant in special.get(kind, BanterData.DOSSIER_POOLS[kind]):
+				var mp := _marks_problem(String(s))
+				if mp != "":
+					_check("dossier %d, %s : mots clés" % [did, kind], false, mp + " : " + String(s))
+				if Typewriter.MARK_OPEN in String(s):
+					marked += 1
+				if "Félicie" in String(s) or "Félix" in String(s):
+					_check("dossier %d, %s : prénom interdit" % [did, kind], false, String(s))
+	var commons := {"ARRIVAL": BanterData.ARRIVAL, "MUTTER": BanterData.MUTTER, "FAST": BanterData.FAST, "GRAB": BanterData.GRAB,
+		"TICKLE": BanterData.TICKLE, "PRAISE": BanterData.PRAISE, "WRONG": BanterData.WRONG, "IMPATIENT": BanterData.IMPATIENT,
+		"WAITING": BanterData.WAITING, "THANKS": BanterData.THANKS, "GRUMBLE1": BanterData.GRUMBLE1, "GRUMBLE2": BanterData.GRUMBLE2,
+		"GRUMBLE3": BanterData.GRUMBLE3, "LATE_THANKS": BanterData.LATE_THANKS}
+	for pool_name: String in commons:
+		for s: Variant in commons[pool_name]:
+			if Typewriter.MARK_OPEN in String(s) or Typewriter.MARK_CLOSE in String(s):
+				_check("pool commun %s : pas de mot clé" % pool_name, false, String(s))
+	for pool_name: String in ["GRUMBLE1", "GRUMBLE2", "GRUMBLE3", "LATE_THANKS"]:
+		_check("pool %s : 8 répliques au moins" % pool_name, (commons[pool_name] as Array).size() >= 8, "%d" % (commons[pool_name] as Array).size())
+	for kind in ["grumble1", "grumble2", "grumble3", "late_thanks"]:
+		_check("pool de dossier %s : 8 répliques au moins" % kind, (BanterData.DOSSIER_POOLS[kind] as Array).size() >= 8)
+		# Barnabé ne parle qu'en « Ouaf » et en didascalies, même quand il boude
+		var barnabe := BanterData.line(kind, 102, 7)
+		_check("BanterData.line(%s) répond, âme ordinaire et dossier" % kind,
+			BanterData.line(kind, -1, 7) != "" and BanterData.line(kind, 104, 7) != ""
+			and (barnabe.begins_with("Ouaf") or barnabe.begins_with("(")), barnabe)
+	print("répliques de dossier avec mot clé : ", marked)
 
 	# 10) le « ? » se lit sur le fond crème
 	var red: Color = Sketch.STAMP.darkened(0.22)   # même teinte que `SpiritView.Mark`

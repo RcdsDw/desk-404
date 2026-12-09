@@ -113,6 +113,15 @@ const FLOORS := [
 	 "desc": "On y signe les réincarnations : tu recommences l'immeuble et tu gagnes des Tampons Karmiques, qui augmentent la production pour toujours. Frappe avant d'entrer."
 	}
 ]
+## Légendes au survol des tampons du guichet (9 déc. 2026 : « une légende en hover serait bien »). Ce que ça fait, en peu
+## de mots, chiffres compris, dans la voix du bureau. Gabarits : %d = secondes ou multiplicateur, lus en jeu (Counter).
+const STAMP_TIPS := {
+	"rythme": "Rythme : la récompense de chaque âme est multipliée par ce chiffre. Sers la suivante en moins de %d s, il monte d'un cran.",
+	"rythme_erreur": "Un mauvais objet, et il retombe à zéro.",
+	"affinite": "Affinité : des âmes de la même famille à la suite, Joie et Espoir, ou Regret et Fierté. La récompense grimpe à chacune.",
+	"restaure": "Restauré : un objet réparé à l'Atelier multiplie la production par %d. Le tampon fait le compte à rebours.",
+}
+
 const NAV := {
 	"Atelier": "Les objets brisés y sont recollés par des stagiaires très appliqués. Ils tirent la langue. Ils n'en ont pas.",
 	"Compétences": "La formation continue, payée en Poussière de nostalgie. Aucune attestation ne sera délivrée.",

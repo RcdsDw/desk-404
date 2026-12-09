@@ -15,6 +15,12 @@ const MAX_VOICES_BY: Dictionary = {"type": 4, "type1": 4, "type2": 4, "type3": 4
 const SPREAD_BY: Dictionary = {"type": 0.03, "hover": 0.02, "click": 0.03, "error": 0.015, "ting": 0.02,
 	"fusion": 0.015, "type_return": 0.015, "belt_start": 0.0, "belt_stop": 0.0}
 const AMBIENCE_DB := -12.0
+## Le cycle du décor s'entend : grillons la nuit, oiseaux à l'aube (audio/grillons.wav, audio/oiseaux.wav, faits par
+## tools/make_audio.py --cycle). Deux boucles sur le bus Ambience, discrètes ; leur force suit Background.night_k et la
+## part d'aube du décor (dawn_part), en fondu linéaire ; coupées quand on ne les entend plus, muettes sans l'ambiance.
+const CYCLE_SOUNDS: Array[String] = ["grillons", "oiseaux"]
+const CYCLE_DB: Array[float] = [-21.0, -22.0]   # volume quand le moment est plein (pleine nuit, pleine aube)
+const CYCLE_FADE := 0.5                         # la force ne bouge pas de plus de 0,5 par seconde (fondu de 2 s au plus)
 const SFX_NAMES: Array[String] = [
 	"stamp", "pneu", "ting", "paper", "click", "buy", "error", "fusion", "reveal", "piece",
 	"type1", "type2", "type3", "type_space", "type_return", "whoosh", "hover",
@@ -50,14 +56,21 @@ var _belt_player: AudioStreamPlayer
 var _belt_active: bool = false
 var _belt_speed: float = 0.0
 var _duck_tween: Tween
-var _volumes: Dictionary = {"master": 0.8, "sfx": 0.8, "music": 0.6}
+## Curseurs des Réglages (0..1). « voices » : voix des fantômes ; « ambience » : pluie, vent, bruits de la pièce.
+## L'ambiance avait le niveau de la musique (son bus passait par Music) : même valeur par défaut, même rendu.
+var _volumes: Dictionary = {"master": 0.8, "sfx": 0.8, "music": 0.6, "voices": 1.0, "ambience": 0.6}
 var _last_play: Dictionary = {}    # clé -> date (ms) du dernier départ
 var _started: Dictionary = {}      # lecteur (instance id) -> date (ms) de départ
 var _ambience_tween: Tween
-var _bus_names: Dictionary = {"master": "Master", "sfx": "SFX", "music": "Music"}
+var _cycle_players: Array[AudioStreamPlayer] = []   # grillons, oiseaux (dans l'ordre de CYCLE_SOUNDS)
+var _cycle_k: Array[float] = [0.0, 0.0]             # force entendue de chacun (0..1)
+var _cycle_missing: Array[bool] = [false, false]    # son absent : on ne le cherche plus
+var _bus_names: Dictionary = {"master": "Master", "sfx": "SFX", "music": "Music", "voices": "Voices", "ambience": "Ambience"}
+## Clé du fichier de réglages quand elle diffère du nom du curseur (« voices » y est l'ancien interrupteur oui / non).
+const _CFG_KEYS := {"voices": "voices_volume"}
 ## Chemin des réglages (les tests le détournent pour ne pas toucher aux vrais).
 var settings_path: String = SETTINGS_PATH
-var voices_on: bool = true           # réglage « Voix des fantômes »
+var voices_on: bool = true           # voix des fantômes audibles (curseur « Voix des fantômes » au-dessus de 0)
 var voice_count: int = 0             # sons de voix joués depuis le lancement (outils de dev)
 var voice_last: Dictionary = {}      # le dernier : son, hauteur, niveau (outils de dev)
 var _voice_bank: Array = []          # par registre, les cinq voyelles
@@ -81,7 +94,9 @@ var _voice_hold: int = 0             # respiration : pas de syllabe avant cette 
 func _ready() -> void:
 	_ensure_bus("SFX")
 	_ensure_bus("Music")
-	_ensure_bus("Ambience", "Music")  # suit le curseur Musique et le ducking
+	_ensure_bus("Ambience")  # son propre curseur (avant : routé vers Music) ; il suit toujours le ducking (`_set_duck`)
+	AudioServer.set_bus_send(AudioServer.get_bus_index("Ambience"), "Master")
+	_ensure_bus("Voices")    # voix des fantômes : leur propre curseur
 	_setup_effects()
 	_load_settings()
 	for key: String in _volumes.keys():
@@ -112,6 +127,12 @@ func _ready() -> void:
 	_ambience_player.bus = "Ambience"
 	_ambience_player.volume_db = AMBIENCE_DB
 	add_child(_ambience_player)
+	for i in CYCLE_SOUNDS.size():
+		var cp := AudioStreamPlayer.new()
+		cp.bus = "Ambience"
+		cp.volume_db = -80.0
+		add_child(cp)
+		_cycle_players.append(cp)
 	if Game.has_signal("dossier_restored"):
 		Game.dossier_restored.connect(_on_dossier_restored)
 	_belt_player = AudioStreamPlayer.new()
@@ -171,7 +192,9 @@ func _loop_stream(path: String) -> AudioStream:
 		var wav := stream as AudioStreamWAV
 		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		wav.loop_begin = 0
-		wav.loop_end = wav.data.size() >> 1  # mono 16 bits
+		# fin de boucle en échantillons, d'après la durée : `data` est compressé (QOA) à l'import, sa taille ne compte
+		# pas les échantillons (l'ancien `data.size() >> 1` faisait boucler l'ambiance sur ses ~4 premières secondes)
+		wav.loop_end = int(round(wav.get_length() * float(wav.mix_rate)))
 	return stream
 
 func sfx(sfx_name: String) -> void:
@@ -282,8 +305,51 @@ func _belt_tick(delta: float) -> void:
 		if _belt_player.volume_db < -50.0:
 			_belt_player.stop()
 
+## Force voulue du son du cycle `i` (0..1) : les grillons suivent la nuit, les oiseaux l'aube ; rien sans l'ambiance.
+func cycle_target(i: int) -> float:
+	if not _music_on:
+		return 0.0
+	return clampf(Background.night_k if i == 0 else dawn_part(), 0.0, 1.0)
+
+## Part d'aube (0..1) au moment présent du décor, tirée de ses moments (Background.state_at), comme night_k l'est de la nuit.
+func dawn_part() -> float:
+	var s := Background.state_at(Background.phase)
+	var t: float = s["t"]
+	return (1.0 - t if String(s["m0"]) == "aube" else 0.0) + (t if String(s["m1"]) == "aube" else 0.0)
+
+## Boucle d'un son du cycle. La fin de boucle vient de la durée du son (juste aussi quand l'import le compresse).
+func _cycle_loop(path: String) -> AudioStream:
+	var stream: AudioStream = _load_stream(path)
+	if stream is AudioStreamWAV:
+		var wav := stream as AudioStreamWAV
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wav.loop_begin = 0
+		wav.loop_end = int(roundf(wav.get_length() * float(wav.mix_rate)))
+	return stream
+
+## Grillons et oiseaux : chaque image, leur force glisse vers celle du moment (quelques opérations, rien de plus).
+func _cycle_tick(delta: float) -> void:
+	for i in _cycle_players.size():
+		var p: AudioStreamPlayer = _cycle_players[i]
+		_cycle_k[i] = move_toward(_cycle_k[i], cycle_target(i), CYCLE_FADE * delta)
+		if _cycle_k[i] <= 0.001:
+			if p.playing:
+				p.stop()
+			continue
+		if p.stream == null:
+			if _cycle_missing[i]:
+				continue
+			p.stream = _cycle_loop("res://audio/%s.wav" % CYCLE_SOUNDS[i])
+			if p.stream == null:
+				_cycle_missing[i] = true
+				continue
+		p.volume_db = CYCLE_DB[i] + linear_to_db(_cycle_k[i])
+		if not p.playing:
+			p.play(randf() * p.stream.get_length())   # pas toujours le même début
+
 func _process(delta: float) -> void:
 	_belt_tick(delta)
+	_cycle_tick(delta)
 	if not _music_on or _fading:
 		return
 	var p: AudioStreamPlayer = _players[_cur]
@@ -302,6 +368,7 @@ func duck(on: bool) -> void:
 func _set_duck(db: float) -> void:
 	_duck_db = db
 	_apply_volume("music")
+	_apply_volume("ambience")
 
 func set_volume(bus: String, value: float) -> void:
 	if not _volumes.has(bus):
@@ -318,9 +385,15 @@ func _apply_volume(bus: String) -> void:
 	if idx == -1:
 		return
 	var v: float = _volumes[bus]
+	if bus == "voices":
+		voices_on = v > 0.0
+		if not voices_on:   # curseur à 0 : la phrase en cours se tait aussitôt
+			_voice_live = false
+			for p in _voice_players:
+				p.stop()
 	AudioServer.set_bus_mute(idx, v <= 0.0)
 	var db: float = linear_to_db(maxf(v, 0.0001))
-	if bus == "music":
+	if bus == "music" or bus == "ambience":
 		db += _duck_db
 	AudioServer.set_bus_volume_db(idx, db)
 
@@ -329,15 +402,22 @@ func _load_settings() -> void:
 	if cfg.load(settings_path) != OK:
 		return
 	for key: String in _volumes.keys():
-		_volumes[key] = clampf(float(cfg.get_value("audio", key, _volumes[key])), 0.0, 1.0)
-	voices_on = bool(cfg.get_value("audio", "voices", true))
+		var ck: String = _CFG_KEYS.get(key, key)
+		if cfg.has_section_key("audio", ck):
+			_volumes[key] = clampf(float(cfg.get_value("audio", ck)), 0.0, 1.0)
+	# ancien réglage (interrupteur oui / non, sans curseur) : voix coupées → curseur à 0, voix actives → valeur par défaut
+	if not cfg.has_section_key("audio", "voices_volume") and cfg.has_section_key("audio", "voices"):
+		_volumes["voices"] = 1.0 if bool(cfg.get_value("audio", "voices")) else 0.0
+	voices_on = float(_volumes["voices"]) > 0.0
+	for key: String in _volumes.keys():
+		_apply_volume(key)
 
 func _save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(settings_path)  # conserve les autres sections
 	for key: String in _volumes.keys():
-		cfg.set_value("audio", key, _volumes[key])
-	cfg.set_value("audio", "voices", voices_on)
+		cfg.set_value("audio", _CFG_KEYS.get(key, key), _volumes[key])
+	cfg.set_value("audio", "voices", voices_on)   # l'ancien interrupteur, gardé pour les versions précédentes
 	cfg.save(settings_path)
 
 # --- Voix des fantômes ---------------------------------------------------------
@@ -357,18 +437,19 @@ func _setup_voices() -> void:
 	# anti-empilement par construction : deux lecteurs pour les syllabes (à tour de rôle), un pour le jappement
 	for i in int(MAX_VOICES_BY["voix"]) + int(MAX_VOICES_BY["voix_ouaf"]):
 		var p := AudioStreamPlayer.new()
-		p.bus = "SFX"
+		p.bus = "Voices"   # leur propre curseur (Réglages → « Voix des fantômes »)
 		p.volume_db = VOICE_DB
 		add_child(p)
 		_voice_players.append(p)
 
-## Réglage « Voix des fantômes » (persistant).
+## Voix des fantômes coupées ou rallumées (persistant) : le curseur passe à 0, ou revient à sa valeur par défaut.
 func set_voices(on: bool) -> void:
-	voices_on = on
 	if not on:
-		_voice_live = false
-		for p in _voice_players:
-			p.stop()
+		_volumes["voices"] = 0.0
+	elif float(_volumes["voices"]) <= 0.0:
+		_volumes["voices"] = 1.0
+	_apply_volume("voices")
+	voices_on = on
 	_save_settings()
 
 ## Hachage stable (FNV-1a, 32 bits) : la voix d'un personnage ne change ni d'une partie ni d'une version à l'autre.

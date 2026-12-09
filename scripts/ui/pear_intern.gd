@@ -9,8 +9,8 @@ extends Control
 
 const DIR := "res://art/poire/"
 const PIECES := {
-	"main_appuie": Rect2(825.0, 487.0, 30.0, 48.0),
-	"main_repos": Rect2(825.0, 499.0, 25.0, 36.0),
+	"main_appuie": Rect2(824.0, 494.0, 25.0, 43.0),
+	"main_repos": Rect2(824.0, 500.0, 22.0, 37.0),
 }
 
 var pressing: bool = false     # tenu à jour par le guichet (l'entraînement automatique tourne, le joueur ne tient pas)

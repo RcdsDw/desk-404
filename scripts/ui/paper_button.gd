@@ -86,7 +86,7 @@ func _draw() -> void:
 		fill = Sketch.STAMP.lerp(Sketch.CREAM, 0.74)
 	if disabled:
 		fill = Sketch.PAPER_DARK
-	fill = fill.lerp(Sketch.WHITE, 0.5 * _hover_t)
+	fill = Ui.hover_fill(fill, 0.67 * _hover_t)   # survol commun (Ui.hover_fill) : ivoire, jamais blanc pur
 	var lift := (-2.0 * _hover_t + (2.0 if _down else 0.0)) * (0.0 if Access.reduced_motion else 1.0)
 	var r := Rect2(3.0, 3.0 + lift, size.x - 6.0, size.y - 8.0)
 	# volume V3 (ombre douce à droite et en bas) ; le bouton enfoncé ou désactivé est à plat

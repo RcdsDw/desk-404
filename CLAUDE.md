@@ -42,7 +42,10 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   Tests des boosts (8 déc. 2026), un par mécanique : `capsule_test`, `formulaire_test`, `nuit_test`, `registre_test`,
   `mains_douces_test`, `recyclage_test`, `archives_test`, `affinite_test`, `bourse_test`, `salle_attente_test`, `verrou_test`
   (compétences verrouillées sans leur étage), `migration_test` (sauvegarde v0.2.0 → version 2, remboursements), `dossiers_bonus_test`,
-  `equipement_test`. La suite complète compte 34 scènes, à lancer une par une sur une copie privée.
+  `equipement_test`. Tests du 9 déc. 2026 : `guichet_test` (rythme entre deux âmes, jauge de la poire, colère, mots en rouge,
+  légendes des tampons), `pince_test` (la prise, les ratés, l'envol de l'objet), `papillon_test`, `chat_test` (toilette, caresse),
+  `minijeux_test` (formulaires, fiche égarée), `economie_test` (prime de la main, plus de murs, veilleur, âmes de nuit).
+  La suite complète compte 40 scènes, à lancer une par une sur une copie privée.
   `smoke`, `souls`, `shots` et les bancs `fps_*` ouvrent une fenêtre : sous écran virtuel uniquement, ou sur demande explicite.
 - Tous les tests isolent leur sauvegarde (`SaveManager.save_path = user://test_save.json`) : ne JAMAIS toucher à `user://save.json`.
 - Audio : `py tools/make_audio.py [--all]` (Windows : `py`, pas `python`) régénère `audio/*.wav` ; `--all` inclut musiques et
@@ -167,6 +170,32 @@ garde Poussière, compétences, améliorations du guichet, dossiers ; on gagne d
 **Premier fantôme** (`souls_served == 0`) : réplique d'accueil `BanterData.WELCOME` qui explique le guichet. Aucune consigne écrite à
 l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer deux fois (4 et 7 déc. 2026), ne pas les remettre.
 
+**Ajouts du 9 déc. 2026** (retours de jeu de l'utilisateur, `A-DECIDER.txt` du 9 déc.) :
+- **À la main plus qu'en AFK** : la suivante entre pendant que la précédente repart (jouable ≈ 1,2·d s après le service, le merci
+  reste lisible) ; l'indice s'écrit à 60 car./s, un clic sur la bulle le finit ; tapis plus vif ; prime de la main (§5).
+- **Colère** : passé 0,82 de patience, l'âme se fâche (`Counter.anger_for`, pleine vers 50 s) : visage fâché peint
+  (`art/fantomes/<id>_fache.png`, les 75, au-delà de 0,5), vapeur, joues roses, trépignement ; elle ronchonne toutes les ~10 s en
+  montant d'un cran (`BanterData` grumble1..3) et remercie du bout des lèvres (`late_thanks`). En parlant, elle hoche doucement la
+  tête (`SpiritView.talking`), sans sursaut par syllabe.
+- **Mots en rouge** : `[[mot]]` dans les répliques dites au guichet (récits des dossiers surtout), affiché sans crochets en rouge
+  passé (`Typewriter.draw_marked`) ; deux au plus par réplique (`story_test`), jamais hors de la bulle.
+- **Pince** : elle se place devant l'objet, le tapis s'arrête 0,4 s, elle le serre, le soulève, et l'objet vole jusqu'à l'âme
+  (`ItemFlight`) ; ses ratés se voient (pince qui se ferme dans le vide, objet qui glisse). Un don à la main fait aussi voler l'objet.
+- **Jauge de la poire** : elle montre l'appui (joueur ou stagiaire), pas la vitesse ; le stagiaire appuie en continu.
+- **Nuit** (§2 pour l'image) : ≈ 4 min sur 12 (`DecorData.KEYS` 0,54–0,82), pièce bleutée, la lampe éclaire, reflet de lune,
+  âmes qui luisent, grillons la nuit et oiseaux à l'aube (bus Ambience). Âmes de nuit (hibou, chauve-souris, raton, hérisson) trois
+  fois plus fréquentes la nuit (`Game.soul_weight`). `Background.night_k` (0 jour … 1 nuit) et `dawn_k`.
+- **Mini-jeux** : réparer selon la matière à l'Atelier (`RepairData` : recoller, recoudre, polir, remonter, défroisser ; même
+  déroulé et même gain) ; le papillon de nuit à raccompagner jusqu'à la fenêtre (`Moth`, un par nuit) ; la pile de formulaires à
+  tamponner en rythme (Direction, `FormsView`) et la fiche égarée dans les tiroirs alphabétiques (Archives, `ArchiveView`), dont le
+  signe apparaît sur la ligne d'étage toutes les 15 âmes servies. Gains : `Game.minigame_reward` (§5).
+- **Chat de l'horloge** (`ClockCat`) : bouts de pattes arrière blancs ; le mot « chat » tapé lui fait ouvrir ses yeux jaunes et
+  faire sa toilette (`Background.cat_groom`). Le petit chat brun qui traversait l'écran est retiré.
+- **Interface** : le menu et les Réglages s'ouvrent par-dessus l'écran en cours (l'Atelier reste ouvert dessous) ; cinq curseurs
+  de son (Général, Musique, Ambiance, Effets, Voix des fantômes ; bus `Ambience` et `Voices` à eux) ; toutes les infobulles au style
+  V3 par le thème (`Ui.install_tooltips`, variante « fiche ») ; légendes au survol des tampons Rythme, Restauré, Affinité
+  (`FlavorData.STAMP_TIPS`).
+
 ## 4. Architecture
 Autoloads : `Game` (état, économie, sauvegarde), `Audio`, `Narrator` (jalons `Game.fire(clé)` → notes de service), `SaveManager`.
 Propriétaires de fichiers, API de `Game`, liste des stats autorisées (`prod_mult`, `reward_mult`, `repair_speed_mult`, `repair_cost_mult`,
@@ -181,7 +210,7 @@ Propriétaires de fichiers, API de `Game`, liste des stats autorisées (`prod_mu
 
 ## 5. Formules de l'économie
 Notation : n = niveau, N = nombre de niveaux possédés d'un étage, TK = Tampons Karmiques.
-- **Coût d'un étage** : niveau n coûte `base_cost × COST_SCALE × cost_r^n` (`COST_SCALE = 1,5`). Un lot de k niveaux coûte ce montant ×
+- **Coût d'un étage** : niveau n coûte `base_cost × COST_SCALE × cost_r^n` (`COST_SCALE = 3,5`). Un lot de k niveaux coûte ce montant ×
   `(r^k − 1)/(r − 1)`.
 
 | Étage | base_cost | cost_r | base_prod (/s) |
@@ -190,9 +219,9 @@ Notation : n = niveau, N = nombre de niveaux possédés d'un étage, TK = Tampon
 | Tri Magnétique | 160 | 1,17 | 3 |
 | Atelier | 1 900 | 1,18 | 28 |
 | Tubes | 36 000 | 1,18 | 250 |
-| Archives | 3,2 M | 1,19 | 2 200 |
-| Rêves | 45 M | 1,19 | 19 000 |
-| Amours | 680 M | 1,20 | 160 000 |
+| Archives | 900 K | 1,19 | 2 200 |
+| Rêves | 25 M | 1,19 | 19 000 |
+| Amours | 780 M | 1,20 | 160 000 |
 | Direction | 25 G | 1,20 | 1,4 M |
 
 - **Production d'un étage** : `base_prod × N × 2^floor(N/25)`. **Production totale** : somme des étages × `extra_mult`, avec
@@ -204,7 +233,9 @@ Notation : n = niveau, N = nombre de niveaux possédés d'un étage, TK = Tampon
   l'ouvrir d'un clic ; elle vaut `60 s de production × capsule_value` (Gratitude +0,5 par niveau, n ≤ 5). Dossier 112 : une sur quatre
   contient aussi `20 × multiplicateur de Poussière` PN. Rien ne tombe pendant un récit, quand un écran couvre le guichet, en pause.
 - **Récompense d'une âme servie** : `(2 × (1 + 0,03×TK) + 0,5 × production) × reward_mult × marché × (1 + chain_step × chaîne) × combo
-  × extra × 0,8^erreurs` ; ×0,5 si l'âme s'est impatientée ; dossier 106 : ×1,25 la nuit si elle est servie à la main (pas par le bras).
+  × extra × 0,8^erreurs` ; ×0,5 si l'âme s'est impatientée ; dossier 106 : ×1,25 la nuit, pour toute âme (main, bras, stagiaires).
+  **Prime de la main** : une âme servie à la main rapporte en plus `HAND_SECONDS` (7) s de production, multipliées par tout sauf le
+  Rythme et l'Affinité. Le bras touche les trois quarts du Rythme (`ARM_RHYTHM_SHARE` 0,75).
   `extra` = 1 (objet ordinaire), `1 + 0,5 × fragments` (objet réparé), ×2 de plus pour un dossier. Formulaire de réclamation : la
   première erreur de chaque âme ne compte pas (ni patience ni récompense). Combo : jusqu'à `combo_max` (7 au plus), remis à 0 après une
   erreur (sauf dossier 108) ou `combo_window` s sans âme (15 ; 20 avec le dossier 104). Marché : sinusoïde de ×0,5 à ×1,5 (`market_floor`,
@@ -212,11 +243,14 @@ Notation : n = niveau, N = nombre de niveaux possédés d'un étage, TK = Tampon
   famille (Joie ou Espoir, Regret ou Fierté), plafonnée à `min(2 + floor(Amours/5), 8) + chain_extra` (Âmes Sœurs +1 par niveau, n ≤ 2) ;
   `chain_step` = 0,5 (0,75 avec le dossier 113).
   `reward_mult` : tampon double ×1,06^n (n ≤ 8), chat ×1,05^n (n ≤ 3), dossier 110 ×1,12.
-- **Tapis** : `belt_count = min(12, 6 + floor(âmes/60))`. Vitesse max = `60 × 1,25^niveau moteur` (n ≤ 4 ; le bras ne bride plus le
-  tapis). `arm_accuracy = min(0,97, 0,375 + 0,075 × bras)`. Cornet : écoute auto après 3 s, puis 0,6 s au niveau 2.
+- **Tapis** : `belt_count = min(12, 6 + floor(âmes/60))`. Vitesse max = `90 × 1,25^niveau moteur` (n ≤ 4 ; le bras ne bride plus le
+  tapis), démarrage `lerp(6, 16)`. `arm_accuracy = min(0,97, 0,375 + 0,075 × bras)`. Cornet : écoute auto après 3 s, puis 0,6 s au niveau 2.
   `similar_ratio = 0,25 + 0,45 × min(1, âmes/400)`. Tri Magnétique : dossier 102, un intrus de plus ; Recyclage de Poussière :
   `0,25 × niveau × multiplicateur de Poussière` PN par intrus retiré.
-  Délai entre âmes : cafetière ×0,94^n × 0,5 (étage Tubes), plancher 0,2 (`counter.gd`).
+  Délai entre âmes : cafetière ×0,94^n × 0,5 (étage Tubes), plancher 0,2 (`counter.gd`) ; la suivante est jouable ≈ 1,2·d s après
+  le service. Patience : 30 s × `1 / Game.patience_rate()` (dossier 114 : 0 la nuit, 0,5 le jour, sinon 1).
+- **Mini-jeux** : `Game.minigame_reward(kind, q)` = `q × (2 × récompense de base + s × production)`, s = 30 (papillon), 45
+  (formulaires, fiche), 40 (réparation) ; q = qualité 0..1.
 - **Réparation** : gain de Poussière = `fragments × (4 ordinaire | 8 dossier) × multiplicateur de Poussière × (1 + 0,05 × niveau Atelier)`,
   ×(1 + 0,1 × Mains Douces) si tous les fragments ont été posés à la main sans faux pas. Multiplicateur de Poussière = `pn_gain_mult ×
   (1 + plant_pn × plant_mult)` (plante grasse +0,1 par niveau, ×2 avec le dossier 107). Coût de colle =
@@ -227,9 +261,9 @@ Notation : n = niveau, N = nombre de niveaux possédés d'un étage, TK = Tampon
 - **Prestige** : `TK gagnés = floor((Éclats de la run / 1e6)^0,35 × tk_gain_mult)`. Cycle cosmique : `SE = floor(√(TK du cycle / 20))`.
 - **Amélioration typique** (par niveau) : moteur ×1,25 vitesse (n ≤ 4), tampon double ×1,06, cafetière ×0,94 délai, colle rapide −20 % de
   durée, colle diluée −12 % de coût, classement alphabétique ×1,10 production, tasse fumante ×1,08 production (n ≤ 4), plante grasse
-  +10 % de Poussière (n ≤ 3), dossier 114 ×1,10 production. Les valeurs exactes sont dans les fichiers de données.
+  +10 % de Poussière (n ≤ 3), dossier 114 : +10 % la nuit (`night_prod`), patience figée la nuit et ×2 le jour. Les valeurs exactes sont dans les fichiers de données.
 - Réglages de difficulté : `FloorsData.COST_SCALE`, `cost_r` des étages, `Game.belt_count/belt_max_speed/similar_ratio`, `Counter.PATIENCE_TIME`
-  (30 s), `Counter.WRONG_PENALTY` (0,12), `Game.MANUAL_PROD_SECONDS` (0,5), `Game.DOSSIER_PITY` (85), `Game.FIRST_DOSSIER_PITY` (40), `Game.TK_BONUS` (0,03),
+  (30 s), `Counter.WRONG_PENALTY` (0,12), `Game.MANUAL_PROD_SECONDS` (0,5), `Game.HAND_SECONDS` (7), `Game.DOSSIER_PITY` (125), `Game.FIRST_DOSSIER_PITY` (40), `Game.TK_BONUS` (0,03),
   `Game.CAPSULE_MIN/CAPSULE_MAX` (120/240 s), `Game.CAPSULE_SECONDS` (60), `Game.ARCHIVES_PER_DOSSIER` (0,04).
 
 ## 6. Rythme visé et calibrage
@@ -251,6 +285,13 @@ Non remesuré depuis l'ancien calibrage : Poussière cumulée (≈ 1 400 à 1 h,
 Depuis la refonte du 8 déc. 2026, le bot achète tous les boosts au maximum en 8 h ; seule la Salle d'Attente ne sert à rien à qui ne
 choisit pas. Effet de bord : en 8 h, il sert ≈ 3 100 âmes au lieu de 4 100 (moteur limité à 4 niveaux) et peut gagner ≈ 3 700 TK au lieu
 de 5 400 : le mode Directeur, après l'histoire, est plus lent qu'avant.
+
+**Remesuré le 9 déc. 2026** (guichet plus rapide, prime de la main, plus de murs ; 4 graines) : Atelier 0,45 h, Tubes 0,55-0,60,
+Archives 0,72-0,80, Rêves 1,10-1,15, Amours 1,53-1,73, Direction et coffre 2,12-2,34 h (moyenne 2,23, contre 2,33-2,37 avant).
+D'un étage au suivant, le coût monte de ×25 à ×32 (avant : ×89 aux Archives et ×37 à la Direction, les « deux murs » refusés).
+Gain à la main ÷ gain en AFK, à progression égale : ×2,2 (0-15 min), ×2,3-2,6 (15-30 min), ×2,8-3,0 (30 min-1 h), ×4,2-4,9
+(1-3 h), ×3,6 (3-5 h), ×3,0-3,2 (5-8 h) ; avant, ×1,07 au début (« on en fait 3 4 et après il vaut mieux afk »). En 8 h :
+≈ 4 200 âmes, ≈ 4 750 TK possibles (3 700 avant) : le mode Directeur va plus vite (question posée dans `A-DECIDER.txt`).
 
 ## 7. Narration
 Bible : `docs/NARRATION.md` (ton, personnages, motifs, révélation, fins). Le temps n'est jamais chiffré dans les textes ; l'horloge
@@ -292,8 +333,9 @@ un point dès qu'il est tranché.
 `clues_test`, `looks_test`, `story_test`, `list_reveal_test`, `workshop_test`, `menu_test`, `ui_test`, `a11y_test`, `personas_test`,
 `spirit_test`, `interns_test`, `voice_test`, `audio_test`, `perf_test`, `frame_bench`, `perf_bench`), 0 problème partout où le test
 les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la scène de jeu s'y charge sans erreur.
-Tout `dev/styles/` est hors git (`.git/info/exclude`) : **les sources Python des dessins (`dev/styles/v3_src/`) ne sont pas
-versionnées**, à versionner au prochain commit (sans les planches). Brouillons et sauvegarde d'avant V3 : `dev/styles/reprise/`.
+`dev/styles/` est hors git (`.git/info/exclude`), sauf **les sources Python des dessins (`dev/styles/v3_src/`), suivies depuis le
+9 déc. 2026** (sans `svg/`). Brouillons et sauvegarde d'avant V3 : `dev/styles/reprise/`. Planches et captures du 9 déc. :
+`dev/styles/planches_2026-12-09/`.
 - **Décisions de l'utilisateur (7 déc. 2026)** : Félix meurt en voulant attraper un papillon, sans voir le fossé, et tombe dans un
   ravin ; secret du Directeur d'origine (il a gardé exprès le mot de Félicie pour garder un successeur, et l'avoue) ; fin « porte »
   heureuse pour tous, fin « Directeur » douce-amère (Félix ne reverra pas Félicie avant la relève) ; les deux mentions du chat dans
@@ -309,6 +351,9 @@ versionnées**, à versionner au prochain commit (sans les planches). Brouillons
     (`DecorData.SOUL_SCALE`, jauge de patience à taille fixe) ; fiche d'âme en (18, 238), sous le chat noir.
   - Chat de bureau tigré retiré (« ça fait deux chats, j'aime pas trop ») : l'amélioration « chat » devient « Permis de caresser »
     (caresser le chat noir de l'horloge : ronron, il se tasse sans se réveiller, aucun texte). Textes sobres, en attente de son avis.
+- **Faits le 9 déc. 2026, publiés en v0.4.0** : les 17 réponses de l'utilisateur (§3, « Ajouts du 9 déc. 2026 »), par 16
+  agents sur des copies privées, fusionnés et vérifiés (40 scènes headless). Doigt de la poire refait (l'index qui appuie, choisi sur
+  planche) ; les 75 visages fâchés peints. Choix faits pour lui, à confirmer : `A-DECIDER.txt`.
 - **Faits le 8 déc. 2026, publiés en v0.3.0** (commit `f8a9add`, release avec `Desk404.exe` et `Desk404.x86_64`) :
   - Tapis de la planche, poire pendue, bras actuel, déco sobre (voir §2).
   - « Gisèle Péroné » renommée « **La déléguée** », à la demande de l'utilisateur (« mets un truc plus générique »). Le
@@ -329,24 +374,22 @@ versionnées**, à versionner au prochain commit (sans les planches). Brouillons
     avait été refusé, « incompréhensible par le joueur ».
   - Poire : la main d'os du premier essai (« remets le petit doigt »), `PearIntern`, images `art/poire/`. Elle appuie dès que
     l'Entraînement automatique tourne et que le joueur ne tient pas la poire.
-- Proposé le 8 déc. 2026, en attente de réponse : retirer le petit chat brun qui traverse l'écran au mot « chat » (un deuxième chat,
-  caché, en formes simples).
 - Toutes les animations filmées le 8 déc. 2026 (78 sur 85, en GIF) : `dev/styles/animations/ANIMATIONS.md`, hors git. Défauts relevés
   au tournage : la curiosité du bouton de menu ouvre aussi la Pause café (au 6e clic, sa bulle passe sur le voile du menu) ; le tampon
   CYCLE ACCOMPLI chevauche « Gagnés dans ce cycle » ; le « +3 » de la caresse passe sur la bulle ; à l'écran titre, les phrases se
   chevauchent si on clique vite ; après un don, l'objet reste sur le tapis (à vérifier) ; le papillon de nuit et la feuille de papier
-  sont déjà codés (`ambient_fx.gd`), le papillon passe derrière l'âme.
+  sont déjà codés (`ambient_fx.gd`), le papillon passe derrière l'âme. **Corrigés le 9 déc. 2026** (la nuit, le passage décoratif
+  est la feuille : le vrai papillon est le mini-jeu).
 - **Restes connus** :
   - La bulle de l'âme (x 532..756) couvre l'affiche « Perdu ? » quand l'âme parle ; les rangées 2 et 3 du HUD (y 78..126) passent
     devant le haut de la fenêtre et, avec l'état de la colle, devant la tête du chat ; la plante de bureau achetée (84, 427) est sous
     la fiche pendant les visites. `PERF.md` (section Décor) et `DESCRIPTIFS_V3.md` parlent encore du soupirail et du chat de bureau.
   - Première apparition d'un objet : image chargée d'un coup (+24 à 31 ms sur quelques images en rendu logiciel) ; préchargement en
     arrière-plan à envisager (images « posé » ≈ 26 Mo).
-  - Rythme des âmes inchangé : en fin de partie, la bulle est coupée quand l'âme suivante entre. Mesuré : attendre la lecture coûte
-    43 % d'âmes, un sursis de 1,5 s au plus en coûte 18 %.
+  - Rythme des âmes revu le 9 déc. 2026 : la suivante entre pendant que la précédente repart, et son merci reste lisible.
   - Une bulle de 4 lignes ou plus passe devant le bas de certaines âmes (queue du renard), comme avant ; la queue de la bulle touche
     les notes de Tobias (d112) ; le mot de service cache l'affiche et le bord de la lampe quand il descend.
-  - Curiosités proposées, non codées : papillon de nuit autour de la lampe, un vrai jeudi, sept clics sur les tubes.
+  - Curiosités proposées, non codées : un vrai jeudi, sept clics sur les tubes (le papillon de nuit est un mini-jeu depuis le 9 déc.).
   - Écouter les voix en vrai.
 - Équilibrage des étages 4-8, des compétences et des cycles cosmiques à confirmer en jeu.
 - Animations propres par étage, version mobile, résolutions autres que 16:9.

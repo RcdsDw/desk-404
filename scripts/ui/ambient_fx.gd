@@ -16,11 +16,19 @@ var _fly_on: bool = false
 var _fly_t: float = 0.0
 var _fly_kind: int = 0
 var _fly_y: float = 200.0
+# le hasard de chaque grain, tiré une fois pour toutes (le dessin par image ne fait plus que des sinus)
+var _n1 := PackedFloat32Array()
+var _n2 := PackedFloat32Array()
+var _n3 := PackedFloat32Array()
 
 
 func _init() -> void:
 	size = Vector2(880.0, 720.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for i in DUST_COUNT:
+		_n1.append(Sketch.noise(17.0, i) + 0.5)
+		_n2.append(Sketch.noise(23.0, i) + 0.5)
+		_n3.append(Sketch.noise(29.0, i) + 0.5)
 
 
 func _ready() -> void:
@@ -40,11 +48,13 @@ func _process(delta: float) -> void:
 	elif _t >= _next_event:
 		_fly_on = true
 		_fly_t = 0.0
-		_fly_kind = randi() % 2
+		# la nuit, le vrai papillon (Moth, à raccompagner) tourne autour de la lampe : le passage décoratif est alors la feuille
+		_fly_kind = 1 if Game.is_night() else randi() % 2
 		_fly_y = randf_range(130.0, 360.0)
-	# PERF : mouvements très lents (poussière 2-6 px/s, scintillement) : 15 Hz suffisent, même sur GPU (≈ 60 commandes par redessin)
+	# PERF : redessinée à chaque image pour être fluide (à 15 Hz, les grains sautillaient) : 25 petits disques, le hasard
+	# précalculé, ≈ 25 commandes ; voir perf_bench (AmbientFx) et docs/PERF.md. En rendu logiciel, la cadence de Sketch.
 	_rd += delta
-	if _rd >= maxf(Sketch.redraw_interval, 0.066):
+	if _rd >= Sketch.redraw_interval:
 		_rd = 0.0
 		queue_redraw()
 
@@ -60,9 +70,9 @@ func _draw_dust() -> void:
 	var h: float = DUST_BOTTOM - DUST_TOP.y - 10.0
 	var light: float = 0.3 + 0.7 * Background.lamp_on
 	for i in DUST_COUNT:
-		var n1: float = Sketch.noise(17.0, i) + 0.5
-		var n2: float = Sketch.noise(23.0, i) + 0.5
-		var n3: float = Sketch.noise(29.0, i) + 0.5
+		var n1: float = _n1[i]
+		var n2: float = _n2[i]
+		var n3: float = _n3[i]
 		var speed: float = 2.5 + n3 * 4.0
 		var y: float = DUST_TOP.y + 10.0 + fposmod(n2 * h - _t * speed, h)
 		var spread: float = 24.0 + 130.0 * (y - DUST_TOP.y) / (DUST_BOTTOM - DUST_TOP.y)

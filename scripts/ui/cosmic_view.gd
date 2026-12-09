@@ -11,6 +11,7 @@ const DESC_FS := 16          # description de règle : 16 px, interligne 20 px (
 const DESC_LH := 20.0
 const DESC_W := 560.0
 const STOCK_TEXT := "{se} %d"
+const STAMP_TEXT := "CYCLE ACCOMPLI"
 const CYCLE_TEXT := "Gagnés dans ce cycle : {tk} %d  ·  à gagner : {se} +%d"
 # notes d'explication : les noms y restent écrits, chacun suivi de son icône (l'une des deux est toujours affichée)
 const NOTE_RESET := "Un cycle remet à zéro l'immeuble et les Tampons Karmiques {tk}. Les Sceaux d'Éternité {se} et les règles ci-dessous te suivent."
@@ -138,7 +139,8 @@ func _draw() -> void:
 	# disponible : bouton en relief ; indisponible : à plat, cerne effacé
 	Sketch.rrect(self, CYCLE_BTN, 12.0, Access.paper(fill) if can else fill, Color(ink, 1.0 if can else 0.4), Access.line_w(3.0), 180.0, can)
 	var label := "Lancer le cycle" if _armed <= 0.0 else "Confirmer : tout recommencer ?"
-	Sketch.title(self, label, Vector2(CYCLE_BTN.position.x, CYCLE_BTN.position.y + 38.0), 17, ink if can else Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, CYCLE_BTN.size.x)
+	if _flash <= 0.0:   # pendant le tampon « CYCLE ACCOMPLI », posé sur ce bouton, le libellé s'efface
+		Sketch.title(self, label, Vector2(CYCLE_BTN.position.x, CYCLE_BTN.position.y + 38.0), 17, ink if can else Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, CYCLE_BTN.size.x)
 
 	for i in RulesData.RULES.size():
 		var rule: Dictionary = RulesData.RULES[i]
@@ -169,4 +171,9 @@ func _draw() -> void:
 		var kr: Rect2 = CYCLE_BTN if _kb == 0 else _buy_rect(_kb - 1)
 		Ui.focus_ring(self, kr, 12.0 if _kb == 0 else 9.0, 210.0 + _kb)
 	if _flash > 0.0:
-		Sketch.stamp(self, "CYCLE ACCOMPLI", Vector2(size.x * 0.5, 80.0), 30, Access.alert_col, -0.06)
+		# Tamponné SUR le bouton du cycle : centré à (416, 80), le tampon (y 59..101) recouvrait le total « Sceaux » et la
+		# ligne « Gagnés dans ce cycle » (lignes de base 62 et 92, de x 0 à ~480). Le bouton (332 × 62) le contient entier.
+		var fs := 30
+		while fs > 20 and Ui.title.get_string_size(STAMP_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 18.0 > CYCLE_BTN.size.x - 24.0:
+			fs -= 2
+		Sketch.stamp(self, STAMP_TEXT, CYCLE_BTN.get_center(), fs, Access.alert_col, -0.06)

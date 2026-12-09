@@ -75,6 +75,9 @@ var _drag: Frag = null
 var _grab_off: Vector2 = Vector2.ZERO
 var _grab_from: Vector2 = Vector2.ZERO   # où était le fragment saisi (Mains Douces : un faux pas, c'est le lâcher ailleurs)
 var _kb_frag: Frag = null   # fragment choisi au clavier (alternative au glisser-déposer)
+## Variante de réparation selon la matière de l'objet (RepairData) : recoller garde les fragments, les autres ont un geste.
+var _variant: String = RepairData.RECOLLER
+var _gesture: RepairGesture = null
 var _hits: Array = []       # [Rect2, id] des icônes de monnaie dessinées : leur nom s'affiche au survol
 ## L'image agrandie sort d'un SubViewport transparent : ses couleurs sont déjà multipliées par l'alpha. Les fragments la
 ## dessinent avec ce mélange, sinon les bords doux de l'objet et le halo d'un objet de dossier ressortiraient assombris.
@@ -116,6 +119,10 @@ func _on_job_started(job: Dictionary) -> void:
 func _on_piece_auto(_job: Dictionary) -> void:
 	if _state != State.WORK:
 		return
+	if _gesture != null:
+		_gesture.auto_step()
+		Audio.sfx("piece")
+		return
 	for f in _frags:
 		if is_instance_valid(f) and not f.placed and f != _drag:
 			_set_placed(f, false)
@@ -131,8 +138,10 @@ func _on_piece_auto(_job: Dictionary) -> void:
 
 
 func _on_repair_finished(job: Dictionary, _summary: Dictionary) -> void:
-	if _state != State.WORK or _frags.is_empty():
+	if _state != State.WORK or (_frags.is_empty() and _gesture == null):
 		_rebuild(job, true)
+	if _gesture != null:
+		_gesture.finish_all()
 	for f in _frags:
 		if not f.placed:
 			_set_placed(f, false)
@@ -148,6 +157,10 @@ func _clear() -> void:
 		if is_instance_valid(f):
 			f.queue_free()
 	_frags.clear()
+	if _gesture != null and is_instance_valid(_gesture):
+		_gesture.queue_free()
+	_gesture = null
+	_variant = RepairData.RECOLLER
 	if _sv != null and is_instance_valid(_sv):
 		_sv.queue_free()
 	_sv = null
@@ -192,6 +205,15 @@ func _rebuild(job: Dictionary, all_placed: bool) -> void:
 	if _art_mat == null:
 		_art_mat = CanvasItemMaterial.new()
 		_art_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	# tissu, métal, mécanisme, papier : un geste sur l'objet entier, une étape par fragment du travail
+	_variant = RepairData.variant(_item_id)
+	_gesture = RepairData.make_gesture(_variant)
+	if _gesture != null:
+		_gesture.position = SQ_ORIGIN
+		_gesture.setup(SQ, _tex, UV0, float(SV_SS), _art_mat, _n, done_count, 4111 + _item_id * 613)
+		_frags_root.add_child(_gesture)
+		_state = State.WORK
+		return
 	# découpe déterministe
 	var polys := _make_pieces(_item_id, _n)
 	var rng := RandomNumberGenerator.new()
@@ -416,6 +438,9 @@ func _on_key(event: InputEvent) -> void:
 	if dir == Vector2.ZERO and not acc:
 		return
 	accept_event()
+	if _gesture != null:
+		_gesture.on_key(dir, acc)
+		return
 	if _drag != null:
 		return   # un fragment est tenu à la souris
 	var open_frags := _free_frags()
@@ -443,6 +468,12 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey:
 		_on_key(event)
+		return
+	if _gesture != null:
+		_gesture.on_input(event)
+		if event is InputEventMouseMotion:
+			var over := _gesture.over((event as InputEventMouseMotion).position)
+			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if over else Control.CURSOR_ARROW
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -517,13 +548,15 @@ func _set_placed(f: Frag, notify: bool) -> void:
 func _process(delta: float) -> void:
 	if not Access.reduced_motion:
 		_time += delta
+	if _gesture != null:
+		_gesture.tick(delta)
 	if _state == State.DONE:
 		_fx_t += delta
 		_animate_done()
 		if _fx_t >= DONE_DUR:
 			_clear()
 	elif Game.has_job():
-		if _state == State.EMPTY or _frags.is_empty():
+		if _state == State.EMPTY or (_frags.is_empty() and _gesture == null):
 			_rebuild(Game.current_job, false)
 	elif _state == State.WORK:
 		_clear()
@@ -543,6 +576,8 @@ func _process(delta: float) -> void:
 		_rd_acc = 0.0
 		for f in _frags:
 			f.queue_redraw()
+		if _gesture != null:
+			_gesture.redraw()
 		_fx.queue_redraw()
 		queue_redraw()
 
@@ -567,6 +602,17 @@ func _animate_done() -> void:
 	_frags_root.rotation = r
 	_frags_root.scale = Vector2(s, s)
 	_frags_root.position = c - (c * s).rotated(r)
+
+
+## Étapes faites : fragments posés, ou étapes du geste.
+func _placed_count() -> int:
+	if _gesture != null and is_instance_valid(_gesture):
+		return _gesture.done
+	var c := 0
+	for f in _frags:
+		if is_instance_valid(f) and f.placed:
+			c += 1
+	return c
 
 
 func _all_placed() -> bool:
@@ -607,7 +653,7 @@ func _draw() -> void:
 		State.WORK:
 			_draw_work(interns)
 		State.DONE:
-			Sketch.text(self, "Restauré.", Vector2(24.0, 30.0), 20, Sketch.INK)
+			Sketch.text(self, String(RepairData.DONE_TITLE.get(_variant, "Restauré.")), Vector2(24.0, 30.0), 20, Sketch.INK)
 			Sketch.text(self, "L'objet est prêt à retourner à son propriétaire.", Vector2(24.0, 50.0), 16, Access.soft_col)
 			_draw_interns(interns, false)
 
@@ -624,32 +670,29 @@ func _draw_work(interns: int) -> void:
 	var job: Dictionary = Game.current_job
 	if job.is_empty():
 		return
-	var placed_n := 0
-	for f in _frags:
-		if f.placed:
-			placed_n += 1
+	var placed_n := _placed_count()
 	var assembled: bool = bool(job.get("assembled", false))
 	var progress: float = clampf(float(job.get("progress", 0.0)), 0.0, 1.0)
-	# emplacement fantôme
+	# emplacement fantôme (fragments seulement : un geste montre l'objet entier)
 	if not assembled:
-		if _tex != null:
+		if _tex != null and _gesture == null:
 			draw_texture_rect_region(_tex, Rect2(SQ_ORIGIN, Vector2(SQ, SQ)), Rect2(UV0 * float(SV_SS), Vector2(SQ, SQ) * float(SV_SS)), Color(1, 1, 1, 0.16))
-		Sketch.rrect(self, Rect2(SQ_ORIGIN, Vector2(SQ, SQ)), 6.0, Sketch.CLEAR, Color(Sketch.ACCENT, 0.3), 1.6, 16.0)
-		Sketch.text(self, "Remets les morceaux en place (%d/%d)." % [placed_n, _n], Vector2(24.0, 30.0), 20, Sketch.INK)
+			Sketch.rrect(self, Rect2(SQ_ORIGIN, Vector2(SQ, SQ)), 6.0, Sketch.CLEAR, Color(Sketch.ACCENT, 0.3), 1.6, 16.0)
+		Sketch.text(self, String(RepairData.WORK_TITLE.get(_variant, RepairData.WORK_TITLE[RepairData.RECOLLER])) % [placed_n, _n], Vector2(24.0, 30.0), 20, Sketch.INK)
 		if Game.auto_assemble_blocked():
 			var wait_txt := WAIT_TEXT % [Game.repair_pn_cost(job).format(), Game.pn.format()]
 			# deux lignes à 15 px au plus, plutôt qu'une seule réduite à 12 px (illisible avec de grands nombres) ; elles prennent
 			# la place de la consigne (le message dit déjà de poser les fragments soi-même) et restent au-dessus de l'établi
 			CurrencyIcons.para(self, wait_txt, Vector2(24.0, 50.0), 15, VIEW_SIZE.x - 48.0, Access.alert_col, 0.0, null, _hits)
-		else:
-			# les touches sont listées dans Réglages → Touches, jamais ici
+		elif _gesture == null:
+			# les touches sont listées dans Réglages → Touches, jamais ici ; un geste se comprend sans phrase
 			Sketch.text(self, "Fais glisser chaque fragment sur son emplacement.", Vector2(24.0, 50.0), 16, Access.soft_col)
 		_draw_interns(interns, false)
 		return
 	# recollage en cours : l'en-tête et le temps restant suivent l'état réel de la colle (voir glue_funded)
 	var funded := glue_funded(job)
 	var remain_s: float = Game.repair_duration(job) * (1.0 - progress) * (1.0 if funded else DRY_SLOWDOWN)
-	Sketch.text(self, "Les stagiaires recollent…", Vector2(24.0, 30.0), 20, Sketch.INK)
+	Sketch.text(self, String(RepairData.CREW_TITLE.get(_variant, "Les stagiaires recollent…")), Vector2(24.0, 30.0), 20, Sketch.INK)
 	Sketch.text(self, "Reste environ %s" % _fmt_time(remain_s), Vector2(24.0, 50.0), 16, Access.soft_col)
 	var glue_txt := glue_header(job)
 	CurrencyIcons.text(self, glue_txt, Vector2(24.0, 70.0), CurrencyIcons.fit_size(glue_txt, 16, VIEW_SIZE.x - 48.0), Access.accent_col, HORIZONTAL_ALIGNMENT_LEFT, -1.0, null, _hits)
@@ -704,11 +747,7 @@ func _draw_interns(count: int, working: bool) -> void:
 		return
 	if _crew == null:
 		_crew = InternArt.new()
-	var placed_n := 0
-	for f in _frags:
-		if is_instance_valid(f) and f.placed:
-			placed_n += 1
-	_crew.watch(placed_n, _time)
+	_crew.watch(_placed_count(), _time)
 	var mood := InternArt.Mood.WAIT
 	if working:
 		mood = InternArt.Mood.WORK
@@ -762,7 +801,7 @@ func _draw_sparkles() -> void:
 	if t > 0.9:
 		var a := clampf((t - 0.9) / 0.3, 0.0, 1.0) * clampf((DONE_DUR - t) / 0.5, 0.0, 1.0)
 		if a > 0.05:
-			Sketch.stamp(_fx, "RESTAURÉ", Vector2(560.0, 118.0), 20, Color(Access.alert_col, a), -0.12)
+			Sketch.stamp(_fx, String(RepairData.DONE_STAMP.get(_variant, "RESTAURÉ")), Vector2(560.0, 118.0), 20, Color(Access.alert_col, a), -0.12)
 
 
 func _star(p: Vector2, r: float, col: Color) -> void:

@@ -141,6 +141,6 @@ func _paint_title(ci: CanvasItem) -> void:
 	if not _typer.done and fmod(Time.get_ticks_msec() / 1000.0, 0.7) < 0.4:
 		var w := Ui.title.get_string_size(typed, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x
 		ci.draw_rect(Rect2(38.0 + w, 36.0, 3.0, 26.0), Color(Sketch.INK, 0.6))
-	var fill := Sketch.PAPER_DARK.lerp(Sketch.WHITE, _hover_t)
+	var fill := Ui.hover_fill(Sketch.PAPER_DARK, _hover_t)   # « Fermer » : survol commun, plus de plaque blanche
 	Sketch.rrect(ci, CLOSE_RECT, 10.0, fill, Sketch.INK, Access.line_w(2.4), 72.0)
 	Sketch.text_fit(ci, "Fermer", CLOSE_RECT.position.x + CLOSE_RECT.size.x * 0.5, CLOSE_RECT.position.y + 28.0, 20, CLOSE_RECT.size.x - 20.0, Access.ink_col)

@@ -59,8 +59,12 @@ const BROKEN_CHANCE := 0.22
 const HIDDEN_BRANCH_DOSSIERS := 5
 const COSMIC_TK_STEP := 20.0
 const MANUAL_PROD_SECONDS := 0.5   # une âme servie rapporte 0,5 s de production (réglage d'équilibrage)
-const BELT_BASE_SPEED := 60.0   # px/s, tapis tenu, sans amélioration
-const DOSSIER_PITY := 85       # un Dossier Prioritaire est garanti au bout de tant d'âmes ordinaires
+const HAND_SECONDS := 7.0          # prime de la main : une âme servie à la main (pas par le bras) rapporte en plus 7 s de
+                                   # production (× tampons, cours, Affinité, objet ; pas × Rythme) : la main bat l'automatique
+const ARM_RHYTHM_SHARE := 0.75     # le bras touche les trois quarts du Rythme (Rythme 7 : ×5,5 pour le bras, ×7 à la main)
+const BELT_BASE_SPEED := 90.0   # px/s, tapis tenu, sans amélioration
+const DOSSIER_PITY := 125      # un Dossier Prioritaire est garanti au bout de tant d'âmes ordinaires (85 avant le guichet
+                               # plus vif du 9 déc. 2026 : une âme toutes les ~4 s au lieu de ~7)
 const FIRST_DOSSIER_PITY := 40  # le premier arrive vite (dès l'Atelier) : c'est l'entrée dans l'histoire
 const RECENT_SOULS_MAX := 40
 const SOUL_MILESTONES := [10, 50, 100, 250, 500, 1000, 2500]
@@ -341,6 +345,38 @@ func buy(i: int, count: int) -> bool:
 
 
 # --- Effets d'étages ---------------------------------------------------------
+
+## Vitesse à laquelle la patience d'une âme s'use au guichet (1 : normale, 0 : elle ne s'impatiente pas). Lu par Counter
+## à chaque image. (Point d'entrée commun du 9 déc. 2026 ; le dossier 404 le règle selon le jour et la nuit.)
+## Dossier 114 (le veilleur de nuit) : la nuit, plus aucune impatience ; le jour, la patience dure deux fois plus longtemps.
+func patience_rate() -> float:
+	if not dossiers_done.has(NIGHT_WATCH_DOSSIER):
+		return 1.0
+	return 0.0 if is_night() else 0.5
+
+
+## Âmes de nuit : la nuit, elles passent trois fois plus souvent au guichet (poids lu par SpiritView.pick).
+const NIGHT_SOULS := ["hibou", "chauve_souris", "raton", "herisson"]
+const NIGHT_SOUL_WEIGHT := 3.0
+const NIGHT_WATCH_DOSSIER := 114
+
+
+## Poids de tirage d'une âme ordinaire (`night` : null lit l'heure du décor, sinon true la nuit, false le jour).
+func soul_weight(id: String, night: Variant = null) -> float:
+	var is_n: bool = is_night() if night == null else bool(night)
+	return NIGHT_SOUL_WEIGHT if is_n and id in NIGHT_SOULS else 1.0
+
+
+## Récompense d'un mini-jeu réussi (`kind` : "papillon", "formulaires", "fiche", "reparation" ; `quality` 0..1, la part
+## réussie). Applique les gains et les renvoie : {"ee": BigNum, "pn": BigNum}. Une partie parfaite vaut de 30 à 60 s de
+## production (assez pour valoir le détour, trop peu pour remplacer le guichet).
+func minigame_reward(kind: String, quality: float = 1.0) -> Dictionary:
+	var q := clampf(quality, 0.0, 1.0)
+	var secs: float = float({"papillon": 30.0, "formulaires": 45.0, "fiche": 45.0, "reparation": 40.0}.get(kind, 30.0))
+	var ee := base_soul_reward().mul_f(2.0 * q).add(total_prod().mul_f(secs * q))
+	add_ee(ee)
+	return {"ee": ee, "pn": BigNum.zero()}
+
 
 ## Multiplicateur du délai entre deux âmes (Tubes Pneumatiques : -50 %).
 func spawn_delay_mult() -> float:
@@ -674,14 +710,14 @@ func belt_count() -> int:
 	return clampi(6 + floori(souls_served / 60.0), 6, 12)
 
 
-## Vitesse maximale du tapis (px/s) quand on tient le bouton : 60 px/s, +25 % par niveau du moteur (146 px/s au niveau 4).
+## Vitesse maximale du tapis (px/s) quand on tient le bouton : 90 px/s, +25 % par niveau du moteur (220 px/s au niveau 4).
 func belt_max_speed() -> float:
 	return BELT_BASE_SPEED * stat("belt_speed_mult")
 
 
-## Vitesse de réaction du tapis (plus grand = plus nerveux).
+## Vitesse de réaction du tapis (plus grand = plus nerveux) : 6 sans amélioration, 16 au maximum.
 func belt_accel_rate() -> float:
-	return lerpf(2.0, 12.0, clampf(stat("belt_accel") / 5.0, 0.0, 1.0))
+	return lerpf(6.0, 16.0, clampf(stat("belt_accel") / 5.0, 0.0, 1.0))
 
 
 ## Fiabilité du bras de saisie (0 sans bras) : 45 % au niveau 1, 97 % au niveau 8 (il a repris les Bras Mécaniques).
@@ -733,7 +769,9 @@ func base_soul_reward() -> BigNum:
 ## Sert une âme à la main. info : {emotion:int, impatient:bool, extra:float, mistakes:int, item:int}.
 func serve_soul(info: Dictionary) -> BigNum:
 	var emotion := int(info.get("emotion", -1))
-	# combo « Rythme » (l'Encrier le laisse monter ; le dossier de Léo le fait tenir plus longtemps)
+	var by_arm := bool(info.get("by_arm", false))
+	# combo « Rythme » (l'Encrier le laisse monter ; le dossier de Léo le fait tenir plus longtemps) : le bras le fait
+	# monter comme la main, mais n'en touche que la moitié (ARM_RHYTHM_SHARE)
 	var cmax := maxi(1, floori(stat("combo_max")))
 	combo = mini(combo + 1, cmax) if combo_timer > 0.0 else 1
 	combo_timer = stat("combo_window")
@@ -744,13 +782,17 @@ func serve_soul(info: Dictionary) -> BigNum:
 		chain = 0
 	last_emotion = emotion
 
-	var mult := stat("reward_mult") * market_mult(emotion) * chain_mult() * combo * float(info.get("extra", 1.0))
+	var mult := stat("reward_mult") * market_mult(emotion) * chain_mult() * float(info.get("extra", 1.0))
 	mult *= pow(1.0 - MISTAKE_PENALTY, int(info.get("mistakes", 0)))  # chaque erreur coûte 20 % de la récompense
 	if bool(info.get("impatient", false)):
 		mult *= 0.5
-	if stat("night_reward") > 0.0 and is_night() and not bool(info.get("by_arm", false)):
-		mult *= 1.0 + stat("night_reward")   # dossier d'Hugo : la prime de nuit, pour les âmes servies à la main
-	var reward := base_soul_reward().mul_f(mult)
+	if stat("night_reward") > 0.0 and is_night():
+		mult *= 1.0 + stat("night_reward")   # dossier d'Hugo : la prime de nuit, pour toutes les âmes (main, bras, stagiaires)
+	var rhythm := 1.0 + (combo - 1) * ARM_RHYTHM_SHARE if by_arm else float(combo)
+	var reward := base_soul_reward().mul_f(mult * rhythm)
+	if not by_arm:
+		# prime de la main : ni Rythme ni Affinité (sinon la fin de partie écrase l'automatique)
+		reward = reward.add(total_prod().mul_f(HAND_SECONDS * mult / chain_mult()))
 	add_ee(reward)
 	# Registre des Objets Rendus : chaque objet différent rendu au moins une fois
 	var item := int(info.get("item", -1))

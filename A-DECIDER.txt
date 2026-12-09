@@ -1,56 +1,61 @@
 DESK 404 : CE QUI ATTEND TA DÉCISION
-Mis à jour le 8 déc. 2026. Les planches sont dans dev/styles/planches_finales/ (hors git).
-Tranché le 8 déc. et intégré dans la v0.3.0 : le tableau de la Bourse « en toutes lettres » et la main du premier essai pour
-la poire.
+Mis à jour le 9 déc. 2026, après le chantier de tes 17 réponses : tout ce que tu as tranché est fait et dans le jeu (pas encore
+commité). Restent les points ci-dessous : des choix faits pour toi, à confirmer ou à défaire.
+Les captures sont dans dev/styles/planches_2026-12-09/captures_agents/ (hors git).
 
 
-1. LA POIRE EN AUTOMATIQUE
-   Avec l'Entraînement automatique, le stagiaire tient la poire dès que tu la lâches. Le tapis avance alors à 20 % de sa vitesse
-   maximale par niveau, et à pleine vitesse au niveau 5.
-   1) Il appuie en continu (c'est le cas aujourd'hui).
-   2) Il appuie par petites pressions, plus rapprochées à chaque niveau, et le tapis avance par à-coups. Les objets s'arrêtent
-      entre deux à-coups : ils sont plus faciles à cliquer.
-   → Lequel ?
+1. LE STYLE DES INFOBULLES
+   Toutes les infobulles du jeu (et les légendes des tampons Rythme, Restauré, Affinité) ont un nouveau style, réglé en un seul
+   endroit. Trois variantes capturées en jeu : « fiche » (papier crème, active aujourd'hui), « lilas », « kraft ».
+   Captures : interface_infobulles_fiche.png, _lilas.png, _kraft.png.
+   → Laquelle ?
 
-2. LE MODE DIRECTEUR PLUS LENT
-   Depuis la refonte des boosts, le joueur virtuel sert en 8 h environ 3 100 âmes au lieu de 4 100, et peut gagner environ
-   3 700 Tampons Karmiques au lieu de 5 400. C'est parce que le moteur du tapis s'arrête maintenant au niveau 4. L'histoire, elle,
-   garde sa durée.
-   → On laisse comme ça, ou on compense ?
+2. LA NUIT
+   Elle dure maintenant 4 min sur les 12 de la journée (2 min 30 avant), avec un soir doré et une aube rosée. La pièce bleuit,
+   la lampe devient la vraie lumière, un reflet de lune est sur le mur, les fantômes luisent, on entend des grillons la nuit et
+   des oiseaux à l'aube. J'ai un peu éclairci la nuit proposée pour que les chiffres du haut restent lisibles.
+   Capture : nuit_planche.png (jour, soir, nuit, aube).
+   → L'intensité te va ?
 
-3. LE BONUS DU DOSSIER 404 (l'Anonyme, veilleur de nuit)
-   Aujourd'hui : +10 % de production. C'est utile, mais ça ne lui ressemble pas.
-   Proposition : la nuit, les âmes ne s'impatientent plus, puisqu'il veille.
-   → On garde les +10 %, ou on prend la proposition ?
-
-4. LE CHAT BRUN CACHÉ
-   Il traverse l'écran quand on tape « chat » (voir dev/styles/animations/chat_brun.gif). C'est un deuxième chat, fait de formes
-   simples et pas peint.
-   → Je le retire ?
-
-5. LES TAMPONS RYTHME ET RESTAURÉ
-   Rien en jeu n'explique ces deux tampons du guichet.
-   - Rythme : la récompense est multipliée quand tu sers les âmes à moins de 15 s d'intervalle.
-   - Restauré : la production est doublée pendant 20 s après une réparation à l'Atelier.
-   → On les revoit, avec la même règle que la Bourse (rien qui demande une légende) ?
-
-6. LES DÉFAUTS VUS EN FILMANT LES ANIMATIONS (dev/styles/animations/ANIMATIONS.md)
-   - La curiosité du bouton de menu ouvre aussi la Pause café ; au 6e clic, sa bulle passe par-dessus le menu.
-   - Le tampon CYCLE ACCOMPLI chevauche la ligne « Gagnés dans ce cycle ».
-   - Le « +3 » de la caresse du chat passe sur le texte de la bulle.
-   - À l'écran titre, les phrases se chevauchent si on clique vite sur les âmes.
-   - Après un don, l'objet reste sur le tapis.
-   - Le chat, le ciel et la poussière sont un peu saccadés : ils ne sont redessinés que 10 à 20 fois par seconde.
-   → Je les corrige ?
-
-7. CE QUI A ÉTÉ DÉCIDÉ SANS TOI DANS LA REFONTE DES BOOSTS
-   - Pour garder la durée de l'histoire, les étages 4 à 8 coûtent plus cher. Par exemple, les Archives coûtent 3,2 M au lieu
-     de 440 K, et la Direction 25 G au lieu de 8,5 G. Les dossiers arrivent aussi plus souvent : toutes les 85 âmes au lieu de 140.
-   - Le dossier d'Ines donne l'indice précis dès le début, car le jeu n'a que deux niveaux d'indice.
-   - Le Formulaire de réclamation protège aussi le Rythme lors de la première erreur.
-   - Le bonus de nuit d'Hugo ne compte pas les âmes servies par le bras.
+3. LE VEILLEUR DE NUIT, LE JOUR
+   La nuit : +10 % de production et plus aucune impatience, comme tu l'as demandé. Pour le jour, j'ai choisi : la patience dure
+   deux fois plus longtemps.
    → Ça te va ?
 
-8. LES SOURCES DES DESSINS
-   Les sources Python des dessins (dev/styles/v3_src/) ne sont pas dans git, et c'est la seule copie.
-   → On les ajoute au dépôt ?
+4. LA DOSE DE ROUGE
+   Dans les récits des 15 dossiers, l'objet de chacun est en rouge dans la troisième bulle, plus quelques mots qui comptent
+   pour l'histoire (14h12, comète, bottes rouges, Anonyme, 4h04, papillon de nuit, lampe de poche, ronde…). Deux mots rouges au
+   plus par bulle.
+   → Trop, pas assez, ou bien ?
+
+5. L'ATELIER : QUEL GESTE POUR QUEL OBJET
+   Chacun des 75 objets a sa matière : recoller 23, polir 18, défroisser 15, recoudre 13, remonter 6. Cas limites choisis
+   pour toi : la partition déchirée en quatre, la toupie et la mappemonde restent à recoller ; le sceau de cire et le blason
+   passent à polir ; la valise à recoudre. La couture et les plis sont fins à l'échelle de l'établi.
+   Captures : atelier_recoudre.png, atelier_polir.png, atelier_remonter.png, atelier_defroisser.png.
+   → Les gestes se lisent bien ? Un objet à changer de geste ?
+
+6. LA TOILETTE DU CHAT
+   Quand on tape « chat », il ouvre ses yeux jaunes, se lèche la patte trois fois, puis se rendort. Une seule proposition de
+   poses.
+   Captures : chat_planche_toilette.png, chat_pattes_blanches.png.
+   → Ça te va ?
+
+7. LE PAPILLON DE NUIT
+   Un par nuit, autour de la lampe. Un clic le prend : il suit le pointeur, la lampe l'attire, et on le raccompagne jusqu'à la
+   fenêtre. La nuit, cliquer sur le papillon posé sur la lampe le prend au lieu de faire balancer la lampe.
+   Captures : papillon_lampe.png, papillon_guide.png, papillon_fenetre.png.
+   → Ça te va ?
+
+8. LES MINI-JEUX DES ÉTAGES
+   Un petit signe apparaît sur la ligne de la Direction (une pile de feuilles) et sur celle des Archives (une fiche qui
+   dépasse) toutes les 15 âmes servies, une fois l'étage acheté. Les phrases de fin sont des brouillons.
+   Captures : minijeux_formulaires.png, minijeux_fiche.png, minijeux_signes.png.
+   → Le rythme d'apparition te va ?
+
+9. LE JEU À LA MAIN, ET LE MODE DIRECTEUR
+   Jouer à la main rapporte maintenant environ 2 fois plus que l'AFK au début, 4 à 5 fois au milieu, 3 fois en fin de partie
+   (avant : autant au début). L'histoire garde sa durée (joueur virtuel parfait : 2 h 15, contre 2 h 20 avant).
+   Effet de bord : le mode Directeur va plus vite (en 8 h, 4 750 Tampons Karmiques possibles au lieu de 3 700). Tu avais dit
+   de garder sa durée.
+   → Je le ralentis pour revenir à la durée d'avant ?

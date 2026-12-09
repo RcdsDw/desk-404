@@ -31,7 +31,7 @@ func _new_job(view: WorkshopView) -> bool:
 	Game.current_job = {}
 	Game.job_cancelled.emit()
 	await _wait(0.3)
-	Game.start_job(6, 4, 0, -1)
+	Game.start_job(16, 4, 0, -1)   # tasse ébréchée : vaisselle, donc les fragments
 	for i in 30:
 		if view._frags.size() == 4 and view._state == WorkshopView.State.WORK:
 			return true
@@ -56,7 +56,7 @@ func _ready() -> void:
 	_check("Mains Douces 3 : ×1,3 de Poussière sans faux pas", absf(clean / dirty - 1.3) < 0.0001, "×%.3f" % (clean / dirty))
 	job.erase("clean")
 	_check("un travail sans la marque (sauvegarde d'avant) ne compte pas comme propre", is_equal_approx(Game.repair_pn_gain(job).to_float(), dirty))
-	Game.start_job(6, 4, 0, -1)
+	Game.start_job(16, 4, 0, -1)   # tasse ébréchée : vaisselle, donc les fragments
 	_check("un travail neuf est propre", bool(Game.current_job["clean"]))
 	Game.job_slip()
 	_check("un faux pas le salit", not bool(Game.current_job["clean"]))

@@ -30,6 +30,8 @@ const VERSION_POS := Vector2(1062.0, 702.0)
 var _title_typer := Typewriter.new()
 var _sub_typer := Typewriter.new()
 var _title_layer: DrawLayer
+var _float_label: Label = null    # la réplique qui monte (une seule à la fois, voir `_float`)
+var _float_tween: Tween = null
 var _continue: PaperButton
 var _load_btn: PaperButton
 var _menu_buttons: Array[PaperButton] = []
@@ -45,8 +47,13 @@ var _acc_version: int = -1
 static var _shadow_tex: ImageTexture
 
 
+func _exit_tree() -> void:
+	Ui.uninstall_tooltips()
+
+
 func _ready() -> void:
 	Access.ensure_loaded()
+	Ui.install_tooltips(get_tree().root)   # infobulles au style V3 dès l'écran titre
 	_build_backdrop()
 	_build_queue()
 
@@ -198,8 +205,14 @@ func _on_ghost_pressed(g: SpiritView) -> void:
 		_float(String(BanterData.tickle_line(randi())), g)
 
 
-## Une réplique monte au-dessus de l'âme `g`, sans jamais déborder sur le menu.
+## Une réplique monte au-dessus de l'âme `g`, sans jamais déborder sur le menu. Une seule à la fois : chaque réplique vit
+## 2,8 s ; en cliquant vite, la suivante naissait pendant que la précédente montait encore, et les deux se chevauchaient.
+## La nouvelle remplace donc l'ancienne.
 func _float(text: String, g: SpiritView) -> void:
+	if _float_tween != null and _float_tween.is_valid():
+		_float_tween.kill()
+	if is_instance_valid(_float_label):
+		_float_label.queue_free()
 	var info: Dictionary = SpiritRoster.SOULS.get(g.character_id, {})
 	var tall: float = (info["anchor"] as Vector2).y if not info.is_empty() else 220.0
 	var top := g.position + GROUND - Vector2(0.0, (tall + SpiritView.BASE_LIFT + 34.0) * g.scale.y)
@@ -215,7 +228,9 @@ func _float(text: String, g: SpiritView) -> void:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(label)
 	move_child(label, _title_layer.get_index())   # sous le titre, le menu et les panneaux
+	_float_label = label
 	var tw := create_tween()
+	_float_tween = tw
 	if not Access.reduced_motion:
 		tw.tween_property(label, "position:y", label.position.y - 40.0, 2.4)
 	tw.parallel().tween_property(label, "modulate:a", 0.0, 1.2).set_delay(1.6)

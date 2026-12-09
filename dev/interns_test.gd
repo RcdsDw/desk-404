@@ -223,7 +223,7 @@ func _test_view() -> void:
 		await _wait(0.4)
 		_check("%d niveau(x) d'Atelier : la rangée est dessinée" % n, view._crew != null and view.is_visible_in_tree())
 	# un objet brisé : on pose un fragment, la rangée sursaute
-	Game.start_job(6, 4, 0, -1)
+	Game.start_job(16, 4, 0, -1)   # la tasse ébréchée se recolle (RepairData) : la clé (6) se polit depuis le 9 déc. 2026
 	await _wait(0.5)
 	_check("fragments créés", view._frags.size() == 4, "fragments=%d" % view._frags.size())
 	var before: float = view._crew._kick_at

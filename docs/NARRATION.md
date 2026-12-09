@@ -119,13 +119,14 @@ Vieil homme-registre : une grande barbe de poussière, un pince-nez, des fiches 
 | **14h12** | Montre d'Arthur ; note « le départ de 14h12 » ; tampon de la porte « sortie du personnel : 14h12 » | Heure où la porte s'ouvre une seconde par jour. Arthur l'a manquée. Félicie l'a prise, un jeudi. À la fin de la révélation, l'horloge saute de 4h04 à 14h12. Voulu : Arthur arrive à 14h13 (une minute après le motif 14h12, la porte vient de se refermer), ne pas « corriger » en 14h12. |
 | **Les objets en double** | Notes du Service Doublons ; objets ordinaires avec deux exemplaires ; deux tampons dans le tiroir du guichet | La seconde lampe de poche, dans le coffre : celle de Félicie, laissée exprès. Elle s'allume avec un temps de retard. |
 | **Les tampons** | Tampon « NUMÉRO 404 » usé ; tampon « RETARD EXCUSÉ » « en réparation depuis toujours » | Il n'a jamais été en réparation : le Directeur le gardait au coffre (« Cela aussi a été décidé. Par moi. »). Félix en tamponne le mot de Félicie, pour toutes les fois où elle était en retard ; le Directeur en tamponne le formulaire de Félix. |
-| **« Merci »** | Dossiers 110, 112, 114 (« merci de veiller ») ; note de la déléguée | Mot de Félicie : « Merci d'avoir veillé. » |
+| **« Merci »** | Dossiers 110, 112, 114 (« merci de veiller ») ; souvenirs de Gaspard et de Tobias (« on m'a dit merci », en rouge) ; note de la déléguée | Mot de Félicie : « Merci d'avoir veillé. » |
 | **Le tube n°7** | Notes de Capsule (« hors service »), skill « Ligne Directe » | Il garde le mot de Félicie. Le Directeur l'a fait déclarer hors service et en garde la petite clé ; il l'ouvre lui-même pendant la révélation. |
 | **La porte qui grince** | Dossier 404 (« une porte grinçait : il ne l'a jamais huilée, par fidélité ») ; bruitage du sous-sol | La porte du fond grince comme la porte de service du Grand Magasin Delorme, celle par où le papillon de nuit est entré. |
 | **Le papillon de nuit** | Dossier 404 (« Les papillons de nuit adoraient sa lampe. ») ; celui qui fait la cour à l'ampoule du guichet ; celui qui traverse parfois la pièce | Celui que Félix a voulu raccompagner dehors à 4h04, la lampe braquée sur lui et pas sur ses pieds. Félix l'a attrapé, l'a relâché au fond du ravin. Il va très bien. |
 | **Le thé froid** | Notes du Directeur | Il en prépare une tasse chaque matin pour Félix et n'a jamais osé la descendre. Dans les deux fins, le thé se boit chaud. |
 | **« Retard »** | Toutes les notes sur l'impatience | Tous les dossiers sont des retardataires reçus de nuit par le veilleur. Félicie est toujours en retard, sauf une fois. |
-| **La chaise** | Introduction (« On t'a gardé une chaise. ») | Le veilleur avance une chaise à chaque retardataire. Le Bureau lui en gardait une. |
+| **La chaise** | Introduction (« On t'a gardé une chaise. ») ; Arthur et les grognements des dossiers (« La nuit de mon arrivée, il y avait une chaise pour moi. ») | Le veilleur avance une chaise à chaque retardataire. Le Bureau lui en gardait une. |
+| **La nuit d'arrivée** | Une réplique « mutter » par dossier (sauf Hugo et le 404) : le souvenir de sa première nuit au Bureau, la scène de son `post_reveal` racontée sans dire qui l'a reçu ni parler de lumière | Le joueur relit ces souvenirs après le coffre : c'était lui, chaque fois. |
 | **Le reçu** | Rien avant le coffre | Ligne 12 du stage : les souvenirs du personnel vont au coffre, rendus sur présentation du reçu. Le reçu est rangé avec. |
 
 ---
@@ -419,6 +420,36 @@ Règles communes : ≤ 170 caractères ; le joueur est tutoyé (le « vous » ne
 6. Le fait que le Directeur ne peut pas lui-même franchir la porte.
 7. Les liens entre les 14 dossiers et la lumière (seul le dossier 404 la mentionne explicitement).
 Tout indice reste ambigu et drôle d'abord : le joueur doit sourire au motif avant de le comprendre.
+
+### Bulle du guichet : grognements, merci tardif, mots en rouge (9 déc. 2026)
+- **Grognements** (`BanterData.line("grumble1" | "grumble2" | "grumble3", dossier_id, seed)`) : une âme dont la patience est à bout
+  râle de nouveau à peu près toutes les dix secondes, un cran plus haut à chaque fois. Cran 1 : un soupir poli (« Hm. Non, rien.
+  C'était un soupir de politesse. »). Cran 2 : un agacement (« Je ferais bien une réclamation. Mais il faudrait attendre au
+  guichet. »). Cran 3 : une vraie bouderie comique (« Je m'assois par terre. C'est une grève. Une toute petite. »). Décision de
+  l'utilisateur : « il n'est pas énervé quand on est en retard » ; jamais méchant, jamais triste.
+- **Merci tardif** (`"late_thanks"`) : servie enfin, l'âme remercie du bout des lèvres, bougonne mais sincère (« Merci. Je ne
+  t'en veux plus. Presque plus. Voilà, plus du tout. »).
+- **Pools** : `GRUMBLE1..3`, `LATE_THANKS` (âmes ordinaires, 8 répliques chacun, sans accord de genre) ; `DOSSIER_GRUMBLE` (cran 1),
+  `DOSSIER_GRUMBLE2`, `DOSSIER_GRUMBLE3`, `DOSSIER_LATE_THANKS` (fantômes de dossier, 8 chacun, plus sobres). Variantes par
+  dossier dans `DOSSIER_SPECIAL` : Arthur, Barnabé (« Ouaf » et didascalies, même pour bouder), Léo et le 404 pour les quatre
+  crans ; Elena, Octave, Rosa, Gaspard, Simone et Mathis pour la bouderie et le merci tardif (deux répliques au moins par
+  type, pour qu'une âme qui râle toutes les dix secondes ne se répète pas mot pour mot). Le temps n'y est jamais chiffré.
+- **Les retardataires qu'on fait attendre** : les fantômes de dossier sont tous arrivés de nuit, en retard, et quelqu'un les a reçus
+  sans un mot sur l'heure. Quand c'est à eux d'attendre, ils le rappellent, sans rancune et sans dire qui (« On m'attendait, la
+  première fois. Cette fois, c'est moi qui attends. Chacun son tour. »). Chaque dossier (sauf Hugo, dont la scène passe par la
+  lampe, et le 404, qui recevait les autres) a aussi un souvenir de sa nuit d'arrivée dans ses « mutter », d'après son `post_reveal` : Elena et l'unique paire de mains
+  qui applaudit, Ines et les doigts prêtés, Mireille et la plante en plastique qui fleurit, Adèle et le bouton recousu, Simone qui
+  doit une vue, etc. Jamais la lumière ni la lampe (seul le dossier 404), jamais le veilleur nommé, jamais de genre pour la
+  personne qui les a reçus.
+- **Mots clés en rouge** : dans les données, `[[mot]]` ; à l'affichage, le mot sans crochets, en rouge (`Typewriter.strip_marks`,
+  `mark_ranges`). Seulement dans les textes de la bulle du guichet : `telling` des dossiers et répliques des fantômes de dossier
+  (`DOSSIER_*`, `DOSSIER_SPECIAL`). Jamais dans les fiches (`story`, `death`, `post_reveal`…), les pools communs, les notes ni
+  la révélation (`story_test` le vérifie). Un ou deux mots par réplique au plus, et seulement ce qui compte pour l'histoire :
+  l'objet de chaque dossier dans sa troisième bulle (« ma [[montre à gousset]] »), et les motifs : [[14h12]], [[4h04]],
+  [[papillon de nuit]], [[lampe de poche]], [[ronde]], [[Anonyme]], [[chaise]], [[merci]], [[comète]], [[bottes rouges]].
+  Longueurs et découpage se comptent sans les crochets.
+- **Légendes des tampons** (`FlavorData.STAMP_TIPS`, au survol) : Rythme, Affinité, Restauré ; une ou deux phrases, ce que fait
+  le tampon, chiffre compris, sans nom de touche.
 
 
 ## Note de nommage (décision de l'auteur)

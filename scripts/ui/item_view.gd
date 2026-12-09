@@ -273,5 +273,5 @@ func _dossier_item_name(id: int) -> String:
 		return ""
 	var r = d.by_id(id)
 	if r is Dictionary:
-		return str(r.get("item_name", ""))
+		return Typewriter.strip_marks(str(r.get("item_name", "")))   # mots clés : jamais de crochets à l'écran
 	return ""

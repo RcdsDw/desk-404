@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Synthese de tous les sons de Desk 404 (Python standard uniquement).
 Usage : python3 tools/make_audio.py  -> ecrit audio/*.wav (mono 16 bits).
-Options : --all (musiques et ambiance aussi), --voix (seulement les voix des fantomes, audio/voix_*.wav).
+Options : --all (musiques et ambiance aussi), --voix (seulement les voix des fantomes, audio/voix_*.wav),
+--cycle (seulement les grillons de la nuit et les oiseaux de l'aube, audio/grillons.wav et audio/oiseaux.wav).
 SFX en 44100 Hz ; musiques et ambiance en 22050 Hz."""
 import math
 import multiprocessing
@@ -598,6 +599,108 @@ def write_final_loop(name, x):
     return write_wav(name, [v * g for v in x])
 
 
+# ---------- le cycle : grillons la nuit, oiseaux a l'aube ----------
+# Deux boucles d'ambiance (22050 Hz, comme ambience.wav), sur le bus Ambience : leur volume suit le decor
+# (Background.night_k, Background.dawn_k). Lointaines, filtrees, espacees : on les entend sans les ecouter.
+# Raccord sans clic : chaque evenement a une enveloppe en cloche, et ce qui deborde de la fin (cris, reverberation)
+# est replie sur le debut (wrap_add).
+def bell(u):
+    """Enveloppe en cloche sur 0..1 : nulle aux deux bouts, ni attaque seche ni coupure."""
+    return math.sin(math.pi * u) ** 2
+
+
+def cricket_chirp(f, pulses, rate, pdur, rng):
+    """Un cri de grillon : `pulses` impulsions de sinus (frequence f, a peine glissee), `rate` impulsions par seconde."""
+    step = 1.0 / rate
+    m = int(pdur * SR)
+    out = [0.0] * (int(pulses * step * SR) + m + 4)
+    for k in range(pulses):
+        s = int(k * step * SR)
+        a = 0.75 + 0.25 * math.sin(math.pi * (k + 0.5) / pulses)   # le milieu du cri un peu plus fort
+        ph = rng.uniform(0.0, TAU)
+        for i in range(m):
+            ph += TAU * f * (1.0 + 0.012 * (0.5 - i / m)) / SR
+            out[s + i] += math.sin(ph) * bell(i / m) * a
+    return out
+
+
+def make_grillons():
+    r = random.Random(404)
+    dur = 9.6
+    n = int(dur * SR)
+    x = [0.0] * (n + int(1.5 * SR))
+    # (hauteur, niveau, coupure, cris par seconde, impulsions par cri) : deux grillons pas trop loin, deux au fond
+    voices = ((2750.0, 1.0, 3300.0, 1.35, 4), (3050.0, 0.65, 3100.0, 1.1, 3),
+              (2550.0, 0.36, 2300.0, 1.6, 5), (2900.0, 0.28, 2100.0, 0.9, 3))
+    for f, g, fc, cps, pulses in voices:
+        v = [0.0] * len(x)
+        t = r.uniform(0.05, 0.6)
+        while t < dur - 0.05:
+            if r.random() < 0.18:   # un silence de temps en temps : des trilles espacees, pas un sifflement continu
+                t += r.uniform(0.8, 1.8)
+                continue
+            mix_into(v, cricket_chirp(f * r.uniform(0.995, 1.005), pulses, r.uniform(26.0, 32.0), 0.022, r),
+                     t, g * r.uniform(0.75, 1.0))
+            t += r.uniform(0.85, 1.15) / cps
+        v = lp(lp(v, fc), fc * 1.2)
+        x = [a + b for a, b in zip(x, v)]
+    x = wrap_add(reverb(x, 0.45), n)
+    return write_final_loop("grillons", x)
+
+
+def bird_note(f0, f1, dur, vib=0.0, vibf=0.0, attack=0.25):
+    """Une note d'oiseau : sinus glisse de f0 a f1 (en douceur), vibrato optionnel ; monte en `attack`, puis s'eteint."""
+    m = int(dur * SR)
+    out = []
+    ph = 0.0
+    for i in range(m):
+        u = i / m
+        f = f0 + (f1 - f0) * (0.5 - 0.5 * math.cos(math.pi * u))
+        if vib:
+            f *= 1.0 + vib * math.sin(TAU * vibf * i / SR)
+        ph += TAU * f / SR
+        if u < attack:
+            env = math.sin(0.5 * math.pi * u / attack) ** 2
+        else:
+            env = math.cos(0.5 * math.pi * (u - attack) / (1.0 - attack)) ** 2
+        out.append((math.sin(ph) + 0.12 * math.sin(2.0 * ph)) * env)
+    return out
+
+
+def bird_phrase(kind, rng):
+    """Quelques notes d'un petit oiseau : [(decalage en s, note)]."""
+    j = rng.uniform(0.97, 1.03)
+    if kind == "tiu":      # trois sifflets qui descendent
+        return [(0.17 * k, bird_note(3300 * j - 120 * k, 2500 * j - 120 * k, 0.11)) for k in range(3)]
+    if kind == "tsip":     # deux petits « tsip » qui montent
+        return [(0.21 * k, bird_note(2600 * j, 3400 * j, 0.045, attack=0.3)) for k in range(2)]
+    if kind == "tui":      # « tu-i »
+        return [(0.0, bird_note(2300 * j, 2450 * j, 0.12)), (0.16, bird_note(2900 * j, 3200 * j, 0.10))]
+    return [(0.0, bird_note(2700 * j, 3000 * j, 0.32, vib=0.08, vibf=22.0, attack=0.15))]   # un petit trille
+
+
+def make_oiseaux():
+    r = random.Random(606)
+    dur = 10.8
+    n = int(dur * SR)
+    x = [0.0] * (n + int(1.5 * SR))
+    # deux oiseaux : l'un pas loin (encore dehors, derriere la vitre), l'autre au fond ; de longs silences entre eux
+    birds = ((1.0, 3600.0, ((0.6, "tiu"), (4.3, "tui"), (7.9, "trille"), (8.5, "tsip"))),
+             (0.5, 2500.0, ((2.2, "tsip"), (5.9, "tiu"), (9.4, "tui"))))
+    for g, fc, calls in birds:
+        v = [0.0] * len(x)
+        for t0, kind in calls:
+            for dt, note in bird_phrase(kind, r):
+                mix_into(v, note, t0 + dt + r.uniform(-0.05, 0.05), g * r.uniform(0.8, 1.0))
+        v = lp(lp(v, fc), fc * 1.3)
+        x = [a + b for a, b in zip(x, v)]
+    x = wrap_add(reverb(x, 0.5), n)
+    return write_final_loop("oiseaux", x)
+
+
+CYCLE_JOBS = ["grillons", "oiseaux"]
+
+
 # ---------- voix des fantomes : petites syllabes sans mots ----------
 # Trois registres (grande, moyenne, petite ame) x cinq voyelles, jouees au rythme de l'ecriture des bulles
 # (`Audio.voice_type`), plus deux jappements doux pour le chien du dossier 102. Synthese additive : chaque
@@ -713,6 +816,9 @@ def run_job(job):
     if job == "belt_loop":
         SR = 22050
         return make_belt_loop()
+    if job in CYCLE_JOBS:
+        SR = 22050
+        return globals()["make_" + job]()
     SR = 44100
     if job.startswith("type") and job[-1].isdigit():
         k = int(job[-1])
@@ -725,9 +831,11 @@ def run_job(job):
 if __name__ == "__main__":
     jobs = SFX_JOBS + VOIX_JOBS + ["belt_loop"]
     if "--all" in sys.argv:
-        jobs = ["music1", "music2", "music3", "ambience"] + jobs
+        jobs = ["music1", "music2", "music3", "ambience"] + CYCLE_JOBS + jobs
     if "--voix" in sys.argv:   # seulement les voix des fantomes (les autres fichiers ne sont pas reecrits)
         jobs = VOIX_JOBS
+    if "--cycle" in sys.argv:  # seulement les grillons et les oiseaux (les autres fichiers ne sont pas reecrits)
+        jobs = CYCLE_JOBS
     with multiprocessing.Pool(6) as pool:
         for line in pool.imap_unordered(run_job, jobs):
             print(line, flush=True)

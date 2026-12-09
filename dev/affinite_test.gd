@@ -21,7 +21,8 @@ func _check(label: String, ok: bool, detail: String = "") -> void:
 func _serve(emotion: int) -> float:
 	Game.combo = 0
 	Game.combo_timer = 0.0
-	return Game.serve_soul({"emotion": emotion, "impatient": false, "extra": 1.0, "mistakes": 0, "item": -1}).to_float()
+	# servie par le bras : la prime de la main ne suit pas l'Affinité (9 déc. 2026), la récompense de l'âme, si
+	return Game.serve_soul({"emotion": emotion, "impatient": false, "extra": 1.0, "mistakes": 0, "item": -1, "by_arm": true}).to_float()
 
 
 func _chain_after(seq: Array) -> Array:

@@ -829,10 +829,9 @@ func runtime() -> void:
 	print("  aucune touche Konami / « chat » dans les raccourcis : ", not eaten)
 	if eaten:
 		overlap_problems += 1
-	# mouvements réduits : pas de chat qui court, pas de particules
+	# mouvements réduits : pas de particules (le chat qui courait est retiré : « chat » réveille le chat de l'horloge)
 	Access.reduced_motion = true
 	m._eggs._particles.clear()
-	m._eggs._cat_x = -1000.0
 	for ch in "chat":
 		var ev := InputEventKey.new()
 		ev.keycode = KEY_C
@@ -840,8 +839,8 @@ func runtime() -> void:
 		ev.pressed = true
 		m._eggs._unhandled_key_input(ev)
 	m._eggs.trigger("clock", Vector2(810, 80))
-	var calm: bool = m._eggs._cat_x < -900.0 and m._eggs._particles.is_empty()
-	print("  mouvements réduits : chat qui court = %s, particules = %d → calme = %s" % [m._eggs._cat_x > -900.0, m._eggs._particles.size(), calm])
+	var calm: bool = m._eggs._particles.is_empty()
+	print("  mouvements réduits : particules = %d → calme = %s" % [m._eggs._particles.size(), calm])
 	if not calm:
 		overlap_problems += 1
 	Access.reduced_motion = false

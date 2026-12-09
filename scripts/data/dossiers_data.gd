@@ -18,7 +18,7 @@ const DOSSIERS := [
 		"telling": [
 			"Arthur Pendelton, horloger. À la boutique, quarante pendules sonnaient midi, jamais ensemble. Midi durait un quart d'heure. Le quartier en profitait.",
 			"Ma fille m'invitait à déjeuner pour onze heures. J'arrivais à midi et quart. Le rôti sortait du four à l'instant. Je n'ai jamais fait le rapprochement.",
-			"Je viens pour ma montre à gousset. Elle s'est arrêtée à 14h12. Je suis arrivé ici à 14h13. Je tiens à établir lequel de nous deux retardait.",
+			"Je viens pour ma [[montre à gousset]]. Elle s'est arrêtée à [[14h12]]. Je suis arrivé ici à 14h13. Je tiens à établir lequel de nous deux retardait.",
 		],
 		"bonus": {"stat": "buff_time_mult", "mode": "mul", "value": 1.5}, "bonus_text": "« Restauré » dure 50 % plus longtemps"},
 	{"id": 101, "number": 47, "name": "Elena Rostova", "job": "Pianiste", "age": 52, "emotion": 1, "item_name": "Partition déchirée en quatre",
@@ -35,7 +35,7 @@ const DOSSIERS := [
 		"telling": [
 			"Elena Rostova, pianiste. Je ne répétais que la nuit : le jour, les gens écoutent. Onze ans sur le même morceau. Il était presque prêt.",
 			"Mon public, c'était un ficus. Il ne toussait jamais entre les mouvements. Un soir, j'ai cru qu'il allait applaudir. Le trac m'a emportée à une note de la fin.",
-			"Je cherche ma partition. Elle est en quatre : on s'est disputées. Il reste une note à jouer. Je la connais depuis onze ans. Je préfère vérifier.",
+			"Je cherche ma [[partition]]. Elle est en quatre : on s'est disputées. Il reste une note à jouer. Je la connais depuis onze ans. Je préfère vérifier.",
 		],
 		"bonus": {"stat": "combo_max", "mode": "add", "value": 2.0}, "bonus_text": "Combo maximal +2"},
 	{"id": 102, "number": 108, "name": "Barnabé", "job": "Chien de quartier", "age": 9, "emotion": 3, "item_name": "Balle de tennis mâchouillée",
@@ -53,7 +53,7 @@ const DOSSIERS := [
 		"telling": [
 			"Ouaf. (Il donne la patte, fait le beau, se roule sur le dos. Trois tours : il doit ce numéro à trois cuisines, qui croient chacune l'avoir inventé.)",
 			"(Il te fixe. Il mime un lancer avec le museau. Tu ne bouges pas. Il recommence, plus lentement, comme on explique à un débutant.)",
-			"Ouaf ? (Il pose le museau sur le comptoir. Il cherche sa balle de tennis. Il précise, d'un regard, qu'il ne l'a pas perdue : on a oublié de la relancer.)",
+			"Ouaf ? (Il pose le museau sur le comptoir. Il cherche sa [[balle de tennis]]. Il précise, d'un regard, qu'il ne l'a pas perdue : on a oublié de la relancer.)",
 		],
 		"bonus": {"stat": "magnet_extra", "mode": "add", "value": 1.0}, "bonus_text": "Le Tri Magnétique retire un intrus de plus"},
 	{"id": 103, "number": 215, "name": "Octave Marlin", "job": "Marin", "age": 63, "emotion": 2, "item_name": "Boussole fêlée",
@@ -70,7 +70,7 @@ const DOSSIERS := [
 		"telling": [
 			"Octave Marlin, marin. Quarante traversées, et le mal de mer à chacune. L'équipage n'en a rien su. Un capitaine a le droit d'être vert, pas de le dire.",
 			"À la retraite, j'ai loué un pédalo sur le lac municipal. Pour la première fois, pas de mal de mer. J'aurais dû me méfier. Ne l'ébruitez pas.",
-			"Je viens pour ma boussole. Pas pour le nord : je sais où il est. Mais elle est fêlée, et je tiens à ce que ce soit écrit : c'est la tempête. Pas le pédalo.",
+			"Je viens pour ma [[boussole]]. Pas pour le nord : je sais où il est. Mais elle est fêlée, et je tiens à ce que ce soit écrit : c'est la tempête. Pas le pédalo.",
 		],
 		"bonus": {"stat": "market_top", "mode": "add", "value": 0.25}, "bonus_text": "Les cours de la Bourse montent jusqu'à ×1,75"},
 	{"id": 104, "number": 31, "name": "Léo", "job": "Vieux monsieur", "age": 9, "emotion": 0, "item_name": "Cerf-volant",
@@ -87,7 +87,7 @@ const DOSSIERS := [
 		"telling": [
 			"Léo. Neuf ans, pour la deuxième fois. La première, j'ai trouvé ça trop court. J'ai attendu quatre-vingt-huit ans qu'on me laisse recommencer.",
 			"Pour mes quatre-vingt-dix-sept ans, j'ai soufflé toutes les bougies d'un coup. Mon record. Je n'ai pas goûté le gâteau. Depuis, je ne rate plus un goûter.",
-			"Je viens chercher mon cerf-volant. C'est un sac de courses. Dessus, c'est écrit « sac réutilisable ». Alors je le réutilise. Après, je goûte.",
+			"Je viens chercher mon [[cerf-volant]]. C'est un sac de courses. Dessus, c'est écrit « sac réutilisable ». Alors je le réutilise. Après, je goûte.",
 		],
 		"bonus": {"stat": "combo_window", "mode": "add", "value": 5.0}, "bonus_text": "Le Rythme tient 20 s au lieu de 15"},
 	{"id": 105, "number": 163, "name": "Ines Valcourt", "job": "Poétesse", "age": 44, "emotion": 1, "item_name": "Carnet de poèmes",
@@ -104,7 +104,7 @@ const DOSSIERS := [
 		"telling": [
 			"Ines Valcourt, poétesse. Sur les formulaires, à la ligne « profession », on me demandait toujours la vraie. C'était la vraie.",
 			"Mon dernier alexandrin fait treize pieds. J'ai recompté sur mes doigts : treize. J'en suis restée sans voix. Pour une poétesse, c'est définitif.",
-			"Je voudrais mon carnet de poèmes. Il y a un pied en trop à la dernière page. Je l'enlève et je m'en vais. Sur douze pieds, comme tout le monde.",
+			"Je voudrais mon [[carnet de poèmes]]. Il y a un pied en trop à la dernière page. Je l'enlève et je m'en vais. Sur douze pieds, comme tout le monde.",
 		],
 		"bonus": {"stat": "skip_vague", "mode": "add", "value": 1.0}, "bonus_text": "Chaque âme commence à l'indice précis"},
 	{"id": 106, "number": 77, "name": "Hugo Sérieys", "job": "Astronome amateur", "age": 70, "emotion": 3, "item_name": "Lunette d'astronome",
@@ -120,10 +120,10 @@ const DOSSIERS := [
 		],
 		"telling": [
 			"Hugo Sérieys, astronome amateur. Soixante ans à scruter le ciel. Il m'en reste un torticolis et une comète. C'est un bon rendement.",
-			"Ma comète n'était dans aucun catalogue. Elle met soixante-quatre ans à revenir. J'en avais soixante-dix. J'ai noté la date quand même.",
-			"Il me faut ma lunette d'astronome. L'attente ne me gêne pas : j'ai tout mon temps, à présent. Mais je tiens à la voir venir de loin.",
+			"Ma [[comète]] n'était dans aucun catalogue. Elle met soixante-quatre ans à revenir. J'en avais soixante-dix. J'ai noté la date quand même.",
+			"Il me faut ma [[lunette d'astronome]]. L'attente ne me gêne pas : j'ai tout mon temps, à présent. Mais je tiens à la voir venir de loin.",
 		],
-		"bonus": {"stat": "night_reward", "mode": "add", "value": 0.25}, "bonus_text": "La nuit, une âme servie à la main rapporte 25 % de plus"},
+		"bonus": {"stat": "night_reward", "mode": "add", "value": 0.25}, "bonus_text": "La nuit, chaque âme servie rapporte 25 % de plus"},
 	{"id": 107, "number": 294, "name": "Mireille Aubrac", "job": "Jardinière", "age": 79, "emotion": 0, "item_name": "Arrosoir cabossé",
 		"death": "Emportée par le premier radis de la saison. Elle a eu le temps de le noter : dix-neuf sur vingt.",
 		"epitaph": "Elle plantait un rang de trop, pour les passants.",
@@ -138,7 +138,7 @@ const DOSSIERS := [
 		"telling": [
 			"Mireille Aubrac, jardinière. J'ai gagné trois concours de courges et perdu toutes mes guerres contre les limaces. Avec panache.",
 			"C'est le premier radis de la saison qui m'a emportée. Il avait du caractère. Je lui ai mis dix-neuf sur vingt. Les haricots, eux, ont dû grimper seuls.",
-			"Je viens pour mon arrosoir. Il est cabossé : j'ai voulu m'en servir d'escabeau. Une fois. Mes tomates ont soif, et trop de fierté pour réclamer.",
+			"Je viens pour mon [[arrosoir]]. Il est cabossé : j'ai voulu m'en servir d'escabeau. Une fois. Mes tomates ont soif, et trop de fierté pour réclamer.",
 		],
 		"bonus": {"stat": "plant_mult", "mode": "mul", "value": 2.0}, "bonus_text": "La Plante grasse donne deux fois plus"},
 	{"id": 108, "number": 58, "name": "Rosa « Marteau » Lenoir", "job": "Boxeuse", "age": 46, "emotion": 2, "item_name": "Gant de boxe usé",
@@ -155,7 +155,7 @@ const DOSSIERS := [
 		"telling": [
 			"Rosa Lenoir. « Marteau », c'est mon nom de ring. Je l'ai choisi moi-même : personne n'en proposait. Il sonnait mieux que mon palmarès.",
 			"En vingt ans, personne ne m'a mise KO. Puis un escalier roulant en panne. Je ne l'ai pas vu venir : il ne bougeait pas. J'ai tenu jusqu'au palier.",
-			"Je viens chercher mon gant de boxe, le gauche. Je n'ai jamais raccroché : je tiens à le faire moi-même. Et on ne raccroche pas un seul gant.",
+			"Je viens chercher mon [[gant de boxe]], le gauche. Je n'ai jamais raccroché : je tiens à le faire moi-même. Et on ne raccroche pas un seul gant.",
 		],
 		"bonus": {"stat": "combo_guard", "mode": "add", "value": 1.0}, "bonus_text": "Une erreur ne fait plus tomber le Rythme"},
 	{"id": 109, "number": 186, "name": "Adèle Fontanel", "job": "Couturière", "age": 83, "emotion": 2, "item_name": "Dé à coudre",
@@ -172,7 +172,7 @@ const DOSSIERS := [
 		"telling": [
 			"Adèle Fontanel, couturière. Je reprisais les vestes du quartier. On me payait en café et en confidences. Je dormais peu, mais je savais tout.",
 			"À quatre-vingt-trois ans, j'ai enfilé une aiguille du premier coup. Sans lunettes. Personne pour le voir. Je suis partie de saisissement, et un peu d'agacement.",
-			"Je viens pour mon dé à coudre. Soixante ans sans une piqûre : je ne compte pas commencer. Et si tu as un bouton qui pend, c'est le moment.",
+			"Je viens pour mon [[dé à coudre]]. Soixante ans sans une piqûre : je ne compte pas commencer. Et si tu as un bouton qui pend, c'est le moment.",
 		],
 		"bonus": {"stat": "repair_cost_mult", "mode": "mul", "value": 0.9}, "bonus_text": "Réparations 10 % moins chères"},
 	{"id": 110, "number": 340, "name": "Gaspard Pimprenelle", "job": "Clown d'hôpital", "age": 58, "emotion": 0, "item_name": "Nez de clown",
@@ -189,7 +189,7 @@ const DOSSIERS := [
 		"telling": [
 			"Gaspard Pimprenelle, clown. Recalé au cirque, congédié au cabaret. À l'hôpital, on m'a trouvé nul aussi, mais on a ri. C'est un public généreux.",
 			"Un jeudi, un garçon de six ans m'a montré son tour. Meilleur que le mien. J'ai ri sans pouvoir m'arrêter. Je n'ai même pas eu le temps d'applaudir.",
-			"Il me faut mon nez de clown. J'ai un tour à applaudir, et un clown ne se présente pas en civil. Sans mon nez, on me prendrait pour un visiteur.",
+			"Il me faut mon [[nez de clown]]. J'ai un tour à applaudir, et un clown ne se présente pas en civil. Sans mon nez, on me prendrait pour un visiteur.",
 		],
 		"bonus": {"stat": "reward_mult", "mode": "mul", "value": 1.12}, "bonus_text": "+12 % de récompense des âmes servies"},
 	{"id": 111, "number": 23, "name": "Simone Achard", "job": "Photographe", "age": 66, "emotion": 1, "item_name": "Appareil photo à soufflet",
@@ -206,7 +206,7 @@ const DOSSIERS := [
 		"telling": [
 			"Simone Achard, photographe. Quarante ans de portraits. Je ne figure sur aucun : j'étais toujours du mauvais côté de l'appareil. Le bon, à mon avis.",
 			"Un matin, j'ai dit « Ne bougeons plus ». Par conscience professionnelle, j'ai donné l'exemple. Je tiens la pose depuis. Le client, lui, a fini par bouger.",
-			"Je viens pour mon appareil photo à soufflet. Il reste une vue. Quarante ans de portraits, pas un de moi : celle-là, je la prends à bout de bras.",
+			"Je viens pour mon [[appareil photo à soufflet]]. Il reste une vue. Quarante ans de portraits, pas un de moi : celle-là, je la prends à bout de bras.",
 		],
 		"bonus": {"stat": "rare_soul_chance", "mode": "add", "value": 0.02}, "bonus_text": "+2 % de chance de Dossier Prioritaire"},
 	{"id": 112, "number": 402, "name": "Tobias « Biscotte » Marek", "job": "Musicien de rue", "age": 49, "emotion": 0, "item_name": "Harmonica",
@@ -222,8 +222,8 @@ const DOSSIERS := [
 		],
 		"telling": [
 			"Tobias Marek. Dans le métro, on m'appelle « Biscotte ». Parce que je craque sur les notes aiguës. Ce n'est pas méchant. C'est exact.",
-			"Je connais mes habitués à leurs chaussures. Un matin, pour une paire de bottes rouges, j'ai tenté ma note la plus haute. Elle a tenu. Moi, j'ai craqué.",
-			"Je cherche mon harmonica. Je dois un morceau entier aux bottes rouges, et des excuses aux mocassins du lundi. En musique : c'est plus poli.",
+			"Je connais mes habitués à leurs chaussures. Un matin, pour une paire de [[bottes rouges]], j'ai tenté ma note la plus haute. Elle a tenu. Moi, j'ai craqué.",
+			"Je cherche mon [[harmonica]]. Je dois un morceau entier aux bottes rouges, et des excuses aux mocassins du lundi. En musique : c'est plus poli.",
 		],
 		"bonus": {"stat": "capsule_pn", "mode": "add", "value": 0.25}, "bonus_text": "Une capsule sur quatre contient de la Poussière"},
 	{"id": 113, "number": 91, "name": "Mathis Quéré", "job": "Jeune marié", "age": 29, "emotion": 3, "item_name": "Bague de mariage",
@@ -240,7 +240,7 @@ const DOSSIERS := [
 		"telling": [
 			"Mathis Quéré, jeune marié. Depuis quatre heures, à peu près. J'avais tout prévu, même la pluie. Et tante Odile très loin de l'orchestre.",
 			"Au dîner, j'ai lu mon discours. Quatre pages, d'une seule traite. Il commençait par « Je serai bref ». Je n'ai pas repris mon souffle. Il paraît qu'on a applaudi.",
-			"Je cherche ma bague de mariage. Ma femme me rejoindra. Elle sera en retard : pour une mariée, c'est l'usage. Je lui souhaite soixante ans de retard, au moins.",
+			"Je cherche ma [[bague de mariage]]. Ma femme me rejoindra. Elle sera en retard : pour une mariée, c'est l'usage. Je lui souhaite soixante ans de retard, au moins.",
 		],
 		"bonus": {"stat": "chain_step", "mode": "add", "value": 0.25}, "bonus_text": "L'Affinité ajoute 75 % par cran au lieu de 50 %"},
 	{"id": 114, "number": 404, "name": "Anonyme", "job": "Veilleur de nuit", "age": 67, "emotion": 3, "item_name": "Lampe de poche",
@@ -255,11 +255,11 @@ const DOSSIERS := [
 			"Il a laissé un mot : « Sa lampe est à vous, maintenant. Quelqu'un reprendra la ronde. Merci de veiller. »",
 		],
 		"telling": [
-			"On a écrit « Anonyme ». Ça me va : un bon veilleur de nuit, on ne le remarque pas. Mes rapports tenaient en trois mots : rien à signaler.",
-			"À 4h04, j'ai voulu attraper un papillon de nuit pour le mettre dehors. Je l'éclairais, lui. Pas le fossé, ni le ravin. Dernier rapport : une chose à signaler.",
-			"Je viens pour ma lampe de poche. La ronde n'est pas finie. Si ce n'est pas moi, ce sera quelqu'un : il lui faudra de quoi y voir. Merci d'avance.",
+			"On a écrit « [[Anonyme]] ». Ça me va : un bon veilleur de nuit, on ne le remarque pas. Mes rapports tenaient en trois mots : rien à signaler.",
+			"À [[4h04]], j'ai voulu attraper un [[papillon de nuit]] pour le mettre dehors. Je l'éclairais, lui. Pas le fossé, ni le ravin. Dernier rapport : une chose à signaler.",
+			"Je viens pour ma [[lampe de poche]]. La [[ronde]] n'est pas finie. Si ce n'est pas moi, ce sera quelqu'un : il lui faudra de quoi y voir. Merci d'avance.",
 		],
-		"bonus": {"stat": "prod_mult", "mode": "mul", "value": 1.1}, "bonus_text": "+10 % de production"},
+		"bonus": {"stat": "night_prod", "mode": "add", "value": 0.1}, "bonus_text": "Nuit : +10 %, nulle impatience. Jour : patience ×2"},
 ]
 
 

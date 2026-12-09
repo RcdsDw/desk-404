@@ -30,7 +30,6 @@ var _bubble_pos: Vector2 = Vector2.ZERO
 var _bubble_t: float = 0.0
 var _bubble_rect: Rect2 = Rect2()
 var _particles: Array[Dictionary] = []
-var _cat_x: float = -1000.0
 var _keys: Array[int] = []
 var _typed: String = ""
 var _desk_zones: Dictionary = {}   # id → [achat, zone]
@@ -104,7 +103,7 @@ func trigger(id: String, pos: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
-	var active := _bubble_t > 0.0 or not _particles.is_empty() or _cat_x > -900.0
+	var active := _bubble_t > 0.0 or not _particles.is_empty()
 	if not active:
 		return
 	_bubble_t = maxf(_bubble_t - delta, 0.0)
@@ -118,10 +117,6 @@ func _process(delta: float) -> void:
 		p["v"] = (p["v"] as Vector2) + Vector2(0.0, 380.0 if p["kind"] == "ghost" else 160.0) * delta
 		p["p"] = (p["p"] as Vector2) + (p["v"] as Vector2) * delta
 		i += 1
-	if _cat_x > -900.0:
-		_cat_x += 260.0 * delta
-		if _cat_x > SCREEN.x + 80.0:
-			_cat_x = -1000.0
 	fx.queue_redraw()
 
 
@@ -140,8 +135,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_typed = (_typed + char(event.unicode).to_lower()).right(8)
 		if _typed.ends_with("chat"):
 			_typed = ""
-			if not Access.reduced_motion:
-				_cat_x = -60.0
+			# le chat noir de l'horloge ouvre ses yeux jaunes et fait sa toilette (plus de chat qui traverse l'écran)
+			Background.cat_groom()
 			trigger("word_chat", Vector2(SCREEN.x * 0.5, 640.0))
 
 
@@ -168,8 +163,6 @@ func _paint(ci: CanvasItem) -> void:
 			ci.draw_circle(pos + Vector2(2.0, -1.0), 1.1, Color(Sketch.INK, col.a))
 		else:
 			ci.draw_circle(pos, float(p["r"]), col)
-	if _cat_x > -900.0:
-		_paint_cat(ci, Vector2(_cat_x, 700.0))
 	if _bubble_t > 0.0 and _bubble_text != "":
 		_paint_bubble(ci)
 
@@ -226,18 +219,3 @@ func _paint_bubble(ci: CanvasItem) -> void:
 	for ln: String in lines:
 		ci.draw_string(Ui.body, Vector2(rect.position.x + 12.0, ty), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(Access.text_col(Sketch.INK), alpha))
 		ty += 21.0
-
-
-## Un chat qui traverse l'écran en courant (mot « chat » tapé au clavier).
-func _paint_cat(ci: CanvasItem, at: Vector2) -> void:
-	var t := Time.get_ticks_msec() / 1000.0
-	var col := Sketch.WOOD.darkened(0.1).lerp(Sketch.STONE, 0.4)
-	Sketch.shape(ci, Transform2D(0.0, at) * Sketch.ellipse_pts(Vector2(0.0, -22.0), 30.0, 13.0, 14), col, Sketch.INK, 2.0, 9.0, 0.3)
-	Sketch.shape(ci, Transform2D(0.0, at) * Sketch.ellipse_pts(Vector2(32.0, -32.0), 11.0, 10.0, 12), col, Sketch.INK, 2.0, 10.0, 0.3)
-	for ex in [26.0, 38.0]:
-		ci.draw_colored_polygon(PackedVector2Array([at + Vector2(ex - 4.0, -39.0), at + Vector2(ex, -50.0), at + Vector2(ex + 4.0, -39.0)]), col)
-	ci.draw_polyline(PackedVector2Array([at + Vector2(-30.0, -24.0), at + Vector2(-46.0, -34.0 + sin(t * 14.0) * 4.0), at + Vector2(-52.0, -48.0)]), Color(Sketch.INK, 0.7), 4.0, true)
-	for k in 4:
-		var phase := t * 18.0 + k * 1.6
-		var lx := at.x + (-18.0 if k % 2 == 0 else 18.0)
-		ci.draw_line(Vector2(lx, at.y - 12.0), Vector2(lx + sin(phase) * 9.0, at.y + (0.0 if cos(phase) > 0.0 else -4.0)), Color(Sketch.INK, 0.8), 3.0, true)
