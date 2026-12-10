@@ -90,13 +90,29 @@ const MATTER := {
 	114: POLIR,      # Lampe de poche
 }
 
-## En-tête pendant le geste (%d/%d : étapes faites / étapes).
+## En-tête pendant le geste, sous le nom de l'objet : ce qu'il lui faut, en deux mots (les étapes sont des pastilles).
 const WORK_TITLE := {
-	RECOLLER: "Remets les morceaux en place (%d/%d).",
-	RECOUDRE: "Recouds la déchirure (%d/%d).",
-	POLIR: "Fais briller le métal (%d/%d).",
-	REMONTER: "Remonte le mécanisme (%d/%d).",
-	DEFROISSER: "Lisse les plis (%d/%d).",
+	RECOLLER: "à recoller",
+	RECOUDRE: "à recoudre",
+	POLIR: "à polir",
+	REMONTER: "à remonter",
+	DEFROISSER: "à défroisser",
+}
+## L'outil que les stagiaires passent sur l'objet pendant les finitions (image de art/atelier/) ; "" : aucun.
+const CREW_TOOL := {
+	RECOLLER: "outil_pinceau",
+	RECOUDRE: "outil_aiguille",
+	POLIR: "outil_chiffon",
+	REMONTER: "",
+	DEFROISSER: "outil_fer",
+}
+## Ce qui est posé sur l'établi à côté de l'objet (image de art/atelier/) ; "" : rien de plus que le pot de colle.
+const BENCH_PROP := {
+	RECOLLER: "",
+	RECOUDRE: "bobine",
+	POLIR: "",
+	REMONTER: "burette",
+	DEFROISSER: "",
 }
 ## En-tête pendant le travail des stagiaires (après le geste).
 const CREW_TITLE := {
@@ -123,6 +139,12 @@ const DONE_STAMP := {
 }
 
 
+## PROTOTYPES (propositions du 10 déc. au soir, éteints par défaut) : un autre geste pour recoudre ("suivre",
+## "repriser") ou pour défroisser ("main", "presse"). "" : les gestes du jeu. Un seul réglage, posé par la scène de film ;
+## après le choix de l'auteur, il ne restera que le geste retenu et ce réglage disparaîtra.
+static var proto: String = ""
+
+
 static func variant(item_id: int) -> String:
 	return String(MATTER.get(item_id, RECOLLER))
 
@@ -131,11 +153,28 @@ static func variant(item_id: int) -> String:
 static func make_gesture(v: String) -> RepairGesture:
 	match v:
 		RECOUDRE:
+			if proto == "suivre":
+				return RepairRecoudreSuivre.new()
+			if proto == "repriser":
+				return RepairRecoudreRepriser.new()
 			return RepairRecoudre.new()
 		POLIR:
 			return RepairPolir.new()
 		REMONTER:
 			return RepairRemonter.new()
 		DEFROISSER:
+			if proto == "main":
+				return RepairDefroisserMain.new()
+			if proto == "presse":
+				return RepairDefroisserPresse.new()
 			return RepairDefroisser.new()
 	return null
+
+
+## L'outil que les stagiaires passent sur l'objet pendant les finitions (celui du geste en cours, prototypes compris).
+static func crew_tool(v: String) -> String:
+	if v == DEFROISSER and proto == "main":
+		return "main_plate_nue"
+	if v == DEFROISSER and proto == "presse":
+		return ""
+	return String(CREW_TOOL.get(v, ""))

@@ -156,6 +156,9 @@ func _paint_row(ci: CanvasItem) -> void:
 	var ink := Sketch.INK           # cernes
 	var text := Access.ink_col      # textes (plus sombres en contraste élevé)
 	var unlocked := Game.is_unlocked(index)
+	if Ui.tiroirs:   # prototype « Tiroirs » (proposition non validée) : la rangée est un tiroir du classeur bleu
+		_paint_row_tiroir(ci, data, unlocked)
+		return
 	var room_fill := Access.paper(Sketch.CREAM) if unlocked else Sketch.PAPER_DARK   # verrouillé : le creux des boutons au repos
 	# pièce ouverte : carte en relief comme les lignes d'Améliorations ; étage verrouillé : à plat
 	Sketch.rrect(ci, Rect2(3.0, 3.0, ROW_SIZE.x - 6.0, ROW_SIZE.y - 6.0), 10.0, room_fill, ink, Access.line_w(2.6), 40.0 + index, unlocked)
@@ -192,6 +195,52 @@ func _paint_row(ci: CanvasItem) -> void:
 	Sketch.text_fit(ci, ("Acheter ×%d" % count) if Game.buy_amount > 0 else ("Max ×%d" % count), bcx, BTN.position.y + 22.0, 17, BTN.size.x - 16.0, text)
 	var cost_col := text if afford else Access.alert_col
 	CurrencyIcons.text_fit(ci, "{ee} %s" % cost.format(), bcx, BTN.position.y + 43.0, 17, BTN.size.x - 16.0, cost_col, null, _hits)
+
+
+## Prototype « Tiroirs » (Ui.tiroirs) : la rangée est un tiroir du classeur bleu de la pièce. Le texte est sur
+## l'étiquette crème glissée dans la façade ; les stagiaires restent en haut à droite, sur le métal ; le bouton d'achat
+## est la poignée ocre (même zone de clic `BTN`). Mêmes textes, mêmes places, mêmes tailles. Tout reste dans le rect
+## de la rangée (cuisson).
+func _paint_row_tiroir(ci: CanvasItem, data: Dictionary, unlocked: bool) -> void:
+	var text := Access.ink_col
+	var front := Rect2(3.0, 3.0, ROW_SIZE.x - 6.0, ROW_SIZE.y - 6.0)
+	if not unlocked:
+		# tiroir fermé à clé : métal terne, pas d'étiquette, un trou de serrure à côté des mots
+		Ui.draw_drawer(ci, front, 40.0 + index, true)
+		Ui.draw_keyhole(ci, Vector2(32.0, 52.0))
+		var prev: Dictionary = FloorsData.FLOORS[index - 1]
+		Sketch.title(ci, "Étage verrouillé", Vector2(54.0, 48.0), 19, text)
+		Sketch.text(ci, "Requiert : %s niv. 1" % prev["short"], Vector2(54.0, 74.0), 17, text)
+		return
+
+	var lvl := Game.levels[index]
+	var count := Game.buy_count(index)
+	var cost := Game.floor_cost(index, count)
+	var afford := Game.ee.gte(cost)
+
+	Ui.draw_drawer(ci, front, 40.0 + index)
+	Ui.draw_label(ci, Rect2(9.0, 9.0, 201.0, 90.0), 44.0 + index)
+	Sketch.text(ci, data["short"], Vector2(17.0, 27.0), 15, Access.soft_col)
+	ci.draw_multiline_string(Ui.title, Vector2(17.0, 48.0), data["name"], HORIZONTAL_ALIGNMENT_LEFT, 188.0, 16, 2, text)
+	# le niveau en encre délavée, la production en encre : c'est elle qu'on lit
+	var lvl_txt := "Niv. %d  ·  " % lvl
+	Sketch.text(ci, lvl_txt, Vector2(17.0, 91.0), 17, Access.soft_col)
+	var lvl_w := Ui.body.get_string_size(lvl_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+	var prod := Game.floor_prod(index).mul_f(Game.extra_mult())
+	CurrencyIcons.text(ci, "{ee} %s/s" % prod.format(), Vector2(17.0 + lvl_w, 91.0), 17, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, null, _hits)
+
+	# stagiaires squelettes et leur vague à l'achat : inchangés
+	var t := (1.0 - _bounce) * WAVE_T if _bounce > 0.001 else WAVE_T
+	for k in mini(lvl, 5):
+		var u := clampf((t - k * WAVE_STEP) / WAVE_HOP, 0.0, 1.0)
+		_skull(ci, Vector2(246.0 + k * 20.0, 24.0 - 8.0 * sin(PI * u) * (1.0 - 0.45 * u)), float(k))
+
+	# la poignée : ocre, gros cerne et ombre si on peut payer ; métal terne, à plat, cerne fin et prix en brique sinon
+	var lift := _hover_t if afford else 0.0
+	Ui.draw_handle(ci, BTN, afford, lift, 50.0 + index)
+	var bcx := BTN.position.x + BTN.size.x * 0.5
+	Sketch.text_fit(ci, ("Acheter ×%d" % count) if Game.buy_amount > 0 else ("Max ×%d" % count), bcx, BTN.position.y + 23.0 - lift, 17, BTN.size.x - 20.0, text)
+	CurrencyIcons.text_fit(ci, "{ee} %s" % cost.format(), bcx, BTN.position.y + 44.0 - lift, 18, BTN.size.x - 20.0, text if afford else Access.alert_col, null, _hits)
 
 
 ## Le petit crâne d'un stagiaire : la même image V3 que dans l'Atelier (voir InternArt), centrée un peu sous `p` comme

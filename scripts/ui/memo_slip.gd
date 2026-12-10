@@ -25,6 +25,10 @@ var _closing: bool = false
 var _h: float = 80.0
 var _lines := PackedStringArray()   # texte déjà découpé (calculé une fois par note, pas à chaque image)
 var _acc_version: int = Access.version
+# [etages] prototype : la place du haut. C'est TOP_X, sauf si une marque d'étage arrive dessous (FloorMarks.note_x) :
+# la note se pose alors à côté (`_top_goal`), et y reste jusqu'à ce qu'elle remonte.
+var _top_x: float = TOP_X
+var _top_goal: float = TOP_X
 var _slide: float = 0.0:          # 0 = rangé hors de l'écran, 1 = posé
 	set(value):
 		_slide = value
@@ -53,7 +57,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _rest_pos() -> Vector2:
-	return Vector2(SIDE_X, SIDE_Y) if dock_overlay else Vector2(TOP_X, REST_Y)
+	return Vector2(SIDE_X, SIDE_Y) if dock_overlay else Vector2(_top_x, REST_Y)
 
 
 func _place() -> void:
@@ -80,6 +84,10 @@ func show_memo(from_text: String, body: String, hold: float = 8.0) -> void:
 	_lines = CurrencyIcons.wrap_lines(body, FS, W - 2.0 * PAD)   # un gain s'écrit avec l'icône de sa monnaie (« {ee} +12 »)
 	_h = PAD + (22.0 if from_text != "" else 0.0) + _lines.size() * LH + PAD
 	size = Vector2(W, _h)
+	# [etages] prototype : la note ne tombe pas sur une marque d'étage en train d'arriver, elle se pose à côté
+	_top_goal = FloorMarks.note_x(TOP_X, W, REST_Y + _h) if Background.decor_progress else TOP_X
+	_top_x = _top_goal
+	# [etages] fin
 	_typer.start(body, 0.55, 36.0, false)
 	_closing = false
 	if _tween:
@@ -97,6 +105,13 @@ func _process(delta: float) -> void:
 	if visible:
 		var typing := not _typer.done
 		_typer.tick(delta)
+		# [etages] prototype : une marque d'étage arrive sous la note déjà posée : la note glisse à côté, et y reste
+		if Background.decor_progress and not dock_overlay:
+			var want := FloorMarks.note_x(TOP_X, W, REST_Y + _h)
+			if not is_equal_approx(want, TOP_X):
+				_top_goal = want
+			_top_x = _top_goal if Access.reduced_motion else move_toward(_top_x, _top_goal, delta * 520.0)
+		# [etages] fin
 		_place()
 		# la fiche est immobile une fois écrite : plus de redessin (le glissement ne fait que bouger le nœud), sauf si le
 		# contraste élevé vient d'être basculé

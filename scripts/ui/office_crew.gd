@@ -1,0 +1,623 @@
+class_name OfficeCrew
+extends Control
+## PROTOTYPE (10 déc. 2026, éteint par défaut : `OfficeCrew.enabled`, à mettre à vrai AVANT de créer la scène du jeu).
+## Les stagiaires squelettes dans le bureau du guichet : les mêmes pantins de papier que ceux de l'Atelier (têtes, bras
+## et ombre de `art/atelier/`), démontés pour marcher et travailler (`art/bureau/`, table `OfficeCrewData`, source
+## dev/styles/v3_src/export_bureau.py), plus petits (`size_k`), animés par le code.
+##   - La vie du bureau : de temps en temps, un stagiaire vient faire une petite chose (arroser la plante, balayer devant
+##     le guichet, épousseter l'horloge, resserrer le tuyau, astiquer la lampe ou la plaque). Plus il y a de petits
+##     crânes dans l'Immeuble (`crew_count`), plus c'est fréquent et varié (`interval`, `AMBIENT`). Une seule à la fois.
+##   - La pose des marques des étages (`FloorMarks.placer`, si `Background.decor_progress`) : un à trois stagiaires
+##     viennent poser ou construire la marque, qui n'apparaît qu'une fois posée.
+## D'où ils viennent : en hauteur, ils descendent des étages par le plafond, sur une nacelle ; au guichet, ils arrivent
+## par la gauche et longent la façade ; pour le pot de colle, posé sur le plateau, un stagiaire monte de derrière le
+## guichet (tout ce qui est sous `DecorData.CUT` est caché par le meuble). Rien ne passe devant l'âme, sa bulle, sa
+## fiche, le tapis ni la poire ; seul le pot de colle se pose tout près de l'âme, entre elle et la fiche.
+## Deux plans, comme les marques : « fond » (au mur, derrière l'âme : enfant de Background) et « devant » (la façade du
+## guichet : enfant de Counter). Rien n'est dessiné tant que personne n'est là ; pendant une action, quelques dizaines de
+## rectangles texturés par image. La nuit, la pièce les teinte. Mouvements réduits : aucune action, les marques se
+## posent seules.
+
+## Vitesse de marche (px/s), balancement (allers-retours par seconde), montée à l'escabeau, course de la nacelle.
+const WALK := 84.0
+const WALK_HZ := 2.1
+const CLIMB := 46.0
+const HOIST := 120.0
+const FLOOR_Y := 571.0     # le pied de la façade du guichet : les stagiaires y marchent, devant le guichet
+const DOOR_X := -26.0      # ils entrent et sortent par la gauche
+const TOP_Y := -34.0       # la nacelle attend au-dessus du plafond
+const SLOT := 44.0         # écart entre deux stagiaires sur la nacelle, à la taille de l'Atelier (× size_k)
+## Les petites actions de la vie du bureau : [nom, nombre de petits crânes à partir duquel elle peut arriver].
+const AMBIENT := [["plante", 1], ["balai", 5], ["horloge", 10], ["tuyau", 15], ["lampe", 22], ["plaque", 30]]
+## Entre deux actions (s) : au tout début, et avec tous les crânes de l'Immeuble (40).
+const GAP_FIRST := 110.0
+const GAP_FULL := 26.0
+const CREW_FULL := 40
+
+## Le seul réglage : allumé ou éteint.
+static var enabled: bool = false
+## Taille des stagiaires dans la pièce (1 = ceux de l'Atelier, 70 px).
+static var size_k: float = 0.8
+## Rythme de la vie du bureau (1 = le rythme mesuré ; 2 = deux fois plus souvent).
+static var pace: float = 1.0
+## Journal des actions jouées (tests, captures) : [nom, nombre de stagiaires].
+static var journal: Array = []
+
+static var _planes: Dictionary = {}      # plan -> OfficeCrew vivant
+static var _shows: Array = []            # les actions en cours
+static var _next_in: float = 24.0        # délai avant la prochaine petite action (s)
+static var _last: String = ""
+static var _tex: Dictionary = {}
+static var _rng := RandomNumberGenerator.new()
+
+var plane: String = "fond"
+var _drawn: bool = false
+
+
+func _init(p: String = "fond") -> void:
+	plane = p
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	size = Vector2(880.0, 720.0)
+	clip_contents = true   # rien ne déborde sur la colonne de droite
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+func _ready() -> void:
+	_planes[plane] = self
+	if plane == "fond":
+		_shows.clear()
+		_next_in = 24.0
+		FloorMarks.placer = OfficeCrew.place_mark
+
+
+func _exit_tree() -> void:
+	if _planes.get(plane) == self:
+		_planes.erase(plane)
+		if plane == "fond":
+			_shows.clear()
+			FloorMarks.placer = Callable()
+
+
+# ---------------------------------------------------------------- le rythme
+
+## Les stagiaires qu'on a : les petits crânes des lignes de l'Immeuble (cinq au plus par étage).
+static func crew_count() -> int:
+	var n := 0
+	for l: int in Game.levels:
+		n += mini(l, 5)
+	return n
+
+
+## Temps moyen entre deux petites actions (s) avec `crew` petits crânes.
+static func interval(crew: int) -> float:
+	var k := clampf(float(crew - 1) / float(CREW_FULL - 1), 0.0, 1.0)
+	return lerpf(GAP_FIRST, GAP_FULL, k) / maxf(pace, 0.01)
+
+
+## Les petites actions possibles avec `crew` petits crânes.
+static func unlocked(crew: int) -> Array[String]:
+	var out: Array[String] = []
+	for a: Array in AMBIENT:
+		if crew >= int(a[1]):
+			out.append(String(a[0]))
+	return out
+
+
+## Vrai tant qu'une action (petite action ou pose d'une marque) est en cours.
+static func busy() -> bool:
+	return not _shows.is_empty()
+
+
+func _process(delta: float) -> void:
+	if plane == "fond":
+		_direct(delta)
+	var on := false
+	for s: Dictionary in _shows:
+		if String(s["plane"]) == plane:
+			on = true
+	if on:
+		modulate = Background.room_tint
+		queue_redraw()
+	elif _drawn:
+		queue_redraw()
+
+
+## Fait avancer les actions en cours, puis décide de la prochaine petite action.
+static func _direct(delta: float) -> void:
+	var i := 0
+	while i < _shows.size():
+		var s: Dictionary = _shows[i]
+		s["clock"] = float(s["clock"]) + delta
+		for cue: Array in s["cues"]:
+			if not bool(cue[2]) and float(s["clock"]) >= float(cue[0]):
+				cue[2] = true
+				(cue[1] as Callable).call()
+		if float(s["clock"]) >= float(s["dur"]):
+			_shows.remove_at(i)
+		else:
+			i += 1
+	if not _shows.is_empty() or Access.reduced_motion:
+		return
+	_next_in -= delta
+	if _next_in > 0.0:
+		return
+	var crew := crew_count()
+	_next_in = interval(crew) * _rng.randf_range(0.8, 1.25)
+	var pool := unlocked(crew)
+	if pool.size() > 1:
+		pool.erase(_last)
+	if not pool.is_empty():
+		play(pool[_rng.randi() % pool.size()])
+
+
+## Joue tout de suite la petite action `name` (voir AMBIENT). Faux si elle n'existe pas ou si son plan n'est pas là.
+static func play(name: String) -> bool:
+	var who := _rng.randi() % InternRoster.INTERNS.size()
+	var s := {}
+	match name:
+		"plante":
+			s = _nacelle_show(779.0, 252.0, [who], "water", 3.2, "arrosoir", 1.0, 0.0)
+		"horloge":
+			# à droite de l'horloge, sous la queue du chat : la nacelle descend doucement
+			s = _nacelle_show(331.0, 228.0, [who], "dust", 2.8, "plumeau", -1.0, 0.0, 78.0)
+		"tuyau":
+			s = _nacelle_show(788.0, 66.0, [who], "hammer", 2.3, "marteau", 1.0, 0.0)
+		"lampe":
+			# au bord droit de l'abat-jour : la main et le chiffon restent visibles, juste devant le bord
+			s = _nacelle_show(523.0, 100.0, [who], "polish", 2.8, "chiffon", -1.0, 0.0)
+		"balai":
+			s = _sweep_show(who)
+		"plaque":
+			# au bord gauche de la plaque : son crâne ne cache pas les lettres
+			s = _ladder_show(352.0, 24.0, [who], "polish", 2.8, "chiffon", false)
+	if s.is_empty() or not _planes.has(String(s["plane"])):
+		return false
+	_last = name
+	journal.append([name, (s["actors"] as Array).size()])
+	_shows.append(s)
+	return true
+
+
+# ---------------------------------------------------------------- la pose des marques (FloorMarks.placer)
+
+## Une marque gagne un palier : des stagiaires viennent la poser. Au plafond et au mur, ils descendent en nacelle ;
+## sur la façade du guichet, ils arrivent par la gauche avec l'escabeau ; sur le plateau, un seul monte de derrière le
+## guichet. La marque n'apparaît qu'au moment où elle est posée.
+static func place_mark(mark: String, _floor_index: int, _tier: int, rect: Rect2) -> void:
+	var e: Dictionary = FloorMarksData.MARKS[mark]
+	var pl := String(e["plane"])
+	if not enabled or not _planes.has(pl):
+		FloorMarks.placed(mark)
+		return
+	var n := 1 if rect.size.x <= 70.0 else (2 if rect.size.x <= 140.0 else 3)
+	var crew := _pick(n)
+	var done := func() -> void: FloorMarks.placed(mark)
+	var s := {}
+	if pl == "fond":
+		# au mur comme au plafond : la nacelle s'arrête devant la marque, un stagiaire cloue, les autres tiennent
+		var x := clampf(rect.get_center().x, 300.0 + float(n) * 16.0, 866.0 - float(n) * 16.0)
+		var y := clampf(rect.end.y + 8.0, 84.0, 122.0)
+		if x > 510.0 and x < 770.0:
+			y = minf(y, 108.0)   # jamais derrière la bulle de l'âme
+		s = _nacelle_show(x, y, crew, "hammer", 2.4, "marteau", 1.0, 13.0)
+	else:
+		n = mini(n, 2)
+		crew.resize(n)
+		if rect.position.y < DecorData.CUT:
+			# sur le plateau (le pot de colle) : il monte de derrière le guichet, juste à gauche de la marque
+			s = _popup_show(clampf(rect.position.x + 2.0, 350.0, 372.0), int(crew[0]), 1.5)
+		else:
+			# sur la façade (l'aimant, les lettres) : l'escabeau se pose au bord gauche de la marque, il monte jusqu'où
+			# il faut, et il cloue
+			var reach := 72.5 * size_k + 6.0
+			var up := clampf(FLOOR_Y - (rect.position.y + rect.size.y * 0.3) - reach, 0.0, 75.0 * size_k)
+			s = _ladder_show(maxf(rect.position.x + 10.0, 66.0), up, crew, "hammer", 1.5, "marteau", true)
+	(s["cues"] as Array).append([float(s["cue_t"]), done, false])
+	journal.append([mark, (s["actors"] as Array).size()])
+	_shows.append(s)
+
+
+static func _pick(n: int) -> Array:
+	var all := range(InternRoster.INTERNS.size())
+	var out: Array = []
+	for i in n:
+		out.append(all.pop_at(_rng.randi() % all.size()))
+	return out
+
+
+# ---------------------------------------------------------------- les chorégraphies
+
+## Un acteur : qui il est, et la suite de ses segments [début, fin, de, à, pose, accessoire, sens].
+static func _actor(who: int, start: Vector2) -> Dictionary:
+	return {"who": who, "segs": [], "t": 0.0, "p": start}
+
+
+static func _go(a: Dictionary, to: Vector2, pose: String, prop: String = "", speed: float = WALK, face: float = 0.0) -> void:
+	var from: Vector2 = a["p"]
+	var d := maxf(0.05, from.distance_to(to) / speed)
+	var f := face if face != 0.0 else (-1.0 if to.x < from.x else 1.0)
+	(a["segs"] as Array).append([float(a["t"]), float(a["t"]) + d, from, to, pose, prop, f])
+	a["t"] = float(a["t"]) + d
+	a["p"] = to
+
+
+static func _stay(a: Dictionary, d: float, pose: String, prop: String = "", face: float = 1.0) -> void:
+	(a["segs"] as Array).append([float(a["t"]), float(a["t"]) + d, a["p"], a["p"], pose, prop, face])
+	a["t"] = float(a["t"]) + d
+
+
+static func _until(a: Dictionary, t: float, pose: String, prop: String = "", face: float = 1.0) -> void:
+	if t > float(a["t"]):
+		_stay(a, t - float(a["t"]), pose, prop, face)
+
+
+## En nacelle (plan « fond ») : elle descend du plafond jusqu'à `y` (dessus de la planche) autour de `x`, les stagiaires
+## `crew` travaillent `work` secondes dans la pose `pose`, la nacelle recule de `back` px, ils sont contents, ils remontent.
+static func _nacelle_show(x: float, y: float, crew: Array, pose: String, work: float, prop: String, face: float,
+		back: float, speed: float = HOIST) -> Dictionary:
+	var n := crew.size()
+	var down := (y - TOP_Y) / speed
+	var t_work := down + 0.15
+	var t_done := t_work + work
+	var t_back := t_done + (0.35 if back > 0.0 else 0.0)
+	var t_up := t_back + (1.15 if back > 0.0 else 0.5)
+	var dur := t_up + (y + back - TOP_Y) / HOIST
+	var keys := [[0.0, TOP_Y], [down, y], [t_done, y], [t_back, y + back], [t_up, y + back], [dur, TOP_Y]]
+	var actors: Array = []
+	for i in n:
+		var a := _actor(int(crew[i]), Vector2((float(i) - float(n - 1) * 0.5) * SLOT * size_k, 0.0))
+		# à plusieurs : un seul marteau, les autres tiennent ou vissent
+		var mine := pose if (i == n - 1 or pose != "hammer") else "screw"
+		var f := face if i == n - 1 or n == 1 else -face
+		var held := prop if mine == pose else ""   # il garde son outil à la main du début à la fin
+		_stay(a, t_work, "ride", held, f)
+		_stay(a, work, mine, held, f)
+		if back > 0.0:
+			_stay(a, t_back - t_done + 0.1, "ride", held, f)
+			_stay(a, t_up - t_back - 0.1, "cheer", held, f)
+		_until(a, dur, "ride", held, f)
+		actors.append(a)
+	return {"plane": "fond", "clock": 0.0, "dur": dur, "actors": actors, "cues": [], "cue_t": t_done,
+		"nacelle": {"x": x, "n": n, "keys": keys}}
+
+
+## À l'escabeau (plan « devant ») : le premier stagiaire arrive par la gauche, l'escabeau sur la tête, le pose en `x`,
+## monte de `up` px, travaille `work` secondes, redescend, recule d'un pas, est content, reprend l'escabeau et repart.
+## Le second, s'il y en a un, suit avec un carton, le tend à bout de bras pendant le travail, puis repart avec.
+static func _ladder_show(x: float, up: float, crew: Array, pose: String, work: float, prop: String, party: bool) -> Dictionary:
+	var foot := Vector2(x, FLOOR_Y)
+	var a := _actor(int(crew[0]), Vector2(DOOR_X, FLOOR_Y))
+	_go(a, foot, "head_walk", "escabeau")
+	var t_set := float(a["t"])
+	_stay(a, 0.3, "ride")
+	_go(a, foot + Vector2(0.0, -up), "climb", "", CLIMB, 1.0)
+	var t_work := float(a["t"])
+	_stay(a, work, pose, prop)
+	var t_done := float(a["t"])
+	_go(a, foot, "climb", "", CLIMB * 1.4, 1.0)
+	if party:
+		_go(a, foot + Vector2(-17.0, 0.0), "walk", "", WALK * 0.5, 1.0)   # un pas en arrière, sans se retourner
+		_stay(a, 1.05, "cheer")
+		_go(a, foot, "walk", "", WALK * 0.5)
+	_stay(a, 0.25, "ride")
+	var t_take := float(a["t"])
+	_go(a, Vector2(DOOR_X, FLOOR_Y), "head_walk", "escabeau")
+	var actors: Array = [a]
+	if crew.size() > 1:
+		var b := _actor(int(crew[1]), Vector2(DOOR_X, FLOOR_Y))
+		_stay(b, 0.55, "none")
+		_go(b, foot + Vector2(-52.0, 0.0), "carry", "carton")
+		_until(b, t_work, "hold", "carton")
+		_stay(b, work, "reach", "carton")
+		_until(b, t_done + 0.55, "hold", "carton")
+		_stay(b, 1.05, "cheer", "carton")
+		_until(b, t_take - 0.3, "hold", "carton")
+		_go(b, Vector2(DOOR_X, FLOOR_Y), "carry", "carton")
+		actors.append(b)
+	var dur := 0.0
+	for c: Dictionary in actors:
+		dur = maxf(dur, float(c["t"]))
+	return {"plane": "devant", "clock": 0.0, "dur": dur, "actors": actors, "cues": [], "cue_t": t_done,
+		"ladder": {"pos": foot, "t_set": t_set, "t_take": t_take}}
+
+
+## De derrière le guichet (plan « fond » : tout ce qui est sous DecorData.CUT est caché par le guichet) : il monte en
+## `x`, pose à bout de bras pendant `work` secondes, est content, redescend. Le passage proposé par l'agent « entree ».
+static func _popup_show(x: float, who: int, work: float) -> Dictionary:
+	var h := 72.5 * size_k
+	var low := Vector2(x, DecorData.CUT + h + 8.0)
+	var high := Vector2(x, DecorData.CUT + h * 0.28)
+	var a := _actor(who, low)
+	_go(a, high, "climb", "", CLIMB * 1.5, 1.0)
+	_stay(a, work, "screw")
+	var t_done := float(a["t"])
+	_stay(a, 0.3, "ride")
+	_stay(a, 1.05, "cheer")
+	_go(a, low, "climb", "", CLIMB * 1.5, 1.0)
+	return {"plane": "fond", "clock": 0.0, "dur": float(a["t"]), "actors": [a], "cues": [], "cue_t": t_done}
+
+
+## Un coup de balai devant le guichet : il arrive par la gauche, le balai sur l'épaule, puis balaie en repartant.
+static func _sweep_show(who: int) -> Dictionary:
+	var a := _actor(who, Vector2(DOOR_X, FLOOR_Y))
+	_go(a, Vector2(176.0, FLOOR_Y), "walk", "balai")
+	_stay(a, 0.35, "ride", "balai", -1.0)
+	_go(a, Vector2(DOOR_X, FLOOR_Y), "sweep", "balai", 36.0)
+	return {"plane": "devant", "clock": 0.0, "dur": float(a["t"]), "actors": [a], "cues": [], "cue_t": 0.0}
+
+
+# ---------------------------------------------------------------- le dessin
+
+static func _texture(part: String) -> Texture2D:
+	if not OfficeCrewData.PARTS.has(part):
+		return InternArt.texture(part)
+	if _tex.has(part):
+		return _tex[part]
+	var ct := CanvasTexture.new()
+	ct.diffuse_texture = load(OfficeCrewData.DIR + part + ".png") as Texture2D
+	ct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_tex[part] = ct
+	return ct
+
+
+func _part(part: String, xf: Transform2D, alpha: float = 1.0) -> void:
+	var tex := _texture(part)
+	if tex == null:
+		return
+	var info: Dictionary = OfficeCrewData.PARTS[part] if OfficeCrewData.PARTS.has(part) else InternRoster.PARTS[part]
+	draw_set_transform_matrix(xf)
+	draw_texture_rect(tex, Rect2(-(info["origin"] as Vector2), info["size"]), false, Color(1.0, 1.0, 1.0, alpha))
+
+
+func _draw() -> void:
+	_drawn = false
+	for s: Dictionary in _shows:
+		if String(s["plane"]) != plane:
+			continue
+		_drawn = true
+		var t: float = s["clock"]
+		var base := Vector2.ZERO
+		if s.has("nacelle"):
+			base = _draw_nacelle(s["nacelle"], t)
+		var carried := true
+		if s.has("ladder"):
+			var l: Dictionary = s["ladder"]
+			carried = t < float(l["t_set"]) or t >= float(l["t_take"])
+			if not carried:
+				_part("escabeau", Transform2D(0.0, Vector2(size_k, size_k), 0.0, l["pos"]))
+		for a: Dictionary in s["actors"]:
+			for g: Array in a["segs"]:
+				if t >= float(g[0]) and t < float(g[1]):
+					var u := (t - float(g[0])) / (float(g[1]) - float(g[0]))
+					var feet: Vector2 = base + (g[2] as Vector2).lerp(g[3], u)
+					var prop := String(g[5])
+					if prop == "escabeau" and not carried:
+						prop = ""
+					_puppet(int(a["who"]), feet, String(g[4]), t - float(g[0]), float(g[1]) - float(g[0]), prop, float(g[6]),
+							(g[2] as Vector2).distance_squared_to(g[3]) > 1.0)
+					break
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## La nacelle à l'instant `t` : ses cordes jusqu'au plafond, sa planche. Renvoie le milieu du dessus de la planche.
+func _draw_nacelle(nc: Dictionary, t: float) -> Vector2:
+	var keys: Array = nc["keys"]
+	var y := float(keys[keys.size() - 1][1])
+	var swing := 0.0
+	for i in keys.size() - 1:
+		if t >= float(keys[i][0]) and t < float(keys[i + 1][0]):
+			var u := (t - float(keys[i][0])) / maxf(0.001, float(keys[i + 1][0]) - float(keys[i][0]))
+			y = lerpf(float(keys[i][1]), float(keys[i + 1][1]), u * u * (3.0 - 2.0 * u))
+			if float(keys[i][1]) != float(keys[i + 1][1]):
+				swing = sin(t * 2.3) * 1.2 * sin(PI * u)   # elle pend à ses cordes : elle ondule un peu en route
+			break
+	var n: int = nc["n"]
+	var k := size_k
+	# quand elle s'arrête, elle se balance encore un instant
+	for i in range(1, keys.size() - 1):
+		var since := t - float(keys[i][0])
+		if since >= 0.0 and since < 1.4 and float(keys[i - 1][1]) != float(keys[i][1]) and float(keys[i][1]) == float(keys[i + 1][1]):
+			swing = 2.2 * exp(-3.0 * since) * sin(since * 7.0)
+	var p := Vector2(float(nc["x"]) + swing, y)
+	var half: float = (float([55.0, 95.0, 135.0][n - 1]) * 0.5 - 4.5) * k
+	for sg: float in [-1.0, 1.0]:
+		var top := p.y - 12.0 * k
+		while top > -4.0:
+			top -= OfficeCrewData.ROPE_LEN * k
+			_part("corde", Transform2D(0.0, Vector2(k, k), 0.0, Vector2(p.x + sg * half, top)))
+	_part("nacelle_%d" % n, Transform2D(0.0, Vector2(k, k), 0.0, p))
+	return p
+
+
+## Un stagiaire : `who` (InternRoster.INTERNS), pieds en `feet`, dans la pose `pose` depuis `u` secondes (sur `d`),
+## avec l'accessoire `prop`, tourné vers la droite (`face` = 1) ou la gauche (-1). `moving` : il se déplace.
+func _puppet(who: int, feet: Vector2, pose: String, u: float, d: float, prop: String, face: float, moving: bool) -> void:
+	if pose == "none":
+		return
+	var me: Dictionary = InternRoster.INTERNS[who]
+	var id: String = me["id"]
+	var k := size_k * float(me["scale"])
+	var sway := 0.0
+	var hop := 0.0
+	var tilt := deg_to_rad(float(me["tilt"]))
+	var leg_r := 0.0                 # jambes : degrés vers l'extérieur
+	var leg_l := 0.0
+	var ar := Vector2(8.0, 8.0)      # bras droit de l'image (bras, avant-bras) : degrés vers l'extérieur
+	var al := Vector2(8.0, 8.0)
+	var prop_rot := 0.0
+	var prop_at := "r"               # « r » : main droite ; « belly » : devant soi ; « top » : sur la tête ; « both » : à deux mains
+	var prop_pos := Vector2.ZERO
+	var prop_flip := 1.0
+	var shadow := true
+	var ph := u * WALK_HZ * TAU
+	var step := sin(ph)
+	match pose:
+		"ride":
+			sway = 0.02 * sin(u * 2.1 + float(who))
+			ar = Vector2(16.0, 10.0)
+			al = Vector2(16.0, 10.0)
+		"walk", "carry", "head_walk":
+			sway = 0.06 * step
+			hop = 1.6 * absf(cos(ph))
+			leg_l = 19.0 * maxf(0.0, step)
+			leg_r = 19.0 * maxf(0.0, -step)
+			ar = Vector2(11.0 - 8.0 * step, 10.0)
+			al = Vector2(11.0 + 8.0 * step, 10.0)
+			tilt -= 0.5 * sway
+		"climb":
+			shadow = false
+			var c := sin(u * TAU * 2.4)
+			ar = Vector2(140.0 + 24.0 * c, -35.0)
+			al = Vector2(140.0 - 24.0 * c, -35.0)
+			leg_l = 15.0 * maxf(0.0, c)
+			leg_r = 15.0 * maxf(0.0, -c)
+			sway = 0.035 * c
+		"cheer":
+			var cy := fposmod(u * 1.9, 1.0)
+			var s := sin(PI * clampf(cy / 0.55, 0.0, 1.0))
+			hop = 6.5 * s
+			# les bras sont courts : levés sur les côtés, pour qu'on voie les mains de part et d'autre du crâne
+			ar = Vector2(112.0 + 26.0 * s, 4.0)
+			al = Vector2(112.0 + 26.0 * s, 4.0)
+			tilt += 0.09 * sin(u * 7.6 + float(who))
+		"hammer":
+			shadow = not moving and feet.y > FLOOR_Y - 1.0
+			# il arme (lent), frappe (vite), reste un instant sur le clou
+			var cy := fposmod(u / 0.48, 1.0)
+			var w := 0.0
+			if cy < 0.6:
+				w = 1.0 - pow(1.0 - cy / 0.6, 2.0)
+			elif cy < 0.74:
+				w = 1.0 - pow((cy - 0.6) / 0.14, 2.0)
+			ar = Vector2(60.0 + 35.0 * w, 40.0 + 10.0 * w)
+			prop_rot = deg_to_rad(20.0 - 70.0 * w)
+			sway = -0.035 * w
+			tilt += 0.05 * w
+		"screw":
+			shadow = false
+			var c := sin(u * 9.0 + float(who))
+			ar = Vector2(128.0, 12.0 + 22.0 * c)
+			al = Vector2(128.0, 12.0 - 22.0 * c)
+			hop = 1.4 * absf(sin(u * 4.5))
+			tilt -= 0.08
+		"dust":
+			shadow = false
+			var c := sin(u * 9.5)
+			ar = Vector2(122.0 + 13.0 * c, -8.0 + 13.0 * sin(u * 9.5 + 1.2))
+			prop_rot = deg_to_rad(34.0 + 22.0 * c)
+			sway = 0.02 * c
+		"water":
+			shadow = false
+			var pour := smoothstep(0.0, 0.5, u) * (1.0 - smoothstep(d - 0.5, d, u))
+			ar = Vector2(60.0 + 6.0 * pour, 28.0)
+			prop_rot = deg_to_rad(34.0 * pour)
+			prop_flip = -1.0
+			sway = 0.03 * pour
+			tilt += 0.07 * pour
+		"polish":
+			shadow = feet.y > FLOOR_Y - 1.0
+			ar = Vector2(132.0 + 12.0 * sin(u * 8.0), -14.0 + 14.0 * cos(u * 8.0))
+			sway = 0.02 * sin(u * 8.0)
+		"sweep":
+			var c := sin(u * TAU * 1.5)
+			sway = 0.04 * c
+			leg_l = 12.0 * maxf(0.0, step)
+			leg_r = 12.0 * maxf(0.0, -step)
+			ar = Vector2(22.0, -80.0 + 8.0 * c)
+			al = Vector2(22.0, -80.0 - 8.0 * c)
+			prop_at = "both"
+			prop_rot = deg_to_rad(-14.0 + 13.0 * c)
+			prop_pos = Vector2(5.0 + 5.0 * c, -31.0)
+		"hold":
+			ar = Vector2(25.0, -75.0)
+			al = Vector2(25.0, -75.0)
+		"reach":
+			ar = Vector2(156.0, -8.0)
+			al = Vector2(156.0, -8.0)
+			hop = 0.8 * absf(sin(u * 5.0))
+	match prop:
+		"carton":
+			if pose == "reach" or pose == "cheer":
+				prop_at = "top"
+				prop_pos = Vector2(0.0, -72.0)
+			else:
+				prop_at = "belly"
+				prop_pos = Vector2(0.0, -21.0)
+				ar = Vector2(25.0, -75.0)
+				al = Vector2(25.0, -75.0)
+		"escabeau":
+			# couché sur le crâne, les deux mains levées pour le tenir
+			prop_at = "top"
+			prop_rot = PI * 0.5
+			prop_pos = Vector2(-37.5, -90.0)
+			ar = Vector2(150.0, -15.0)
+			al = Vector2(150.0, -15.0)
+		"arrosoir":
+			prop_flip = -1.0   # le bec du côté où il regarde
+		"balai":
+			if pose != "sweep":
+				# sur l'épaule
+				ar = Vector2(30.0, 95.0)
+				prop_rot = deg_to_rad(28.0)
+	var body := Transform2D(sway, Vector2(k * face, k), 0.0, feet + Vector2(0.0, -hop * k))
+	var hip := OfficeCrewData.HIP
+	var sh := InternRoster.SHOULDER
+	var up_r := Transform2D(deg_to_rad(-ar.x), sh)
+	var fore_r := up_r * Transform2D(deg_to_rad(-ar.y), InternRoster.ELBOW)
+	var up_l := Transform2D(deg_to_rad(al.x), Vector2(-sh.x, sh.y))
+	var fore_l := up_l * Transform2D(deg_to_rad(al.y), InternRoster.ELBOW)
+	var hand_r: Vector2 = fore_r * OfficeCrewData.HAND
+	if prop_at == "r":
+		prop_pos = hand_r
+	var prop_xf := body * Transform2D(prop_rot, Vector2(prop_flip, 1.0), 0.0, prop_pos)
+	if shadow:
+		_part("ombre", Transform2D(0.0, Vector2(k, k) * (1.0 - hop * 0.02), 0.0, feet))
+	_part("jambe_g", body * Transform2D(deg_to_rad(leg_l), Vector2(-hip.x, hip.y)))
+	_part("jambe_d", body * Transform2D(deg_to_rad(-leg_r), hip))
+	_part("torse_" + id, body)
+	if prop != "" and (prop_at == "belly" or prop_at == "both"):
+		_part(prop, prop_xf)
+	_part("bras_brassard" if id == "deleguee" else "bras_haut", body * up_l)
+	_part("avant_bras_nu", body * fore_l)
+	_part("bras_haut", body * up_r)
+	_part("avant_bras_nu", body * fore_r)
+	_part(id + "_tete", body * Transform2D(tilt, InternRoster.NECK))
+	if prop != "" and (prop_at == "r" or prop_at == "top"):
+		_part(prop, prop_xf)
+	_effects(pose, u, d, body, prop_xf, hand_r, k)
+
+
+## Les petits effets d'une pose : poussière du marteau, du plumeau et du balai, gouttes de l'arrosoir, éclats du chiffon.
+func _effects(pose: String, u: float, d: float, body: Transform2D, prop_xf: Transform2D, hand: Vector2, k: float) -> void:
+	match pose:
+		"hammer":
+			var cy := fposmod(u / 0.48, 1.0)
+			if cy >= 0.74:
+				var q := (cy - 0.74) / 0.26
+				var hit: Vector2 = prop_xf * Vector2(6.0, -17.5)
+				_part("pouf", Transform2D(0.0, Vector2(k, k) * (0.45 + 0.5 * q), 0.0, hit + Vector2(3.0, -4.0 * q)), 0.9 * (1.0 - q))
+		"dust":
+			for i in 2:
+				var q := fposmod(u * 1.1 + float(i) * 0.5, 1.0)
+				var tip: Vector2 = prop_xf * Vector2(0.0, -20.0)
+				_part("pouf", Transform2D(0.0, Vector2(k, k) * (0.3 + 0.35 * q), 0.0, tip + Vector2(-6.0 * q * signf(body.x.x), 7.0 * q)),
+						0.7 * sin(PI * q))
+		"water":
+			var pour := smoothstep(0.0, 0.5, u) * (1.0 - smoothstep(d - 0.5, d, u))
+			if pour > 0.85:
+				var spout: Vector2 = prop_xf * OfficeCrewData.SPOUT
+				for i in 3:
+					var q := fposmod(u * 1.7 + float(i) / 3.0, 1.0)
+					_part("goutte", Transform2D(0.0, Vector2(k, k), 0.0, spout + Vector2(2.0 * signf(body.x.x) * q, 3.0 + 24.0 * q * q)),
+							1.0 - q * q)
+		"polish":
+			var at: Vector2 = body * hand
+			for i in 2:
+				var q := fposmod(u * 0.9 + float(i) * 0.5, 1.0)
+				var off := Vector2(9.0 + 7.0 * float(i), -9.0 + 13.0 * float(i)) * k * Vector2(signf(body.x.x), 1.0)
+				_part("eclat", Transform2D(q * 0.8, Vector2(k, k) * (0.5 + 0.7 * sin(PI * q)), 0.0, at + off), sin(PI * q))
+		"sweep":
+			for i in 2:
+				var q := fposmod(u * 1.5 + float(i) * 0.5, 1.0)
+				var low: Vector2 = prop_xf * Vector2(0.0, 33.0)
+				_part("pouf", Transform2D(0.0, Vector2(k, k) * (0.3 + 0.4 * q), 0.0, low + Vector2(-9.0 * q, -3.0 - 5.0 * q)), 0.65 * (1.0 - q))

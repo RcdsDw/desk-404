@@ -77,6 +77,11 @@ func close() -> void:
 		closed.emit())
 
 
+## Vrai pendant le fondu de fermeture (l'écran est encore visible mais il s'en va).
+func is_closing() -> bool:
+	return _closing
+
+
 ## Ferme sans animation (quand un autre écran prend la place).
 func hide_now() -> void:
 	if _tween:
@@ -124,12 +129,19 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if backdrop:
-		draw_rect(Rect2(Vector2.ZERO, size), Sketch.PAPER)
+		draw_rect(Rect2(Vector2.ZERO, size), Ui.CABINET if Ui.tiroirs else Sketch.PAPER)   # prototype « Tiroirs » : le bleu du classeur
 
 
 ## Cadre de la feuille : dessiné une seule fois.
 func _paint_frame(ci: CanvasItem) -> void:
 	Sketch.rrect(ci, Rect2(12.0, 12.0, 856.0, 696.0), 14.0, Sketch.CREAM.lerp(Sketch.PAPER, 0.25), Sketch.INK, Access.line_w(3.0), 70.0)
+	if Ui.tiroirs:
+		# prototype « Tiroirs » : le titre est sur l'étiquette d'un porte-étiquette ocre, comme sur un tiroir
+		var tw := Ui.title.get_string_size(title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x
+		var holder := Rect2(22.0, 22.0, tw + 32.0, 50.0)
+		Sketch.rrect(ci, holder, 9.0, Sketch.GOLD, Sketch.INK, Access.line_w(2.0), 71.0, false)
+		Sketch.rrect(ci, holder.grow(-5.0), 5.0, Access.paper(Sketch.CREAM), Sketch.INK, Access.line_w(1.2), 71.0, false)
+		return
 	Sketch.line(ci, Vector2(36.0, 72.0), Vector2(520.0, 72.0), Color(Sketch.INK, 0.5), Access.line_w(2.0), 71.0)
 
 
@@ -141,6 +153,10 @@ func _paint_title(ci: CanvasItem) -> void:
 	if not _typer.done and fmod(Time.get_ticks_msec() / 1000.0, 0.7) < 0.4:
 		var w := Ui.title.get_string_size(typed, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x
 		ci.draw_rect(Rect2(38.0 + w, 36.0, 3.0, 26.0), Color(Sketch.INK, 0.6))
+	if Ui.tiroirs:   # prototype « Tiroirs » : « Fermer » est une poignée ocre, comme les boutons d'achat
+		Ui.draw_handle(ci, CLOSE_RECT, true, _hover_t, 72.0)
+		Sketch.text_fit(ci, "Fermer", CLOSE_RECT.position.x + CLOSE_RECT.size.x * 0.5, CLOSE_RECT.position.y + 28.0 - _hover_t, 20, CLOSE_RECT.size.x - 24.0, Access.ink_col)
+		return
 	var fill := Ui.hover_fill(Sketch.PAPER_DARK, _hover_t)   # « Fermer » : survol commun, plus de plaque blanche
 	Sketch.rrect(ci, CLOSE_RECT, 10.0, fill, Sketch.INK, Access.line_w(2.4), 72.0)
 	Sketch.text_fit(ci, "Fermer", CLOSE_RECT.position.x + CLOSE_RECT.size.x * 0.5, CLOSE_RECT.position.y + 28.0, 20, CLOSE_RECT.size.x - 20.0, Access.ink_col)

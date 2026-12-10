@@ -28,6 +28,9 @@ static var night_k: float = 0.0
 static var dawn_k: float = 0.0
 ## Phase imposée (tests, captures) : une valeur ≥ 0 fige le cycle à cette phase.
 static var forced_phase: float = -1.0
+## [etages] PROTOTYPE (10 déc. 2026, éteint par défaut) : chaque étage acheté laisse sa marque dans la pièce (voir
+## FloorMarks). À mettre à vrai AVANT de créer la scène du jeu.
+static var decor_progress: bool = false
 
 static var _driver: int = 0                 # le Background qui fait avancer l'heure (un seul, même s'il en existe deux)
 static var _tex_cache: Dictionary = {}
@@ -69,7 +72,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	# panneau de l'interface, à droite : un aplat copié sans mélange
 	_panel = ColorRect.new()
-	_panel.color = Sketch.PAPER_DARK
+	_panel.color = Ui.CABINET if Ui.tiroirs else Sketch.PAPER_DARK   # prototype « Tiroirs » : le bleu des classeurs de la pièce
 	_panel.position = Vector2(PANEL_X, 0.0)
 	_panel.size = Vector2(400.0, 720.0)
 	_panel.material = opaque_material()
@@ -85,6 +88,15 @@ func _ready() -> void:
 	_fond.material = opaque_material()
 	_fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fond)
+	# [etages] prototype : les marques des étages au mur (tubes, étagère, mobile, portrait), derrière l'âme
+	if decor_progress:
+		add_child(FloorMarks.new("fond"))
+	# [etages] fin
+	# [stagiaires] prototype (éteint par défaut) : les stagiaires squelettes au mur et au plafond, devant les marques,
+	# derrière l'âme, l'horloge, le chat et la lampe (leurs cordes ne passent jamais devant le chat)
+	if OfficeCrew.enabled:
+		add_child(OfficeCrew.new("fond"))
+	# [stagiaires] fin
 	# la nuit, le reflet de lune sur le mur : le carré de soleil, pâle et bleuté
 	_moon_patch = _piece(self, "soleil_mur", rect_of("soleil_mur").position)
 	_moon_patch.visible = false

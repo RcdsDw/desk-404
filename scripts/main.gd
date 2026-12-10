@@ -30,6 +30,20 @@ var _ui_t: float = 0.0
 var _pause: PauseMenu
 var _recap: RecapView
 var _menu_button: PauseButton
+# Prototype « Tiroirs » (Ui.tiroirs, proposition non validée) : tringle des onglets, réglette du lot, onglets du bas.
+var _tiroirs_back: DrawLayer
+var _tab_alert: bool = false         # une amélioration est achetable : pastille sur l'onglet fermé
+var _tabs_state: String = ""         # dernier habillage posé sur les deux onglets du haut
+var _nav_alert: Dictionary = {}      # nom -> bool : pastille brique sur l'onglet du bas
+var _nav_state: String = ""          # dernier habillage posé sur les onglets du bas
+## Onglets du bas en mode tiroirs : [nom, x, largeur, rangée]. « Guichet » referme l'écran ouvert.
+const TIROIRS_NAV := [
+	["Guichet", 900.0, 80.0, 0], ["Atelier", 984.0, 80.0, 0], ["Compétences", 1068.0, 110.0, 0], ["Dossiers", 1182.0, 88.0, 0],
+	["Registre", 900.0, 90.0, 1], ["Direction", 994.0, 92.0, 1], ["Coffre", 1090.0, 80.0, 1], ["Cycles", 1174.0, 80.0, 1],
+]
+const TIROIRS_NAV_Y := [606.0, 660.0]
+const TIROIRS_NAV_H := 42.0
+const TIROIRS_LOT := Rect2(900.0, 54.0, 248.0, 32.0)   # la réglette « ×1 ×10 ×100 Max », d'un seul tenant
 
 ## Raccourcis clavier (aucun ne touche aux flèches, B, A ni aux lettres de « chat » : code Konami et mot-clé intacts).
 ## Valeur : "tab:<onglet>", "amount" (change le lot d'achat) ou le nom d'un écran.
@@ -62,6 +76,12 @@ func _ready() -> void:
 	_counter = Counter.new()
 	_counter.size = Vector2(880.0, 720.0)
 	add_child(_counter)
+	# PROTOTYPE minijeux (10 déc. 2026, éteint par défaut : `ReceiptTray.enabled`) : reçus à tamponner et carte de
+	# pointage, posés sur le bureau
+	if ReceiptTray.enabled:
+		var tray := ReceiptTray.new()
+		tray.name = "ReceiptTray"
+		add_child(tray)
 	_counter.job_sent.connect(_on_job_sent)
 	_counter.egg_triggered.connect(_eggs.trigger)
 
@@ -255,6 +275,8 @@ func _on_job_sent() -> void:
 # --- Panneau de droite : onglets Immeuble / Améliorations, rouage ---------------------------
 
 func _build_building() -> void:
+	if Ui.tiroirs:
+		_tiroirs_build_back()   # la tringle des onglets et la réglette du lot, derrière les boutons
 	for key in ["Immeuble", "Améliorations"]:
 		var b := Button.new()
 		b.text = key
@@ -315,6 +337,11 @@ func _build_building() -> void:
 	_upgrade_intro = intro
 	for cat: Dictionary in EquipmentData.CATEGORIES:
 		var header := DrawLayer.new(func(ci: CanvasItem) -> void:
+			if Ui.tiroirs:   # prototype : le titre de famille est une petite étiquette crème posée sur le métal
+				var tw := Ui.title.get_string_size(String(cat["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+				Ui.draw_label(ci, Rect2(4.0, 3.0, tw + 18.0, 24.0), 3.0)
+				Sketch.title(ci, String(cat["name"]), Vector2(13.0, 20.0), 15, Access.ink_col)
+				return
 			Sketch.title(ci, String(cat["name"]), Vector2(8.0, 20.0), 15, Access.accent_col)
 			Sketch.line(ci, Vector2(8.0, 26.0), Vector2(356.0, 26.0), Color(Sketch.INK, 0.35), 1.6, 3.0))
 		header.custom_minimum_size = Vector2(364.0, 30.0)
@@ -357,6 +384,11 @@ func _select_tab(key: String) -> void:
 		b.visible = key == "Immeuble"
 	for k: String in _tab_buttons:
 		(_tab_buttons[k] as Button).button_pressed = k == key
+	if Ui.tiroirs:
+		if key == "Améliorations":
+			_tab_alert = false
+		_tiroirs_sync_tabs()
+		_tiroirs_back.queue_redraw()   # la réglette du lot n'est dessinée que sous l'onglet Immeuble
 
 
 var _building_clicks: int = 0
@@ -393,6 +425,10 @@ func _refresh_upgrades() -> void:
 		ListReveal.set_shown(_upgrade_intro, not any_bought, _upgrade_scroll if _upgrades_primed else null)   # l'explication n'a plus d'utilité une fois le premier achat fait
 	_upgrades_primed = true
 	var tab: Button = _tab_buttons["Améliorations"]
+	if Ui.tiroirs:   # prototype : une pastille brique dans le coin de l'onglet, le libellé ne change pas
+		_tab_alert = affordable and _tab != "Améliorations"
+		_tiroirs_sync_tabs()
+		return
 	tab.text = "Améliorations !" if affordable and _tab != "Améliorations" else "Améliorations"
 	tab.add_theme_color_override("font_color", Access.alert_col if affordable and _tab != "Améliorations" else Access.ink_col)
 
@@ -446,6 +482,13 @@ func _amount_button(amount: int, x: float, group: ButtonGroup) -> void:
 	b.size = Vector2(58.0, 32.0)
 	b.tooltip_text = ("Acheter autant que la caisse le permet" if amount == 0 else "Acheter %d à la fois" % amount)
 	_style_button(b, 16, Sketch.CREAM, Sketch.ACCENT.lerp(Sketch.CREAM, 0.62))
+	if Ui.tiroirs:   # prototype : une case de la réglette (dessinée d'un seul tenant dessous), la choisie en lilas pâle
+		b.position = Vector2(TIROIRS_LOT.position.x + 62.0 * _amount_buttons.size(), TIROIRS_LOT.position.y)
+		b.size = Vector2(62.0, TIROIRS_LOT.size.y)
+		b.add_theme_stylebox_override("normal", Ui.CellBox.new(Sketch.CLEAR))
+		b.add_theme_stylebox_override("hover", Ui.CellBox.new(Ui.HOVER_TOP))
+		b.add_theme_stylebox_override("pressed", Ui.CellBox.new(Ui.LILAC_PALE, true))
+		b.add_theme_stylebox_override("hover_pressed", Ui.CellBox.new(Ui.LILAC_PALE, true))
 	add_child(b)
 	_amount_buttons.append(b)
 	b.button_pressed = Game.buy_amount == amount
@@ -457,6 +500,9 @@ func _amount_button(amount: int, x: float, group: ButtonGroup) -> void:
 # --- Navigation et écrans ----------------------------------------------------------
 
 func _build_nav() -> void:
+	if Ui.tiroirs:
+		_tiroirs_build_nav()
+		return
 	# [nom, colonne, ligne]
 	var defs := [
 		["Atelier", 0, 0], ["Compétences", 1, 0], ["Dossiers", 2, 0],
@@ -523,10 +569,15 @@ func _update_nav() -> void:
 	_set_nav_label("Registre", "Registre •" if unread else "Registre", unread)
 	var vault_ready: bool = Game.can_open_vault() and Game.ending == ""
 	_set_nav_label("Coffre", "Coffre •" if vault_ready else "Coffre", vault_ready)
+	if Ui.tiroirs:
+		_tiroirs_sync_nav()
 
 
 func _set_nav_label(key: String, text: String, alert: bool) -> void:
 	var b: Button = _nav[key]
+	if Ui.tiroirs:   # prototype : pastille brique sur l'onglet, libellé inchangé (ni « • » ni texte rouge)
+		_nav_alert[key] = alert
+		return
 	b.text = text
 	b.add_theme_color_override("font_color", Access.alert_col if alert else Access.ink_col)
 
@@ -644,6 +695,114 @@ func _restyle_buttons() -> void:
 		_upgrade_intro.queue_redraw()
 	for cat_id: String in _upgrade_headers:
 		(_upgrade_headers[cat_id] as Control).queue_redraw()
+	if Ui.tiroirs:   # prototype : la tringle, la réglette et les onglets suivent aussi le contraste élevé
+		_tabs_state = ""
+		_nav_state = ""
+		_tiroirs_back.queue_redraw()
+		_tiroirs_sync_tabs()
+		_tiroirs_sync_nav()
+
+
+# --- Prototype « Tiroirs » (Ui.tiroirs, proposition non validée) : la colonne de droite est le classeur bleu ------------
+
+## Ce qui est posé derrière les boutons de la colonne, dessiné une fois : la tringle des deux onglets du haut, la
+## réglette crème du lot d'achat (sous l'onglet Immeuble seulement) et le trait qui sépare la liste des onglets du bas.
+func _tiroirs_build_back() -> void:
+	var layer := DrawLayer.new(func(ci: CanvasItem) -> void:
+		Sketch.rrect(ci, Rect2(894.0, 46.0, 312.0, 5.0), 2.0, Ui.DRAWER_DULL, Sketch.INK, Access.line_w(1.4), 33.0, false)
+		if _tab == "Immeuble":
+			Sketch.rrect(ci, TIROIRS_LOT, 9.0, Access.paper(Sketch.CREAM), Sketch.INK, Access.line_w(2.0), 34.0)
+			for k in range(1, 4):
+				var x := TIROIRS_LOT.position.x + 62.0 * k
+				ci.draw_line(Vector2(x, TIROIRS_LOT.position.y + 7.0), Vector2(x, TIROIRS_LOT.end.y - 7.0), Color(Sketch.INK, 0.35), 1.2, true)
+		ci.draw_line(Vector2(884.0, 592.0), Vector2(1280.0, 592.0), Color(Sketch.INK, 0.55), Access.line_w(1.6), true))
+	layer.size = Vector2(1280.0, 720.0)
+	add_child(layer)
+	_tiroirs_back = layer
+
+
+## Habille un bouton en onglet. `top` : un des deux onglets du haut (cavalier ; ouvert en crème, fermé en métal terne) ;
+## sinon un onglet du bas (porte-étiquette ocre ; ouvert, son étiquette est lilas pâle).
+func _tiroirs_tab_style(b: Button, on: bool, top: bool, alert: bool) -> void:
+	var names := ["normal", "hover", "pressed", "hover_pressed"]
+	for i in names.size():
+		var lit := i == 1 or i == 3
+		var box: StyleBox
+		if top:
+			var base := Access.paper(Sketch.CREAM) if on else Ui.DRAWER_DULL
+			box = Ui.TabBox.new(base if (on or not lit) else Ui.DRAWER, on, alert)
+		else:
+			var base := Ui.LILAC_PALE if on else Access.paper(Sketch.CREAM)
+			box = Ui.HolderBox.new(base if (on or not lit) else Ui.hover_fill(base), on, alert)
+		b.add_theme_stylebox_override(names[i], box)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(c, Access.ink_col)
+
+
+## Les deux onglets du haut (Immeuble, Améliorations) : rhabillés seulement quand leur état change.
+func _tiroirs_sync_tabs() -> void:
+	var state := "%s|%s|%d" % [_tab, _tab_alert, Access.version]
+	if state == _tabs_state or _tab_buttons.size() < 2:
+		return
+	_tabs_state = state
+	for k: String in _tab_buttons:
+		var on := k == _tab
+		_tiroirs_tab_style(_tab_buttons[k] as Button, on, true, _tab_alert and k == "Améliorations" and not on)
+
+
+## Les boutons du bas deviennent des onglets : « Guichet » en plus, et l'écran ouvert se voit sur son onglet.
+func _tiroirs_build_nav() -> void:
+	for d: Array in TIROIRS_NAV:
+		var key: String = d[0]
+		var b := Button.new()
+		b.text = key
+		b.position = Vector2(float(d[1]), float(TIROIRS_NAV_Y[int(d[3])]))
+		b.size = Vector2(float(d[2]), TIROIRS_NAV_H)
+		b.tooltip_text = Ui.wrap_tip(String(FlavorData.NAV.get(key, "")))
+		_style_button(b, 16, Sketch.CREAM, Sketch.CREAM)
+		b.pressed.connect(func() -> void: _tiroirs_nav_pressed(key))
+		add_child(b)
+		_nav[key] = b
+		if key == "Atelier":
+			_make_atelier_badge(b)
+			_atelier_badge.position = Vector2(-10.0, -19.0)
+
+
+## Un clic sur un onglet du bas : « Guichet » (ou l'onglet déjà ouvert) referme l'écran, les autres ouvrent le leur.
+func _tiroirs_nav_pressed(key: String) -> void:
+	if key == "Guichet" or (_overlays[key] as Overlay).visible:
+		for k: String in _overlays:
+			if k != SETTINGS_KEY and (_overlays[k] as Overlay).visible:
+				(_overlays[k] as Overlay).close()
+	else:
+		_open(key)
+	_tiroirs_sync_nav()
+
+
+## L'onglet allumé : celui de l'écran ouvert, « Guichet » quand aucun ne l'est ("" pendant un mini-jeu d'étage).
+func _tiroirs_open_key() -> String:
+	var other := false
+	for k: String in _overlays:
+		var o: Overlay = _overlays[k]
+		if k == SETTINGS_KEY or not o.visible or o.is_closing():
+			continue
+		if _nav.has(k):
+			return k
+		other = true
+	return "" if other else "Guichet"
+
+
+## Les onglets du bas : rhabillés seulement quand l'écran ouvert ou une alerte change.
+func _tiroirs_sync_nav() -> void:
+	if _overlays.is_empty():
+		return
+	var state := "%s|%s|%d" % [_tiroirs_open_key(), str(_nav_alert), Access.version]
+	if state == _nav_state:
+		return
+	_nav_state = state
+	var open_key := _tiroirs_open_key()
+	for k: String in _nav:
+		_tiroirs_tab_style(_nav[k] as Button, k == open_key, false, bool(_nav_alert.get(k, false)) and k != open_key)
 
 
 ## Fond d'un bouton au style V3 (aplat grainé, ombre douce, cerne brun). `relief` faux : bouton enfoncé, à plat.

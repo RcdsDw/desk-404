@@ -372,7 +372,8 @@ func soul_weight(id: String, night: Variant = null) -> float:
 ## production (assez pour valoir le détour, trop peu pour remplacer le guichet).
 func minigame_reward(kind: String, quality: float = 1.0) -> Dictionary:
 	var q := clampf(quality, 0.0, 1.0)
-	var secs: float = float({"papillon": 30.0, "formulaires": 45.0, "fiche": 45.0, "reparation": 40.0}.get(kind, 30.0))
+	# PROTOTYPE minijeux (10 déc.) : "recu" (un reçu tamponné sur le bureau) et "carte" (carte de pointage pleine)
+	var secs: float = float({"papillon": 30.0, "formulaires": 45.0, "fiche": 45.0, "reparation": 40.0, "recu": 3.0, "carte": 30.0}.get(kind, 30.0))
 	var ee := base_soul_reward().mul_f(2.0 * q).add(total_prod().mul_f(secs * q))
 	add_ee(ee)
 	return {"ee": ee, "pn": BigNum.zero()}

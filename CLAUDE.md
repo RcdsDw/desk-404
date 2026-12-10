@@ -47,7 +47,9 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   `papillon_test`, `chat_test` (toilette, caresse),
   `minijeux_test` (formulaires, fiche égarée), `economie_test` (prime de la main, plus de murs, veilleur, âmes de nuit).
   Test du 10 déc. 2026 : `craie_test` (le tableau de la Bourse s'efface et se réécrit à la craie, le clic n'attend pas).
-  La suite complète compte 41 scènes, à lancer une par une sur une copie privée.
+  Tests des prototypes éteints (10 déc. 2026, voir §8) : `etages_marques_test`, `entree_test`, puis `stagiaires_test` et
+  `recus_test`, rangés dans `dev/`.
+  La suite complète compte 45 scènes, à lancer une par une sur une copie privée.
   `smoke`, `souls`, `shots` et les bancs `fps_*` ouvrent une fenêtre : sous écran virtuel uniquement, ou sur demande explicite.
 - Tous les tests isolent leur sauvegarde (`SaveManager.save_path = user://test_save.json`) : ne JAMAIS toucher à `user://save.json`.
 - Audio : `py tools/make_audio.py [--all]` (Windows : `py`, pas `python`) régénère `audio/*.wav` ; `--all` inclut musiques et
@@ -358,6 +360,22 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
     (`DecorData.SOUL_SCALE`, jauge de patience à taille fixe) ; fiche d'âme en (18, 238), sous le chat noir.
   - Chat de bureau tigré retiré (« ça fait deux chats, j'aime pas trop ») : l'amélioration « chat » devient « Permis de caresser »
     (caresser le chat noir de l'horloge : ronron, il se tasse sans se réveiller, aucun texte). Textes sobres, en attente de son avis.
+- **Prototypes du 10 déc. 2026, dans le dépôt mais éteints** (l'utilisateur : « tout ce qui est codé dans un commit même si
+  c'est pas sur le jeu »). Chacun s'allume par un seul réglage statique et attend son choix dans `A-DECIDER.txt` :
+  - marques des étages : `Background.decor_progress = true`. Elles repartent de zéro à la réincarnation ; « restent acquises »
+    n'est pas codé. Test : `etages_marques_test` ;
+  - stagiaires du bureau : `OfficeCrew.enabled = true`, avec `size_k` (0.8 = 56 px) et `pace` (1 = rythme mesuré). Ils ont
+    besoin des marques. Test : `dev/stagiaires_test` ;
+  - entrée des âmes : `Counter.entry_style` vaut `Entry.COUNTER`, `WINDOW` ou `WALL` (`LEFT` par défaut). Test : `entree_test` ;
+  - interfaces « Tiroirs » : `Ui.tiroirs = true` ;
+  - reçus à tamponner et carte de pointage : `ReceiptTray.enabled = true`. Test : `dev/recus_test` ;
+  - Atelier : `RepairData.proto` vaut `"suivre"`, `"repriser"`, `"main"` ou `"presse"`, un seul à la fois (`""` par défaut).
+    `workshop_test` suppose les gestes actuels.
+
+  Les cinq gestes refaits de l'Atelier sont actifs, eux : cassures en zigzag remplies d'or qui restent visibles, déchirure
+  qui ondule. Les reçus et les marques allumés ensemble se recouvrent. La fluidité des marques et des stagiaires est à
+  vérifier sur le PC de l'utilisateur. Le travail sur le tapis qui saccade est sur la branche `en-cours/tapis-saccade`. Il
+  n'est pas fini : `pince_test` y échoue.
 - **Faits le 10 déc. 2026, publiés en v0.4.1** : choisis par l'utilisateur sur films, parmi les propositions de 18 agents.
   La pince « le câble suit », la craie de la Bourse au ralenti, la secousse amortie de l'âme, le coup de tampon RÉINCARNÉ et
   CYCLE ACCOMPLI, la vague des stagiaires à l'achat d'un étage, les infobulles compactes (variante A). Vérifiés sur 41 scènes

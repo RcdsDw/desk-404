@@ -105,7 +105,12 @@ func _draw() -> void:
 	var soft := Access.soft_col
 	var lvl := Game.equip_level(id)
 	var maxed := lvl >= int(data["max_level"])
-	Sketch.rrect(self, Rect2(3.0, 3.0, ROW_SIZE.x - 6.0, ROW_SIZE.y - 6.0), 10.0, Access.paper(Sketch.CREAM), Sketch.INK, Access.line_w(2.4), 80.0 + float(id.hash() % 20))
+	if Ui.tiroirs:
+		# prototype « Tiroirs » (proposition non validée) : un tiroir du classeur bleu, le texte sur son étiquette crème
+		Ui.draw_drawer(self, Rect2(3.0, 3.0, ROW_SIZE.x - 6.0, ROW_SIZE.y - 6.0), 80.0 + float(id.hash() % 20))
+		Ui.draw_label(self, Rect2(8.0, 8.0, 201.0, ROW_SIZE.y - 17.0), 84.0)
+	else:
+		Sketch.rrect(self, Rect2(3.0, 3.0, ROW_SIZE.x - 6.0, ROW_SIZE.y - 6.0), 10.0, Access.paper(Sketch.CREAM), Sketch.INK, Access.line_w(2.4), 80.0 + float(id.hash() % 20))
 	var y := 26.0
 	for ln: String in _name_lines:
 		draw_string(Ui.title, Vector2(14.0, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FS, ink)
@@ -118,6 +123,25 @@ func _draw() -> void:
 	var fill := Sketch.SAGE.lerp(Sketch.CREAM, 0.35) if can else Sketch.PAPER_DARK.lerp(Sketch.CREAM, 0.3)
 	if can:
 		fill = fill.lightened(0.15 * _hover_t)
+	if Ui.tiroirs:
+		# le niveau sort du bouton : une case par niveau (lilas = acquis) et « Niv. 2 / 8 » écrit, sur le métal
+		var max_lvl := int(data["max_level"])
+		for k in max_lvl:
+			var cell := Rect2(BTN.position.x + 2.0 + 10.0 * k, 12.0, 8.0, 8.0)
+			draw_rect(cell, Sketch.ACCENT if k < lvl else Access.paper(Sketch.CREAM))
+			draw_rect(cell, Sketch.INK, false, 1.0)
+		Sketch.text(self, "Niv. %d / %d" % [lvl, max_lvl], Vector2(BTN.end.x - 60.0, 22.0), 15, ink, HORIZONTAL_ALIGNMENT_RIGHT, 60.0)
+		var tcx: float = BTN.position.x + BTN.size.x * 0.5
+		if maxed:
+			# plus de poignée : une petite étiquette crème tamponnée
+			Ui.draw_label(self, Rect2(BTN.position + Vector2(4.0, 10.0), BTN.size - Vector2(8.0, 20.0)), 92.0)
+			Sketch.stamp(self, "AU MAXIMUM", Vector2(tcx, BTN.position.y + BTN.size.y * 0.5), 13, Access.accent_col, -0.04)
+			return
+		# la poignée ne porte plus que le prix : ocre, gros cerne et ombre si on peut payer ; métal terne et prix en brique sinon
+		var lift := _hover_t if can else 0.0
+		Ui.draw_handle(self, BTN, can, lift, 90.0 + float(id.hash() % 20))
+		CurrencyIcons.text_fit(self, "{ee} %s" % Game.equip_cost(id).format(), tcx, BTN.position.y + 36.0 - lift, 20, BTN.size.x - 24.0, ink if can else Access.alert_col, null, _hits)
+		return
 	# achetable : contour épais ; inabordable : contour fin (le vert/gris ne porte pas seul l'information)
 	Sketch.rrect(self, BTN, 11.0, Access.paper(fill), Sketch.INK, Access.line_w(3.2 if can else 1.6), 90.0 + float(id.hash() % 20), false)
 	var cx: float = BTN.position.x + BTN.size.x * 0.5

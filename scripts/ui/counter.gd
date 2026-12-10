@@ -172,6 +172,19 @@ var _tip_combo: Control            # légendes au survol des tampons Rythme, Aff
 var _tip_chain: Control
 var _tip_buff: Control
 var _tips_acc: float = 1.0
+# --- [entree] D'où vient l'âme : prototype du 10 déc. 2026, éteint par défaut ----------------------------------------
+## Une seule valeur à changer. LEFT : l'arrivée d'aujourd'hui (elle glisse depuis le bord gauche, par-dessus le mur) ;
+## WINDOW : elle entre par la fenêtre, à travers la vitre ; COUNTER : elle monte de derrière le guichet ; WALL : elle
+## sort du mur du fond. La durée ne change pas (0,9 × délai d'âme). Mouvements réduits : l'âme est posée à sa place,
+## comme aujourd'hui.
+enum Entry { LEFT, WINDOW, COUNTER, WALL }
+static var entry_style: int = Entry.LEFT
+const ENTRY_GLASS := Vector2(95.0, 150.0)    # milieu du haut de la vitre, que la fiche de l'âme ne recouvre jamais (y < 238)
+const ENTRY_SMALL := 0.4                      # taille de l'âme dans la vitre : elle vient de loin
+const ENTRY_BODY := 105.0                     # milieu du corps de l'âme, au-dessus de ses pieds (son pivot)
+const ENTRY_HIDE := 14.0                      # derrière le guichet : le haut de la tête part d'autant sous le plateau
+var _entry_tex: GradientTexture2D             # la trace pâle laissée sur la vitre ou le papier peint
+# --- [entree] fin -----------------------------------------------------------------------------------------------------
 
 
 func _ready() -> void:
@@ -184,6 +197,14 @@ func _ready() -> void:
 	_static_layer.material = Background.opaque_material()
 	_static_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(_static_layer)
+	# [etages] prototype : les marques des étages posées sur le guichet (aimant, colle, lettres)
+	if Background.decor_progress:
+		add_child(FloorMarks.new("devant"))
+	# [etages] fin
+	# [stagiaires] prototype (éteint par défaut) : les stagiaires squelettes devant la façade du guichet
+	if OfficeCrew.enabled:
+		add_child(OfficeCrew.new("devant"))
+	# [stagiaires] fin
 	_decor_layer = DrawLayer.new(_paint_decor)
 	_decor_layer.size = size_hint()
 	_decor_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -1103,6 +1124,7 @@ func _spawn(resume: bool = false) -> void:
 	spirit.setup_soul(spirit_emotion, dossier_id, soul_seed, perso)
 	fit_soul()
 	spirit.position = Vector2(-300.0, SPIRIT_REST.y)
+	_entry_place()   # [entree] prototype : un autre point de départ que le bord gauche (rien si entry_style vaut LEFT)
 	card.emotion = spirit_emotion
 	_make_lore(resume)
 	_build_belt(resume and Game.has_job())
@@ -1111,12 +1133,116 @@ func _spawn(resume: bool = false) -> void:
 	state = State.ENTERING
 	_tween = create_tween()
 	_tween.tween_property(spirit, "position", SPIRIT_REST, Access.dur(0.9 * d)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_entry_tween(_tween, 0.9 * d)   # [entree] prototype : taille, opacité et trace, sur la même durée que le trajet
 	if resume and Game.has_job():
 		_tween.tween_callback(_enter_repairing)
 	else:
 		_tween.tween_callback(_arrived)
 	if Game.waiting_capacity() > 0:
 		_refill_waiting()
+
+
+# --- [entree] D'où vient l'âme (prototype du 10 déc. 2026, réglage `entry_style`) -------------------------------------
+
+## Vrai si l'âme entre autrement que par le bord gauche. Jamais en mouvements réduits : elle est posée, comme aujourd'hui.
+func _entry_on() -> bool:
+	return entry_style != Entry.LEFT and not Access.reduced_motion
+
+
+## Le point de départ de l'âme qui entre (appelée par `_spawn`, juste après sa mise en place d'aujourd'hui).
+func _entry_place() -> void:
+	if not _entry_on():
+		return
+	match entry_style:
+		Entry.WINDOW:
+			_entry_window_step(0.0, spirit.scale.x)
+		Entry.COUNTER:
+			spirit.position = SPIRIT_REST + Vector2(0.0, _entry_depth(spirit.scale.x))
+			spirit.modulate.a = 0.0
+		Entry.WALL:
+			spirit.scale *= 0.84
+			spirit.position = SPIRIT_REST + Vector2(0.0, -6.0)
+			spirit.modulate.a = 0.0
+
+
+## Derrière le guichet : de combien l'âme (à l'échelle `s`) descend pour disparaître. Le haut de sa tête ou de sa coiffe
+## part juste sous le plateau (`DecorData.CUT`), pour qu'on la voie monter dès le début, quelle que soit sa taille.
+func _entry_depth(s: float) -> float:
+	var info: Dictionary = SpiritRoster.SOULS[spirit.character_id]
+	var lift := maxf(0.0, float(info["lift"]) - SpiritView.BASE_LIFT)
+	var tall := ((info["anchor"] as Vector2).y - (info["head"] as Vector2).y + lift) * s
+	return tall + DecorData.CUT - (SPIRIT_REST.y + SpiritView.FEET.y) + ENTRY_HIDE
+
+
+## Ce qui accompagne le trajet de l'âme, ajouté au tween de son entrée sur la même durée `t` : elle grandit, elle
+## devient opaque, et laisse une trace pâle là où elle traverse (vitre, papier peint).
+func _entry_tween(tw: Tween, t: float) -> void:
+	if not _entry_on():
+		return
+	var s := float(DecorData.SOUL_SCALE.get(spirit.character_id, 1.0))
+	match entry_style:
+		Entry.WINDOW:
+			# ajouté après le trajet d'aujourd'hui dans le même pas du tween : c'est cette courbe qui place l'âme
+			tw.parallel().tween_method(_entry_window_step.bind(s), 0.0, 1.0, t)
+			_entry_trace(ENTRY_GLASS, Vector2(44.0, 60.0), Vector2(104.0, 142.0), maxf(t * 0.8, 0.3), 0.6)
+		Entry.COUNTER:
+			tw.parallel().tween_property(spirit, "modulate:a", 1.0, t * 0.15)
+		Entry.WALL:
+			tw.parallel().tween_property(spirit, "scale", Vector2(s, s), t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			# elle ne paraît qu'au tiers du temps : l'âme qui repart au même endroit s'est déjà écartée et bien effacée
+			tw.parallel().tween_property(spirit, "modulate:a", 1.0, t * 0.6).set_delay(t * 0.3)
+			_entry_trace(SPIRIT_REST + Vector2(130.0, 175.0), Vector2(150.0, 190.0), Vector2(320.0, 390.0), maxf(t * 1.3, 0.4), 0.7)
+
+
+## Par la fenêtre, de `u` = 0 (toute petite dans le carreau : elle vient de loin) à 1 (à sa place, à sa taille `s`) :
+## elle paraît dans la vitre, la traverse sans hâte, puis descend vers le guichet en grandissant, sur une courbe douce
+## qui passe plus bas que la ligne droite : devant le balancier de l'horloge plutôt que devant le chat.
+func _entry_window_step(u: float, s: float) -> void:
+	var k := u * u * (3.0 - 2.0 * u)   # départ et arrivée en douceur
+	var sc := lerpf(ENTRY_SMALL * s, s, k)
+	var rest := SPIRIT_REST + SpiritView.FEET - Vector2(0.0, ENTRY_BODY * s)   # milieu du corps, l'âme à sa place
+	var ctrl := ENTRY_GLASS.lerp(rest, 0.45) + Vector2(0.0, 26.0)
+	var c := ENTRY_GLASS.lerp(ctrl, k).lerp(ctrl.lerp(rest, k), k)
+	spirit.scale = Vector2(sc, sc)
+	spirit.position = c - SpiritView.FEET + Vector2(0.0, ENTRY_BODY * sc)
+	spirit.modulate.a = clampf(u / 0.18, 0.0, 1.0)
+
+
+## La trace : une tache de lumière pâle, derrière l'âme et devant le mur, qui s'élargit de `from` à `to` et s'efface
+## en `t` secondes.
+func _entry_trace(center: Vector2, from: Vector2, to: Vector2, t: float, alpha: float) -> void:
+	if _entry_tex == null:
+		var grad := Gradient.new()
+		grad.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
+		grad.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+		grad.add_point(0.5, Color(1.0, 1.0, 1.0, 0.45))
+		_entry_tex = GradientTexture2D.new()
+		_entry_tex.gradient = grad
+		_entry_tex.fill = GradientTexture2D.FILL_RADIAL
+		_entry_tex.fill_from = Vector2(0.5, 0.5)
+		_entry_tex.fill_to = Vector2(1.0, 0.5)
+		_entry_tex.width = 96
+		_entry_tex.height = 96
+	var trace := TextureRect.new()
+	trace.name = "EntryTrace"
+	trace.texture = _entry_tex
+	trace.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	trace.stretch_mode = TextureRect.STRETCH_SCALE
+	trace.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trace.show_behind_parent = true
+	trace.size = to
+	trace.pivot_offset = to * 0.5
+	trace.position = center - to * 0.5
+	trace.scale = from / to
+	trace.modulate = Color(Sketch.WHITE, alpha)
+	add_child(trace)
+	move_child(trace, spirit.get_index())   # même plan que l'âme, juste derrière elle
+	var tw := trace.create_tween()
+	tw.tween_property(trace, "scale", Vector2.ONE, t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(trace, "modulate:a", 0.0, t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_callback(trace.queue_free)
+
+# --- [entree] fin -----------------------------------------------------------------------------------------------------
 
 
 ## Compose le tapis : l'objet attendu noyé parmi des intrus, de plus en plus ressemblants quand on avance.
@@ -1666,6 +1792,10 @@ func _show_capsule(fall: bool) -> void:
 	_capsule_shadow.visible = true
 	if fall:
 		_capsule_zone.position = Vector2(rest.x, -CAPSULE_ZONE.y)
+		# [etages] prototype : la capsule sort de la bouche du tube pneumatique peint au plafond
+		if Background.decor_progress:
+			_capsule_zone.position.y = FloorMarksData.MOUTH.y - CAPSULE_ZONE.y * 0.5
+		# [etages] fin
 		_capsule_shadow.modulate.a = 0.0
 		_capsule_tw = create_tween()
 		_capsule_tw.tween_property(_capsule_zone, "position", rest, CAPSULE_FALL).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)

@@ -255,6 +255,10 @@ func _draw() -> void:
 		var r := _slider_rect(i)
 		var v := Audio.get_volume(SLIDERS[i][0])
 		Sketch.text(self, SLIDERS[i][1], Vector2(0.0, r.position.y + 17.0), 20, ink)
+		if Ui.tiroirs:   # prototype « Tiroirs » : rail bleu, poignée ronde ocre (même zone de clic)
+			Ui.draw_slider(self, r, v, 90.0 + i)
+			Sketch.text(self, "%d %%" % roundi(v * 100.0), Vector2(r.end.x + 16.0, r.position.y + 17.0), 18, Access.soft_col)
+			continue
 		Sketch.rrect(self, r, 8.0, Sketch.PAPER_DARK, Sketch.INK, Access.line_w(2.0), 90.0 + i, false)   # rainure : en creux, sans relief
 		if v > 0.01:
 			Sketch.rrect(self, Rect2(r.position, Vector2(maxf(r.size.x * v, 16.0), r.size.y)), 8.0, Sketch.ACCENT.lerp(Sketch.CREAM, 0.35), Sketch.INK, Access.line_w(2.0), 95.0 + i)
@@ -268,10 +272,14 @@ func _draw() -> void:
 	var full_label := "Quitter le plein écran" if SaveManager.is_fullscreen() else "Plein écran"
 	Sketch.text_fit(self, full_label, FULL_BTN.get_center().x, FULL_BTN.position.y + 31.0, 20, FULL_BTN.size.x - 20.0, ink)
 	Sketch.rrect(self, QUAL_BTN, 10.0, card, Sketch.INK, lw, 103.0)
+	var sw := 28.0 if Ui.tiroirs else 0.0   # prototype « Tiroirs » : une petite glissière à droite, le mot reste écrit
 	Sketch.rrect(self, CONTRAST_BTN, 10.0, card, Sketch.INK, lw, 104.0)
-	Sketch.text_fit(self, "Contraste élevé : %s" % ("oui" if Access.high_contrast else "non"), CONTRAST_BTN.get_center().x, CONTRAST_BTN.position.y + 31.0, 20, CONTRAST_BTN.size.x - 20.0, ink)
+	Sketch.text_fit(self, "Contraste élevé : %s" % ("oui" if Access.high_contrast else "non"), CONTRAST_BTN.get_center().x - sw, CONTRAST_BTN.position.y + 31.0, 20, CONTRAST_BTN.size.x - 20.0 - sw * 3.0, ink)
 	Sketch.rrect(self, MOTION_BTN, 10.0, card, Sketch.INK, lw, 105.0)
-	Sketch.text_fit(self, "Mouvements réduits : %s" % ("oui" if Access.reduced_motion else "non"), MOTION_BTN.get_center().x, MOTION_BTN.position.y + 31.0, 20, MOTION_BTN.size.x - 20.0, ink)
+	Sketch.text_fit(self, "Mouvements réduits : %s" % ("oui" if Access.reduced_motion else "non"), MOTION_BTN.get_center().x - sw, MOTION_BTN.position.y + 31.0, 20, MOTION_BTN.size.x - 20.0 - sw * 3.0, ink)
+	if Ui.tiroirs:
+		Ui.draw_switch(self, CONTRAST_BTN, Access.high_contrast)
+		Ui.draw_switch(self, MOTION_BTN, Access.reduced_motion)
 	var q_names := ["Basse", "Moyenne", "Haute"]
 	Sketch.text_fit(self, "Qualité du dessin : %s" % q_names[SaveManager.quality], QUAL_BTN.get_center().x, QUAL_BTN.position.y + 31.0, 20, QUAL_BTN.size.x - 20.0, ink)
 	if SaveManager.autosave_enabled:   # le bouton n'existe qu'en partie (sur l'écran titre, on supprime depuis la liste des parties)
