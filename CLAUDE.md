@@ -360,6 +360,26 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
     (`DecorData.SOUL_SCALE`, jauge de patience à taille fixe) ; fiche d'âme en (18, 238), sous le chat noir.
   - Chat de bureau tigré retiré (« ça fait deux chats, j'aime pas trop ») : l'amélioration « chat » devient « Permis de caresser »
     (caresser le chat noir de l'horloge : ronron, il se tasse sans se réveiller, aucun texte). Textes sobres, en attente de son avis.
+- **Décisions du 11 déc. 2026** (réponses de l'utilisateur aux dix points du 10 déc. ; ce qui reste ouvert : `A-DECIDER.txt`) :
+  1. Marques des étages : choisies, elles **repartent de zéro** à la réincarnation (le code actuel). À allumer.
+  2. Colonne de droite : **pas Tiroirs** (« tiroir c'est sympa mais je préfère un truc plus style papier avec des tampons ») :
+     nouvelle direction papier et tampons, à maquetter avant de coder. Gardés : **onglets** en bas (« Guichet » en premier),
+     la colonne **bleuit la nuit** avec la pièce, bouton d'achat **ocre**, menu pause **réordonné**, infobulles **fiche**.
+  3. Entrée des âmes : **par une porte ajoutée au décor** (à défaut, par la droite) ; quand elle s'ouvre, on voit l'ombre de la
+     file d'attente. À maquetter : la porte touche la planche validée.
+  4. Stagiaires du bureau : choisis, **56 px** (`size_k` 0.8), rythme **mesuré** (`pace` 1), pot de colle **posé par un
+     stagiaire**. À allumer après les restes (rien pendant un mini-jeu, une équipe à la fois, sons) et la fluidité.
+  5. Atelier : recoudre **B, suivre la déchirure** ; défroisser **A, le fer** (l'actuel) ; l'or **reste** sur l'objet recollé.
+  6. Craie : le **ralenti** est gardé (`CHALK_SLOW` = 3). Rien à faire.
+  7. Badge « À RÉPARER » : **un battement toutes les 4 s**.
+  8. Murs : **a** (paliers visibles tous les 10 niveaux, Amours 560 M, Direction 11 G), **b** (le guichet ne s'arrête plus en
+     silence en ton absence) et **c** (commandes du Directeur à la main, prochain dossier visible ; à concevoir).
+  9. Mini-jeux : **a** (reçus et carte de pointage, à allumer), **b** (la capsule attend, jusqu'à trois, un mot à
+     collectionner), **c** (réparer à la main verse les 40 s de production, l'objet brisé attend sur le bureau), **d** (les
+     signes des mini-jeux au guichet, en alternance, qui s'accumulent).
+  10. Dessins : **tous** : c (capsule ×1,5), d (liseré clair des six objets sombres), e (dossiers scellés en chemises kraft
+     cachetées), f (étiquettes du tapis : ruban ou kraft, à préciser), g (tortue carapace dans le dos), les âmes de Fierté
+     yeux ouverts (14 sur 15 ont les yeux clos), les trois âmes de dossier en cloche, les cinq squelettes à distinguer.
 - **Prototypes du 10 déc. 2026, dans le dépôt mais éteints** (l'utilisateur : « tout ce qui est codé dans un commit même si
   c'est pas sur le jeu »). Chacun s'allume par un seul réglage statique et attend son choix dans `A-DECIDER.txt` :
   - marques des étages : `Background.decor_progress = true`. Elles repartent de zéro à la réincarnation ; « restent acquises »
