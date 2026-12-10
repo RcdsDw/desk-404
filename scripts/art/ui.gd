@@ -126,6 +126,11 @@ static func focus_ring(ci: CanvasItem, r: Rect2, radius: float = 10.0, sd: float
 ## de classeur plus soutenu, cerne délavé.
 const TOOLTIP_STYLES := ["fiche", "lilas", "kraft"]
 static var tooltip_style: String = "fiche"
+## Taille des infobulles (10 déc. 2026, « les hover sont beaucoup trop grands, ils prennent tout l'écran ») : 15 px comme
+## les noms des rangées, 250 px de large au plus (une bulle reste plus étroite que la colonne de droite), et seulement ce
+## que l'élément n'affiche pas déjà.
+const TIP_FONT_SIZE := 15
+const TIP_WIDTH := 250.0
 
 
 ## Thème des infobulles dans le style demandé (couleurs relues à chaque appel : suit le contraste élevé).
@@ -152,7 +157,7 @@ static func tooltip_theme(style: String = tooltip_style) -> Theme:
 	var th := Theme.new()
 	th.set_stylebox("panel", "TooltipPanel", box)
 	th.set_font("font", "TooltipLabel", body)
-	th.set_font_size("font_size", "TooltipLabel", 18)
+	th.set_font_size("font_size", "TooltipLabel", TIP_FONT_SIZE)
 	th.set_color("font_color", "TooltipLabel", Access.ink_col)
 	th.set_color("font_shadow_color", "TooltipLabel", Color(0.0, 0.0, 0.0, 0.0))
 	th.set_color("font_outline_color", "TooltipLabel", Color(0.0, 0.0, 0.0, 0.0))
@@ -218,9 +223,9 @@ static func hover_fill(base: Color, k: float = 1.0) -> Color:
 	return base.lerp(HOVER_TOP, 0.75 * clampf(k, 0.0, 1.0))
 
 
-## Texte d'infobulle coupé en lignes d'au plus `width` px (Patrick Hand 18 px, la taille de TooltipLabel) : une longue
-## légende tient en deux ou trois lignes près du curseur au lieu d'une bande sur toute la largeur de l'écran.
-static func wrap_tip(text: String, width: float = 380.0) -> String:
+## Texte d'infobulle coupé en lignes d'au plus `width` px (à la taille de TooltipLabel) : une longue légende tient en
+## quelques lignes près du curseur au lieu d'une bande sur toute la largeur de l'écran.
+static func wrap_tip(text: String, width: float = TIP_WIDTH) -> String:
 	if text.is_empty():
 		return text
-	return "\n".join(Typewriter.wrap(body, text, 18, width))
+	return "\n".join(Typewriter.wrap(body, text, TIP_FONT_SIZE, width))

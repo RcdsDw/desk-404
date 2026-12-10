@@ -35,7 +35,8 @@ func setup(equip_id: String) -> void:
 	_name = String(flav.get("name", data["name"]))
 	_desc = String(flav.get("desc", data["desc"]))
 	_flavor = String(flav.get("flavor", ""))
-	tooltip_text = "%s\n\n%s%s" % [_name, _desc, ("\n\n" + _flavor) if _flavor != "" else ""]
+	# la rangée écrit déjà le nom et l'effet : la bulle ne garde que la phrase d'ambiance, en lignes courtes
+	tooltip_text = Ui.wrap_tip(_flavor if _flavor != "" else _desc)
 	_name_lines = Typewriter.wrap(Ui.title, _name, NAME_FS, 188.0)
 	_desc_lines = Typewriter.wrap(Ui.body, _desc, DESC_FS, 192.0)
 	visibility_changed.connect(func() -> void: _hover_btn = false)   # pas de survol « collé » quand la ligne se cache
@@ -88,10 +89,13 @@ func _notification(what: int) -> void:
 		_hover_btn = false
 
 
-## Sur l'icône de monnaie du bouton : son nom ; ailleurs : la fiche de l'amélioration.
+## Sur l'icône de monnaie du bouton : son nom ; sur le reste du bouton d'achat : rien (une bulle cacherait le prix au
+## moment d'acheter) ; ailleurs : la phrase d'ambiance de l'amélioration.
 func _get_tooltip(at_position: Vector2) -> String:
 	var currency := CurrencyIcons.tooltip_at(_hits, at_position)
-	return currency if currency != "" else tooltip_text
+	if currency != "":
+		return currency
+	return "" if BTN.has_point(at_position) else tooltip_text
 
 
 func _draw() -> void:

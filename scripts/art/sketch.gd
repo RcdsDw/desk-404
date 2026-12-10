@@ -484,13 +484,27 @@ static func text_fit(ci: CanvasItem, s: String, cx: float, base: float, font_siz
 
 
 ## Tampon : cadre aux coins ronds, légèrement incliné, et texte machine à écrire, à l'encre de la couleur donnée (brique
-## par défaut). Trait propre, sans aplat : le papier se voit au travers.
-static func stamp(ci: CanvasItem, s: String, center: Vector2, font_size: int, col: Color = STAMP, angle: float = -0.05, zoom: float = 1.0) -> void:
+## par défaut). Trait propre, sans aplat : le papier se voit au travers. `alpha` : pour l'effacer en fondu.
+static func stamp(ci: CanvasItem, s: String, center: Vector2, font_size: int, col: Color = STAMP, angle: float = -0.05, zoom: float = 1.0, alpha: float = 1.0) -> void:
 	var w := Ui.title.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 18.0
 	var h := font_size + 12.0
 	ci.draw_set_transform(center, angle, Vector2(zoom, zoom))
-	rrect(ci, Rect2(-w * 0.5, -h * 0.5, w, h), 4.0, CLEAR, Color(col, 0.85), 2.4, 61.0)
+	rrect(ci, Rect2(-w * 0.5, -h * 0.5, w, h), 4.0, CLEAR, Color(col, 0.85 * alpha), 2.4, 61.0)
 	if stats_on:
 		_cnt(ci, 3)
-	ci.draw_string(Ui.title, Vector2(-w * 0.5, font_size * 0.36), s, HORIZONTAL_ALIGNMENT_CENTER, w, font_size, Color(col, 0.9))
+	ci.draw_string(Ui.title, Vector2(-w * 0.5, font_size * 0.36), s, HORIZONTAL_ALIGNMENT_CENTER, w, font_size, Color(col, 0.9 * alpha))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Coup de tampon, le geste du tampon CLASSÉ : il s'abat en 0,2 s (de 190 % à sa taille, en dépassant un peu, d'abord plus
+## penché), reste, puis s'efface sur ses 0,4 dernières secondes. `age` : temps écoulé depuis le coup ; `left` : temps qu'il
+## lui reste à l'écran. Mouvements réduits : posé d'un coup, le fondu de sortie reste.
+static func stamp_blow(ci: CanvasItem, s: String, center: Vector2, font_size: int, col: Color, angle: float, age: float, left: float) -> void:
+	var fade := clampf(left / 0.4, 0.0, 1.0)
+	if Access.reduced_motion:
+		stamp(ci, s, center, font_size, col, angle, 1.0, fade)
+		return
+	var k := clampf(age / 0.2, 0.0, 1.0)
+	var m := k - 1.0
+	var back := 1.0 + 2.70158 * m * m * m + 1.70158 * m * m   # « ease-out back » : de 0 à 1 en dépassant un peu
+	stamp(ci, s, center, font_size, col, angle - 0.10 * (1.0 - k), lerpf(1.9, 1.0, back), fade * clampf(age / 0.06, 0.0, 1.0))

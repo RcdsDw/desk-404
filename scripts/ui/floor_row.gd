@@ -9,12 +9,18 @@ const ROW_SIZE := Vector2(364.0, 108.0)
 ## Le compteur n'est pas sauvegardé : il repart de zéro au chargement.
 const SIGN_EVERY := 15
 const SIGN_RECT := Rect2(120.0, 0.0, 46.0, 34.0)   # à droite de « 3e étage », au-dessus du nom de la pièce
+## À l'achat, les stagiaires de la ligne sautent l'un après l'autre, une petite vague (validée le 10 déc. 2026) :
+## chacun part WAVE_STEP s après le précédent et son saut dure WAVE_HOP s ; la vague entière dure WAVE_T s.
+const WAVE_T := 0.42
+const WAVE_STEP := 0.04
+const WAVE_HOP := 0.26
 
 signal minigame_requested(kind: String)
 
 var index: int = 0
 var _hover_btn: bool = false
-var _bounce: float = 0.0
+var _bounce: float = 0.0   # 1 → 0 pendant la vague des stagiaires (sert d'horloge)
+var _bounce_tw: Tween = null
 var _hover_t: float = 0.0
 var _acc: float = 0.0
 var _key: String = ""
@@ -31,7 +37,8 @@ func setup(i: int) -> void:
 	size = ROW_SIZE
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var data: Dictionary = FloorsData.FLOORS[i]
-	tooltip_text = "%s\n\n%s" % [data["name"], data["desc"]]
+	# la rangée écrit déjà le nom de la pièce : la bulle n'ajoute que sa description, en lignes courtes
+	tooltip_text = Ui.wrap_tip(String(data["desc"]))
 	Game.floor_bought.connect(_on_bought)
 	_art = DrawLayer.new(_paint_row, true)
 	_art.size = ROW_SIZE
@@ -108,8 +115,11 @@ func _state_key() -> String:
 
 func _on_bought(i: int) -> void:
 	if i == index and not Access.reduced_motion:
+		if _bounce_tw:
+			_bounce_tw.kill()   # achats rapprochés : la vague repart du début au lieu de se battre avec la précédente
 		_bounce = 1.0
-		create_tween().tween_property(self, "_bounce", 0.0, 0.3)
+		_bounce_tw = create_tween()
+		_bounce_tw.tween_property(self, "_bounce", 0.0, WAVE_T)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -131,10 +141,13 @@ func _notification(what: int) -> void:
 		_hover_btn = false
 
 
-## Sur une icône de monnaie : son nom ; ailleurs : la fiche de l'étage.
+## Sur une icône de monnaie : son nom ; sur le reste du bouton d'achat : rien (une bulle cacherait le prix au moment
+## d'acheter) ; ailleurs : la description de l'étage.
 func _get_tooltip(at_position: Vector2) -> String:
 	var currency := CurrencyIcons.tooltip_at(_hits, at_position)
-	return currency if currency != "" else tooltip_text
+	if currency != "":
+		return currency
+	return "" if BTN.has_point(at_position) else tooltip_text
 
 
 func _paint_row(ci: CanvasItem) -> void:
@@ -163,9 +176,12 @@ func _paint_row(ci: CanvasItem) -> void:
 	var prod := Game.floor_prod(index).mul_f(Game.extra_mult())
 	CurrencyIcons.text(ci, "Niv. %d  ·  {ee} %s/s" % [lvl, prod.format()], Vector2(16.0, 94.0), 17, Access.soft_col, HORIZONTAL_ALIGNMENT_LEFT, -1.0, null, _hits)
 
-	# stagiaires squelettes (un par niveau, jusqu'à 5)
+	# stagiaires squelettes (un par niveau, jusqu'à 5) ; à l'achat, la vague : chaque saut monte de 8 px au plus et
+	# retombe un peu plus vite qu'il n'est monté
+	var t := (1.0 - _bounce) * WAVE_T if _bounce > 0.001 else WAVE_T
 	for k in mini(lvl, 5):
-		_skull(ci, Vector2(246.0 + k * 20.0, 24.0 - _bounce * 5.0 * (1.0 if k % 2 == 0 else 0.6)), float(k))
+		var u := clampf((t - k * WAVE_STEP) / WAVE_HOP, 0.0, 1.0)
+		_skull(ci, Vector2(246.0 + k * 20.0, 24.0 - 8.0 * sin(PI * u) * (1.0 - 0.45 * u)), float(k))
 
 	# bouton d'achat
 	var btn_fill := Sketch.SAGE.lerp(Sketch.CREAM, 0.35) if afford else Sketch.PAPER_DARK.lerp(Sketch.CREAM, 0.3)

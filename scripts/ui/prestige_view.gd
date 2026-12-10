@@ -121,5 +121,5 @@ func _draw() -> void:
 	Sketch.text_fit(self, label, BTN.get_center().x, BTN.position.y + 37.0, 18, BTN.size.x - 24.0, ink if can else Access.soft_col, Ui.title)
 	if _kb >= 0 and has_focus():
 		Ui.focus_ring(self, BTN, 12.0, 83.0)
-	if _flash > 0.0:
-		Sketch.stamp(self, "RÉINCARNÉ", Vector2(416.0, 580.0), 34, Access.alert_col, -0.08)
+	if _flash > 0.0:   # le coup de tampon : il s'abat comme CLASSÉ, reste, s'efface (_flash part de 3 s)
+		Sketch.stamp_blow(self, "RÉINCARNÉ", Vector2(416.0, 580.0), 34, Access.alert_col, -0.08, 3.0 - _flash, _flash)

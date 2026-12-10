@@ -95,9 +95,35 @@ var _arm_tw: Tween
 var _arm_hold_t: float = 0.0       # > 0 : la pince tient l'objet, le tapis reste arrêté
 var _arm_closed: bool = false      # pince refermée (sur l'objet ou dans le vide)
 var _arm_dx: float = 0.0           # décalage de la pince pour se placer devant l'objet choisi
-var _arm_carry: ItemView = null    # copie de l'objet que la pince tient (elle est dessinée par-dessus)
-var _arm_carry_y0: float = 0.0     # hauteur de cette copie posée sur le tapis
-var _arm_head: TextureRect = null  # la pince fermée sur l'objet tenu
+var _arm_carry: ItemView = null    # copie de l'objet que la pince tient
+var _arm_carry_y0: float = 0.0     # place de cette copie au moment du serrage (posée sur le tapis)
+var _arm_carry_x0: float = 0.0
+var _arm_dx0: float = 0.0          # décalage et abaissement de la pince au moment du serrage (l'objet la suit de là)
+var _arm_drop0: float = 1.0
+var _arm_grip: Vector2 = Vector2.ZERO   # point de prise, dans le repère de la copie : l'objet y reste accroché
+var _arm_swing: float = 0.0        # angle de l'objet pendu à la pince (rad)
+var _arm_sq: Vector2 = Vector2.ONE # tassement de l'objet serré
+var _arm_land_t: float = 0.0       # > 0 : l'objet n'est pas encore dans les mains de l'âme (elle l'attend avant de partir)
+const ARM_REACH_L := -18.0         # course du chariot de la pince sous son boîtier (px autour de ARM_X)
+const ARM_REACH_R := 24.0
+var _arm_void: bool = false        # raté dans le vide : elle se referme trop tôt, au-dessus de l'objet
+var _arm_aim: Vector3 = Vector3.ZERO   # cible : x et y du point de serrage, y du haut de l'objet (repère du guichet)
+var _arm_w: float = -1.0           # ≥ 0 : la pince se place sur sa cible (0 d'où elle part … 1 dessus) et la suit
+var _arm_dx_start: float = 0.0     # son décalage au début de la prise
+var _arm_ride: ItemView = null     # la copie de l'objet encore posée sur le tapis : elle avance avec lui
+var _arm_ride_gx: float = 60.0     # x de son point de prise, dans son repère
+var _arm_coast: bool = false       # la pince serre : elle accompagne le tapis avec l'objet
+var _arm_fall: ItemView = null     # l'objet qui a glissé de la pince et retombe : il retrouve sa place sur le tapis
+var _arm_brake_t: float = 0.0      # freinage du tapis en cours (s restantes), sa durée et la vitesse de départ
+var _arm_brake_d: float = 0.0
+var _arm_brake_v0: float = 0.0
+var _arm_cap_v: float = -1.0       # ≥ 0 : vitesse que le tapis ne dépasse pas tant que la pince suit l'objet
+var _arm_from: float = 0.0         # décalage de la pince au début d'un glissement (dérive à la remontée, retour au repos)
+var _arm_drift: float = 0.0
+var _arm_fg_rod: TextureRect = null    # la tige et la pince au premier plan, devant les objets, pendant la prise
+var _arm_fg_claw: TextureRect = null
+var _ghost: SpiritView = null      # l'âme qui part (c'est elle qui reçoit l'objet de la pince)
+var _shake_tw: Tween = null        # secousse de l'âme en cours (une nouvelle la remplace)
 var _fast_t: float = 0.0
 var _fast_said: bool = false
 var _click_times: Array[float] = []
@@ -407,10 +433,22 @@ func _update_belt(delta: float) -> void:
 		_was_holding = holding
 	# sans le joueur, l'entraînement automatique : c'est la main du stagiaire qui tient la poire (PearIntern)
 	var target := vmax if holding else vmax * minf(Game.stat("belt_auto"), 1.0)
-	if _arm_hold_t > 0.0:   # la pince tient l'objet : le tapis s'arrête un court instant (agent pince)
+	if _arm_land_t > 0.0:
+		_arm_land_t -= delta
+	if _arm_hold_t > 0.0:   # le tapis s'arrête un court instant : objet brisé dans la pince, objet qui glisse, mouvements réduits
 		_arm_hold_t -= delta
 		target = 0.0
-		_belt_v = 0.0
+		if _arm_brake_t > 0.0:   # objet qui glisse : un freinage court (pris sur l'arrêt), la pince suit l'objet jusqu'au bout
+			_arm_brake_t -= delta
+			var u := maxf(_arm_brake_t, 0.0) / _arm_brake_d
+			_belt_v = _arm_brake_v0 * u * u
+		else:
+			_belt_v = 0.0
+	elif _arm_cap_v >= 0.0 and (_arm_ride != null or _arm_coast):
+		# la pince suit l'objet : le tapis continue ; il ne ralentit que s'il file trop vite pour que le chariot de la pince,
+		# qui ne sort pas de son boîtier, accompagne l'objet jusqu'au serrage
+		target = minf(target, _arm_cap_v)
+		_belt_v = minf(_belt_v, _arm_cap_v)
 	# la jauge montre l'appui (pas la vitesse) : elle monte vite et en douceur quand on appuie, joueur ou stagiaire (qui
 	# appuie en continu : sous lui elle reste pleine), et redescend quand on lâche
 	var pressed := holding or (pear_intern != null and pear_intern.visible and pear_intern.pressing)
@@ -432,7 +470,10 @@ func _update_belt(delta: float) -> void:
 			x += _belt_len
 		_belt_x[i] = x
 		belt_items[i].position = Vector2(x, -4.0)
-	_arm_drop = move_toward(_arm_drop, 0.0, delta * 3.0)
+	if _arm_ride != null or _arm_coast or _arm_fall != null:
+		_arm_follow_belt(_belt_v * delta)
+	if _arm_fg_claw == null:   # (pendant une prise, la course de la pince appartient à son tween)
+		_arm_drop = move_toward(_arm_drop, 0.0, delta * 3.0)
 
 
 ## L'âme bavarde : marmonne en attendant, râle quand le tapis file à toute vitesse.
@@ -519,27 +560,32 @@ func _tick_automation(delta: float) -> void:
 		for v in belt_items:
 			if not v.visible or v.item_id != target_item:
 				continue
-			var cx := belt_clip.position.x + v.position.x + ITEM_W * 0.5
+			# c'est le milieu de l'objet (son point de prise), pas celui de sa case, qui entre dans la zone
+			var cx := belt_clip.position.x + v.position.x + ItemFlight.grip_of(v.item_id).x
 			# à grande vitesse ou faible cadence, l'objet avance de plus que la zone par image : on élargit pour ne jamais le rater en silence
 			var reach := maxf(ZONE_HALF, _belt_v * delta * 0.5)
 			if absf(cx - ZONE_X) <= reach and not _arm_tried:
 				_arm_tried = true
 				if randf() < acc:
-					_arm_grab(v, cx)
+					_arm_grab(v)
 				else:
-					_arm_miss(v, cx, randf() < 0.5)   # raté visible : dans le vide, ou l'objet glisse et retombe
+					_arm_miss(v, randf() < 0.5)   # raté visible : dans le vide, ou l'objet glisse et retombe
 			elif cx < ZONE_X - 140.0 or cx > ZONE_X + 140.0:
 				_arm_tried = false
 			break
 
 
-## La pince attrape l'objet attendu : elle se place devant lui, le tapis s'arrête un court instant, elle se referme dessus,
-## le soulève, puis l'objet s'envole jusqu'à l'âme. Le service a lieu tout de suite, comme avant (économie inchangée).
-func _arm_grab(v: ItemView, cx: float) -> void:
+## La pince attrape l'objet attendu (« le câble suit », choisi le 10 déc. 2026) : le tapis continue, le chariot de la
+## pince vient à la verticale de l'objet et le suit pendant qu'elle descend ; elle se referme sur lui, le soulève, et
+## l'objet file dans les mains de l'âme. Le service a lieu tout de suite, comme avant (économie inchangée). Le tapis ne
+## s'arrête un court instant que si l'objet se brise dans la pince (il part à l'Atelier), ou en mouvements réduits.
+func _arm_grab(v: ItemView) -> void:
 	Game.arm_grabs += 1
 	Audio.sfx("grab")
-	_arm_dx = clampf(cx - DecorData.ARM_X, -18.0, 24.0)   # la tige reste sous son boîtier
-	_arm_hold_t = ItemFlight.ARM_HOLD * _arm_pace()
+	_arm_void = false
+	_arm_aim_at(v)
+	var breaks := is_broken and Game.levels[Game.F_WORKSHOP] >= 1
+	_arm_hold_t = ItemFlight.ARM_HOLD * _arm_pace() if breaks or Access.reduced_motion else 0.0
 	_arm_grabbing = true
 	_on_item_pressed(v)   # le don (_give_item) voit _arm_grabbing : la pince emporte l'objet
 	_arm_grabbing = false
@@ -547,10 +593,11 @@ func _arm_grab(v: ItemView, cx: float) -> void:
 		_arm_play(null, false, null)   # objet brisé dans la pince (part à l'Atelier) : elle se referme dessus
 
 
-## Raté de la pince : elle se referme dans le vide derrière l'objet qui file, ou l'objet glisse et retombe sur le tapis
-## (le tapis s'arrête alors le temps de la chute). L'âme attend toujours son objet.
-func _arm_miss(v: ItemView, cx: float, slip: bool) -> void:
-	_arm_dx = clampf(cx - DecorData.ARM_X, -18.0, 24.0)
+## Raté de la pince : elle se referme trop tôt, au-dessus de l'objet qui file ; ou l'objet glisse de ses mâchoires et
+## retombe sur le tapis, qui freine et attend le temps de la chute. L'âme attend toujours son objet.
+func _arm_miss(v: ItemView, slip: bool) -> void:
+	_arm_void = not slip
+	_arm_aim_at(v)
 	if not slip:
 		_arm_play(null, false, null)
 		return
@@ -565,74 +612,256 @@ func _arm_pace() -> float:
 	return clampf(maxf(Game.spawn_delay_mult(), 0.2), 0.4, 1.0)
 
 
-## La course de la pince : descente (ouverte), serrage, remontée. `c` : copie de l'objet tenu (null : dans le vide) ;
-## `slip` : l'objet glisse à mi-course et retombe sur le tapis, où `v` le reprend. Mouvements réduits : pas de course, la
-## pince se montre fermée un instant.
+## La cible de la pince : le point de prise de l'objet `v` du tapis (ItemFlight.GRIP), dans le repère du guichet.
+func _arm_aim_at(v: ItemView) -> void:
+	var g := ItemFlight.grip_of(v.item_id)
+	var at := belt_clip.position + v.position
+	_arm_ride_gx = g.x
+	_arm_aim = Vector3(at.x + g.x, at.y + g.y, at.y + g.z)
+	_arm_brake_v0 = _belt_v
+
+
+## Le geste de la pince, « bras de bureau » : son chariot glisse à la verticale de l'objet et le suit, elle descend d'un
+## trait jusqu'à son point de prise, serre (l'objet se tasse à peine), remonte (il penche un instant puis se redresse),
+## le lâche vers l'âme et revient d'un trait. Le câble et la pince passent DEVANT l'objet. `c` : copie de l'objet à
+## prendre (null : elle se referme dans le vide, ou sur un objet qui se brise) ; `slip` : l'objet glisse à mi-course et
+## retombe sur le tapis, où `v` le reprend. Mouvements réduits : pas de course (_arm_play_still).
 func _arm_play(c: ItemView, slip: bool, v: ItemView) -> void:
 	if _arm_tw:
 		_arm_tw.kill()
 	_arm_let_go()
+	_arm_grab_reset()
+	_arm_swing = 0.0
+	_arm_sq = Vector2.ONE
+	_arm_dx_start = _arm_dx
+	# jusqu'où elle descend : ses mâchoires se rejoignent au point de serrage de l'objet (raté dans le vide : elle se
+	# referme trop tôt, au-dessus de lui)
+	var clamp_y := _arm_aim.y
+	if c == null and _arm_void:
+		clamp_y = _arm_aim.z - 5.0
+	var depth := maxf((clamp_y - ItemFlight.JAW - DecorData.ARM_CLAW0) / DecorData.ARM_DROP, 0.25)
+	# au premier plan : le câble et la pince passent devant l'objet
+	_arm_fg_rod = ItemFlight.arm_piece(self, "bras_tige", Background.room_tint)
+	_arm_fg_claw = ItemFlight.arm_piece(self, "bras_pince", Background.room_tint)
+	_arm_w = 0.0
+	if Access.reduced_motion:
+		_arm_play_still(c, slip, v, depth)
+		return
 	var k := _arm_pace()
-	var m := 0.0 if Access.reduced_motion else 1.0
-	_arm_closed = false
+	var t_in := ItemFlight.ARM_IN * k
+	var t_down := ItemFlight.ARM_DOWN * k
+	var t_shut := ItemFlight.ARM_SHUT * k
+	var t_up := ItemFlight.ARM_UP * k
+	var sq := ItemFlight.ARM_SQUASH
+	if c != null:
+		_arm_ride = c   # l'objet reste posé sur le tapis jusqu'au serrage
+		# ce qu'il reste de course au chariot vers la gauche avant de sortir de son boîtier
+		var room := maxf(c.position.x + _arm_ride_gx - (DecorData.ARM_X + ARM_REACH_L), 0.0)
+		if _arm_hold_t > 0.0:
+			# l'objet va glisser : le tapis freine, il est à l'arrêt avant le serrage ; le freinage (distance v0 × durée / 3)
+			# est écourté si l'objet devait s'arrêter hors de portée du chariot
+			_arm_brake_d = 0.8 * (t_in + t_down)
+			if _arm_brake_v0 * _arm_brake_d / 3.0 > room:
+				_arm_brake_d = room * 3.0 / maxf(_arm_brake_v0, 1.0)
+			_arm_brake_t = _arm_brake_d
+		else:
+			# le câble suit : le chariot doit pouvoir accompagner l'objet jusqu'à la fin du serrage (à une image près, quelle
+			# que soit la cadence) ; si le tapis file trop vite pour ça, il ralentit le temps du geste (_update_belt)
+			_arm_cap_v = room / (t_in + t_down + t_shut + minf(get_process_delta_time(), 0.1))
+	_arm_fg_place()
 	var tw := create_tween()
 	_arm_tw = tw
-	tw.tween_method(_arm_pose, 0.0, 1.0, ItemFlight.ARM_DOWN * k * m)
+	# 1. elle vient à la verticale de l'objet (et l'y suit) en descendant
+	tw.tween_method(_arm_follow, 0.0, 1.0, t_in).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_method(_arm_pose, 0.0, depth, t_in + t_down).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	# 2. elle serre : ses mâchoires se referment sur l'objet, qui se tasse à peine ; elle accompagne encore le tapis
 	tw.tween_callback(_arm_shut.bind(c))
-	tw.tween_method(_arm_pose, 1.0, 1.0, maxf(ItemFlight.ARM_SHUT * k, 0.15 * (1.0 - m)))
+	tw.tween_method(_arm_squash, Vector2.ONE, sq, t_shut).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_method(_arm_pose, depth, depth, t_shut)
+	tw.tween_callback(_arm_lift_start)
 	if c != null and slip:
-		tw.tween_method(_arm_pose, 1.0, 0.45, ItemFlight.ARM_UP * 0.6 * k * m)
+		# l'objet glisse à mi-course et retombe à sa place
+		var d_slip := maxf(depth - 0.55, 0.0)
+		tw.tween_method(_arm_pose, depth, d_slip, t_up * 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_method(_arm_squash, sq, Vector2.ONE, t_up * 0.6)
 		tw.tween_callback(_arm_slip.bind(c, v))
-		tw.tween_method(_arm_pose, 0.45, 0.0, 0.14 * k * m)
-	elif c != null:
-		tw.tween_method(_arm_pose, 1.0, 0.0, ItemFlight.ARM_UP * k * m)
-		tw.tween_callback(_arm_release.bind(c))
+		tw.tween_method(_arm_pose, d_slip, 0.0, 0.14 * k).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	else:
-		tw.tween_method(_arm_pose, 1.0, 0.0, ItemFlight.ARM_UP * k * m)
-	tw.tween_method(_arm_slide, _arm_dx, 0.0, 0.12 * m)
+		# 3. elle remonte avec l'objet
+		tw.tween_method(_arm_pose, depth, 0.0, t_up).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		tw.parallel().tween_method(_arm_drift_at, 0.0, 1.0, t_up).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_method(_arm_squash, sq, Vector2.ONE, minf(t_up, 0.12)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_method(_arm_swing_at, 0.0, t_up, t_up)
+		if c != null:
+			# l'âme attend son objet avant de partir (_part_ghost), jusqu'à ce qu'il soit dans ses mains
+			_ghost = null   # (l'âme d'avant, si elle s'efface encore, n'est pas celle qui reçoit cet objet)
+			_arm_land_t = t_in + t_down + t_shut + t_up + ItemFlight.ARM_FLY * k
+			tw.tween_callback(_arm_release.bind(c))
+	# 4. retour au repos, d'un trait
+	tw.tween_callback(_arm_home_start)
+	tw.tween_method(_arm_home_at, 0.0, 1.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(_arm_rest)
 
 
-## Hauteur de la pince (0 relevée, 1 abaissée) ; l'objet tenu monte avec elle. Seule la couche dynamique se redessine
-## (comme quand le tapis tourne) ; la copie de l'objet ne fait que bouger.
+## Mouvements réduits : pas de course. Le tapis est à l'arrêt (prise, glissade) ; la pince se montre un instant fermée
+## sur l'objet, à son point de prise (`depth`), puis il est aussitôt chez l'âme, ou de nouveau à sa place sur le tapis.
+func _arm_play_still(c: ItemView, slip: bool, v: ItemView, depth: float) -> void:
+	_arm_follow(1.0)
+	_arm_pose(depth)
+	_arm_shut(c)
+	_arm_coast = false
+	var tw := create_tween()
+	_arm_tw = tw
+	tw.tween_interval(maxf(ItemFlight.ARM_SHUT * _arm_pace(), 0.15))
+	if c != null and slip:
+		tw.tween_callback(_arm_slip.bind(c, v))
+	elif c != null:
+		tw.tween_callback(_arm_release.bind(c))
+	tw.tween_callback(_arm_rest)
+
+
+## Hauteur de la pince (0 relevée, 1 abaissée de ARM_DROP, davantage pour un objet bas) ; l'objet tenu monte avec elle.
+## La couche dynamique se redessine (le bras au repos y est peint) ; la copie de l'objet et les pièces du bras au premier
+## plan ne font que bouger.
 func _arm_pose(d: float) -> void:
 	_arm_drop = d
 	if _arm_carry != null and is_instance_valid(_arm_carry):
-		_arm_carry.position.y = _arm_carry_y0 - DecorData.ARM_DROP * (1.0 - d)
+		_arm_carry_place()
+	_arm_fg_place()
 	_dyn_layer.queue_redraw()
 
 
 func _arm_slide(dx: float) -> void:
 	_arm_dx = dx
+	if _arm_carry != null and is_instance_valid(_arm_carry):
+		_arm_carry_place()
+	_arm_fg_place()
 	_dyn_layer.queue_redraw()
 
 
-## La pince se referme : sur l'objet `c` (elle le tient, dessinée par-dessus), ou dans le vide.
+## La pince vient sur sa cible (`w` : 0 d'où elle part, 1 dessus) ; l'objet posé sur le tapis, elle le suit.
+func _arm_follow(w: float) -> void:
+	_arm_w = w
+	_arm_track()
+
+
+func _arm_track() -> void:
+	var tx := _arm_aim.x
+	if _arm_ride != null and is_instance_valid(_arm_ride):
+		tx = _arm_ride.position.x + _arm_ride_gx
+	_arm_slide(lerpf(_arm_dx_start, clampf(tx - DecorData.ARM_X, ARM_REACH_L, ARM_REACH_R), clampf(_arm_w, 0.0, 1.0)))
+
+
+## Ce qui avance avec le tapis pendant une prise (`step` : son avance de l'image) : l'objet choisi, encore posé dessus,
+## et la pince qui le suit ; puis, pendant le serrage, la pince fermée qui accompagne le tapis avec lui ; enfin l'objet
+## qui a glissé et retombe.
+func _arm_follow_belt(step: float) -> void:
+	if _arm_fall != null:
+		if is_instance_valid(_arm_fall):
+			_arm_fall.position.x -= step
+		else:
+			_arm_fall = null
+	if _arm_ride != null:
+		if not is_instance_valid(_arm_ride):
+			_arm_ride = null
+			return
+		_arm_ride.position.x -= step
+		if _arm_w >= 0.0:
+			_arm_track()
+	elif _arm_coast:
+		_arm_slide(clampf(_arm_dx - step, ARM_REACH_L, ARM_REACH_R))
+
+
+## Les mâchoires se referment : sur l'objet `c` (dès lors c'est la pince qui le porte, par son point de prise), ou dans
+## le vide.
 func _arm_shut(c: ItemView) -> void:
 	_arm_closed = true
-	if c == null or not is_instance_valid(c):
-		return
-	_arm_carry = c
-	_arm_carry_y0 = c.position.y
-	var claw_at := Vector2(DecorData.ARM_X + _arm_dx, DecorData.ARM_CLAW0 + DecorData.ARM_DROP * _arm_drop)
-	_arm_head = ItemFlight.claw_on(c, claw_at, Background.room_tint)
+	if c != null and is_instance_valid(c):
+		_arm_ride = null
+		_arm_coast = true
+		_arm_carry = c
+		_arm_carry_y0 = c.position.y
+		_arm_carry_x0 = c.position.x
+		_arm_dx0 = _arm_dx
+		_arm_drop0 = _arm_drop
+		_arm_grip = Vector2(DecorData.ARM_X + _arm_dx, DecorData.ARM_CLAW0 + DecorData.ARM_DROP * _arm_drop) - c.position
+	_arm_fg_place()
 	_dyn_layer.queue_redraw()
+
+
+## L'objet tenu : il reste accroché au point de prise, quels que soient son balancement et son tassement.
+func _arm_carry_place() -> void:
+	var c := _arm_carry
+	var base := Vector2(_arm_carry_x0 + _arm_dx - _arm_dx0, _arm_carry_y0 - DecorData.ARM_DROP * (_arm_drop0 - _arm_drop))
+	var r := _arm_grip - c.pivot_offset
+	c.rotation = _arm_swing
+	c.scale = _arm_sq
+	c.position = base + r - (r * _arm_sq).rotated(_arm_swing)
+
+
+func _arm_squash(s: Vector2) -> void:
+	_arm_sq = s
+	if _arm_carry != null and is_instance_valid(_arm_carry):
+		_arm_carry_place()
+
+
+## Elle commence à remonter : elle ne suit plus le tapis. S'il roule encore, la pince garde un reste d'élan qui s'éteint.
+func _arm_lift_start() -> void:
+	_arm_coast = false
+	_arm_w = -1.0
+	_arm_cap_v = -1.0
+	_arm_from = _arm_dx
+	_arm_drift = 0.0
+	if _arm_carry != null:
+		_arm_drift = maxf(_arm_dx - _belt_v * 0.05, ARM_REACH_L) - _arm_dx
+
+
+func _arm_drift_at(u: float) -> void:
+	_arm_slide(_arm_from + _arm_drift * u)
+
+
+## Pendant la remontée (`t` en s), l'objet penche à peine en arrière, puis se redresse.
+func _arm_swing_at(t: float) -> void:
+	var u := t / 0.05
+	_arm_swing = -0.06 * u * exp(1.0 - u)
+	if _arm_carry != null and is_instance_valid(_arm_carry):
+		_arm_carry_place()
+	_arm_fg_place()
 
 
 ## La pince lâche ce qu'elle tient (elle se rouvre).
 func _arm_let_go() -> void:
-	if _arm_head != null and is_instance_valid(_arm_head):
-		_arm_head.queue_free()
-	_arm_head = null
 	_arm_carry = null
 	_arm_closed = false
+	_arm_fg_place()
 
 
-## En haut de sa course, la pince rouvre : l'objet s'envole jusqu'à l'âme.
+## En haut de sa course, la pince rouvre : l'objet file dans les mains de l'âme, qui saute de joie en le recevant.
+## Mouvements réduits : il est aussitôt chez elle.
 func _arm_release(c: ItemView) -> void:
 	_arm_let_go()
-	if is_instance_valid(c):
+	if not is_instance_valid(c):
+		return
+	if Access.reduced_motion:
 		ItemFlight.fly(c, _give_target(), _arm_pace())
+	else:
+		ItemFlight.fly_soft(c, _give_target_live, ItemFlight.ARM_FLY * _arm_pace(), _arm_landed)
+
+
+## Les mains de l'âme servie, où qu'elle soit (elle a pu commencer à partir).
+func _give_target_live() -> Vector2:
+	if _ghost != null and is_instance_valid(_ghost):
+		return _ghost.position + _ghost.size * Vector2(0.5, 0.62)
+	return _give_target()
+
+
+## L'objet est dans ses mains : c'est maintenant qu'elle saute de joie.
+func _arm_landed() -> void:
+	_arm_land_t = 0.0
+	if _ghost != null and is_instance_valid(_ghost):
+		_ghost._hop_t = 0.0
+	elif state == State.LEAVING:
+		spirit._hop_t = 0.0
 
 
 ## L'objet glisse de la pince et retombe sur le tapis, à sa place : il redevient l'objet du tapis.
@@ -641,6 +870,7 @@ func _arm_slip(c: ItemView, v: ItemView) -> void:
 	_arm_let_go()
 	if not is_instance_valid(c):
 		return
+	_arm_fall = c   # si le tapis repart pendant sa chute, l'objet retombe bien à sa place
 	var want := v.item_id
 	ItemFlight.fall(c, y0, func() -> void:
 		# l'âme a pu changer pendant la chute : le tapis a alors été recomposé, on n'y remet rien
@@ -648,8 +878,47 @@ func _arm_slip(c: ItemView, v: ItemView) -> void:
 			v.visible = true)
 
 
+func _arm_home_start() -> void:
+	_arm_from = _arm_dx
+
+
+func _arm_home_at(u: float) -> void:
+	_arm_slide(_arm_from * (1.0 - u))
+
+
+## La tige et la pince au premier plan, à la place que le bras occupe (mêmes images, même ancrage que _paint_arm).
+func _arm_fg_place() -> void:
+	if _arm_fg_claw == null or _arm_fg_rod == null:
+		return
+	var claw_y := DecorData.ARM_CLAW0 + DecorData.ARM_DROP * _arm_drop
+	var arm_x := DecorData.ARM_X + _arm_dx
+	_arm_fg_rod.position = Vector2(arm_x, DecorData.ARM_Y0) - _arm_fg_rod.pivot_offset
+	_arm_fg_rod.size.y = maxf(claw_y - DecorData.ARM_Y0 + 1.0, 0.0)
+	_arm_fg_claw.texture = Background.tex("bras_pince_serree" if _arm_closed else "bras_pince")
+	_arm_fg_claw.position = Vector2(arm_x, claw_y) - _arm_fg_claw.pivot_offset
+	_arm_fg_claw.rotation = _arm_swing
+
+
+## Fin (ou abandon) d'une prise : plus rien ne suit le tapis, le bras repasse derrière les objets (_paint_arm).
+func _arm_grab_reset() -> void:
+	if _arm_fg_rod != null and is_instance_valid(_arm_fg_rod):
+		_arm_fg_rod.queue_free()
+	if _arm_fg_claw != null and is_instance_valid(_arm_fg_claw):
+		_arm_fg_claw.queue_free()
+	_arm_fg_rod = null
+	_arm_fg_claw = null
+	_arm_w = -1.0
+	_arm_ride = null
+	_arm_coast = false
+	_arm_cap_v = -1.0
+	_arm_brake_t = 0.0
+
+
 func _arm_rest() -> void:
 	_arm_let_go()
+	_arm_grab_reset()
+	_arm_swing = 0.0
+	_arm_sq = Vector2.ONE
 	_arm_dx = 0.0
 	_arm_pose(0.0)
 	_arm_tw = null
@@ -1226,6 +1495,8 @@ func _serve(extra: float, by_arm: bool = false) -> void:
 		"item": target_item, "by_arm": by_arm,
 	})
 	spirit.happy = true
+	if by_arm and not Access.reduced_motion:
+		spirit._hop_t = SpiritView.HOP_END   # servie par la pince : elle sautera de joie quand l'objet sera dans ses mains
 	card.served()
 	Game.log_soul({
 		"name": lore.get("name", "?"), "job": lore.get("job", ""), "age": lore.get("age", 0),
@@ -1293,18 +1564,29 @@ func _part_ghost() -> void:
 	ghost.keep_gauge_size(spirit.scale.x)
 	ghost.position = spirit.position
 	ghost.happy = true
+	_ghost = ghost
 	var tw := ghost.create_tween()
+	if _arm_land_t > 0.0 and not Access.reduced_motion:
+		# la pince lui apporte son objet : elle l'attend avant de partir, et saute de joie en le recevant (_arm_landed) ;
+		# l'âme suivante entre quand même (rythme inchangé)
+		ghost._hop_t = SpiritView.HOP_END
+		tw.tween_interval(_arm_land_t)
 	tw.tween_property(ghost, "position", SPIRIT_REST + Vector2(170.0, -140.0), Access.dur(0.9 * d)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(ghost, "modulate:a", 0.0, Access.dur(0.9 * d))
 	tw.tween_callback(ghost.queue_free)
 
 
+## Mauvais objet : l'âme fait « non » de la tête, deux allers-retours qui s'éteignent tout seuls en 0,36 s (validé le
+## 10 déc. 2026, au lieu de cinq à-coups égaux). Une nouvelle secousse remplace celle en cours.
 func _shake(node: Control, base_x: float) -> void:
 	if Access.reduced_motion:
 		return
-	var tw := create_tween()
-	for dx: float in [10.0, -10.0, 6.0, -6.0, 0.0]:
-		tw.tween_property(node, "position:x", base_x + dx, 0.05)
+	if _shake_tw:
+		_shake_tw.kill()
+	_shake_tw = create_tween()
+	_shake_tw.tween_method(func(t: float) -> void:
+		if is_instance_valid(node):
+			node.position.x = base_x + 9.0 * sin(TAU * 2.0 * t) * (1.0 - t) * (1.0 - t), 0.0, 1.0, 0.36)
 
 
 ## Le mauvais objet rougit un instant (les objets ne bougent jamais d'eux-mêmes) : flash dessiné par l'ItemView.
@@ -1553,11 +1835,11 @@ func _paint_arm(ci: CanvasItem) -> void:
 	var arm_x := DecorData.ARM_X + _arm_dx   # la pince se place devant l'objet choisi
 	var rod: Dictionary = DecorData.PIECES["bras_tige"]
 	var rod_tex := Background.tex("bras_tige")
-	if rod_tex != null:
+	# pendant une prise, la tige et la pince sont au premier plan (_arm_fg_rod, _arm_fg_claw), devant les objets : pas ici
+	if rod_tex != null and _arm_fg_claw == null:
 		var ro: Vector2 = rod["origin"]
 		ci.draw_texture_rect(rod_tex, Rect2(arm_x - ro.x, DecorData.ARM_Y0 - 1.0, (rod["rect"] as Rect2).size.x, claw_y - DecorData.ARM_Y0 + 1.0), false, tint)
-	# fermée sur un objet tenu, la pince est dessinée par-dessus lui (ItemFlight.claw_on), pas ici
-	if _arm_head == null:
+	if _arm_fg_claw == null:
 		Background.put_at(ci, "bras_pince_serree" if _arm_closed else "bras_pince", Vector2(arm_x, claw_y), tint)
 	# repère de la zone de saisie sur le tapis
 	ci.draw_line(Vector2(ZONE_X - ZONE_HALF, 676.0), Vector2(ZONE_X - ZONE_HALF, 682.0), Color(Sketch.ACCENT, 0.7), 2.0, true)
@@ -1653,7 +1935,7 @@ func _chain_text() -> String:
 
 ## Zone transparente posée sur un tampon d'état : sa légende s'affiche au survol (infobulle habillée par le thème).
 func _stamp_tip_zone() -> Control:
-	var zone := Control.new()
+	var zone := _TipZone.new()
 	zone.mouse_filter = Control.MOUSE_FILTER_PASS
 	zone.visible = false
 	add_child(zone)
@@ -1682,3 +1964,10 @@ func _fit_tip(zone: Control, r: Rect2, tip: String) -> void:
 	zone.size = r.size
 	if zone.tooltip_text != tip:
 		zone.tooltip_text = tip
+
+
+## Zone de survol d'un tampon : `tooltip_text` garde la légende entière (tests, lecteur d'écran) ; la bulle la montre en
+## lignes courtes (Ui.wrap_tip).
+class _TipZone extends Control:
+	func _get_tooltip(_at: Vector2) -> String:
+		return Ui.wrap_tip(tooltip_text)

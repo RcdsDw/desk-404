@@ -260,7 +260,7 @@ func _build_building() -> void:
 		b.text = key
 		b.position = Vector2(902.0 if key == "Immeuble" else 1054.0, 12.0)
 		b.size = Vector2(148.0, 36.0)
-		b.tooltip_text = Ui.wrap_tip(String(FlavorData.NAV.get(key, "")))   # légende en deux ou trois lignes
+		b.tooltip_text = Ui.wrap_tip(String(FlavorData.NAV.get(key, "")))   # légende en lignes courtes
 		_style_button(b, 17, Sketch.CREAM, Sketch.ACCENT.lerp(Sketch.CREAM, 0.62))   # enfoncé : lilas pâle des PaperButton
 		var k: String = key
 		b.pressed.connect(func() -> void: _select_tab(k))

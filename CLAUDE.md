@@ -43,9 +43,11 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   `mains_douces_test`, `recyclage_test`, `archives_test`, `affinite_test`, `bourse_test`, `salle_attente_test`, `verrou_test`
   (compétences verrouillées sans leur étage), `migration_test` (sauvegarde v0.2.0 → version 2, remboursements), `dossiers_bonus_test`,
   `equipement_test`. Tests du 9 déc. 2026 : `guichet_test` (rythme entre deux âmes, jauge de la poire, colère, mots en rouge,
-  légendes des tampons), `pince_test` (la prise, les ratés, l'envol de l'objet), `papillon_test`, `chat_test` (toilette, caresse),
+  légendes des tampons), `pince_test` (les points de prise, la prise sans arrêt du tapis, les ratés, l'envol, 160 prises),
+  `papillon_test`, `chat_test` (toilette, caresse),
   `minijeux_test` (formulaires, fiche égarée), `economie_test` (prime de la main, plus de murs, veilleur, âmes de nuit).
-  La suite complète compte 40 scènes, à lancer une par une sur une copie privée.
+  Test du 10 déc. 2026 : `craie_test` (le tableau de la Bourse s'efface et se réécrit à la craie, le clic n'attend pas).
+  La suite complète compte 41 scènes, à lancer une par une sur une copie privée.
   `smoke`, `souls`, `shots` et les bancs `fps_*` ouvrent une fenêtre : sous écran virtuel uniquement, ou sur demande explicite.
 - Tous les tests isolent leur sauvegarde (`SaveManager.save_path = user://test_save.json`) : ne JAMAIS toucher à `user://save.json`.
 - Audio : `py tools/make_audio.py [--all]` (Windows : `py`, pas `python`) régénère `audio/*.wav` ; `--all` inclut musiques et
@@ -179,8 +181,13 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   tête (`SpiritView.talking`), sans sursaut par syllabe.
 - **Mots en rouge** : `[[mot]]` dans les répliques dites au guichet (récits des dossiers surtout), affiché sans crochets en rouge
   passé (`Typewriter.draw_marked`) ; deux au plus par réplique (`story_test`), jamais hors de la bulle.
-- **Pince** : elle se place devant l'objet, le tapis s'arrête 0,4 s, elle le serre, le soulève, et l'objet vole jusqu'à l'âme
-  (`ItemFlight`) ; ses ratés se voient (pince qui se ferme dans le vide, objet qui glisse). Un don à la main fait aussi voler l'objet.
+- **Pince** (« le câble suit », 10 déc. 2026) : le tapis ne s'arrête plus. Le chariot de la pince vient à la verticale de l'objet
+  et le suit ; elle descend jusqu'à son point de prise, le serre, le soulève, et l'objet file dans les mains de l'âme, qui l'attend
+  pour sauter de joie (`ItemFlight`). Le câble et la pince passent devant l'objet. Un point de prise par objet : `ItemFlight.GRIP`,
+  produit par `dev/styles/v3_src/points_de_prise.py` (à relancer après tout nouvel export des objets ; `pince_test` le vérifie).
+  Le tapis ne ralentit que s'il file trop vite pour la course du chariot ; il ne s'arrête que si l'objet se brise dans la pince,
+  s'il glisse, ou en mouvements réduits (pas de course : la pince se montre un instant fermée sur l'objet). Ses ratés se voient
+  (elle se referme trop tôt au-dessus de l'objet, ou l'objet glisse et retombe à sa place). Un don à la main fait aussi voler l'objet.
 - **Jauge de la poire** : elle montre l'appui (joueur ou stagiaire), pas la vitesse ; le stagiaire appuie en continu.
 - **Nuit** (§2 pour l'image) : ≈ 4 min sur 12 (`DecorData.KEYS` 0,54–0,82), pièce bleutée, la lampe éclaire, reflet de lune,
   âmes qui luisent, grillons la nuit et oiseaux à l'aube (bus Ambience). Âmes de nuit (hibou, chauve-souris, raton, hérisson) trois
@@ -351,6 +358,11 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
     (`DecorData.SOUL_SCALE`, jauge de patience à taille fixe) ; fiche d'âme en (18, 238), sous le chat noir.
   - Chat de bureau tigré retiré (« ça fait deux chats, j'aime pas trop ») : l'amélioration « chat » devient « Permis de caresser »
     (caresser le chat noir de l'horloge : ronron, il se tasse sans se réveiller, aucun texte). Textes sobres, en attente de son avis.
+- **Faits le 10 déc. 2026, publiés en v0.4.1** : choisis par l'utilisateur sur films, parmi les propositions de 18 agents.
+  La pince « le câble suit », la craie de la Bourse au ralenti, la secousse amortie de l'âme, le coup de tampon RÉINCARNÉ et
+  CYCLE ACCOMPLI, la vague des stagiaires à l'achat d'un étage, les infobulles compactes (variante A). Vérifiés sur 41 scènes
+  headless. Les autres propositions (marques des étages, stagiaires dans le bureau, entrée des âmes, Atelier, style des
+  interfaces) attendent ses choix : `A-DECIDER.txt`.
 - **Faits le 9 déc. 2026, publiés en v0.4.0** : les 17 réponses de l'utilisateur (§3, « Ajouts du 9 déc. 2026 »), par 16
   agents sur des copies privées, fusionnés et vérifiés (40 scènes headless). Doigt de la poire refait (l'index qui appuie, choisi sur
   planche) ; les 75 visages fâchés peints. Choix faits pour lui, à confirmer : `A-DECIDER.txt`.
@@ -372,6 +384,18 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
     un clic choisit la première âme de cette émotion (`Game.waiting_choose`), la colonne reste encadrée jusqu'à son passage.
     Image `art/bourse/tableau.png` (découpée de l'atlas de `d12v2_props.py`). Un premier tour à signes et têtes de fantômes
     avait été refusé, « incompréhensible par le joueur ».
+    **La craie (10 déc. 2026, demandée par l'utilisateur)** : quand une valeur change (chiffre, flèche, nombre d'âmes), ce
+    qui a changé s'efface d'un coup de chiffon (voile `art/bourse/voile.png`, source `craie_voile.py`) puis se réécrit à la
+    craie, signe après signe, le bout de craie devant. Vitesse : une seule constante, `BoardLettres.CHALK_SLOW` = 3, le
+    ralenti choisi par l'utilisateur le 10 déc. 2026 sur film (un geste : 1,8 à 2,5 s ; deux valeurs ensemble : décalées
+    de 0,36 s ; mouvements réduits : un fondu de 0,2 s, jamais ralenti). Seuls les signes qui changent sont repris.
+    Le tableau change toutes les 1,5 s en jouant, plus vite que le geste : une case ne retient que la dernière valeur
+    demandée ; si elle rechange pendant que le chiffon passe, la craie écrit directement la dernière ; pendant que la
+    craie écrit, elle finit son signe, se lève, et la case est reprise (`_chalk_bend`) : rien ne saute, rien ne s'empile.
+    Mesuré le 10 déc. 2026 : au ralenti, une valeur donnée est en cours d'écriture 32 % du temps en jeu normal, 42 % en
+    jeu rapide (12 % et 18 % avec `CHALK_SLOW` = 1, 22 % et 31 % avec 2). Le clic n'attend jamais l'animation. La ligne
+    du bas reste « 1 âme » : le nombre d'âmes de l'émotion dans la file (décidé). Test : `craie_test`, qui avance le temps
+    à la main.
   - Poire : la main d'os du premier essai (« remets le petit doigt »), `PearIntern`, images `art/poire/`. Elle appuie dès que
     l'Entraînement automatique tourne et que le joueur ne tient pas la poire.
 - Toutes les animations filmées le 8 déc. 2026 (78 sur 85, en GIF) : `dev/styles/animations/ANIMATIONS.md`, hors git. Défauts relevés

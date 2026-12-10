@@ -1,13 +1,20 @@
 DESK 404 : CE QUI ATTEND TA DÉCISION
-Mis à jour le 9 déc. 2026, après le chantier de tes 17 réponses : tout ce que tu as tranché est fait et dans le jeu (pas encore
-commité). Restent les points ci-dessous : des choix faits pour toi, à confirmer ou à défaire.
-Les captures sont dans dev/styles/planches_2026-12-09/captures_agents/ (hors git).
+Mis à jour le 10 déc. 2026 à 16 h 30.
+Points 1 à 9 : des choix faits pour toi le 9 déc., publiés en v0.4.0, à confirmer ou à défaire. Leurs captures sont dans
+dev/styles/planches_2026-12-09/captures_agents/ (hors git).
+Points 10 à 19 : les propositions du 10 déc. Tout est montré (captures, GIF, planches) dans
+dev/styles/propositions_2026-12-10/SOMMAIRE.md (hors git) ; les chemins ci-dessous partent de ce dossier.
+Publiés en v0.4.1 : les trois animations (point 12), la taille des infobulles (point 10), la craie de la Bourse au
+ralenti (point 15 a), la pince « le câble suit » (point 11).
+Rendus ce soir, à regarder : l'Atelier (point 5), la craie (point 15 a), les marques des étages (point 16), le style des
+interfaces dans la DA du jeu (point 17), l'entrée des âmes (point 18), les stagiaires dans le bureau (point 19).
 
 
 1. LE STYLE DES INFOBULLES
    Toutes les infobulles du jeu (et les légendes des tampons Rythme, Restauré, Affinité) ont un nouveau style, réglé en un seul
    endroit. Trois variantes capturées en jeu : « fiche » (papier crème, active aujourd'hui), « lilas », « kraft ».
    Captures : interface_infobulles_fiche.png, _lilas.png, _kraft.png.
+   Leur taille est réglée (point 10). Leur style entre dans les propositions sur le style des interfaces (point 17).
    → Laquelle ?
 
 2. LA NUIT
@@ -33,7 +40,19 @@ Les captures sont dans dev/styles/planches_2026-12-09/captures_agents/ (hors git
    pour toi : la partition déchirée en quatre, la toupie et la mappemonde restent à recoller ; le sceau de cire et le blason
    passent à polir ; la valise à recoudre. La couture et les plis sont fins à l'échelle de l'établi.
    Captures : atelier_recoudre.png, atelier_polir.png, atelier_remonter.png, atelier_defroisser.png.
-   → Les gestes se lisent bien ? Un objet à changer de geste ?
+   Le 10 déc., un agent a refait les cinq gestes (atelier/PROPOSITIONS_ATELIER.md). Ton avis : polir et remonter te vont ;
+   repasser et recoudre ne te plaisent pas ; recoudre et recoller sont « trop droits ».
+   Fait ce soir (soir/atelier/PROPOSITIONS_ATELIER_SOIR.md) :
+   - recoller : les cassures zigzaguent, avec de petites fêlures en branches ; l'or les remplit et reste visible à la fin
+     (avant, l'objet redevenait neuf) ;
+   - recoudre : la déchirure ondule, avec des bords irréguliers et des fils qui dépassent ;
+   - polir et remonter : pas touchés.
+   Trois gestes filmés côte à côte pour chacun :
+   - recoudre : A piquer trou par trou (l'actuel), B suivre la déchirure d'un trait, bouton enfoncé (recommandé),
+     C repriser un trou en carré tissé ;
+   - défroisser : A le fer (l'actuel), B pousser les plis hors du papier à la main (recommandé), C presser sous un
+     dictionnaire.
+   → Recoudre : A, B ou C ? Défroisser : A, B ou C ? L'or qui reste sur l'objet recollé te va ?
 
 6. LA TOILETTE DU CHAT
    Quand on tape « chat », il ouvre ses yeux jaunes, se lèche la patte trois fois, puis se rendort. Une seule proposition de
@@ -51,6 +70,8 @@ Les captures sont dans dev/styles/planches_2026-12-09/captures_agents/ (hors git
    Un petit signe apparaît sur la ligne de la Direction (une pile de feuilles) et sur celle des Archives (une fiche qui
    dépasse) toutes les 15 âmes servies, une fois l'étage acheté. Les phrases de fin sont des brouillons.
    Captures : minijeux_formulaires.png, minijeux_fiche.png, minijeux_signes.png.
+   Mesuré le 10 déc. : en full auto, 30 parties par heure au plus ; les deux signes arrivent ensemble et ne s'accumulent pas.
+   Une autre façon de les amener est au point 14.
    → Le rythme d'apparition te va ?
 
 9. LE JEU À LA MAIN, ET LE MODE DIRECTEUR
@@ -58,4 +79,149 @@ Les captures sont dans dev/styles/planches_2026-12-09/captures_agents/ (hors git
    (avant : autant au début). L'histoire garde sa durée (joueur virtuel parfait : 2 h 15, contre 2 h 20 avant).
    Effet de bord : le mode Directeur va plus vite (en 8 h, 4 750 Tampons Karmiques possibles au lieu de 3 700). Tu avais dit
    de garder sa durée.
+   Mesuré le 10 déc. : le premier cycle rapporte 176 à 286 Tampons (≈ 90 annoncés), puis les cycles durent 1 à 5 min (11 annoncées).
    → Je le ralentis pour revenir à la durée d'avant ?
+
+
+10. LA TAILLE DES INFOBULLES
+   Fait le 10 déc. à ta demande, publié en v0.4.1 : la variante A « fiche compacte ». Les bulles sont en 15 px,
+   250 px de large au plus, et ne disent que ce que la rangée n'affiche pas. Plus de bulle sur le bouton d'achat.
+   Document : infobulles/PROPOSITIONS_INFOBULLES.md
+   → Rien à décider : à regarder en jeu.
+
+11. LA PINCE : « le câble suit », avec le geste « bras de bureau » de tes films, est publiée en v0.4.1.
+   Le tapis ne s'arrête plus ; l'âme attend son objet avant de partir. Film : soir/pince/PROPOSITIONS_PINCE_SOIR.md
+   → Rien à décider : à regarder en jeu.
+
+12. LES AUTRES ANIMATIONS
+   Faits le 10 déc. à ta demande, publiés en v0.4.1 : la secousse de l'âme, le coup de tampon RÉINCARNÉ et
+   CYCLE ACCOMPLI, la vague des stagiaires à l'achat d'un étage.
+   Reste le badge « À RÉPARER » : il bat sans arrêt ; un battement toutes les 4 s suffirait.
+   Le document passe aussi en revue plus de 70 animations.
+   Document : animations_propositions/PROPOSITIONS_ANIMATIONS.md
+   → Le badge : on le fait ?
+
+13. LES MURS
+   Mesuré :
+   - le début est bon : un achat utile toutes les 20 s pendant 45 min ;
+   - les murs sont dans la deuxième moitié : 30 à 70 min d'attente avant les Amours, puis avant la Direction, selon la façon
+     de jouer ;
+   - plus aucun nouveau gadget après la 37e minute ;
+   - la fin attend les dossiers, sans le montrer.
+   Propositions :
+   a) Des paliers visibles tous les 10 niveaux, à la place du doublement caché tous les 25, et les deux derniers étages moins
+      chers (prix de base : Amours 560 M au lieu de 780 M, Direction 11 G au lieu de 25 G). Résultat : deux fois moins de
+      murs avant la Direction.
+   b) Le guichet ne s'arrête plus en silence quand tu n'es pas là. Aujourd'hui, en jeu mixte, il reste arrêté 68 à 93 min par
+      partie : une âme de dossier attend son récit, ou le stagiaire attend la Poussière.
+   c) De quoi viser en fin de partie : des commandes du Directeur à faire à la main, et le prochain dossier visible.
+   Avec a et b, la main reste devant l'AFK, mais l'écart se resserre : l'histoire est finie 1,8 fois plus vite à la main
+   aujourd'hui, 1,45 fois après.
+   Document : jeu/PROPOSITIONS_JEU.md (13 propositions, avec graphiques)
+   → a, b, c ?
+
+14. LES MINI-JEUX EN FULL AUTO
+   Mesuré :
+   - en full auto, le joueur a les mains vides presque tout le temps ;
+   - ce qui rapporte le plus est ce qui amuse le moins : cliquer le chat et la capsule ;
+   - Formulaires, Fiche et papillon n'ont aucune progression ;
+   - la récompense prévue pour une réparation faite à la main (40 s de production) n'est versée nulle part.
+   Propositions :
+   a) Des reçus à tamponner à chaque âme servie, sans minuteur, et une carte de pointage. Un prototype jouable est filmé :
+      +19 à +22 % en tamponnant tout.
+   b) La capsule attend au lieu de repartir (jusqu'à trois), avec un mot à collectionner.
+   c) Réparer à la main paie enfin : les 40 s prévues sont versées, et l'objet brisé est posé sur le bureau.
+   d) Les signes des mini-jeux au guichet, en alternance, et ils s'accumulent.
+   Ensuite : formulaires variés, tiroirs étiquetés, papillon à collectionner, horloge à remonter, plante à arroser.
+   Document : minijeux/PROPOSITIONS_MINIJEUX.md
+   → Lesquels ?
+
+15. LES DESSINS
+   Décor, cycle, chat, écran titre et pause : rien à reprendre. Propositions, par priorité, avec planches avant / après :
+   a) Le tableau de la Bourse : ton ralenti est publié en v0.4.1, avec « 1 âme » et le bout de craie. Une
+      valeur qui rechange pendant qu'on l'écrit est reprise sans que rien ne saute.
+      Mesure : en jouant, une valeur donnée est en train de s'écrire un tiers du temps, et au moins une case du tableau
+      s'écrit presque tout le temps. Une vitesse intermédiaire (« deux fois » plus lente que le premier essai) est filmée
+      à côté du ralenti, sur la même partie.
+      Document : soir/craie/PROPOSITIONS_CRAIE_SOIR.md (film côte à côte : craie_ralenti_ou_deux_fois.gif)
+      → Tu gardes le ralenti, ou tu préfères la vitesse intermédiaire (un seul nombre à changer) ?
+   b) Le panneau de droite : l'onglet ouvert en lilas, les six boutons du bas en tiroirs de classeur, l'étage verrouillé en
+      bande basse.
+   c) La capsule une fois et demie plus grande : aujourd'hui 38 × 17 px, on la rate.
+   d) Un fin liseré clair autour des six objets sombres qui se perdent sur le tapis.
+   e) Les dossiers scellés en chemises kraft cachetées.
+   f) Les étiquettes du tapis en ruban d'étiqueteuse ou en kraft. Cela met un fond (pas blanc) derrière le texte : à ton accord.
+   g) La tortue avec la carapace dans le dos. Elle est sur une planche validée.
+   Sans maquette :
+   - 14 âmes de Fierté sur 15 ont les yeux clos : on lit « endormie » ;
+   - trois âmes de dossier sont de simples cloches ;
+   - les cinq squelettes se ressemblent trop.
+   Document : dessins/PROPOSITIONS_DESSINS.md
+   → Lesquelles ?
+
+16. CE QUE L'ACHAT DES ÉTAGES CHANGE À L'ÉCRAN
+   Tu as aimé la piste A : chaque étage laisse sa marque dans la pièce (etages/PROPOSITIONS_ETAGES.md). Je garde les sept
+   marques (le dosage « tout »).
+   Fait ce soir (soir/etages/PROPOSITIONS_ETAGES_SOIR.md) :
+   - un quatrième dessin par marque ;
+   - des paliers propres à chaque étage, réglés sur des parties mesurées : Tri 1/15/35/55, Atelier 1/15/30/50, Tubes
+     1/10/25/40, Archives 1/10/20/35, Rêves 1/8/16/28, Amours 1/5/10/15, Direction 1/3/6/10. Dans une première vie, la
+     pièce grandit 25 à 28 fois (le plus long creux : 15 à 17 min) ;
+   - la note de service se pose à côté de la marque qui arrive, au lieu de la cacher.
+   Les stagiaires squelettes posent chaque marque (point 19). La fluidité restera à vérifier sur ton PC avant de
+   l'activer pour de bon.
+   Sans réponse de ta part, je laisse de côté la piste B (l'immeuble en coupe) et les étoiles du Guichet.
+   → Les marques à la réincarnation : elles repartent de zéro à chaque vie (les vies suivantes durent 1 à 5 min, la
+     pièce se viderait et se remplirait sans cesse), ou elles restent acquises (recommandé, ça touche la sauvegarde) ?
+
+17. LE STYLE DES INTERFACES
+   Cet après-midi : trois directions, A « Classeur », B « Émail et laiton », C « Bristol affiné »
+   (interfaces/PROPOSITIONS_INTERFACES.md). Tu aimes B, mais tu doutes qu'elle aille avec la DA du jeu.
+   Ce soir (soir/da/PROPOSITIONS_DA.md), la DA du jeu relevée sur ses images, et la réponse à ta question : B se marie à
+   moitié. La plaque et le laiton viennent de la pièce (« GUICHET 404 », l'ocre des poignées) ; son fond bleu-gris et ses
+   vis, non, et le vert de l'achat disparaît.
+   - « Tiroirs » (recommandée, prototype dans le jeu, éteint) : la colonne devient le classeur bleu de la pièce, un étage
+     = un tiroir, le bouton d'achat = la poignée ocre (ton laiton, peint comme dans la pièce) ;
+   - « Le mur » (plan B, maquette) : le papier peint continue dans la colonne, les fiches y sont punaisées, l'achat reste
+     vert ; la plus calme et la plus petite à faire ;
+   - « B repeinte » (maquette) : B avec les couleurs de la pièce, viable ;
+   - « Ardoise » (maquette) : à éviter pour toute la colonne (contraste trop faible).
+   Toujours ouvert : le menu pause, à réordonner ou pas. Le style des infobulles (point 1) suivra la direction choisie.
+   → La direction ? Boutons ou onglets en bas (onglets recommandés, « Guichet » en premier) ? La nuit, la colonne garde
+     ses couleurs de jour ou bleuit avec la pièce ? Dans « Tiroirs », le bouton d'achat ocre, ou tu tiens au vert ?
+
+18. D'OÙ ARRIVENT LES ÂMES
+   Tu as remarqué que les âmes arrivent par la gauche, où il y a un mur : elles glissent par-dessus la fenêtre, l'horloge
+   et le chat. Quatre entrées essayées, toutes de la même durée qu'aujourd'hui (le rythme ne change pas) :
+   1. l'âme monte de derrière le guichet (recommandé : rien à dessiner, la planche ne bouge pas, l'horloge et le chat ne
+      sont plus cachés) ;
+   2. elle entre par la fenêtre, à travers la vitre (la plus jolie, surtout la nuit, mais elle attire l'œil à gauche à
+      chaque âme) ;
+   3. elle sort du mur du fond (à éviter : elle se mélange avec l'âme qui repart) ;
+   4. une porte derrière le guichet (maquette, à éviter : touche à la planche validée, l'âme la cache).
+   Les trois premières tournent dans le jeu, éteintes. Le passage derrière le guichet peut aussi servir aux stagiaires.
+   Document : soir/entree/PROPOSITIONS_ENTREE.md (film en tête : guichet.gif)
+   → Laquelle ?
+
+19. LES STAGIAIRES DANS LE BUREAU
+   Ton idée : les stagiaires squelettes posent les marques des étages et, de temps en temps, font de petites actions dans
+   le bureau, plus souvent quand on en a plus.
+   Fait ce soir, dans le jeu mais éteint (soir/stagiaires/PROPOSITIONS_STAGIAIRES.md). Ce sont les pantins de l'Atelier,
+   en plus petit.
+   - La pose des marques. Pour ce qui est en hauteur (tubes, mobile, étagère, portrait), ils descendent du plafond en
+     nacelle. Pour la façade du guichet, ils arrivent par la gauche avec l'escabeau. Pour le pot de colle, un seul monte de
+     derrière le guichet. Ils viennent à un, deux ou trois selon la marque. La marque n'apparaît qu'une fois posée :
+     3,7 s au plafond, 4 à 5 s devant le guichet. Ils sautent de joie et repartent ; le jeu continue pendant ce temps.
+   - La vie du bureau : six petites actions, une seule à la fois, jamais devant l'âme, sa bulle, le tapis ou la poire.
+     Ils arrosent la plante, balaient, époussettent l'horloge sous le chat, resserrent le tuyau, astiquent l'abat-jour et
+     la plaque « GUICHET 404 ». Elles arrivent une à une, à mesure que l'Immeuble compte plus de petits crânes.
+   - La nuit, ils bleuissent avec la pièce. En mouvements réduits, il n'y a pas de petites actions et les marques se
+     posent seules.
+   Pas encore fait : aucun son. Je règlerai deux choses à l'intégration : rien pendant un mini-jeu, une seule équipe à la
+   fois. La fluidité est à vérifier sur ton PC.
+   → La taille : 46 px, 56 px (recommandé) ou 70 px comme à l'Atelier ?
+   → Le rythme :
+     - « calme » ;
+     - « mesuré » (recommandé : une minute et demie de calme entre deux actions au début, 26 s en fin de partie) ;
+     - « vivant ».
+   → Le pot de colle : le stagiaire qui monte près de l'âme (4 s, quatre fois par partie), ou le pot qui apparaît seul ?
