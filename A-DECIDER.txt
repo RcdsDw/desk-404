@@ -121,5 +121,5 @@ tampon RÉINCARNÉ et CYCLE ACCOMPLI, la vague des stagiaires à l'achat d'un é
   pile sur le pot de colle.
 - workshop_test suppose les gestes actuels : il échoue quand RepairData.proto est réglé.
 - pince_test est à relancer seul sur une machine au calme : un passage sous charge a donné 13,5 px au lieu de 3.
-- La direction « Classeur » de l'après-midi n'est pas dans le dépôt (22 conflits avec « Tiroirs »). Le mur, B repeinte et
-  Ardoise ne sont que des maquettes.
+- La direction « Classeur » de l'après-midi est sur la branche en-cours/classeur, hors de main (22 conflits avec
+  « Tiroirs »). Le mur, B repeinte et Ardoise ne sont que des maquettes.
