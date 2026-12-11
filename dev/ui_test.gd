@@ -45,7 +45,7 @@ func _ready() -> void:
 	print("formulaire de réclamation: première erreur pardonnée=", Game.stat("forgive_first") > 0.0, " (attendu true)")
 	Game.buy_equip("etiqueteuse")
 	_main._counter._apply_labels()
-	print("étiqueteuse: noms toujours visibles=", Game.stat("labels_always") > 0.0, " | label_on_hover sur un objet=", _main._counter.belt_items[0].get("label_on_hover"))
+	print("étiqueteuse: noms toujours visibles=", Game.stat("labels_always") > 0.0, " | label_on_hover sur un objet=", _main._counter.belt_items[0].get("label_on_hover"), " | ruban d'étiqueteuse=", _main._counter.belt_items[0].get("label_tape"), " (attendus : false, true)")
 	var penalty_reward: BigNum = Game.base_soul_reward()
 	print("récompense d'une âme avec les améliorations: ", penalty_reward.format())
 

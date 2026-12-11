@@ -352,7 +352,8 @@ def o_pipe(S):
     wood = "#a8745a"
     stem_pts = [(-16, -19), (-28, -21), (-39, -31), (-47, -48), (-54, -63), (-62, -71)]
     g = vol(S, taper_d(stem_pts, 12, 6.5), SLATE, sw=2.8, dx=2, dy=2.5)                                   # le tuyau, mordillé
-    g += path("M-56.5 -70 l4.5 -5.5 M-52 -65 l4.5 -5.5", stroke=tint(SLATE, 0.45), sw=1.5)
+    # les traces de dents, en travers du bout du tuyau (elles dépassaient à côté : avec le liseré, on lisait une fourche)
+    g += path("M-60.1 -65.7 l3.4 -3.4 M-57.3 -62.9 l3.4 -3.4", stroke=tint(SLATE, 0.45), sw=1.5)
     g += vol(S, capsule(18, -17, -12, -19, 8), wood, sw=2.8, dx=2, dy=2.5)                                # la tige de bois
     g += vol(S, rr_d(-19, -29, 8, 19, 2.5), BRASS, sw=2.2, dx=1.5, dy=1.5)
     bowl = "M8 -60 Q5 -62 9 -64 L49 -64 Q53 -62 50 -60 Q55 -38 48 -19 Q42 -2 29 -2 Q16 -2 10 -19 Q3 -38 8 -60 Z"

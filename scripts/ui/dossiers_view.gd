@@ -8,6 +8,18 @@ const GRID_TOP := 58.0
 const MARGIN := 20.0
 const GAP := 12.0
 const DETAIL_RECT := Rect2(96.0, 36.0, 640.0, 540.0)
+## Dossier scellé : une chemise de papier kraft fermée par une ficelle et un cachet de cire (images de `art/dossiers/`,
+## produites par dev/styles/v3_src/chemise_scellee.py) : trois chemises, onglet à gauche, au milieu ou à droite. Rien n'y
+## dit l'objet. Le numéro et la note sont écrits dans les zones que l'image laisse unies (lignes de base ci-dessous).
+const FOLDER_ART := "res://art/dossiers/chemise_%d.png"
+const FOLDER_KINDS := 3
+const FOLDER_TEXT_X := 2.0      # le devant de la chemise va de x 3 à 139 : texte centré sur x 71
+const FOLDER_TEXT_W := 138.0
+const FOLDER_NUM_Y := 27.0      # numéro tapé (Special Elite 15 px)
+const FOLDER_NOTE_Y := 151.0    # note au crayon (Caveat)
+const FOLDER_NOTE_FS := 19
+const FOLDER_NOTE := "À rendre à l'Atelier"
+static var _folder_tex: Array = []
 
 var _items: Array[ItemView] = []
 var _detail_item: ItemView
@@ -29,6 +41,7 @@ func _init() -> void:
 	custom_minimum_size = Ui.VIEW_RECT.size
 	size = Ui.VIEW_RECT.size
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # chemises au double : nettes une fois réduites
 	Ui.kb_enable(self)
 
 
@@ -211,25 +224,43 @@ func _draw_card(i: int) -> void:
 	var d: Dictionary = DossiersData.DOSSIERS[i]
 	var r: Rect2 = _card_rect(i)
 	var num: String = "Dossier #%03d" % int(d["number"])
-	var cx: float = r.position.x + r.size.x * 0.5
 	if _done(i):
 		var hot: bool = _hover == i
 		var stroke: Color = Sketch.ACCENT if hot else Sketch.INK
-		# fiche restaurée : carte en relief, qu'on peut ouvrir ; fiche scellée : à plat, en creux
+		# fiche restaurée : carte en relief, qu'on peut ouvrir ; fiche scellée : une chemise fermée
 		Sketch.rrect(self, r, 6.0, Access.paper(Sketch.CREAM if not hot else Sketch.WHITE), stroke, Access.line_w(3.0 if hot else 2.0), 10.0 + float(i))
 		Sketch.title(self, num, Vector2(r.position.x, r.position.y + 22), 15, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		Sketch.text(self, str(d["name"]), Vector2(r.position.x + 5.0, r.position.y + 122), 17, Access.ink_col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10.0)
 		Sketch.text(self, str(d["job"]), Vector2(r.position.x + 5.0, r.position.y + 142), 15, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10.0)
 	else:
-		Sketch.rrect(self, r, 6.0, Sketch.PAPER_DARK, Sketch.INK_SOFT, Access.line_w(1.8), 10.0 + float(i), false)
-		Sketch.title(self, num, Vector2(r.position.x, r.position.y + 22), 15, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-		var c := Vector2(cx, r.position.y + 70)
-		var sil := Color(Sketch.STONE, 0.55)
-		Sketch.shape(self, Sketch.ellipse_pts(c + Vector2(0, 14), 26.0, 20.0), sil, Color(Sketch.INK_SOFT, 0.4), 1.5, 3.0 + float(i))
-		Sketch.circle(self, c + Vector2(0, -16), 13.0, sil, Color(Sketch.INK_SOFT, 0.4), 1.5, 4.0 + float(i))
-		Sketch.line(self, Vector2(r.position.x + 12, c.y + 2), Vector2(r.end.x - 12, c.y + 8), Color(Sketch.INK_SOFT, 0.6), 2.0, 7.0 + float(i))
-		Sketch.text(self, "Contenu scellé", Vector2(r.position.x + 5.0, r.position.y + 132), 17, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10.0)
-		Sketch.text(self, "À rendre à l'Atelier", Vector2(r.position.x + 5.0, r.position.y + 152), 14, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10.0)
+		# dossier scellé : chemise kraft fermée par une ficelle et un cachet de cire, numéro tapé dessus, note au crayon
+		var tex := folder_tex(i)
+		if tex != null:
+			draw_texture_rect(tex, r, false)
+		else:
+			Sketch.rrect(self, r, 6.0, Sketch.PAPER_DARK, Sketch.INK_SOFT, Access.line_w(1.8), 10.0 + float(i), false)
+		var ink := kraft_ink()
+		var tx := r.position.x + FOLDER_TEXT_X
+		Sketch.title(self, num, Vector2(tx, r.position.y + FOLDER_NUM_Y), 15, ink, HORIZONTAL_ALIGNMENT_CENTER, FOLDER_TEXT_W)
+		draw_string(Ui.hand, Vector2(tx, r.position.y + FOLDER_NOTE_Y), FOLDER_NOTE, HORIZONTAL_ALIGNMENT_CENTER, FOLDER_TEXT_W, FOLDER_NOTE_FS, ink)
+
+
+## Encre des mots écrits sur le kraft : celle du jeu, assombrie d'un tiers (le kraft est plus foncé que le papier crème ;
+## contraste mesuré par dev/a11y_test sur les pixels des chemises, contraste élevé compris).
+static func kraft_ink() -> Color:
+	return Access.ink_col.darkened(0.3)
+
+
+## Chemise de la fiche `i` (null si l'image manque : la fiche reste alors un aplat gris).
+static func folder_tex(i: int) -> Texture2D:
+	if _folder_tex.is_empty():
+		for k in FOLDER_KINDS:
+			var p := FOLDER_ART % k
+			var t: Texture2D = load(p) as Texture2D if ResourceLoader.exists(p) else null
+			if t == null:
+				push_error("DossiersView : chemise absente (%s). Relancer dev/styles/v3_src/chemise_scellee.py." % p)
+			_folder_tex.append(t)
+	return _folder_tex[i % FOLDER_KINDS]
 
 
 ## Tampon « RESTAURÉ » de chaque fiche restaurée, posé à cheval sur le bas de l'objet (couche au-dessus des objets).

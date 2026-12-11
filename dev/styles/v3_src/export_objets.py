@@ -18,6 +18,8 @@ Sorties. Un objet occupe une case logique de 128 × 128, que `ItemView` pose aut
     art/objets/grand/NNN.png    512 × 512 : l'objet seul, centré, sans ombre (l'Atelier le découpe en fragments)
 Le grain de papier des planches est posé sur la couleur de l'objet, avec une graine fixe par objet : deux exports
 successifs donnent les mêmes fichiers.
+Les objets sombres de `LISERE` (mesurés par contraste_tapis.py) reçoivent un fin liseré clair autour de leur silhouette,
+dans les trois images. Après tout export : relancer points_de_prise.py (points de prise de la pince, `ItemFlight.GRIP`).
 """
 import difflib, importlib, os, random, re, sys, tempfile
 
@@ -40,6 +42,16 @@ S_MAX = 0.78          # un petit objet n'est pas grossi au-delà : son trait res
 S_BIG_MAX = 0.8       # même règle pour l'Atelier (échelle médiane 0,69) : un petit dessin (dé, balle, bague) y reste un peu plus petit
 CHIP = 240            # objet brisé : un éclat de moins de 240 pixels (image de 256) détaché par la cassure est retiré
 MODULES = (("objets", "OBJETS"), ("objets_b", "OBJETS_B"), ("objets_dossier", "OBJETS_DOSSIER"))
+# Les objets sombres, qui se perdent sur la bande du tapis (choix de l'utilisateur, 11 déc. 2026) : un fin liseré clair
+# autour de leur silhouette, comme le liseré des textes posés sur le décor. Mesure : contraste_tapis.py (plus de la moitié
+# de leur surface, à la taille du jeu, est plus sombre que la bande de jour ; la nuit, la bande s'assombrit encore). Le
+# liseré est peint dans les trois images (posé, brisé, grand), à la même épaisseur rapportée à l'objet.
+LISERE = {15: "Disque rayé", 20: "Chapeau haut-de-forme", 40: "Pipe éteinte", 46: "Monocle", 59: "Ancre",
+          114: "Lampe de poche"}
+LISERE_PX = 1.75      # épaisseur sur le tapis, en pixels du jeu (image posée au double : 3,5 px)
+LISERE_COL = CREAM
+LISERE_A = 0.88       # léger : la bande transparaît un peu
+LISERE_SOLID = 200    # alpha de la silhouette pleine (comme points_de_prise.py) : le verre, un faisceau, l'ombre n'en sont pas
 
 
 # ------------------------------------------------------------------ noms du jeu
@@ -198,6 +210,30 @@ def fit(box):
     return min(MAX_W / w, MAX_H / h, S_MAX), min(MAX_BIG / max(w, h), S_BIG_MAX)
 
 
+def lisere(im, wpx, col=None, alpha=None):
+    """Le fin liseré clair d'un objet sombre : la silhouette pleine de `im` (alpha ≥ LISERE_SOLID) élargie de `wpx`
+    pixels, bord extérieur adouci, peinte en crème SOUS l'objet. Seulement du côté du tapis : un trou fermé (l'anneau de
+    l'ancre, le trou du disque, le verre du monocle) reste tel qu'il est dessiné, on y voit toujours le tapis."""
+    import math
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+    col = col or LISERE_COL
+    alpha = LISERE_A if alpha is None else alpha
+    solid = im.getchannel("A").point(lambda v: 255 if v >= LISERE_SOLID else 0)
+    # élargissement rond : la silhouette floutée, puis un seuil adouci placé à `wpx` du bord (profil d'un bord droit flouté)
+    sig = max(0.7, wpx * 0.45)
+    cdf = lambda d: 255.0 * 0.5 * math.erfc(d / (sig * math.sqrt(2.0)))   # valeur floutée à d pixels hors du bord
+    lo, hi = cdf(wpx + 0.6), cdf(wpx - 0.6)
+    ring = solid.filter(ImageFilter.GaussianBlur(sig)).point(
+        lambda v: 0 if v <= lo else 255 if v >= hi else int(255.0 * (v - lo) / (hi - lo)))
+    # le dehors : ce qui n'est pas la silhouette et touche le bord de l'image (4 voisins ; la case a des marges vides)
+    out = solid.copy()
+    ImageDraw.floodfill(out, (0, 0), 128, thresh=0)
+    ring = ImageChops.lighter(ImageChops.multiply(ring, out.point(lambda v: 255 if v == 128 else 0)), solid)
+    under = Image.new("RGBA", im.size, hex2rgb(col) + (0,))
+    under.putalpha(ring.point(lambda v: int(v * alpha + 0.5)))
+    return Image.alpha_composite(under, im)
+
+
 def placed(f, box):
     """L'objet posé dans la case du tapis, au double : (l'objet seul, son ombre au sol). Lumière en haut à gauche."""
     s, _ = fit(box)
@@ -327,20 +363,32 @@ def export(ids=None, planche=False):
             sys.exit("export_objets : l'objet %d n'est pas encore dessiné." % i)
     os.makedirs(OUT_BIG, exist_ok=True)
     made = []
+    by_id = {v: k for k, v in names.items()}
+    for i, nm in LISERE.items():
+        if by_id.get(i) != nm:
+            sys.exit("export_objets : LISERE annonce « %s » pour l'objet %d, qui est « %s »." % (nm, i, by_id.get(i)))
     for i in todo:
         f = cat[i]
         box = solid_bbox(f)
         obj, shadow = placed(f, box)
+        big = sprite_big(f, box)
+        if i in LISERE:
+            # même épaisseur rapportée au dessin dans les trois images : LISERE_PX sur le tapis, autant de fois plus dans
+            # l'image de l'Atelier que l'objet y est agrandi (l'image brisée est découpée dans l'image posée)
+            s, s_big = fit(box)
+            obj = lisere(obj, LISERE_PX * 2.0)
+            big = lisere(big, LISERE_PX * 4.0 * s_big / s)
         obj = grain(obj, 4040 + i)
         a = Image.alpha_composite(shadow, obj)
         c = Image.alpha_composite(shadow, broken(obj, 1212 + i))
-        b = grain(sprite_big(f, box), 8080 + i, coarse=2)
+        b = grain(big, 8080 + i, coarse=2)
         a.save(os.path.join(OUT, "%03d.png" % i), optimize=True)
         c.save(os.path.join(OUT, "%03d_b.png" % i), optimize=True)
         b.save(os.path.join(OUT_BIG, "%03d.png" % i), optimize=True)
         made.append((i, f, box, a, b, c))
-        print("%03d  %-34s %-18s boîte %3.0f × %3.0f  échelles %.2f / %.2f" % (
-            i, f(Svg(10, 10))["name"], f.__name__, box[2] - box[0], box[3] - box[1], *fit(box)))
+        print("%03d  %-34s %-18s boîte %3.0f × %3.0f  échelles %.2f / %.2f%s" % (
+            i, f(Svg(10, 10))["name"], f.__name__, box[2] - box[0], box[3] - box[1], *fit(box),
+            "  liseré" if i in LISERE else ""))
     print("%d objet(s) exporté(s) dans %s" % (len(made), os.path.relpath(OUT, ROOT)))
     report(cat, names)
     if planche:
