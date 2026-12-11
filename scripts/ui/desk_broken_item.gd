@@ -10,12 +10,18 @@ extends Control
 
 signal pressed
 
-## Ligne de sol de l'objet sur le plateau, en son milieu : entre la fiche de l'âme (x ≤ 340) et la pile de papiers
-## (x ≥ 420), un peu en avant comme la loupe. Il ne cache ni les papiers, ni la loupe, ni la sonnette, ni l'âme, ni sa
-## bulle. (Les reçus, ReceiptTray, sont en éventail sur le devant du plateau, x 583..647.) C'est l'origine du nœud :
-## l'objet y tombe, y rebondit et s'y gonfle.
-const SPOT := Vector2(376.0, 422.0)
-const SIDE := 56.0          # côté de l'image à l'écran : l'objet à l'échelle de la tasse et de la sonnette
+## Ligne de sol de l'objet sur le plateau, en son milieu : entre le pot de colle de l'Atelier (marque de l'étage, x ≤ 371
+## avec son pinceau) et la pile de papiers (x ≥ 420), un peu en avant comme la loupe. Décalé de 18 px vers la droite le
+## 11 déc. 2026 (A-DECIDER 10 : « on le décale un peu à droite oui ») : le pot de colle se voit entier à ses quatre
+## paliers, quel que soit l'objet (le plus large déborde de 23,8 px sur 56 de son milieu) ; tasse, bobine et vase de
+## l'Atelier restent derrière lui. Il ne cache ni les papiers, ni la chemise du prochain dossier, ni la loupe, ni la
+## sonnette, ni l'âme, ni sa bulle, ni le remplissage de sa jauge (les plus hauts effleurent son trait du bas). (Les reçus,
+## ReceiptTray, sont en éventail sur le devant du plateau, x 583..647.) C'est l'origine du nœud : l'objet y tombe, y
+## rebondit et s'y gonfle.
+const SPOT := Vector2(394.0, 422.0)
+## Côté de l'image à l'écran : l'objet à l'échelle de la tasse et de la sonnette (56 px avant le 11 déc. 2026 ; 52 pour
+## tenir entre le pot de colle et les papiers).
+const SIDE := 52.0
 ## Ligne de sol de l'icône (ItemView), en son milieu : sa case d'image est centrée en (60, 58), le sol tombe à y = 104.
 const VIEW_FOOT := Vector2(60.0, 104.0)
 const FLOAT_RISE := 76.0    # la prime part de si haut au-dessus de la ligne de sol : juste au-dessus de l'objet
