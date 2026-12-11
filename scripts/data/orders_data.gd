@@ -69,10 +69,10 @@ const KINDS := [
 			"Commande : {n} capsules ouvertes. Les âmes y glissent des mercis. La Direction en reçoit peu. Elle se renseigne.",
 		]},
 	{"kind": "reparation", "goal": [6, 12], "unit": "objets", "label": "Réparations", "pay": "pn", "pn_repairs": 1.5,
-		"rule": "réparer {n} objets proprement : chaque fragment posé à la main, sans faux pas",
+		"rule": "réparer {n} objets à l'Atelier en y mettant la main : au moins un fragment posé par toi",
 		"notes": [
-			"L'Atelier signale des recollages au petit bonheur. Il est demandé {n} réparations propres : chaque fragment posé à la main, sans faux pas.",
-			"Commande : {n} objets réparés à la main, sans un fragment de travers. Le stagiaire assembleur est prié de garder les mains dans les poches.",
+			"L'Atelier signale des recollages faits sans personne. Il est demandé {n} réparations où tu mets la main : un fragment posé par toi, au moins.",
+			"Commande : {n} objets réparés à l'Atelier, de tes mains. Le stagiaire assembleur peut tenir la colle.",
 		]},
 	{"kind": "formulaires", "goal": [2, 2], "unit": "piles", "label": "Formulaires", "pay": "tk_or_ee", "secs": 150.0,
 		"rule": "tamponner {n} piles de formulaires avec soin, au Bureau de la Direction",

@@ -250,16 +250,29 @@ func _test_kinds() -> void:
 	_check("capsules : une capsule ouverte", _count() == 1)
 
 	_order("reparation")
+	Game.pn = BigNum.from_float(1000.0)
 	Game.start_job(1, 3, 0, -1)
+	Game.job_slip()   # un faux pas : c'est fait à la main quand même
 	for i in 3:
 		Game.job_piece_placed()
 	Game._tick_repair(1000.0)
+	_check("réparation : à la main, faux pas compris", _count() == 1)
+	Game.equipment["stagiaire_assembleur"] = 3   # un fragment toutes les 3,5 s
+	Game.invalidate()
 	Game.start_job(2, 3, 0, -1)
-	Game.job_slip()
 	for i in 3:
-		Game.job_piece_placed()
+		Game._tick_repair(3.6)   # le stagiaire pose tout, seul
+	var alone := Game.has_job() and bool(Game.current_job.get("assembled", false))
 	Game._tick_repair(1000.0)
-	_check("réparation : propre (chaque fragment à la main, sans faux pas) seulement", _count() == 1)
+	_check("réparation : le stagiaire assembleur seul ne compte pas", alone and not Game.has_job() and _count() == 1)
+	Game.start_job(3, 3, 0, -1)
+	Game._tick_repair(3.6)
+	Game.job_piece_placed()
+	Game.job_piece_placed()
+	Game._tick_repair(1000.0)
+	_check("réparation : le stagiaire aide, un fragment posé à la main suffit", _count() == 2)
+	Game.equipment.erase("stagiaire_assembleur")
+	Game.invalidate()
 
 	_order("formulaires")
 	Game.minigame_reward("formulaires", 0.2)
@@ -379,7 +392,7 @@ func _test_screen() -> void:
 			Game.capsule_live = true
 			Game.open_capsule()
 		"reparation":
-			Game.orders._on_repair_finished({}, {"clean": true})
+			Game.orders._on_repair_finished({"fragments": 3}, {"clean": true})
 		"papillon", "fiche", "formulaires":
 			Game.minigame_reward(kind, 1.0)
 		_:

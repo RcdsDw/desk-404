@@ -8,9 +8,10 @@ extends RefCounted
 ## Rythme (« freiner par objectifs, jamais par délai ») : aucune horloge. Les commandes s'ouvrent avec l'étage Tubes (elles
 ## arrivent par tube) ; la suivante arrive au bout de `GAP_SOULS` âmes servies (main ou bras) après la précédente, au
 ## premier moment calme (`try_issue` : guichet visible, aucun récit en cours). Une commande n'a pas d'heure limite.
-## Ce qui compte : une âme servie à la main (pas par le bras), une capsule ouverte, une réparation propre (Mains Douces :
-## chaque fragment posé à la main), une pile de formulaires, une fiche retrouvée, le papillon raccompagné. Les stagiaires,
-## le bras et la pince ne remplissent jamais une commande.
+## Ce qui compte : une âme servie à la main (pas par le bras), une capsule ouverte, une réparation où au moins un fragment
+## a été posé à la main (le stagiaire assembleur peut aider, pas tout faire : à son plus haut niveau, une réparation
+## « propre » des Mains Douces devient presque impossible), une pile de formulaires, une fiche retrouvée, le papillon
+## raccompagné. Les stagiaires, le bras et la pince ne remplissent jamais une commande.
 ## Une réincarnation ou un cycle cosmique retire la commande en cours, sans prime (l'immeuble repart de zéro, la prime
 ## promise ne doit pas passer dans la vie suivante).
 
@@ -35,6 +36,7 @@ var done: int = 0                   # commandes honorées depuis le début de la
 var souls_left: int = FIRST_GAP     # âmes à servir avant la prochaine commande
 var recent: Array[String] = []      # dernières sortes tirées (AVOID_LAST)
 var _attached: bool = false
+var _auto_pieces: int = 0           # fragments de la réparation en cours posés par le stagiaire assembleur
 
 
 ## Branche les signaux de Game (une fois, depuis `Game._ready`).
@@ -44,6 +46,8 @@ func attach() -> void:
 	_attached = true
 	Game.soul_served.connect(_on_soul_served)
 	Game.repair_finished.connect(_on_repair_finished)
+	Game.job_started.connect(_on_job_started)
+	Game.job_piece_auto.connect(_on_job_piece_auto)
 	Game.capsule_opened.connect(_on_capsule_opened)
 	Game.minigame_played.connect(_on_minigame)
 	Game.prestiged.connect(_on_new_life)
@@ -140,8 +144,19 @@ func counts_soul(kind: String, info: Dictionary) -> bool:
 	return false
 
 
-func _on_repair_finished(_job: Dictionary, summary: Dictionary) -> void:
-	if has_order() and String(active["kind"]) == "reparation" and bool(summary.get("clean", false)):
+func _on_job_started(_job: Dictionary) -> void:
+	_auto_pieces = 0
+
+
+func _on_job_piece_auto(_job: Dictionary) -> void:
+	_auto_pieces += 1
+
+
+## Une réparation compte si au moins un de ses fragments a été posé à la main (faux pas compris).
+func _on_repair_finished(job: Dictionary, summary: Dictionary) -> void:
+	var by_hand := bool(summary.get("clean", false)) or int(job.get("fragments", 0)) - _auto_pieces >= 1
+	_auto_pieces = 0
+	if has_order() and String(active["kind"]) == "reparation" and by_hand:
 		_advance()
 
 
