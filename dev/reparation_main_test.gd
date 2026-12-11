@@ -101,6 +101,9 @@ func _desk_checks(main: Node, counter: Counter, desk: DeskBrokenItem) -> void:
 		"la plante": DecorData.DESK_HOTSPOTS["desk_plant"][1], "l'écriteau": DecorData.HOTSPOTS["sign"],
 		"la capsule": Rect2(Counter.CAPSULE_REST - Counter.CAPSULE_ZONE * 0.5, Counter.CAPSULE_ZONE),
 		"la poire": Rect2(DecorData.BUTTON_CENTER - Vector2.ONE * DecorData.BUTTON_RADIUS, Vector2.ONE * DecorData.BUTTON_RADIUS * 2.0),
+		# posés par les autres chantiers du 11 déc. 2026 : signes des mini-jeux, commande du Directeur, prochain dossier
+		"le signe de la fiche": MinigameSigns.RECTS["fiche"], "le signe des formulaires": MinigameSigns.RECTS["formulaires"],
+		"la commande du Directeur": DirectorOrder.SLIP, "la chemise du prochain dossier": DossierFolder.HIT,
 	}
 	var hidden := ""
 	for k: String in keep:
