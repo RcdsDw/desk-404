@@ -7,7 +7,7 @@ gauche. Dossier à part : export_decor.py efface de art/decor/ toute image qu'il
 
 Le jeu la fait tomber du tuyau du plafond : l'ombre au sol est donc une image à part (même cadre que la capsule), qu'il
 ne montre qu'une fois la capsule posée. Les deux images ont la même taille ; leur milieu est le milieu de la zone de clic
-de `Counter` (CAPSULE_REST).
+de la capsule (`CapsuleTray.SLOTS` : jusqu'à trois capsules attendent en rang au bord du guichet).
 
 Usage :
     python3 capsule.py              écrit les deux images dans art/capsule/
@@ -24,9 +24,11 @@ from kit import *   # noqa: E402,F401
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(REPO, "art", "capsule")
 K = 2                          # pixels d'image par pixel du jeu (DecorData.TEX_SCALE)
-W, H = 56, 34                  # cadre commun des deux images, en pixels du jeu
-CX, CY = 28.0, 15.0            # milieu de la capsule dans le cadre
+SCALE = 1.5                    # 11 déc. 2026 : une fois et demie le dessin d'origine (38 × 17 px du jeu, on la ratait)
+W, H = 84, 51                  # cadre commun des deux images, en pixels du jeu
+CX, CY = 42.0, 22.5            # milieu de la capsule dans le cadre
 TILT = -4.0                    # couchée un peu de travers, comme posée à la main
+# Les mesures ci-dessous sont celles du dessin d'origine : `draw` agrandit le tout de SCALE, traits compris.
 
 BRASS = OCRE
 FELT = BRICK
@@ -117,7 +119,7 @@ def grain(im, seed):
 
 def draw(fn):
     S = Svg(W, H, bg="none")
-    S.add(at(fn(S), CX, CY))
+    S.add(at(fn(S), CX, CY, s=SCALE))
     return rasterize(S.tostring(K))
 
 

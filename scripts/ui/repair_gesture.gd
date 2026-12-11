@@ -20,8 +20,6 @@ const PIVOT := {
 	"tache_1": Vector2(64, 52), "tache_2": Vector2(62, 54), "vapeur": Vector2(48, 40),
 	"rouage": Vector2(62, 62), "rouage_petit": Vector2(40, 40),
 	"pot_colle": Vector2(56, 142), "bobine": Vector2(42, 106), "burette": Vector2(56, 108),
-	# prototypes du 10 déc. au soir (export_atelier_soir.py)
-	"dictionnaire": Vector2(132, 86), "main_plate_nue": Vector2(90, 106), "pli_bosse": Vector2(64, 40),
 }
 const OBJ_CELL := 128.0 * 2.6   # côté de la grande image de l'objet dans le carré (ItemView.ART_CELL × agrandissement)
 

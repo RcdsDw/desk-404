@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://dev/reparation_main_test.gd" id="1_reparation"]
+
+[node name="ReparationMainTest" type="Node"]
+script = ExtResource("1_reparation")

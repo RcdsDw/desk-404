@@ -10,6 +10,7 @@ signal egg_triggered(id: String, pos: Vector2)
 enum State { ENTERING, WAITING, REPAIRING, LEAVING, STORY }
 
 const STORY_MIN_READ := 0.35     # une phrase affichée depuis moins longtemps n'est pas sautée (double clic)
+const STORY_ASIDE := 45.0        # [banc] personne n'écoute le fantôme d'un dossier, le guichet tourne seul : il se pousse sur le côté
 const PATIENCE_TIME := 30.0
 const SERVE_PAUSE := 0.3           # l'âme servie s'attarde 0,3 × délai, puis part pendant que la suivante entre
 const ANGER_FROM := 0.82           # colère : nulle avant le seuil d'inquiétude de la jauge de patience…
@@ -118,6 +119,19 @@ var _arm_brake_t: float = 0.0      # freinage du tapis en cours (s restantes), s
 var _arm_brake_d: float = 0.0
 var _arm_brake_v0: float = 0.0
 var _arm_cap_v: float = -1.0       # ≥ 0 : vitesse que le tapis ne dépasse pas tant que la pince suit l'objet
+## Le tapis ne change jamais de vitesse d'un coup pour la pince : il ralentit, s'arrête et repart en douceur, jamais plus
+## vite que ne le ferait un arrêt de sa vitesse maximale en ARM_EASE s (smoothstep ; tapis_rythme_test le vérifie image
+## par image). S'il ralentit pour que le chariot suive l'objet, il tient cette vitesse jusqu'à la remontée.
+const ARM_EASE := 0.3
+const ARM_BACK := ARM_EASE         # reprise de vitesse après une prise qui l'a ralenti ou arrêté (s)
+var _arm_slow_t: float = 0.0       # temps écoulé depuis le début de la prise
+var _arm_slow_d: float = 0.0       # durée du ralentissement (0 : le tapis garde sa vitesse)
+var _arm_slow_v0: float = 0.0      # vitesse au début de la prise, et vitesse tenue une fois ralenti (px/s)
+var _arm_slow_v1: float = 0.0
+var _arm_back_t: float = -1.0      # ≥ 0 : le tapis reprend sa vitesse après une prise qui l'a ralenti (temps écoulé)
+var _arm_back_v: float = 0.0       # vitesse d'où il repart
+var _arm_luck: float = -1.0        # tirage de la fiabilité de la pince pour ce passage de l'objet (-1 : pas encore tiré)
+var _arm_dt: float = 1.0 / 60.0    # durée de l'image en cours, celle dont le tapis avance (les plans de la pince s'y calent)
 var _arm_from: float = 0.0         # décalage de la pince au début d'un glissement (dérive à la remontée, retour au repos)
 var _arm_drift: float = 0.0
 var _arm_fg_rod: TextureRect = null    # la tige et la pince au premier plan, devant les objets, pendant la prise
@@ -154,13 +168,13 @@ var _story_lines: Array = []       # récit du fantôme de dossier, phrase par p
 var _story_i: int = -1             # phrase en cours (-1 : il a salué et attend qu'on l'écoute)
 var _story_idle: float = 0.0       # temps écoulé depuis que la phrase est entièrement affichée
 var _story_t: float = 0.0          # horloge du petit chevron « suite »
+var _story_aside_t: float = 0.0    # [banc] attente sans écoute, guichet automatique (-1 : il se pousse déjà sur le côté)
+var bench: StoryBench              # [banc] le fantôme d'un dossier qui patiente sur le côté
 var _story_zone: Control           # la bulle devient cliquable pendant le récit
 var _bubble_rect: Rect2 = Rect2()  # rectangle de la bulle au dernier dessin
 var _forgiven: bool = false        # Formulaire de réclamation : la première erreur de cette âme a été classée sans suite
 var screen_open: bool = false      # un écran couvre le guichet (écrit par Main) : les capsules attendent
-var _capsule_zone: Control         # la capsule de remerciement posée sur le guichet (étage Tubes), et sa zone de clic
-var _capsule_shadow: TextureRect   # son ombre sur le plateau
-var _capsule_tw: Tween
+var _capsules: CapsuleTray         # les capsules de remerciement posées sur le guichet (étage Tubes), jusqu'à trois
 var _bubble_marks: Array = []      # mots clés de la bulle (Typewriter.mark_ranges, texte sans crochets) : en rouge
 var _gauge_k: float = 0.0          # jauge de la poire : 0 relâchée … 1 appuyée (joueur ou stagiaire)
 var _gauge_drawn: float = 0.0
@@ -172,18 +186,25 @@ var _tip_combo: Control            # légendes au survol des tampons Rythme, Aff
 var _tip_chain: Control
 var _tip_buff: Control
 var _tips_acc: float = 1.0
-# --- [entree] D'où vient l'âme : prototype du 10 déc. 2026, éteint par défaut ----------------------------------------
-## Une seule valeur à changer. LEFT : l'arrivée d'aujourd'hui (elle glisse depuis le bord gauche, par-dessus le mur) ;
-## WINDOW : elle entre par la fenêtre, à travers la vitre ; COUNTER : elle monte de derrière le guichet ; WALL : elle
-## sort du mur du fond. La durée ne change pas (0,9 × délai d'âme). Mouvements réduits : l'âme est posée à sa place,
-## comme aujourd'hui.
-enum Entry { LEFT, WINDOW, COUNTER, WALL }
-static var entry_style: int = Entry.LEFT
+# --- [entree] D'où vient l'âme : par la porte de la salle d'attente (11 déc. 2026) ; les essais du 10 déc. sont gardés --
+## Une seule valeur à changer. DOOR (par défaut) : elle entre par la porte de la salle d'attente, au mur du fond à droite
+## (SoulDoor : la porte s'ouvre sur l'ombre de la file d'attente, l'âme passe le seuil et vient sous la lampe, la porte se
+## referme) ; LEFT : l'arrivée d'avant (elle glisse depuis le bord gauche, par-dessus le mur) ; WINDOW : par la fenêtre, à
+## travers la vitre ; COUNTER : elle monte de derrière le guichet ; WALL : elle sort du mur du fond. La durée ne change
+## pas (0,9 × délai d'âme). Mouvements réduits : l'âme est posée à sa place (par la porte : elle y paraît en fondu, la
+## porte ne bouge pas).
+enum Entry { LEFT, WINDOW, COUNTER, WALL, DOOR }
+static var entry_style: int = Entry.DOOR
 const ENTRY_GLASS := Vector2(95.0, 150.0)    # milieu du haut de la vitre, que la fiche de l'âme ne recouvre jamais (y < 238)
 const ENTRY_SMALL := 0.4                      # taille de l'âme dans la vitre : elle vient de loin
 const ENTRY_BODY := 105.0                     # milieu du corps de l'âme, au-dessus de ses pieds (son pivot)
 const ENTRY_HIDE := 14.0                      # derrière le guichet : le haut de la tête part d'autant sous le plateau
+const DOOR_SHOW := 0.2                        # par la porte : l'âme paraît sur le seuil au cinquième du trajet…
+const DOOR_LIT := 0.5                         # … et y a pris corps à mi-trajet
+const DOOR_FADE := 0.35                       # mouvements réduits : elle paraît à sa place en 0,35 s
+const DOOR_AWAY := Vector2(-50.0, -150.0)     # l'âme servie s'élève, à l'écart de la porte (celle qui entre en vient)
 var _entry_tex: GradientTexture2D             # la trace pâle laissée sur la vitre ou le papier peint
+var _entry_fade: Tween                        # mouvements réduits, par la porte : le fondu de l'âme qui paraît
 # --- [entree] fin -----------------------------------------------------------------------------------------------------
 
 
@@ -205,6 +226,7 @@ func _ready() -> void:
 	if OfficeCrew.enabled:
 		add_child(OfficeCrew.new("devant"))
 	# [stagiaires] fin
+	add_child(DossierFolder.new())   # le prochain Dossier Prioritaire : sa chemise kraft sur la pile de papiers, sous la lampe
 	_decor_layer = DrawLayer.new(_paint_decor)
 	_decor_layer.size = size_hint()
 	_decor_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -226,6 +248,9 @@ func _ready() -> void:
 	pear_intern.visible = Game.equip_level("moteur_auto") > 0
 	add_child(pear_intern)
 
+	# [banc] le fantôme d'un dossier qui patiente sur le côté : derrière le plateau, et derrière l'âme du guichet
+	bench = StoryBench.new()
+	add_child(bench)
 	# l'âme se tient derrière le guichet : dessinée avant tout le reste du comptoir (sa bulle, le plateau, les achats)
 	spirit = SpiritView.new()
 	spirit.show_behind_parent = true
@@ -282,21 +307,11 @@ func _ready() -> void:
 	_tip_chain = _stamp_tip_zone()
 	_tip_buff = _stamp_tip_zone()
 
-	# la capsule de remerciement (étage Tubes) : elle tombe du tuyau du plafond et se pose au bout du guichet ; son ombre
-	# sur le plateau reste en place et n'apparaît qu'une fois la capsule posée
-	_capsule_shadow = _capsule_image(CAPSULE_SHADOW_TEX)
-	_capsule_shadow.position += CAPSULE_REST - CAPSULE_ZONE * 0.5
-	_capsule_shadow.visible = false
-	add_child(_capsule_shadow)
-	_capsule_zone = Control.new()
-	_capsule_zone.size = CAPSULE_ZONE
-	_capsule_zone.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_capsule_zone.gui_input.connect(_on_capsule_input)
-	_capsule_zone.visible = false
-	_capsule_zone.add_child(_capsule_image(CAPSULE_TEX))
-	add_child(_capsule_zone)
-	Game.capsule_dropped.connect(_on_capsule_dropped)
-	Game.capsule_missed.connect(_on_capsule_missed)
+	# les capsules de remerciement (étage Tubes) : elles tombent du plafond et attendent en rang au bout du guichet,
+	# jusqu'à trois (CapsuleTray) ; le petit bleu de leur mot évite la bulle
+	_capsules = CapsuleTray.new()
+	_capsules.bubble_area = func() -> Rect2: return _bubble_rect if bubble_k > 0.02 and _bubble_text != "" else Rect2()
+	add_child(_capsules)
 	Game.capsule_hold = false
 
 	Access.ensure_loaded()
@@ -309,8 +324,6 @@ func _ready() -> void:
 		_apply_labels())
 	_apply_labels()
 	_spawn(Game.has_job())
-	if Game.capsule_live:
-		_show_capsule(false)   # une capsule tombée pendant le chargement du guichet
 
 
 func size_hint() -> Vector2:
@@ -384,6 +397,7 @@ func _process(delta: float) -> void:
 			Game.fire("first_impatient")
 			_say_temp(_line("impatient"), 4.0)
 		_tick_automation(delta)
+	_tick_story_aside(delta)   # [banc]
 	_tick_banter(delta)
 	# PERF : la couche dynamique (bouton, jauge, pointillés, tampons, bourse) ne change à chaque image que si le tapis bouge ;
 	# à l'arrêt (cas courant d'un idle) on la rafraîchit à 10 Hz (tampons d'état, compte à rebours, bourse).
@@ -447,6 +461,7 @@ func _sync_board() -> void:
 
 ## Le tapis n'avance que si on tient le bouton (ou si l'entraînement automatique tourne).
 func _update_belt(delta: float) -> void:
+	_arm_dt = delta
 	var vmax := Game.belt_max_speed()
 	var holding := _is_holding()
 	if holding != _was_holding:
@@ -459,17 +474,37 @@ func _update_belt(delta: float) -> void:
 	if _arm_hold_t > 0.0:   # le tapis s'arrête un court instant : objet brisé dans la pince, objet qui glisse, mouvements réduits
 		_arm_hold_t -= delta
 		target = 0.0
-		if _arm_brake_t > 0.0:   # objet qui glisse : un freinage court (pris sur l'arrêt), la pince suit l'objet jusqu'au bout
+		if _arm_brake_t > 0.0:   # objet qui glisse ou qui se brise : un freinage court et doux (pris sur l'arrêt), jamais net
 			_arm_brake_t -= delta
-			var u := maxf(_arm_brake_t, 0.0) / _arm_brake_d
-			_belt_v = _arm_brake_v0 * u * u
+			_belt_v = _arm_brake_v0 * (1.0 - smoothstep(0.0, _arm_brake_d, _arm_brake_d - maxf(_arm_brake_t, 0.0)))
+			target = _belt_v   # (la vitesse suit la courbe du freinage, sans l'amorti du moteur par-dessus)
 		else:
 			_belt_v = 0.0
+		if _arm_hold_t <= 0.0 and not Access.reduced_motion:
+			_arm_back_t = 0.0   # l'arrêt est fini : il repart en douceur, comme après une prise qui l'a ralenti
+			_arm_back_v = _belt_v
 	elif _arm_cap_v >= 0.0 and (_arm_ride != null or _arm_coast):
 		# la pince suit l'objet : le tapis continue ; il ne ralentit que s'il file trop vite pour que le chariot de la pince,
-		# qui ne sort pas de son boîtier, accompagne l'objet jusqu'au serrage
+		# qui ne sort pas de son boîtier, accompagne l'objet jusqu'au serrage. Il ralentit alors en douceur, jamais d'un
+		# coup (_arm_slow_plan), puis tient cette vitesse jusqu'à la remontée
+		_arm_slow_t += delta
+		_arm_cap_v = _arm_slow_v1
+		if _arm_slow_t < _arm_slow_d:
+			_arm_cap_v = lerpf(_arm_slow_v0, _arm_slow_v1, smoothstep(0.0, _arm_slow_d, _arm_slow_t))
 		target = minf(target, _arm_cap_v)
 		_belt_v = minf(_belt_v, _arm_cap_v)
+		# la pince est partie au-devant de l'objet : tant qu'il n'est pas sous son chariot, le tapis l'y amène sans ralentir
+		# (poire lâchée juste à ce moment : il s'arrête un instant plus tard, la pince serre bien l'objet en son milieu)
+		if _arm_ride != null and is_instance_valid(_arm_ride) and _arm_ride.position.x + _arm_ride_gx > DecorData.ARM_X + ARM_REACH_R:
+			target = maxf(target, _belt_v)
+	elif _arm_back_t >= 0.0:
+		# la prise l'avait ralenti : il reprend sa vitesse en douceur
+		_arm_back_t += delta
+		if _arm_back_t >= ARM_BACK or _arm_back_v >= target:
+			_arm_back_t = -1.0
+		else:
+			target = lerpf(_arm_back_v, target, smoothstep(0.0, ARM_BACK, _arm_back_t))
+			_belt_v = minf(_belt_v, target)
 	# la jauge montre l'appui (pas la vitesse) : elle monte vite et en douceur quand on appuie, joueur ou stagiaire (qui
 	# appuie en continu : sous lui elle reste pleine), et redescend quand on lâche
 	var pressed := holding or (pear_intern != null and pear_intern.visible and pear_intern.pressing)
@@ -478,6 +513,11 @@ func _update_belt(delta: float) -> void:
 	_belt_v += (target - _belt_v) * minf(delta * Game.belt_accel_rate(), 1.0)
 	if absf(_belt_v) < 0.5 and target <= 0.0:
 		_belt_v = 0.0
+	# l'objet que la pince va serrer ne dépasse jamais le bout de la course de son chariot. Les plans de la pince s'y
+	# tiennent d'eux-mêmes ; seule une image anormalement longue (machine chargée) le pousserait plus loin : le tapis
+	# l'attend alors là, et la pince se referme bien sur son point de prise
+	if _arm_ride != null and is_instance_valid(_arm_ride) and delta > 0.0:
+		_belt_v = minf(_belt_v, maxf(_arm_ride.position.x + _arm_ride_gx - (DecorData.ARM_X + ARM_REACH_L), 0.0) / delta)
 	_belt_phase = fposmod(_belt_phase - _belt_v * delta, DecorData.BELT_STEP)
 	Game.belt_distance += _belt_v * delta
 	var moving := _belt_v > 6.0
@@ -544,6 +584,7 @@ func _apply_labels() -> void:
 	var on_hover := Game.stat("labels_always") <= 0.0
 	for v in belt_items:
 		v.set("label_on_hover", on_hover)
+		v.set("label_tape", not on_hover)   # un bout de ruban d'étiqueteuse sous chaque objet
 
 
 ## Caresse du chat noir de l'horloge (chat acheté) : il ronronne sans se réveiller (Background.pet). La première fois,
@@ -575,7 +616,9 @@ func _tick_automation(delta: float) -> void:
 		_ear_t += delta
 		if ear > 0.0 and _ear_t >= ear:
 			_give_clue(1)
-	# Bras de saisie : attrape l'objet attendu quand il passe devant lui, avec une certaine fiabilité
+	# Bras de saisie : attrape l'objet attendu quand il passe devant lui, avec une certaine fiabilité. L'issue du passage
+	# (prise, objet qui glisse, raté dans le vide) se tire une seule fois, un peu avant la zone : la pince part au moment
+	# qui lui convient, et le tapis ne change jamais de vitesse d'un coup (ARM_EASE)
 	var acc := Game.arm_accuracy()
 	if acc > 0.0 and clue_level >= 1 and _belt_v > 10.0:
 		for v in belt_items:
@@ -583,16 +626,46 @@ func _tick_automation(delta: float) -> void:
 				continue
 			# c'est le milieu de l'objet (son point de prise), pas celui de sa case, qui entre dans la zone
 			var cx := belt_clip.position.x + v.position.x + ItemFlight.grip_of(v.item_id).x
+			if cx < ZONE_X - 140.0 or cx > ZONE_X + 140.0:
+				_arm_tried = false
+				_arm_luck = -1.0
+				break
 			# à grande vitesse ou faible cadence, l'objet avance de plus que la zone par image : on élargit pour ne jamais le rater en silence
 			var reach := maxf(ZONE_HALF, _belt_v * delta * 0.5)
-			if absf(cx - ZONE_X) <= reach and not _arm_tried:
+			var in_zone := absf(cx - ZONE_X) <= reach
+			# tapis rapide : une prise réussie part un peu avant la zone (_arm_lead), pour que le tapis n'ait pas à ralentir ;
+			# l'objet qui va glisser ou se briser s'arrête sous la pince : le tapis freine en douceur, assez tôt pour cela
+			var lead := _arm_lead(delta)
+			var stop := _arm_stop_travel()
+			if _arm_tried or cx < ZONE_X - reach or cx - ZONE_X > maxf(reach + lead, stop + _belt_v * delta):
+				break
+			if _arm_luck < 0.0:
+				_arm_luck = randf()   # un seul tirage par passage de l'objet
+			var ok := _arm_luck < acc
+			var slip := not ok and _arm_luck < acc + (1.0 - acc) * 0.5   # raté visible : l'objet glisse, ou dans le vide
+			var go := in_zone   # (un raté dans le vide attend la zone : la pince ne va pas au-devant de l'objet)
+			var skip := false
+			if Access.reduced_motion:
+				pass   # pas de course : tout se joue dans la zone, le tapis s'arrête le temps de la prise
+			elif slip or (ok and is_broken and Game.levels[Game.F_WORKSHOP] >= 1):
+				# il s'arrête au plus près de la pince au repos ; trop tard pour s'arrêter en douceur à portée de son
+				# chariot, elle le laisse passer et le prendra au tour suivant
+				go = cx - stop <= ZONE_X
+				skip = cx - stop < DecorData.ARM_X + ARM_REACH_L + 2.0
+			elif ok:
+				go = in_zone or (cx > ZONE_X and cx - ZONE_X <= reach + lead)
+				# objet déjà au fond de la zone : le tapis ne pourrait pas ralentir en douceur, même chose
+				var t := (ItemFlight.ARM_IN + ItemFlight.ARM_DOWN + ItemFlight.ARM_SHUT) * _arm_pace()
+				skip = _arm_slow_drop(cx - (DecorData.ARM_X + ARM_REACH_L), t) < 0.0
+			if go:
 				_arm_tried = true
-				if randf() < acc:
+				_arm_luck = -1.0
+				if skip:
+					pass
+				elif ok:
 					_arm_grab(v)
 				else:
-					_arm_miss(v, randf() < 0.5)   # raté visible : dans le vide, ou l'objet glisse et retombe
-			elif cx < ZONE_X - 140.0 or cx > ZONE_X + 140.0:
-				_arm_tried = false
+					_arm_miss(v, slip)
 			break
 
 
@@ -631,6 +704,21 @@ func _arm_miss(v: ItemView, slip: bool) -> void:
 ## Les prises se resserrent quand les âmes s'enchaînent vite : l'objet arrive toujours avant le départ de l'âme.
 func _arm_pace() -> float:
 	return clampf(maxf(Game.spawn_delay_mult(), 0.2), 0.4, 1.0)
+
+
+## Tapis rapide : de combien (px) une prise réussie part avant la zone de saisie. La pince va au-devant de l'objet (son
+## chariot l'attend au bout droit de sa course) et l'accompagne jusqu'au serrage sans que le tapis ralentisse. 0 tant que
+## la course du chariot suffit depuis la zone, et quand le tapis doit s'arrêter sous la pince (objet qui va se briser,
+## mouvements réduits). Jamais plus que ce que l'objet parcourt pendant que le chariot vient à lui : il est sous la
+## pince avant qu'elle ait fini de descendre.
+func _arm_lead(delta: float) -> float:
+	if Access.reduced_motion or (is_broken and Game.levels[Game.F_WORKSHOP] >= 1):
+		return 0.0
+	var k := _arm_pace()
+	var t := (ItemFlight.ARM_IN + ItemFlight.ARM_DOWN + ItemFlight.ARM_SHUT) * k
+	# ce que l'objet parcourt pendant le geste, avec l'image de marge de _arm_slow_plan et celle de la détection
+	var need := _belt_v * (t + 2.0 * minf(delta, 0.1))
+	return clampf(need - (ZONE_HALF - ARM_REACH_L), 0.0, ARM_REACH_R - ZONE_HALF + _belt_v * ItemFlight.ARM_IN * k)
 
 
 ## La cible de la pince : le point de prise de l'objet `v` du tapis (ItemFlight.GRIP), dans le repère du guichet.
@@ -674,24 +762,28 @@ func _arm_play(c: ItemView, slip: bool, v: ItemView) -> void:
 	var t_shut := ItemFlight.ARM_SHUT * k
 	var t_up := ItemFlight.ARM_UP * k
 	var sq := ItemFlight.ARM_SQUASH
+	var wait := 0.0
 	if c != null:
 		_arm_ride = c   # l'objet reste posé sur le tapis jusqu'au serrage
 		# ce qu'il reste de course au chariot vers la gauche avant de sortir de son boîtier
 		var room := maxf(c.position.x + _arm_ride_gx - (DecorData.ARM_X + ARM_REACH_L), 0.0)
 		if _arm_hold_t > 0.0:
-			# l'objet va glisser : le tapis freine, il est à l'arrêt avant le serrage ; le freinage (distance v0 × durée / 3)
-			# est écourté si l'objet devait s'arrêter hors de portée du chariot
-			_arm_brake_d = 0.8 * (t_in + t_down)
-			if _arm_brake_v0 * _arm_brake_d / 3.0 > room:
-				_arm_brake_d = room * 3.0 / maxf(_arm_brake_v0, 1.0)
-			_arm_brake_t = _arm_brake_d
+			# l'objet va glisser : le tapis s'arrête en douceur sous la pince, qui serre l'objet arrêté
+			wait = _arm_stop_plan(room, t_in + t_down)
 		else:
 			# le câble suit : le chariot doit pouvoir accompagner l'objet jusqu'à la fin du serrage (à une image près, quelle
-			# que soit la cadence) ; si le tapis file trop vite pour ça, il ralentit le temps du geste (_update_belt)
-			_arm_cap_v = room / (t_in + t_down + t_shut + minf(get_process_delta_time(), 0.1))
+			# que soit la cadence) ; si le tapis file trop vite pour ça, il ralentit le temps du geste, en douceur
+			_arm_slow_plan(room, t_in + t_down + t_shut)
+	elif _arm_hold_t > 0.0 and not _arm_void:
+		# l'objet se brise dans la pince : même arrêt en douceur ; la pince vise l'endroit où l'objet s'arrête, dans la
+		# course de son chariot
+		wait = _arm_stop_plan(maxf(_arm_aim.x - (DecorData.ARM_X + ARM_REACH_L), 0.0), t_in + t_down)
+		_arm_aim.x -= _arm_brake_travel(_arm_brake_v0, _arm_brake_d)
 	_arm_fg_place()
 	var tw := create_tween()
 	_arm_tw = tw
+	if wait > 0.0:
+		tw.tween_interval(wait)   # le tapis freine : elle part juste assez tard pour se refermer sur l'objet arrêté
 	# 1. elle vient à la verticale de l'objet (et l'y suit) en descendant
 	tw.tween_method(_arm_follow, 0.0, 1.0, t_in).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_method(_arm_pose, 0.0, depth, t_in + t_down).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -722,6 +814,88 @@ func _arm_play(c: ItemView, slip: bool, v: ItemView) -> void:
 	tw.tween_callback(_arm_home_start)
 	tw.tween_method(_arm_home_at, 0.0, 1.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(_arm_rest)
+
+
+## Le tapis pendant que la pince suit l'objet. Il reste `room` px à l'objet avant que le chariot ne bute au bout de sa
+## course, pour un geste de `t` s jusqu'à la fin du serrage (plus une image de marge, quelle que soit la cadence).
+## Assez lent, le tapis garde sa vitesse (plafonnée à ce que la course permet). Trop rapide, il ralentit en douceur
+## (_arm_slow_drop : jamais plus vite que ne le permet ARM_EASE), juste assez pour que tout le trajet tienne dans `room`,
+## et tient cette vitesse jusqu'à la remontée. _tick_automation ne lance pas de prise que le tapis ne pourrait pas
+## accompagner ainsi ; appelé quand même (objet déjà au fond de la zone), il ralentit le plus doucement que la course
+## le permet, au besoin jusqu'à l'arrêt, et _update_belt garde la course du chariot.
+func _arm_slow_plan(room: float, t: float) -> void:
+	var tt := t + minf(_arm_dt, 0.1)
+	var even := room / tt   # la vitesse constante qui tient tout juste dans la course
+	_arm_slow_t = 0.0
+	_arm_back_t = -1.0
+	_arm_slow_d = 0.0
+	_arm_slow_v0 = even
+	_arm_slow_v1 = even
+	if _belt_v > even:
+		_arm_slow_v0 = _belt_v
+		var drop := _arm_slow_drop(room, t)
+		if drop < 0.0:
+			# trop tard pour ARM_EASE : la baisse sur tout le geste (parcours v0·tt − baisse·tt/2), sinon l'arrêt sur la course
+			drop = 2.0 * (_belt_v * tt - room) / tt
+			_arm_slow_d = tt
+			if drop > _belt_v:
+				drop = _belt_v
+				_arm_slow_d = 2.0 * room / _belt_v
+		else:
+			_arm_slow_d = ARM_EASE * drop / maxf(Game.belt_max_speed(), 1.0)
+		_arm_slow_v1 = _belt_v - drop
+	_arm_cap_v = _arm_slow_v0
+
+
+## De combien (px/s) le tapis doit ralentir pour la pince (_arm_slow_plan) : une baisse en douceur, jamais plus raide que
+## ARM_EASE ne le permet, puis tenue, pour que l'objet, à `room` px de la butée du chariot, n'y arrive pas avant la fin
+## d'un geste de `t` s (plus une image). 0 : il garde sa vitesse ; -1 : impossible en douceur, l'objet est trop au fond.
+func _arm_slow_drop(room: float, t: float) -> float:
+	var tt := t + minf(_arm_dt, 0.1)
+	var over := _belt_v * tt - room
+	if over <= 0.0:
+		return 0.0
+	# une baisse x en c·x s (smoothstep), puis tenue : l'objet parcourt v0·tt − x·(tt − c·x/2), soit `room`
+	var c := ARM_EASE / maxf(Game.belt_max_speed(), 1.0)
+	var disc := tt * tt - 2.0 * c * over
+	if disc < 0.0:
+		return -1.0
+	var x := (tt - sqrt(disc)) / c
+	return x if x <= _belt_v else -1.0
+
+
+## L'objet va glisser ou se briser : le tapis doit être à l'arrêt quand la pince le serre. Il freine en douceur depuis
+## sa vitesse (_arm_brake_v0), jamais plus vite que ne le permet ARM_EASE, et la pince part juste assez tard pour se
+## refermer sur l'objet arrêté, `t_close` s après son départ (une image de marge). Renvoie ce qu'elle attend (s) ; le
+## tapis reste arrêté d'autant plus longtemps. _tick_automation déclenche tout cela pour que l'objet s'arrête sous la
+## pince ; appelé plus tard (moins de `room` px avant la butée du chariot), le freinage est écourté.
+func _arm_stop_plan(room: float, t_close: float) -> float:
+	_arm_brake_d = ARM_EASE * _arm_brake_v0 / maxf(Game.belt_max_speed(), 1.0)
+	if _arm_brake_v0 * _arm_brake_d * 0.5 > room:
+		_arm_brake_d = room * 2.0 / maxf(_arm_brake_v0, 1.0)
+	_arm_brake_t = _arm_brake_d
+	var wait := maxf(_arm_brake_d + minf(_arm_dt, 0.1) - t_close, 0.0)
+	_arm_hold_t += wait
+	return wait
+
+
+## Ce que l'objet parcourrait encore si le tapis commençait maintenant à s'arrêter en douceur (_arm_stop_plan).
+func _arm_stop_travel() -> float:
+	return _arm_brake_travel(_belt_v, ARM_EASE * _belt_v / maxf(Game.belt_max_speed(), 1.0))
+
+
+## Ce que le tapis parcourt pendant un freinage de `d` s depuis `v0` : le calcul de _update_belt, image par image, à la
+## cadence du moment.
+func _arm_brake_travel(v0: float, d: float) -> float:
+	if d <= 0.0:
+		return 0.0
+	var dt := clampf(_arm_dt, 0.002, 0.1)
+	var left := d
+	var dist := 0.0
+	while left > 0.0:
+		left -= dt
+		dist += v0 * (1.0 - smoothstep(0.0, d, d - maxf(left, 0.0))) * dt
+	return dist
 
 
 ## Mouvements réduits : pas de course. Le tapis est à l'arrêt (prise, glissade) ; la pince se montre un instant fermée
@@ -830,6 +1004,9 @@ func _arm_squash(s: Vector2) -> void:
 func _arm_lift_start() -> void:
 	_arm_coast = false
 	_arm_w = -1.0
+	if _arm_cap_v >= 0.0:
+		_arm_back_t = 0.0   # s'il a ralenti pour elle, le tapis reprend sa vitesse en douceur (_update_belt ; rien sinon)
+		_arm_back_v = _belt_v
 	_arm_cap_v = -1.0
 	_arm_from = _arm_dx
 	_arm_drift = 0.0
@@ -990,6 +1167,8 @@ func _dossier_pending(id: int) -> bool:
 			return true
 	if dossier_id == id and _soul_in_progress():
 		return true
+	if bench != null and bench.dossier == id:
+		return true   # [banc] il patiente sur le côté
 	return Game.has_job() and int(Game.current_job.get("dossier", -1)) == id
 
 
@@ -1070,7 +1249,9 @@ func _spawn(resume: bool = false) -> void:
 	else:
 		var workshop := Game.levels[Game.F_WORKSHOP] >= 1
 		# l'âme qui passe : celle de la salle d'attente (Bureau des Rêves), sinon tirée à l'instant
-		if Game.waiting_capacity() > 0:
+		if bench.called:
+			entry = bench.take()   # [banc] le fantôme qui patientait sur le côté repasse avant tout le monde
+		elif Game.waiting_capacity() > 0:
 			state = State.LEAVING   # le guichet est libre : la salle d'attente se complète sans compter l'âme partie
 			_refill_waiting()
 			entry = Game.waiting_take()
@@ -1106,6 +1287,7 @@ func _spawn(resume: bool = false) -> void:
 	spirit.anger = 0.0
 	_ear_t = 0.0
 	_arm_tried = false
+	_arm_luck = -1.0
 	_story_lines = []
 	_story_i = -1
 	Game.story_reading = false
@@ -1134,6 +1316,7 @@ func _spawn(resume: bool = false) -> void:
 	_tween = create_tween()
 	_tween.tween_property(spirit, "position", SPIRIT_REST, Access.dur(0.9 * d)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_entry_tween(_tween, 0.9 * d)   # [entree] prototype : taille, opacité et trace, sur la même durée que le trajet
+	bench.hand_over(spirit, _tween, Access.dur(0.9 * d), SPIRIT_REST)   # [banc] revenu du côté : il part de là où il patientait
 	if resume and Game.has_job():
 		_tween.tween_callback(_enter_repairing)
 	else:
@@ -1142,15 +1325,20 @@ func _spawn(resume: bool = false) -> void:
 		_refill_waiting()
 
 
-# --- [entree] D'où vient l'âme (prototype du 10 déc. 2026, réglage `entry_style`) -------------------------------------
+# --- [entree] D'où vient l'âme (réglage `entry_style` : par la porte depuis le 11 déc. 2026) --------------------------
 
-## Vrai si l'âme entre autrement que par le bord gauche. Jamais en mouvements réduits : elle est posée, comme aujourd'hui.
+## Vrai si l'âme entre autrement que par le bord gauche. Jamais en mouvements réduits : elle est posée à sa place.
 func _entry_on() -> bool:
-	return entry_style != Entry.LEFT and not Access.reduced_motion
+	return entry_style != Entry.LEFT and not Access.reduced_motion and not bench.called   # [banc] il revient du côté
 
 
 ## Le point de départ de l'âme qui entre (appelée par `_spawn`, juste après sa mise en place d'aujourd'hui).
 func _entry_place() -> void:
+	if _entry_fade:
+		_entry_fade.kill()
+	if entry_style == Entry.DOOR and Access.reduced_motion and not bench.called:
+		spirit.modulate.a = 0.0   # posée à sa place, elle y paraît en fondu (_entry_tween) ; la porte ne bouge pas
+		return
 	if not _entry_on():
 		return
 	match entry_style:
@@ -1163,6 +1351,8 @@ func _entry_place() -> void:
 			spirit.scale *= 0.84
 			spirit.position = SPIRIT_REST + Vector2(0.0, -6.0)
 			spirit.modulate.a = 0.0
+		Entry.DOOR:
+			_entry_door_step(0.0, spirit.scale.x)
 
 
 ## Derrière le guichet : de combien l'âme (à l'échelle `s`) descend pour disparaître. Le haut de sa tête ou de sa coiffe
@@ -1175,12 +1365,21 @@ func _entry_depth(s: float) -> float:
 
 
 ## Ce qui accompagne le trajet de l'âme, ajouté au tween de son entrée sur la même durée `t` : elle grandit, elle
-## devient opaque, et laisse une trace pâle là où elle traverse (vitre, papier peint).
+## devient opaque, et laisse une trace pâle là où elle traverse (vitre, papier peint) ; la porte s'ouvre et se referme.
 func _entry_tween(tw: Tween, t: float) -> void:
+	if entry_style == Entry.DOOR and Access.reduced_motion and not bench.called:
+		# à part du tween de l'entrée : l'âme est à sa place, jouable tout de suite, pendant qu'elle paraît
+		_entry_fade = spirit.create_tween()
+		_entry_fade.tween_property(spirit, "modulate:a", 1.0, DOOR_FADE)
+		return
 	if not _entry_on():
 		return
 	var s := float(DecorData.SOUL_SCALE.get(spirit.character_id, 1.0))
 	match entry_style:
+		Entry.DOOR:
+			# ajouté après le trajet d'aujourd'hui dans le même pas du tween : c'est cette courbe qui place l'âme
+			tw.parallel().tween_method(_entry_door_step.bind(s), 0.0, 1.0, t)
+			SoulDoor.let_in(t, DOOR_SHOW)
 		Entry.WINDOW:
 			# ajouté après le trajet d'aujourd'hui dans le même pas du tween : c'est cette courbe qui place l'âme
 			tw.parallel().tween_method(_entry_window_step.bind(s), 0.0, 1.0, t)
@@ -1206,6 +1405,17 @@ func _entry_window_step(u: float, s: float) -> void:
 	spirit.scale = Vector2(sc, sc)
 	spirit.position = c - SpiritView.FEET + Vector2(0.0, ENTRY_BODY * sc)
 	spirit.modulate.a = clampf(u / 0.18, 0.0, 1.0)
+
+
+## Par la porte de la salle d'attente, de `u` = 0 (sur le seuil, un peu plus petite : elle vient de la file) à 1 (à sa
+## place, à sa taille `s`) : elle paraît sur le seuil une fois la porte ouverte (DOOR_SHOW), y prend corps pendant que
+## l'ombre de tête de la file s'efface (DOOR_LIT), et vient sous la lampe en grandissant, départ et arrivée en douceur.
+func _entry_door_step(u: float, s: float) -> void:
+	var k := smoothstep(DOOR_SHOW, 1.0, u)
+	var sc := lerpf(DoorData.ENTRY_SCALE * s, s, k)
+	spirit.scale = Vector2(sc, sc)
+	spirit.position = DoorData.ENTRY_FEET.lerp(SPIRIT_REST + SpiritView.FEET, k) - SpiritView.FEET
+	spirit.modulate.a = clampf((u - DOOR_SHOW) / (DOOR_LIT - DOOR_SHOW), 0.0, 1.0)
 
 
 ## La trace : une tache de lumière pâle, derrière l'âme et devant le mur, qui s'élargit de `from` à `to` et s'efface
@@ -1359,11 +1569,45 @@ func _begin_story(lines: Array) -> void:
 	_story_lines = lines
 	_story_i = -1
 	_story_idle = 0.0
+	_story_aside_t = 0.0   # [banc]
 	spirit.story_mark = true
 	Game.story_reading = true
 	_temp_t = 0.0
 	_say(BanterData.line("arrival", dossier_id, randi()))
 	Game.fire("first_story")
+
+
+## [banc] Personne n'écoute le fantôme d'un dossier alors que le guichet tourne seul (StoryBench.automation_ready) : au
+## bout de STORY_ASIDE s, il dit qu'il patiente, puis se pousse sur le côté (_story_seat) et le guichet reprend. Un clic
+## sur lui avant qu'il parte lance son récit comme d'habitude.
+func _tick_story_aside(delta: float) -> void:
+	if state != State.STORY or _story_i >= 0 or _story_aside_t < 0.0 or not StoryBench.automation_ready():
+		return
+	_story_aside_t += delta
+	if _story_aside_t < STORY_ASIDE:
+		return
+	_story_aside_t = -1.0
+	var line := StoryBench.aside_line(dossier_id, randi())
+	_say(line)
+	if _tween:
+		_tween.kill()
+	_tween = create_tween()
+	_tween.tween_interval(read_secs(line))
+	_tween.tween_callback(_story_seat)
+
+
+## [banc] Il quitte le guichet pour le côté (StoryBench), son récit toujours à écouter ; l'âme suivante entre.
+func _story_seat() -> void:
+	if state != State.STORY or _story_i >= 0:
+		return   # on a commencé à l'écouter entre-temps
+	bench.seat(spirit, dossier_id, spirit_emotion)
+	spirit.story_mark = false
+	spirit.modulate.a = 0.0   # c'est la copie du côté qu'on voit ; _spawn rend l'âme du guichet à l'âme suivante
+	Game.story_reading = false
+	_story_lines = []
+	_hide_bubble()
+	state = State.LEAVING
+	_spawn()
 
 
 ## Un clic sur le fantôme ou sur sa bulle : la phrase en cours s'affiche en entier, puis on passe à la suivante.
@@ -1555,6 +1799,8 @@ func _on_item_pressed(view: ItemView) -> void:
 			Game.combo = 0
 			Game.combo_timer = 0.0
 		return
+	if not _arm_grabbing:
+		bench.nudge()   # [banc] tu sers toi-même : le fantôme qui patiente sur le côté repasse juste après
 	if is_broken and Game.levels[Game.F_WORKSHOP] >= 1:
 		_break_and_send(view)
 	else:
@@ -1618,7 +1864,7 @@ func _serve(extra: float, by_arm: bool = false) -> void:
 	state = State.LEAVING
 	var reward := Game.serve_soul({
 		"emotion": spirit_emotion, "impatient": patience >= 1.0, "extra": extra, "mistakes": mistakes,
-		"item": target_item, "by_arm": by_arm,
+		"item": target_item, "by_arm": by_arm, "perso": spirit.character_id,   # perso : commandes « de nuit » du Directeur
 	})
 	spirit.happy = true
 	if by_arm and not Access.reduced_motion:
@@ -1667,6 +1913,8 @@ func _grind() -> void:
 func _leave(pause: float, read: float = 0.0) -> void:
 	var d := maxf(Game.spawn_delay_mult(), 0.2)
 	_parting_t = read
+	if entry_style == Entry.DOOR and not bench.called:   # [entree] la porte s'ouvre pendant que l'âme servie s'attarde (pas pour le fantôme du banc)
+		SoulDoor.open_door(minf(SoulDoor.OPEN_TIME, pause * d))
 	_tween = create_tween()
 	_tween.tween_interval(pause * d)
 	_tween.tween_callback(func() -> void:
@@ -1674,7 +1922,8 @@ func _leave(pause: float, read: float = 0.0) -> void:
 		_spawn())
 
 
-## Copie de l'âme qui part : elle monte vers la droite et s'efface, pendant que la vraie vue accueille l'âme suivante.
+## Copie de l'âme qui part : elle monte vers la droite et s'efface, pendant que la vraie vue accueille l'âme suivante
+## (quand les âmes entrent par la porte, à droite : elle s'élève à l'écart, DOOR_AWAY).
 func _part_ghost() -> void:
 	if spirit.character_id == "" or spirit.modulate.a < 0.05:
 		return
@@ -1697,7 +1946,8 @@ func _part_ghost() -> void:
 		# l'âme suivante entre quand même (rythme inchangé)
 		ghost._hop_t = SpiritView.HOP_END
 		tw.tween_interval(_arm_land_t)
-	tw.tween_property(ghost, "position", SPIRIT_REST + Vector2(170.0, -140.0), Access.dur(0.9 * d)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	var away := DOOR_AWAY if entry_style == Entry.DOOR else Vector2(170.0, -140.0)
+	tw.tween_property(ghost, "position", SPIRIT_REST + away, Access.dur(0.9 * d)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(ghost, "modulate:a", 0.0, Access.dur(0.9 * d))
 	tw.tween_callback(ghost.queue_free)
 
@@ -1752,96 +2002,11 @@ func _float_text(s: String, pos: Vector2, z: int = 10) -> void:
 
 
 # --- Capsules de remerciement (étage Tubes) -----------------------------------------
-# Game décide quand une capsule tombe et ce qu'elle vaut ; le comptoir la montre et la fait ouvrir d'un clic.
+# Game décide quand une capsule tombe et ce qu'elle vaut ; CapsuleTray les montre (jusqu'à trois en rang au bout du
+# guichet), les fait ouvrir d'un clic et déplie leur mot de merci.
 
-const CAPSULE_TEX := "res://art/capsule/capsule.png"
-const CAPSULE_SHADOW_TEX := "res://art/capsule/ombre.png"
-const CAPSULE_ZONE := Vector2(54.0, 38.0)         # zone de clic, plus large que la capsule (38 × 17)
-const CAPSULE_REST := Vector2(811.0, 422.0)       # milieu de la zone, capsule posée : au bout du guichet, à droite de la tasse
-const CAPSULE_FALL := 0.75                        # elle tombe tout droit du tuyau du plafond
-const CAPSULE_LAND := 0.36                        # part de la chute où elle touche le plateau la première fois (rebond)
-
-
-## Image de la capsule ou de son ombre (même cadre, au double de la taille du jeu), centrée dans la zone de clic.
-func _capsule_image(path: String) -> TextureRect:
-	var r := TextureRect.new()
-	if ResourceLoader.exists(path):
-		r.texture = load(path) as Texture2D
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_SCALE
-	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if r.texture != null:
-		r.size = r.texture.get_size() / DecorData.TEX_SCALE
-	r.position = (CAPSULE_ZONE - r.size) * 0.5
-	return r
-
-
-func _on_capsule_dropped() -> void:
-	Audio.sfx("pneu")   # « pshhh »
-	_show_capsule(not Access.reduced_motion)
-
-
-## Montre la capsule : elle tombe du plafond (`fall`) ou apparaît directement à sa place (mouvements réduits).
-func _show_capsule(fall: bool) -> void:
-	if _capsule_tw:
-		_capsule_tw.kill()
-	var rest := CAPSULE_REST - CAPSULE_ZONE * 0.5
-	_capsule_zone.visible = true
-	_capsule_zone.modulate.a = 1.0
-	_capsule_shadow.visible = true
-	if fall:
-		_capsule_zone.position = Vector2(rest.x, -CAPSULE_ZONE.y)
-		# [etages] prototype : la capsule sort de la bouche du tube pneumatique peint au plafond
-		if Background.decor_progress:
-			_capsule_zone.position.y = FloorMarksData.MOUTH.y - CAPSULE_ZONE.y * 0.5
-		# [etages] fin
-		_capsule_shadow.modulate.a = 0.0
-		_capsule_tw = create_tween()
-		_capsule_tw.tween_property(_capsule_zone, "position", rest, CAPSULE_FALL).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-		_capsule_tw.parallel().tween_property(_capsule_shadow, "modulate:a", 1.0, 0.12).set_delay(CAPSULE_FALL * CAPSULE_LAND)
-	else:
-		_capsule_zone.position = rest
-		_capsule_shadow.modulate.a = 1.0
-
-
-func _on_capsule_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		accept_event()
-		_open_capsule()
-
-
-func _open_capsule() -> void:
-	var got := Game.open_capsule()
-	if got.is_empty():
-		return
-	Audio.sfx("paper")
-	var at := CAPSULE_REST + Vector2(-130.0, -44.0)
-	_float_text("{ee} +%s" % (got["ee"] as BigNum).format(), at)
-	var dust: BigNum = got["pn"]
-	if not dust.is_zero():
-		_float_text("{pn} +%s" % dust.format(), at + Vector2(0.0, 36.0))
-	_hide_capsule(0.18)
-
-
-## Personne ne l'a ouverte à temps : elle repart.
-func _on_capsule_missed() -> void:
-	_hide_capsule(0.35)
-
-
-func _hide_capsule(secs: float) -> void:
-	if _capsule_tw:
-		_capsule_tw.kill()
-	if Access.reduced_motion or not _capsule_zone.visible:
-		_capsule_zone.visible = false
-		_capsule_shadow.visible = false
-		return
-	_capsule_tw = create_tween()
-	_capsule_tw.tween_property(_capsule_zone, "modulate:a", 0.0, secs)
-	_capsule_tw.parallel().tween_property(_capsule_shadow, "modulate:a", 0.0, secs)
-	_capsule_tw.tween_callback(func() -> void:
-		_capsule_zone.visible = false
-		_capsule_shadow.visible = false)
+const CAPSULE_REST := CapsuleTray.ROW_CENTER   # milieu du rang des capsules posées
+const CAPSULE_ZONE := CapsuleTray.ROW_SIZE     # le rang entier : les zones de clic des trois places
 
 
 # --- Dessin -----------------------------------------------------------------------

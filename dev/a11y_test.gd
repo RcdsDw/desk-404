@@ -82,6 +82,33 @@ func wall(pos: Vector2) -> Array:
 	return out
 
 
+## Chemise kraft d'un dossier scellé (DossiersView.folder_tex) sous le texte `s` (police `font`, `fs` px, ligne de base
+## `base` dans la fiche, centré comme dans DossiersView._draw_card) : pixels sombre et clair de l'image (les 2 % extrêmes
+## écartés, comme pour le mur). Tableau vide si l'image manque.
+func kraft(k: int, font: Font, s: String, fs: int, base: float) -> Array:
+	var tex := DossiersView.folder_tex(k)
+	if tex == null:
+		return []
+	var img := tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var view := DossiersView.new()
+	var card: Rect2 = view._card_rect(0)
+	view.free()
+	var sc := Vector2(img.get_width(), img.get_height()) / card.size
+	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var x0 := DossiersView.FOLDER_TEXT_X + (DossiersView.FOLDER_TEXT_W - w) * 0.5
+	var zone := Rect2(x0, base - font.get_ascent(fs), w, font.get_ascent(fs) + font.get_descent(fs))
+	var px: Array = []
+	for y in range(int(zone.position.y * sc.y), int(zone.end.y * sc.y)):
+		for x in range(int(zone.position.x * sc.x), int(zone.end.x * sc.x)):
+			var c := img.get_pixel(x, y)
+			if c.a > 0.95:
+				px.append([Access.luminance(c), c])
+	px.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	return [px[int(px.size() * 0.02)][1], px[mini(px.size() - 1, int(px.size() * 0.98))][1]]
+
+
 # --- Contraste ---------------------------------------------------------------------
 
 func pair(tag: String, name: String, fg: Color, bgs: Array, size_px: int, bold: bool = false, owner: String = "") -> void:
@@ -112,6 +139,19 @@ func contrast() -> void:
 	# --- noms d'objets sur le tapis
 	pair("avant", "Nom d'objet (13 px INK sur STONE.darkened(0.12), tapis)", ink, shaded(Sketch.STONE.darkened(0.12), 0.6), 13, false, "item_view.gd")
 	pair("après", "Nom d'objet (14 px INK sur plaquette crème)", ink, cream_plain, 14)
+	# --- ruban d'étiqueteuse (ItemView.label_tape) : lettres claires sur la bande, bord ombré compris ; flash d'erreur à
+	#     moitié et en plein ; contraste élevé ; lettres et bande vues par les trois daltonismes
+	for hc: bool in [false, true]:
+		Access.high_contrast = hc
+		var mode := " (contraste élevé)" if hc else ""
+		for red: float in [0.0, 0.5, 1.0]:
+			var tape := ItemView.tape_colors(red)
+			var what := "" if red == 0.0 else ", flash d'erreur %d %%" % int(red * 100.0)
+			pair("après", "Ruban d'étiqueteuse : lettres %d px sur la bande%s%s" % [ItemView.LABEL_FS, what, mode], tape[1], shaded(tape[0], 0.95), ItemView.LABEL_FS)
+		var plain := ItemView.tape_colors()
+		for kind: String in ["protan", "deutan", "tritan"]:
+			pair("après", "Ruban d'étiqueteuse : lettres sur la bande, %s%s" % [kind, mode], Access.simulate(plain[1], kind), shaded(Access.simulate(plain[0], kind), 0.95), ItemView.LABEL_FS)
+	Access.high_contrast = false
 	# --- libellés du guichet (plus de consigne ni d'étiquette « Avancer » : retirées à la demande de l'utilisateur)
 	pair("avant", "Tampon Rythme (ACCENT 90 % sur bois)", Color(Sketch.ACCENT, 0.9), shaded(Sketch.WOOD, 0.4), 20, false, "counter.gd")
 	pair("avant", "Tampon Affinité (STAMP 90 % sur bois)", Color(Sketch.STAMP, 0.9), shaded(Sketch.WOOD, 0.4), 20, false, "counter.gd")
@@ -209,6 +249,22 @@ func contrast() -> void:
 	pair("après", "Registre : onglet inactif SOFT sur PAPER_DARK", soft, shaded(Sketch.PAPER_DARK, 0.6, false), 15)
 	pair("après", "Registre : « Dossier prioritaire » 14 px ACCENT -40 %", Sketch.ACCENT.darkened(0.4), flat(Sketch.CREAM), 14)
 	pair("après", "Dossiers : tampon RESTAURÉ 14 px ALERT", Color(alert, 0.9), cream_plain, 14)
+	# dossiers scellés : numéro tapé et note au crayon sur les pixels mêmes des trois chemises kraft, normal et contraste élevé
+	for hc: bool in [false, true]:
+		Access.high_contrast = hc
+		Access._apply()
+		var mode := " (contraste élevé)" if hc else ""
+		for k in DossiersView.FOLDER_KINDS:
+			var under_num := kraft(k, Ui.title, "Dossier #404", 15, DossiersView.FOLDER_NUM_Y)
+			var under_note := kraft(k, Ui.hand, DossiersView.FOLDER_NOTE, DossiersView.FOLDER_NOTE_FS, DossiersView.FOLDER_NOTE_Y)
+			if under_num.is_empty():
+				fails += 1
+				print("  CHEMISE ABSENTE : art/dossiers/chemise_%d.png (relancer chemise_scellee.py)" % k)
+				continue
+			pair("après", "Dossier scellé : numéro tapé 15 px sur la chemise kraft %d%s" % [k, mode], DossiersView.kraft_ink(), under_num, 15)
+			pair("après", "Dossier scellé : note au crayon (Caveat %d px) sur la chemise kraft %d%s" % [DossiersView.FOLDER_NOTE_FS, k, mode], DossiersView.kraft_ink(), under_note, DossiersView.FOLDER_NOTE_FS)
+	Access.high_contrast = false
+	Access._apply()
 	pair("après", "Affiche du mur : 14 px INK sur crème", ink, cream_card, 14)
 	pair("après", "Titre d'écran 22-30 px INK sur feuille", ink, flat(Sketch.CREAM.lerp(Sketch.PAPER, 0.25)), 22)
 	pair("après", "« Fermer » INK sur PAPER_DARK", ink, flat(Sketch.PAPER_DARK), 20)
@@ -220,6 +276,7 @@ func contrast() -> void:
 	pair("après", "Contraste élevé : texte INK pur sur CREAM clair", Access.text_col(ink), shaded(Access.paper(Sketch.CREAM), 0.6), 14)
 	pair("après", "Contraste élevé : secondaire sur CREAM clair", Access.soft(SOFT), shaded(Access.paper(Sketch.CREAM), 0.6), 14)
 	Access.high_contrast = false
+	papier_contrast()
 
 	print("\n=== 1. CONTRASTES (WCAG, pire cas V3 : grain ×0,935 + ombre du bord + voile d'écran %.1f %%) ===" % (SCREEN_A * 100.0))
 	for r: Array in rows:
@@ -228,6 +285,70 @@ func contrast() -> void:
 			mark = "avant" if not r[4] else "avant(ok)"
 		print("[%s] %-9s %5.2f:1 (min %.1f)  %s%s" % [r[0], mark, r[2], r[3], r[1], ("   → " + r[5]) if r[5] != "" else ""])
 	print("Couples d'origine : %d, insuffisants : %d | couples corrigés ÉCHEC : %d | PHASE 2 insuffisants : %d" % [before_total, before_fails, fails, phase2])
+
+
+## Colonne « papier et tampons » (Ui.papier, trois variantes à choisir ; mesurée allumée ou non) : chaque texte de la
+## colonne sur le papier où il est écrit, de jour et sous la teinte de nuit pleine (Papier.tint(1) : la `modulate` de la
+## colonne multiplie le texte et son fond ; le voile d'écran, lui, passe par-dessus sans teinte, comme partout).
+func papier_contrast() -> void:
+	var moments := {"jour": Papier.tint(0.0), "nuit": Papier.tint(1.0)}
+	var stamp := Color(Papier.stamp_ink(), 0.9)
+	for vv: String in ["a", "b", "c"]:
+		for moment: String in moments:
+			var t: Color = moments[moment]
+			var p := "Papier %s (%s) : " % [vv, moment]
+			var sheet := _tinted(flat(Papier.paper()), t)   # la feuille (a), les fiches (b), le formulaire (c)
+			var ochre := _tinted(shaded(Papier.buy_fill(true, 0.0), 0.6) + flat(Papier.buy_fill(true, 1.0)), t)
+			var ochre_low := _tinted(shaded(Papier.buy_fill(true, 0.0), 0.9), t)   # la ligne du prix, au bas du bouton
+			var dull := _tinted(flat(Papier.buy_fill(false, 0.0)), t)
+			pair("après", p + "nom, production (INK)", _tint(Access.ink_col, t), sheet, 16)
+			pair("après", p + "nom court, niveau, effet (SOFT)", _tint(Access.soft_col, t), sheet, 14)
+			pair("après", p + "« Acheter » 15 px sur l'ocre (et survol)", _tint(Papier.btn_ink(), t), ochre, 15)
+			pair("après", p + "prix abordable sur l'ocre, bas du bouton", _tint(Papier.btn_ink(), t), ochre_low, 17)
+			pair("après", p + "prix trop cher (ALERT sur papier terne)", _tint(Access.alert_col, t), dull, 17)
+			pair("après", p + "tampon « %s » (sur papier terne)" % Papier.word("poor", vv), _tint(Color(Papier.poor_ink(), 0.9), t), dull, PapierRows.STAMP_FS)
+			pair("après", p + "tampons d'état (NOUVEAU, palier, maximum, verrouillé)", _tint(stamp, t), sheet, PapierRows.STAMP_FS)
+			pair("après", p + "coup de tampon « %s » sur le bouton" % Papier.word("paid", vv), _tint(stamp, t), ochre + dull, PapierFx.FS)
+			pair("après", p + "titre de famille d'améliorations", _tint(Access.accent_col if vv == "a" else Access.ink_col, t), sheet, 15)
+			# l'annotation du prochain palier (FloorTier sur main : accent_col, à la main, 13 à 18 px) et son coup de tampon ;
+			# la colonne les fonce jusqu'à l'encre des tampons (Papier.tier_note_mod, en self_modulate)
+			var mod := Papier.tier_note_mod()
+			pair("après", p + "annotation du prochain palier", _tint(_tint(Access.accent_col, mod), t), sheet, 13)
+			pair("après", p + "coup de tampon du palier (90 %, sur le nom)", _tint(_tint(Color(Access.accent_col, 0.9), mod), t), sheet, 19)
+			# l'explication de l'onglet Améliorations est écrite sur la chemise kraft (b), sur la feuille sinon
+			pair("après", p + "explication des améliorations (Papier.ink)", _tint(Papier.ink(), t), _tinted(flat(Access.paper(Papier.KRAFT)), t) if vv == "b" else sheet, 16)
+			if vv == "b":   # l'étage verrouillé est une fiche grise
+				var grey := _tinted(flat(Access.paper(Sketch.PAPER)), t)
+				pair("après", p + "étage verrouillé (SOFT sur fiche grise)", _tint(Access.soft_col, t), grey, 17)
+				pair("après", p + "tampon « %s » sur fiche grise" % Papier.word("locked", vv), _tint(stamp, t), grey, 18)
+			# onglets du haut et du bas, lot d'achat : chaque aplat, ouvert ou non, survolé ou non
+			var top_bgs: Array = []
+			var nav_bgs: Array = []
+			var lot_bgs: Array = []
+			for open: bool in [false, true]:
+				for lit: bool in [false, true]:
+					top_bgs.append_array(flat(Papier.tab_fill(vv, true, "", open, lit)))
+					lot_bgs.append_array(flat(Papier.lot_fill(vv, open, lit)))
+					for row: Array in Papier.NAV_ROWS:
+						for key: String in row:
+							nav_bgs.append_array(flat(Papier.tab_fill(vv, false, key, open, lit)))
+			pair("après", p + "onglets Immeuble / Améliorations", _tint(Papier.ink(), t), _tinted(top_bgs, t), 17)
+			pair("après", p + "onglets des écrans (Guichet…)", _tint(Papier.ink(), t), _tinted(nav_bgs, t), Papier.nav_font(vv))
+			# le lot reprend l'encre commune (Access.ink_col) quand le contraste élevé est basculé : on mesure la plus claire
+			pair("après", p + "lot d'achat ×1 ×10 ×100 Max", _tint(Access.ink_col, t), _tinted(lot_bgs, t), 16)
+			pair("après", p + "icône Éclats d'Éther sur l'ocre et le papier terne", _tint(CurrencyIcons.line_col("ee"), t), ochre + dull, 24)
+
+
+## Couleur sous la teinte de nuit de la colonne (multipliée ; l'alpha ne change pas).
+func _tint(c: Color, t: Color) -> Color:
+	return Color(c.r * t.r, c.g * t.g, c.b * t.b, c.a)
+
+
+func _tinted(cols: Array, t: Color) -> Array:
+	var out: Array = []
+	for c: Color in cols:
+		out.append(_tint(c, t))
+	return out
 
 
 # --- Chevauchements --------------------------------------------------------------------
@@ -447,6 +568,37 @@ func overlaps() -> void:
 			print("  étiquette trop haute/large: ", ItemsData.ITEMS[id]["name"], " ", r, " lignes ", lines)
 	overlap_problems += lab_over
 	print("  étiquettes de tapis : %d objets, ≤ %d ligne(s), plaquette h max %.0f (haut à y=%.0f), espacement mini 132 px pour 120 de large : voisins séparés de ≥ 4 px (132 - largeur max 128)" % [ItemsData.ITEMS.size(), lab_lines, worst_lab_h, ItemView.LABEL_BOTTOM - worst_lab_h])
+	# rubans d'étiqueteuse (60 objets et 15 objets de dossier), tels que dessinés (bouts tournés, ombre portée comprise) :
+	# 2 bouts au plus, sous l'objet (haut ≥ 82), au-dessus de la découpe du tapis (bas ≤ LABEL_BOTTOM), dans LABEL_MAX_W
+	# autour du milieu de l'objet (voisins séparés de ≥ 4 px), deux bouts empilés sans se toucher, lettres sur le ruban
+	var tape_names := {}
+	for id in ItemsData.ITEMS.size():
+		tape_names[id] = String(ItemsData.ITEMS[id]["name"])
+	for d: Dictionary in DossiersData.DOSSIERS:
+		tape_names[int(d["id"])] = Typewriter.strip_marks(String(d["item_name"]))
+	var tape_bad := 0
+	var tape_top := 999.0
+	var tape_w := 0.0
+	var two := 0
+	var half := ItemView.LABEL_MAX_W * 0.5
+	for id: int in tape_names:
+		var strips := ItemView.tape_strips(ItemView.tape_lines(tape_names[id]), 120.0, id)
+		var r := ItemView.tape_rect(strips)
+		tape_top = minf(tape_top, r.position.y)
+		tape_w = maxf(tape_w, r.size.x)
+		var bad := strips.size() > 2 or r.position.y < 82.0 or r.end.y > ItemView.LABEL_BOTTOM + 0.01
+		bad = bad or r.position.x < 60.0 - half - 0.01 or r.end.x > 60.0 + half + 0.01
+		if strips.size() == 2:
+			two += 1
+			bad = bad or not Geometry2D.intersect_polygons(strips[0]["poly"], strips[1]["poly"]).is_empty()
+		if bad:
+			tape_bad += 1
+			print("  ruban d'étiqueteuse débordant : ", tape_names[id], " ", r, " bouts ", strips.size())
+	if ItemView.TAPE_CUT >= ItemView.TAPE_PAD or ItemView.TAPE_BASE + Ui.body.get_descent(ItemView.LABEL_FS) > ItemView.TAPE_H + 0.5:
+		tape_bad += 1
+		print("  lettres hors du ruban : coupe %.1f / marge %.1f, bas des jambages à %.1f pour un ruban de %.0f" % [ItemView.TAPE_CUT, ItemView.TAPE_PAD, ItemView.TAPE_BASE + Ui.body.get_descent(ItemView.LABEL_FS), ItemView.TAPE_H])
+	overlap_problems += tape_bad
+	print("  rubans d'étiqueteuse : %d noms (%d sur deux bouts), haut ≥ y=%.1f, largeur max %.1f (≤ %.0f), bas ≤ %.0f, jambages à %.1f pour un ruban de %.0f → %d problème(s)" % [tape_names.size(), two, tape_top, tape_w, ItemView.LABEL_MAX_W, ItemView.LABEL_BOTTOM, ItemView.TAPE_BASE + Ui.body.get_descent(ItemView.LABEL_FS), ItemView.TAPE_H, tape_bad])
 
 	# tampons d'état et Bourse sur la face du bureau
 	var face := Rect2(40.0, 446.0, 800.0, 121.0)   # jusqu'au haut du tapis (y 567)
@@ -456,6 +608,8 @@ func overlaps() -> void:
 		"Affinité": Counter.stamp_rect("Affinité ×7,75", Counter.CHAIN_POS, Counter.STATUS_FS),
 		"Restauré": Counter.stamp_rect("Restauré ×3  45s", Counter.BUFF_POS, Counter.STATUS_FS),
 		"Bourse": BoardLettres.RECT,
+		"Fiche": MinigameSigns.rect_of("fiche"),               # signes des mini-jeux (piles de trois feuilles)
+		"Formulaires": MinigameSigns.rect_of("formulaires"),
 	}
 	for k: String in items:
 		var r: Rect2 = items[k]
@@ -498,6 +652,7 @@ func sizes() -> void:
 	print("\n=== 3. TAILLES DE TEXTE / INTERLIGNAGE ===")
 	var small := [
 		["item_view.gd", "étiquette d'objet", 14, "corrigé (était 13)"],
+		["item_view.gd", "ruban d'étiqueteuse", ItemView.LABEL_FS, "lettres embossées, jamais réduites"],
 		["soul_card.gd", "en-tête de fiche", 14, "corrigé (était 12)"],
 		["soul_card.gd", "texte de la fiche (min)", SoulCard.MIN_FS, "corrigé (était 12)"],
 		["memo_slip.gd", "expéditeur", 14, "corrigé (était 13)"],
@@ -530,6 +685,7 @@ func sizes() -> void:
 		["fiche, remarque Caveat 20 px (×%.2f)" % SoulCard.HAND_LH, Ui.hand.get_height(20) * SoulCard.HAND_LH / 20.0],
 		["amélioration (14 px / pas 18)", UpgradeRow.LINE / UpgradeRow.DESC_FS],
 		["étiquette d'objet (14 px / pas 17)", 17.0 / 14.0],
+		["ruban d'étiqueteuse (14 px / bouts de %.0f px)" % ItemView.TAPE_H, (ItemView.TAPE_H + ItemView.TAPE_GAP) / float(ItemView.LABEL_FS)],
 	]
 	for l: Array in ls:
 		print("  interligne %-40s %.2f %s" % [l[0], l[1], "ok" if l[1] >= 1.2 else "TROP SERRÉ"])
@@ -775,6 +931,7 @@ func _hud_runtime(m: Node) -> void:
 ## Intégration : raccourcis clavier, rangement du mot de service, mouvements réduits (scène principale réelle).
 func runtime() -> void:
 	print("\n=== 6. CLAVIER ET MOUVEMENTS RÉDUITS (scène principale) ===")
+	print("  colonne de droite : %s" % ("« papier et tampons », variante %s" % Ui.papier if Ui.papier != "" else "celle d'aujourd'hui"))
 	Game.from_dict({})
 	var m: Node = load("res://scenes/main.tscn").instantiate()
 	add_child(m)

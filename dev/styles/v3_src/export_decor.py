@@ -232,6 +232,10 @@ def export_all():
     full.crop((0, CUT * K, W * K, H * K)).save(os.path.join(OUT, "fond_bas.png"), optimize=True)
     PIECES["fond_haut"] = {"rect": (0.0, 0.0, float(W), float(CUT))}
     PIECES["fond_bas"] = {"rect": (0.0, float(CUT), float(W), float(H - CUT))}
+    # la porte de la salle d'attente, ouverte (art/decor/porte/, door_data.gd) : son battant et ce qui passe devant elle
+    # sont pris sur ce fond-ci
+    import export_porte
+    export_porte.export_all(full)
 
     # -- la vitre de la fenêtre : quatre ciels, deux champs d'étoiles (cadrés sur la boîte de la vitre), vitrage. Le
     # vitrage est le fond lui-même dans cette boîte, la vitre en perspective découpée, meneaux et cerne par-dessus : posé
@@ -402,6 +406,10 @@ def soul_scales():
 
 def decor_poster(S):
     from decor import poster_perdu
+    import porte
+    if porte.spot()["poster"]:                 # punaisée sur le battant de la porte de la salle d'attente
+        px, py, ps = porte.poster_place()
+        return at(poster_perdu(S), px, py, ps, rot=2)
     return at(poster_perdu(S), dj.POSTER[0], dj.POSTER[1], 1.0, rot=2)
 
 

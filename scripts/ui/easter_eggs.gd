@@ -17,7 +17,7 @@ var protected: Array = []
 const PROTECTED := [
 	Rect2(24.0, 8.0, 350.0, 124.0),      # bandeau des monnaies (Hud) : total et « /s » jusqu'à x 372 au pire, rangées jusqu'à y 126
 	Rect2(16.0, 232.0, 334.0, 218.0),    # fiche d'âme (Counter.CARD_POS, penchée, pleine)
-	Rect2(533.5, 102.0, 90.5, 123.0),    # affiche « Perdu ? » (DecorData.HOTSPOTS["poster"])
+	Rect2(553.0, 183.0, 65.0, 88.5),     # affiche « Perdu ? », sur la porte de la salle d'attente (DecorData.HOTSPOTS["poster"])
 	Rect2(896.0, 6.0, 376.0, 84.0),      # onglets, lots d'achat, rouage
 	Rect2(896.0, 598.0, 380.0, 120.0),   # boutons de navigation
 	Rect2(880.0, 90.0, 400.0, 508.0),    # liste des étages / améliorations (la bulle reste dans la zone gauche)

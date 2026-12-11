@@ -100,6 +100,9 @@ func _get_tooltip(at_position: Vector2) -> String:
 
 func _draw() -> void:
 	_hits.clear()
+	if Ui.papier != "":   # direction « papier et tampons » (variantes à choisir) : voir PapierRows
+		PapierRows.paint_upgrade(self)
+		return
 	var data: Dictionary = EquipmentData.by_id(id)
 	var ink := Access.ink_col
 	var soft := Access.soft_col

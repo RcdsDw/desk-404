@@ -43,6 +43,7 @@ func setup(i: int) -> void:
 	_art = DrawLayer.new(_paint_row, true)
 	_art.size = ROW_SIZE
 	add_child(_art)
+	add_child(FloorTier.new(i))   # paliers (11 déc. 2026) : le prochain, ce qu'il donne, et son coup de tampon
 	visibility_changed.connect(func() -> void: _hover_btn = false)   # pas de survol « collé » quand la ligne se cache
 	if minigame_kind() != "":
 		_sign = _Sign.new()
@@ -56,12 +57,9 @@ func setup(i: int) -> void:
 		Game.soul_served.connect(_on_soul_served)
 
 
-## « formulaires » (Direction), « fiche » (Archives), "" pour les autres étages.
+## Sorte du signe de mini-jeu de la ligne : plus aucune depuis le 11 déc. 2026, les signes attendent au guichet
+## (MinigameSigns, Game.minigame_signs). Le code du signe de ligne (_Sign) ne sert plus : à retirer après la fusion.
 func minigame_kind() -> String:
-	if index == Game.F_DIRECTION:
-		return "formulaires"
-	if index == Game.F_ARCHIVES:
-		return "fiche"
 	return ""
 
 
@@ -158,6 +156,9 @@ func _paint_row(ci: CanvasItem) -> void:
 	var unlocked := Game.is_unlocked(index)
 	if Ui.tiroirs:   # prototype « Tiroirs » (proposition non validée) : la rangée est un tiroir du classeur bleu
 		_paint_row_tiroir(ci, data, unlocked)
+		return
+	if Ui.papier != "":   # direction « papier et tampons » (variantes à choisir) : voir PapierRows
+		PapierRows.paint_floor(self, ci)
 		return
 	var room_fill := Access.paper(Sketch.CREAM) if unlocked else Sketch.PAPER_DARK   # verrouillé : le creux des boutons au repos
 	# pièce ouverte : carte en relief comme les lignes d'Améliorations ; étage verrouillé : à plat
