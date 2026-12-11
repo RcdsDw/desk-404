@@ -201,7 +201,13 @@ func _title_life(title: Node) -> void:
 		lit = lit and Rect2(420.0, 180.0, 400.0, 345.0).has_point(p)
 	_check("écran titre : la poussière danse dans la lumière de la lampe", p1.size() >= 8 and moved * 2 >= p1.size() and lit,
 		"%d grains, %d ont bougé en 1 s" % [p1.size(), moved])
-	# une ombre derrière la vitre dépolie de la porte : elle passe, rognée à la vitre
+	# une ombre derrière la vitre dépolie de la porte : elle passe, rognée à la vitre. Les ombres passent aussi d'elles-
+	# mêmes (toutes les 7 à 15 s) : si l'une passe déjà, on la laisse finir (sinon l'appel est refusé et l'on ne compte
+	# que la fin de la sienne)
+	for i in 30 * 8:
+		if not life.shadow_shown():
+			break
+		life._process(STEP)
 	var started: bool = life.pass_shadow()
 	var seen := 0
 	var clip_ok := true
@@ -213,7 +219,7 @@ func _title_life(title: Node) -> void:
 		elif seen > 0:
 			break
 	_check("écran titre : une ombre passe derrière la vitre de la porte, sans en déborder", started and seen > 30 and clip_ok
-		and not life.shadow_shown(), "%.1f s" % (seen * STEP))
+		and not life.shadow_shown(), "%.1f s%s" % [seen * STEP, "" if started else " (appel refusé)"])
 	# la suivante est appelée : le voyant, la porte, la file qui avance d'une place
 	var before := _queue_ids(title)
 	var head: SpiritView = title._ghosts[4]
