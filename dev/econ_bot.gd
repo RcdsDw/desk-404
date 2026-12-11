@@ -59,6 +59,8 @@ var _tier_aware: bool = false
 var _story_aside: float = -1.0  # Counter.STORY_ASIDE s'il existe (après le 11 déc. 2026), sinon -1 : le fantôme bloque
 var _story_wait: int = -1      # dossier dont le fantôme attend au guichet qu'on l'écoute
 var _story_t0: float = 0.0
+var _aside_t: float = 0.0      # attente sans écoute, guichet automatique (comme Counter._story_aside_t)
+const ASIDE_SAY := 5.0         # il dit qu'il patiente (le temps de lire sa réplique), puis se pousse sur le côté
 var _story_left: float = 0.0   # secondes de lecture qui restent (joueur présent)
 var _story_id: int = -1        # dossier dont on lit le récit
 var _aside: int = -1           # dossier dont le fantôme patiente sur le côté
@@ -346,6 +348,7 @@ func _dossier_arrives(id: int) -> void:
 	if not Game.story_heard(id):
 		_story_wait = id
 		_story_t0 = _t
+		_aside_t = 0.0
 		return
 	_begin_job(id, int(d["emotion"]), id)
 
@@ -440,13 +443,15 @@ func _ready() -> void:
 				_story_id = _story_wait
 				_story_left = _story_secs(_story_wait)
 				_story_wait = -1
-			elif _story_aside > 0.0 and _t - _story_t0 >= _story_aside:
-				# personne ne l'écoute : il patiente sur le côté, le guichet reprend (Counter.STORY_ASIDE)
-				_aside = _story_wait
-				_story_wait = -1
-				next_soul = _t + 0.9 * d
 			elif _auto_ready():
-				_stall["recit"] += 1.0
+				_stall["recit"] += 1.0   # le guichet est arrêté tant qu'il attend au guichet
+				if _story_aside > 0.0:
+					# personne ne l'écoute, le guichet tourne seul : il patiente sur le côté, le guichet reprend (Counter.STORY_ASIDE)
+					_aside_t += 1.0
+					if _aside_t >= _story_aside + ASIDE_SAY:
+						_aside = _story_wait
+						_story_wait = -1
+						next_soul = _t + 0.9 * d
 		elif _t >= next_soul:
 			if here and _aside >= 0:
 				# de retour : le fantôme qui patientait sur le côté revient au guichet
