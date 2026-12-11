@@ -171,6 +171,7 @@ var _story_t: float = 0.0          # horloge du petit chevron « suite »
 var _story_aside_t: float = 0.0    # [banc] attente sans écoute, guichet automatique (-1 : il se pousse déjà sur le côté)
 var bench: StoryBench              # [banc] le fantôme d'un dossier qui patiente sur le côté
 var _story_zone: Control           # la bulle devient cliquable pendant le récit
+var fold: StoryFold                # [recit] le récit replié pour laisser voir la scène (coin corné ou languette)
 var _bubble_rect: Rect2 = Rect2()  # rectangle de la bulle au dernier dessin
 var _forgiven: bool = false        # Formulaire de réclamation : la première erreur de cette âme a été classée sans suite
 var screen_open: bool = false      # un écran couvre le guichet (écrit par Main) : les capsules attendent
@@ -302,6 +303,9 @@ func _ready() -> void:
 	_story_zone.gui_input.connect(_on_story_zone_input)
 	_story_zone.visible = false
 	add_child(_story_zone)
+	# [recit] le coin corné (ou la languette) qui replie le récit, puis sa forme réduite : juste au-dessus de la bulle
+	fold = StoryFold.new()
+	add_child(fold)
 	# légendes au survol des tampons d'état : zones transparentes posées sur chaque tampon (textes de FlavorData.STAMP_TIPS)
 	_tip_combo = _stamp_tip_zone()
 	_tip_chain = _stamp_tip_zone()
@@ -363,10 +367,12 @@ func _process(delta: float) -> void:
 		pear_intern.pressing = pear_intern.forced == 1
 	else:
 		pear_intern.pressing = Game.stat("belt_auto") > 0.0 and not _is_holding()
-	# la bulle s'écrit : l'âme parle (SpiritView.talking, un doux hochement rendu par l'âme ; plus de sursaut à chaque syllabe)
-	if _bubble_typer.tick(delta) and bubble_k > 0.02 and _bubble_text != "":
+	# la bulle s'écrit : l'âme parle (SpiritView.talking, un doux hochement rendu par l'âme ; plus de sursaut à chaque syllabe).
+	# [recit] Récit replié : la phrase attend, l'âme se tait (la frappe et sa voix reprennent au dépli).
+	var told := not fold.holds()
+	if told and _bubble_typer.tick(delta) and bubble_k > 0.02 and _bubble_text != "":
 		Audio.voice_type(_bubble_typer.shown)   # sa voix : au plus une syllabe à mesure que la bulle s'écrit
-	spirit.talking = bubble_k > 0.02 and _bubble_text != "" and not _bubble_typer.done
+	spirit.talking = told and bubble_k > 0.02 and _bubble_text != "" and not _bubble_typer.done
 	if _parting_t > 0.0:
 		_parting_t -= delta
 		if _parting_t <= 0.0 and (state == State.ENTERING or state == State.LEAVING):
@@ -435,11 +441,12 @@ func _process(delta: float) -> void:
 	if in_story:
 		_story_t += delta
 		_story_idle = _story_idle + delta if _bubble_typer.done else 0.0
-	# hors récit, la bulle n'est cliquable que pendant la frappe : un clic l'écrit d'un coup
-	_story_zone.visible = (in_story or not _bubble_typer.done) and bubble_shown and _bubble_rect.size.x > 0.0
+	# hors récit, la bulle n'est cliquable que pendant la frappe : un clic l'écrit d'un coup ; repliée, plus du tout
+	_story_zone.visible = (in_story or not _bubble_typer.done) and bubble_shown and _bubble_rect.size.x > 0.0 and told
 	if _story_zone.visible:
 		_story_zone.position = _bubble_rect.position
 		_story_zone.size = _bubble_rect.size
+	fold.sync(in_story and bubble_shown and bubble_k >= 0.9)   # [recit] la prise du geste suit la bulle du récit
 
 
 func _exit_tree() -> void:
@@ -1291,6 +1298,7 @@ func _spawn(resume: bool = false) -> void:
 	_arm_luck = -1.0
 	_story_lines = []
 	_story_i = -1
+	fold.reset()   # [recit] le fantôme suivant repart déplié
 	Game.story_reading = false
 	spirit.story_mark = false
 	spirit.modulate.a = 1.0
@@ -1571,6 +1579,8 @@ func _begin_story(lines: Array) -> void:
 	_story_i = -1
 	_story_idle = 0.0
 	_story_aside_t = 0.0   # [banc]
+	fold.reset()           # [recit] déplié ; son coin se soulève une fois, pour qu'on le remarque
+	fold.peek()
 	spirit.story_mark = true
 	Game.story_reading = true
 	_temp_t = 0.0
@@ -1606,6 +1616,7 @@ func _story_seat() -> void:
 	spirit.modulate.a = 0.0   # c'est la copie du côté qu'on voit ; _spawn rend l'âme du guichet à l'âme suivante
 	Game.story_reading = false
 	_story_lines = []
+	fold.reset()   # [recit]
 	_hide_bubble()
 	state = State.LEAVING
 	_spawn()
@@ -1639,6 +1650,7 @@ func _finish_story() -> void:
 	spirit.story_mark = false
 	_story_lines = []
 	_story_i = -1
+	fold.reset()   # [recit]
 	state = State.WAITING
 	_wait_time = 0.0
 	_idle_time = 0.0
@@ -1675,6 +1687,8 @@ func _say(text: String, speed: float = 60.0) -> void:
 	_bubble_marks = Typewriter.mark_ranges(text)
 	text = Typewriter.strip_marks(text)
 	_parting_t = 0.0   # une nouvelle réplique remplace le dernier mot de l'âme partie
+	if fold.holds():
+		fold.set_folded(false)   # [recit] récit replié : une nouvelle réplique rouvre la bulle, pour qu'on la lise
 	_bubble_text = text
 	_bubble_typer.start(text, 0.05, speed, false)
 	# sa voix : celle de son personnage s'il en a un, sinon celle de son dossier ou de sa graine (muette si le texte revient d'un trait)
@@ -1729,6 +1743,9 @@ func _give_clue(level: int) -> void:
 
 func _on_spirit_pressed() -> void:
 	if state == State.STORY:
+		if fold.holds():
+			fold.set_folded(false)   # [recit] replié : un clic sur lui déplie son récit là où il en était, sans le faire avancer
+			return
 		_advance_story()
 		return
 	if state != State.WAITING:
@@ -2152,18 +2169,24 @@ func _draw_bubble() -> void:
 	var k := bubble_k
 	var by := _bubble_y
 	var rect := Rect2(BUBBLE_X, by, BUBBLE_W, h)
-	_bubble_rect = rect
-	draw_circle(Vector2(BUBBLE_X - 12.0, by + h * 0.6 + 16.0), 6.0 * k, Access.paper(Sketch.CREAM))
-	draw_circle(Vector2(BUBBLE_X - 23.0, by + h * 0.6 + 30.0), 4.0 * k, Access.paper(Sketch.CREAM))
-	var c := rect.get_center()
-	Sketch.rrect(self, Rect2(c - rect.size * 0.5 * k, rect.size * k), 16.0 * k, Access.paper(Sketch.CREAM), Sketch.INK, Access.line_w(2.6), 31.0)
-	if k < 0.9:
+	var text_a := 1.0
+	if state == State.STORY:
+		# [recit] la bulle du récit a un coin corné (ou une languette) : elle se replie pour laisser voir la scène
+		_bubble_rect = fold.paint(self, rect, k, _story_lines.size(), _story_i)
+		text_a = fold.text_alpha()
+	else:
+		_bubble_rect = rect
+		draw_circle(Vector2(BUBBLE_X - 12.0, by + h * 0.6 + 16.0), 6.0 * k, Access.paper(Sketch.CREAM))
+		draw_circle(Vector2(BUBBLE_X - 23.0, by + h * 0.6 + 30.0), 4.0 * k, Access.paper(Sketch.CREAM))
+		var c := rect.get_center()
+		Sketch.rrect(self, Rect2(c - rect.size * 0.5 * k, rect.size * k), 16.0 * k, Access.paper(Sketch.CREAM), Sketch.INK, Access.line_w(2.6), 31.0)
+	if k < 0.9 or text_a <= 0.01:
 		return
 	var left := _bubble_typer.shown
 	var start := 0   # position de la ligne dans le texte sans crochets (mots clés en rouge passé)
 	var y := by + 28.0
-	var ink := Access.text_col(Sketch.INK)
-	var red: Color = Access.alert_col if Access.high_contrast else Sketch.STAMP.darkened(0.18)
+	var ink := Color(Access.text_col(Sketch.INK), text_a)
+	var red := Color(Access.alert_col if Access.high_contrast else Sketch.STAMP.darkened(0.18), text_a)
 	for ln: String in lines:
 		if left > 0:
 			Typewriter.draw_marked(self, Ui.body, Vector2(BUBBLE_X + 14.0, y), ln.substr(0, left), start, _bubble_marks, 18, ink, red)
@@ -2171,23 +2194,24 @@ func _draw_bubble() -> void:
 		start += ln.length() + 1
 		y += 22.0
 	if state == State.STORY and _story_i >= 0:
-		_draw_story_marks(rect)
+		_draw_story_marks(rect, text_a)
 
 
 ## Récit d'un fantôme de dossier : un point par phrase (où on en est) et, la phrase finie, un chevron rouge qui invite à continuer.
-func _draw_story_marks(rect: Rect2) -> void:
+## `a` : leur opacité (elles s'effacent avec le texte quand le récit se replie).
+func _draw_story_marks(rect: Rect2, a: float = 1.0) -> void:
 	var ink := Access.text_col(Sketch.INK)
 	var y := rect.end.y - 13.0
 	for i in _story_lines.size():
 		var p := Vector2(rect.position.x + 18.0 + i * 12.0, y)
 		if i <= _story_i:
-			draw_circle(p, 3.2, Color(ink, 0.75))
+			draw_circle(p, 3.2, Color(ink, 0.75 * a))
 		else:
-			draw_arc(p, 3.0, 0.0, TAU, 10, Color(ink, 0.55), 1.3, true)
+			draw_arc(p, 3.0, 0.0, TAU, 10, Color(ink, 0.55 * a), 1.3, true)
 	if _bubble_typer.done:
 		var bob := 0.0 if Access.reduced_motion else sin(_story_t * 4.0) * 2.0
 		var c := Vector2(rect.end.x - 20.0, y - 1.0 + bob)
-		var red: Color = Access.alert_col if Access.high_contrast else Sketch.STAMP.darkened(0.18)
+		var red := Color(Access.alert_col if Access.high_contrast else Sketch.STAMP.darkened(0.18), a)
 		draw_colored_polygon(PackedVector2Array([c + Vector2(-6.0, -4.0), c + Vector2(6.0, -4.0), c + Vector2(0.0, 5.0)]), red)
 
 

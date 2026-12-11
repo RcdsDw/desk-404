@@ -42,7 +42,8 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   `ItemsData.CONFUSABLE` ne se retrouvent jamais ensemble sur le tapis : toute nouvelle paire d'objets au vocabulaire proche s'y ajoute),
   `looks_test` (dessine toutes les icônes et silhouettes : détecte les échecs de triangulation), `perf_test`, `frame_bench`
   (chronomètre les `_draw` critiques), `audio_test`, `econ_bot` (joueur virtuel optimal, voir §6).
-  `story_test` (récit obligatoire des fantômes de dossier : « ? », gel du rythme, un clic par phrase, mémoire, longueur des récits),
+  `story_test` (récit obligatoire des fantômes de dossier : « ? », gel du rythme, un clic par phrase, mémoire, longueur des récits,
+  récit replié),
   `list_reveal_test` (une ligne qui apparaît dans l'Immeuble ou les Améliorations ne fait pas sursauter la liste),
   `workshop_test` (Atelier : l'image de l'objet brisé n'est figée qu'après des images réellement dessinées), `menu_test`
   (emplacements de sauvegarde, écran titre, pause, récapitulatif), `ui_test` (Améliorations, curiosités, chat, réglages),
@@ -233,6 +234,14 @@ qu'il patiente à côté (`StoryBench.LINES`, `LINES_BARNABE`) et se pousse sur 
 son « ? » sur la tête) ; le guichet sert les autres. Une âme servie à la main ou un clic sur lui, et il repasse juste après
 (du côté, pas par la porte) ; son récit s'écoute toujours à la main. Aucun autre dossier tant qu'il patiente ; une
 réincarnation le renvoie ; rien n'est sauvegardé.
+**Le récit se replie** (11 déc. 2026, « pour voir ce qu'il y a derrière ») : la bulle du récit a un coin corné (`StoryFold`,
+`Counter.fold`). Un clic sur le coin, ou le coin tiré vers le fantôme, la replie en un petit billet à sa place en haut à
+gauche (les points du récit dessus) : la porte, l'affiche et le classeur reparaissent. Replié, le récit attend : la phrase ne
+s'écrit plus, le fantôme se tait, rien ne s'use (`Game.story_reading` reste vrai). Un clic sur le billet ou sur le fantôme
+le déplie là où il en était, sans le faire avancer ; une nouvelle réplique le rouvre ; le fantôme suivant (ou celui qui
+revient du banc) arrive déplié. À l'arrivée d'un récit, le coin se soulève une fois (rien en mouvements réduits). Seconde
+variante codée, éteinte : `StoryFold.style = Style.TAB` (une languette sous la bulle, qui s'enroule en store) ;
+`DESK404_RECIT=coin|languette` l'impose au lancement.
 
 **Prestige** (Bureau du Directeur, dès l'étage Direction acheté) : on perd Éclats d'Éther, étages et objet en cours de réparation ; on
 garde Poussière, compétences, améliorations du guichet, dossiers ; on gagne des Tampons Karmiques. Le prestige vide l'Atelier
