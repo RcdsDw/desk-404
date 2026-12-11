@@ -34,7 +34,7 @@ const SOULS := {
 	"herisson": {"emotion": 1, "kind": "animal", "sex": "m", "label": "Hérisson", "alt": "clos", "dossier": -1,
 		"size": Vector2(182, 181), "anchor": Vector2(91, 151), "head": Vector2(91, 10), "body": Rect2(13, 10, 156, 141), "lift": 30},
 	"tortue": {"emotion": 2, "kind": "animal", "sex": "f", "label": "Tortue", "alt": "clos", "dossier": -1,
-		"size": Vector2(182, 236), "anchor": Vector2(91, 206), "head": Vector2(91, 29.5), "body": Rect2(17.5, 29.5, 147, 176.5), "lift": 22},
+		"size": Vector2(182, 236), "anchor": Vector2(91, 206), "head": Vector2(91, 29.5), "body": Rect2(11.5, 29.5, 159, 176.5), "lift": 22},
 	"canard": {"emotion": 0, "kind": "animal", "sex": "m", "label": "Canard", "alt": "ouvert", "dossier": -1,
 		"size": Vector2(188, 214), "anchor": Vector2(94, 184), "head": Vector2(94, 2), "body": Rect2(8, 2, 172, 182), "lift": 26},
 	"cochon": {"emotion": 3, "kind": "animal", "sex": "m", "label": "Cochon", "alt": "clos", "dossier": -1,

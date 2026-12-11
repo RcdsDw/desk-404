@@ -289,18 +289,37 @@ def g_herisson(S, yeux="base"):
     return P("Hérisson", "regret", svg, b, top=24, flo=30)
 
 def g_tortue(S, yeux="base"):
+    # La carapace est dans son dos (11 déc. 2026 ; avant, un grand disque brun sur le ventre) : elle dépasse des épaules
+    # et des flancs, avec son rebord d'écailles ; devant, le plastron crème et ses plaques.
     b = Body(wh=44, hh=46, H=162, keys=[(72, 40), (112, 56), (162, 60)], k=2.2, hem=[(1, 11), (1, 13), (1, 11), (1, 13)])
     col, shell, plast = "#a8c69b", "#b98f5e", "#f2e3b4"
-    plates = path("M0 70 L0 140 M-46 94 Q0 104 46 94 M-47 116 Q0 126 47 116", stroke=shade(plast, 0.35), sw=2.2, opacity=".8")
-    sh = vol(S, ell_d(0, 104, 72, 42), shell, sw=3.2, dx=6, dy=5)
-    sh += vol(S, ell_d(0, 106, 50, 30), plast, sw=2.6, dx=3, dy=3, extra=plates)
-    for a in (200, 235, 305, 340, 20, 160, 90, 55, 125):
-        sh += circle(math.cos(math.radians(a)) * 61, 104 + math.sin(math.radians(a)) * 36, 3.2, fill=tint(shell, 0.4), opacity=".8")
+    cy, rx, rim, pd = 100, 78, 11, 28        # centre et demi-largeur de la carapace, largeur du rebord, profondeur des plaques
+    def dome(a, d=0.0):       # point du bord de la carapace (un œuf large aux épaules, effilé vers le bas), rentré de d
+        c, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
+        ry = 56 if s_ < 0 else 66
+        return (math.copysign(abs(c) ** 0.75, c) * (rx - d), cy + math.copysign(abs(s_) ** 0.75, s_) * (ry - d * 0.9))
+    def ring(a0, a1, d0, d1, n=5):      # morceau de couronne, entre les angles a0, a1 et les retraits d0, d1
+        return blob([dome(a0 + (a1 - a0) * j / n, d0) for j in range(n + 1)] + [dome(a1 - (a1 - a0) * j / n, d1) for j in range(n + 1)])
+    dk, lt = shade(shell, 0.34), tint(shell, 0.3)
+    sc = ""
+    for k_ in range(12):      # les grandes plaques du dos, plus claires, séparées par un sillon
+        a0 = -180 + k_ * 30
+        sc += path(ring(a0 + 2.5, a0 + 27.5, rim + 2.5, rim + pd), fill=lt, opacity=".65")
+    sc += path(blob([dome(i * 360.0 / 36, rim) for i in range(36)]), stroke=dk, sw=2.6, opacity=".9")
+    for i in range(12):       # le rebord et ses taches claires (celles de la planche validée)
+        sc += circle(*dome(i * 30.0 + 15.0, rim * 0.5), r=3.0, fill=tint(shell, 0.4), opacity=".8")
+    shp = blob([dome(i * 360.0 / 36) for i in range(36)])
+    back = vol(S, shp, shell, sw=3.2, dx=6, dy=5, extra=sc)
+    back += group(path(b.outline(), fill=SHADOW, opacity=".3", transform="translate(5 4)", filter="url(#soft3)"),
+                  clip_path="url(#%s)" % S.clip(shp))     # l'ombre du corps sur la carapace
+    pl = blob([(0, 89), (22, 91), (34, 101), (38, 118), (35, 138), (24, 153), (0, 159), (-24, 153), (-35, 138), (-38, 118), (-34, 101), (-22, 91)])
+    plates = path("M0 91 L0 158 M-37 109 Q0 117 37 109 M-37 129 Q0 137 37 129 M-30 147 Q0 153 30 147", stroke=shade(plast, 0.35), sw=2.2, opacity=".8")
     face = brows("up", 0, 44, 34, 0.8) + yx(yeux, fiers(0, 54, 34, 0.85, lid=0.14, look=(0, -0.5)), clos(0, 53, 34, 0.9)) + mouth("smile", 0, 65, 0.75, sw=2.6) + cheeks(0, 64, 56, 0.8)
     mid = path("M-30 84 Q0 92 30 84", stroke=shade(col, 0.3), sw=2, opacity=".6")
+    mid += vol(S, pl, plast, sw=2.6, dx=3, dy=3, extra=plates)
     if yeux == "fache":       # elle boude : sourcils froncés, moue (âmes fâchées, lot 2)
         face = fache(0, 54, 34, 63, 0.86, ms=0.64, cheek=(63, 56, 0.8))
-    svg = ghost(S, b, col, mid=mid + contact(ell_d(0, 104, 72, 42), 7, 0.22), front=sh + face)
+    svg = ghost(S, b, col, back=back, mid=mid, front=face)
     return P("Tortue", "fierté", svg, b, top=0, flo=22)
 
 def g_canard(S, yeux="base"):
