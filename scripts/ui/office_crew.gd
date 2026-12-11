@@ -109,8 +109,21 @@ func _ready() -> void:
 		_next_in = 24.0
 		FloorMarks.placer = OfficeCrew.place_mark
 		Game.capsule_dropped.connect(_on_capsule_dropped)
+		warm()
 	else:
 		_front_of_status.call_deferred()
+
+
+## Charge d'avance toutes les pièces des pantins (sans effet une fois faites : le cache est statique). Sans cela, une
+## équipe qui entre avec un stagiaire ou un accessoire pas encore vu charge ses images pendant son premier dessin : une
+## image de 4 à 23 ms de plus. Fait à la création de la scène du jeu, qui fige déjà l'écran (≈ 0,8 s) : ≈ 15 ms de plus.
+static func warm() -> void:
+	for part: String in OfficeCrewData.PARTS:
+		_texture(part)
+	_texture("ombre")
+	_texture("bras_haut")
+	for e: Dictionary in InternRoster.INTERNS:
+		_texture(String(e["id"]) + "_tete")
 
 
 ## Plan « devant » : juste devant le calque des tampons d'état du guichet (`Counter._dyn_layer` : tampons, bras, bouton),

@@ -107,6 +107,15 @@ var _fill_hover: Color = Color(0, 0, 0, 0)
 func _init() -> void:
 	for i in 8:
 		_cells.append(Cell.new())
+	_load_art()   # à la création du guichet : le tableau qui apparaît à l'achat de la Bourse ne charge rien pendant le jeu
+
+
+## Les deux images du tableau, chargées une fois pour toute la session.
+static func _load_art() -> void:
+	if _tex == null and ResourceLoader.exists(TABLEAU):
+		_tex = load(TABLEAU)
+	if _veil_tex == null and ResourceLoader.exists(VOILE):
+		_veil_tex = load(VOILE)
 
 
 func area() -> Rect2:
@@ -530,10 +539,7 @@ func _write_at(cell: Cell, u: float) -> Vector2:
 
 # ------------------------------------------------------------------ le dessin
 func _draw_board() -> void:
-	if _tex == null and ResourceLoader.exists(TABLEAU):
-		_tex = load(TABLEAU)
-	if _veil_tex == null and ResourceLoader.exists(VOILE):
-		_veil_tex = load(VOILE)
+	_load_art()
 	if _tex != null:
 		draw_texture_rect(_tex, RECT, false)
 	var he := hover_emotion()

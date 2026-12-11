@@ -171,6 +171,12 @@ func _ready() -> void:
 			_cap.texture = tex("capsule_passe")
 			_cap.size = FloorMarksData.CAPSULE_SIZE
 			_cap_front = _image()
+		# tous les paliers chargés d'avance (création de la scène, qui fige déjà l'écran) : un achat qui fait grandir la
+		# marque ne charge rien pendant le jeu (≈ 1 ms par image, plus sur un disque lent)
+		for t in range(1, (e["rects"] as Array).size() + 1):
+			tex("%s_%d" % [name, t])
+			if name == "tubes" and t >= 2:
+				tex("tubes_devant_%d" % t)
 	Game.floor_bought.connect(_on_bought)
 	_sync(false)
 

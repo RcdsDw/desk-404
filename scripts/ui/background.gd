@@ -153,6 +153,11 @@ func _ready() -> void:
 	add_child(_over)
 	# le chat noir de l'horloge, ses « z », sa toilette : à part (ClockCat), à la cadence d'affichage
 	add_child(ClockCat.new())
+	# toutes les images du décor chargées d'avance (création de la scène, qui fige déjà l'écran) : le ciel du moment
+	# suivant, la pince qui se ferme, le bouton enfoncé… ne chargent rien pendant le jeu (le ciel du soir ou de la
+	# nuit : une image de 6 à 20 ms de plus)
+	for name: String in DecorData.PIECES:
+		tex(name)
 	_update_values()
 
 
