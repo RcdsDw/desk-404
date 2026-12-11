@@ -56,12 +56,9 @@ func setup(i: int) -> void:
 		Game.soul_served.connect(_on_soul_served)
 
 
-## « formulaires » (Direction), « fiche » (Archives), "" pour les autres étages.
+## Sorte du signe de mini-jeu de la ligne : plus aucune depuis le 11 déc. 2026, les signes attendent au guichet
+## (MinigameSigns, Game.minigame_signs). Le code du signe de ligne (_Sign) ne sert plus : à retirer après la fusion.
 func minigame_kind() -> String:
-	if index == Game.F_DIRECTION:
-		return "formulaires"
-	if index == Game.F_ARCHIVES:
-		return "fiche"
 	return ""
 
 

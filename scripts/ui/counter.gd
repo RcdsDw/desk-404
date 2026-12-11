@@ -158,9 +158,7 @@ var _story_zone: Control           # la bulle devient cliquable pendant le réci
 var _bubble_rect: Rect2 = Rect2()  # rectangle de la bulle au dernier dessin
 var _forgiven: bool = false        # Formulaire de réclamation : la première erreur de cette âme a été classée sans suite
 var screen_open: bool = false      # un écran couvre le guichet (écrit par Main) : les capsules attendent
-var _capsule_zone: Control         # la capsule de remerciement posée sur le guichet (étage Tubes), et sa zone de clic
-var _capsule_shadow: TextureRect   # son ombre sur le plateau
-var _capsule_tw: Tween
+var _capsules: CapsuleTray         # les capsules de remerciement posées sur le guichet (étage Tubes), jusqu'à trois
 var _bubble_marks: Array = []      # mots clés de la bulle (Typewriter.mark_ranges, texte sans crochets) : en rouge
 var _gauge_k: float = 0.0          # jauge de la poire : 0 relâchée … 1 appuyée (joueur ou stagiaire)
 var _gauge_drawn: float = 0.0
@@ -282,21 +280,11 @@ func _ready() -> void:
 	_tip_chain = _stamp_tip_zone()
 	_tip_buff = _stamp_tip_zone()
 
-	# la capsule de remerciement (étage Tubes) : elle tombe du tuyau du plafond et se pose au bout du guichet ; son ombre
-	# sur le plateau reste en place et n'apparaît qu'une fois la capsule posée
-	_capsule_shadow = _capsule_image(CAPSULE_SHADOW_TEX)
-	_capsule_shadow.position += CAPSULE_REST - CAPSULE_ZONE * 0.5
-	_capsule_shadow.visible = false
-	add_child(_capsule_shadow)
-	_capsule_zone = Control.new()
-	_capsule_zone.size = CAPSULE_ZONE
-	_capsule_zone.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_capsule_zone.gui_input.connect(_on_capsule_input)
-	_capsule_zone.visible = false
-	_capsule_zone.add_child(_capsule_image(CAPSULE_TEX))
-	add_child(_capsule_zone)
-	Game.capsule_dropped.connect(_on_capsule_dropped)
-	Game.capsule_missed.connect(_on_capsule_missed)
+	# les capsules de remerciement (étage Tubes) : elles tombent du plafond et attendent en rang au bout du guichet,
+	# jusqu'à trois (CapsuleTray) ; le petit bleu de leur mot évite la bulle
+	_capsules = CapsuleTray.new()
+	_capsules.bubble_area = func() -> Rect2: return _bubble_rect if bubble_k > 0.02 and _bubble_text != "" else Rect2()
+	add_child(_capsules)
 	Game.capsule_hold = false
 
 	Access.ensure_loaded()
@@ -309,8 +297,6 @@ func _ready() -> void:
 		_apply_labels())
 	_apply_labels()
 	_spawn(Game.has_job())
-	if Game.capsule_live:
-		_show_capsule(false)   # une capsule tombée pendant le chargement du guichet
 
 
 func size_hint() -> Vector2:
@@ -1752,96 +1738,11 @@ func _float_text(s: String, pos: Vector2, z: int = 10) -> void:
 
 
 # --- Capsules de remerciement (étage Tubes) -----------------------------------------
-# Game décide quand une capsule tombe et ce qu'elle vaut ; le comptoir la montre et la fait ouvrir d'un clic.
+# Game décide quand une capsule tombe et ce qu'elle vaut ; CapsuleTray les montre (jusqu'à trois en rang au bout du
+# guichet), les fait ouvrir d'un clic et déplie leur mot de merci.
 
-const CAPSULE_TEX := "res://art/capsule/capsule.png"
-const CAPSULE_SHADOW_TEX := "res://art/capsule/ombre.png"
-const CAPSULE_ZONE := Vector2(54.0, 38.0)         # zone de clic, plus large que la capsule (38 × 17)
-const CAPSULE_REST := Vector2(811.0, 422.0)       # milieu de la zone, capsule posée : au bout du guichet, à droite de la tasse
-const CAPSULE_FALL := 0.75                        # elle tombe tout droit du tuyau du plafond
-const CAPSULE_LAND := 0.36                        # part de la chute où elle touche le plateau la première fois (rebond)
-
-
-## Image de la capsule ou de son ombre (même cadre, au double de la taille du jeu), centrée dans la zone de clic.
-func _capsule_image(path: String) -> TextureRect:
-	var r := TextureRect.new()
-	if ResourceLoader.exists(path):
-		r.texture = load(path) as Texture2D
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_SCALE
-	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if r.texture != null:
-		r.size = r.texture.get_size() / DecorData.TEX_SCALE
-	r.position = (CAPSULE_ZONE - r.size) * 0.5
-	return r
-
-
-func _on_capsule_dropped() -> void:
-	Audio.sfx("pneu")   # « pshhh »
-	_show_capsule(not Access.reduced_motion)
-
-
-## Montre la capsule : elle tombe du plafond (`fall`) ou apparaît directement à sa place (mouvements réduits).
-func _show_capsule(fall: bool) -> void:
-	if _capsule_tw:
-		_capsule_tw.kill()
-	var rest := CAPSULE_REST - CAPSULE_ZONE * 0.5
-	_capsule_zone.visible = true
-	_capsule_zone.modulate.a = 1.0
-	_capsule_shadow.visible = true
-	if fall:
-		_capsule_zone.position = Vector2(rest.x, -CAPSULE_ZONE.y)
-		# [etages] prototype : la capsule sort de la bouche du tube pneumatique peint au plafond
-		if Background.decor_progress:
-			_capsule_zone.position.y = FloorMarksData.MOUTH.y - CAPSULE_ZONE.y * 0.5
-		# [etages] fin
-		_capsule_shadow.modulate.a = 0.0
-		_capsule_tw = create_tween()
-		_capsule_tw.tween_property(_capsule_zone, "position", rest, CAPSULE_FALL).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-		_capsule_tw.parallel().tween_property(_capsule_shadow, "modulate:a", 1.0, 0.12).set_delay(CAPSULE_FALL * CAPSULE_LAND)
-	else:
-		_capsule_zone.position = rest
-		_capsule_shadow.modulate.a = 1.0
-
-
-func _on_capsule_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		accept_event()
-		_open_capsule()
-
-
-func _open_capsule() -> void:
-	var got := Game.open_capsule()
-	if got.is_empty():
-		return
-	Audio.sfx("paper")
-	var at := CAPSULE_REST + Vector2(-130.0, -44.0)
-	_float_text("{ee} +%s" % (got["ee"] as BigNum).format(), at)
-	var dust: BigNum = got["pn"]
-	if not dust.is_zero():
-		_float_text("{pn} +%s" % dust.format(), at + Vector2(0.0, 36.0))
-	_hide_capsule(0.18)
-
-
-## Personne ne l'a ouverte à temps : elle repart.
-func _on_capsule_missed() -> void:
-	_hide_capsule(0.35)
-
-
-func _hide_capsule(secs: float) -> void:
-	if _capsule_tw:
-		_capsule_tw.kill()
-	if Access.reduced_motion or not _capsule_zone.visible:
-		_capsule_zone.visible = false
-		_capsule_shadow.visible = false
-		return
-	_capsule_tw = create_tween()
-	_capsule_tw.tween_property(_capsule_zone, "modulate:a", 0.0, secs)
-	_capsule_tw.parallel().tween_property(_capsule_shadow, "modulate:a", 0.0, secs)
-	_capsule_tw.tween_callback(func() -> void:
-		_capsule_zone.visible = false
-		_capsule_shadow.visible = false)
+const CAPSULE_REST := CapsuleTray.ROW_CENTER   # milieu du rang des capsules posées
+const CAPSULE_ZONE := CapsuleTray.ROW_SIZE     # le rang entier : les zones de clic des trois places
 
 
 # --- Dessin -----------------------------------------------------------------------

@@ -15,8 +15,8 @@ signal job_cancelled                       # le travail en cours est abandonné 
 signal job_piece_auto(job: Dictionary)     # le stagiaire assembleur a posé un fragment tout seul
 signal waiting_changed                     # la salle d'attente a changé (âme arrivée, appelée ou choisie)
 signal capsule_dropped                     # une capsule de remerciement tombe sur le guichet (étage Tubes)
-signal capsule_missed                      # personne ne l'a ouverte à temps : elle repart
 signal capsule_opened(ee: BigNum, pn: BigNum)
+signal minigame_signs_changed              # un signe de mini-jeu est arrivé au guichet, ou a été joué
 
 # Indices des étages (voir FloorsData.FLOORS)
 const F_COUNTER := 0
@@ -47,7 +47,10 @@ const COMBO_WINDOW := 15.0       # durée du Rythme sans dossier de Léo (stat �
 const MISTAKE_PENALTY := 0.2     # chaque erreur coûte 20 % de la récompense de l'âme
 const MARKET_PERIOD := 240.0
 const WAITING_BASE := 2          # âmes en salle d'attente avec le Bureau des Rêves (+1 par niveau de Salle d'Attente)
-const CAPSULE_LIFE := 10.0       # une capsule de remerciement reste 10 s sur le guichet
+const CAPSULE_WAITING_MAX := 3   # une capsule attend qu'on l'ouvre ; jusqu'à trois sur le guichet, au-delà il n'en tombe plus
+const THANKS_BONUS := 0.5        # carnet des mots de merci complet : chaque capsule vaut une demi-minute de production de plus
+const SIGN_EVERY := 15           # mini-jeux : un signe au guichet toutes les 15 âmes servies (fiche, formulaires, en alternance)
+const SIGN_MAX := 3              # au plus trois signes de chaque sorte en attente ; au-delà, il n'en vient plus
 const CAPSULE_SECONDS := 60.0    # elle vaut 60 s de production (× Gratitude des Âmes)
 const CAPSULE_MIN := 120.0       # une capsule toutes les 2 à 4 min (÷ Courrier Express)
 const CAPSULE_MAX := 240.0
@@ -92,6 +95,10 @@ var skills: Dictionary = {}              # id -> niveau
 var dossiers_done: Array[int] = []
 var stories_heard: Array[int] = []       # dossiers dont le fantôme a déjà raconté son histoire au guichet (jamais rejouée)
 var returned_items: Array[int] = []      # objets différents déjà rendus au moins une fois (Registre des Objets Rendus)
+var thanks_words: Array[int] = []        # mots de merci collés au carnet (indices de ThanksData.WORDS), gardés à la réincarnation
+var capsules_waiting: int = 0            # capsules de remerciement posées sur le guichet, pas encore ouvertes (0 à 3)
+var minigame_signs: Array[String] = []   # signes des mini-jeux qui attendent au guichet (« fiche », « formulaires »), dans l'ordre d'arrivée
+var sign_toward: int = 0                 # âmes servies depuis le dernier signe de mini-jeu
 var story_reading: bool = false          # session : un fantôme de dossier raconte son histoire (rythme et bonus gelés)
 var current_job: Dictionary = {}
 var souls_served: int = 0
@@ -121,13 +128,12 @@ var cat_cooldown: float = 0.0            # délai avant de pouvoir caresser de n
 var waiting: Array[Dictionary] = []      # {uid, emotion, dossier, perso, seed}
 var waiting_pick: int = -1               # uid de l'âme choisie pour passer ensuite (-1 : la première)
 var _waiting_uid: int = 0
-# capsules de remerciement (étage Tubes)
-var capsule_live: bool = false           # une capsule attend sur le guichet
-var capsule_left: float = 0.0            # secondes avant qu'elle reparte
+# capsules de remerciement (étage Tubes) : celles qui attendent sur le guichet sont sauvegardées (capsules_waiting)
 var capsule_wait: float = -1.0           # secondes avant la prochaine (-1 : à tirer)
 var capsule_hold: bool = false           # le guichet est caché (un écran est ouvert) : les capsules attendent
 var capsules_opened: int = 0
 var _capsule_tip: float = 0.0            # part de « pourboire » accumulée (dossier de Tobias : une capsule sur quatre)
+var _sign_last: String = ""              # sorte du dernier signe de mini-jeu arrivé : le suivant alterne
 var _stats: Dictionary = {}
 var _auto_t: float = 0.0                 # chrono du stagiaire assembleur
 var _stats_dirty: bool = true
@@ -137,6 +143,7 @@ var _prod_frame: int = -1
 
 func _ready() -> void:
 	levels.resize(FloorsData.FLOORS.size())
+	soul_served.connect(_count_sign)   # mini-jeux : un signe au guichet toutes les SIGN_EVERY âmes servies
 
 
 func _process(delta: float) -> void:
@@ -200,6 +207,8 @@ func _rebuild_stats() -> void:
 		var b: Dictionary = DossiersData.by_id(did).get("bonus", {})
 		if not b.is_empty():
 			_apply_effect(b["stat"], b["mode"], float(b["value"]), 1)
+	if thanks_complete():
+		_apply_effect("capsule_value", "add", THANKS_BONUS, 1)   # carnet des mots de merci complet
 	_stats_dirty = false
 
 
@@ -337,7 +346,7 @@ func buy(i: int, count: int) -> bool:
 	floor_bought.emit(i)
 	if first:
 		fire("floor_%d" % i)
-		if i == F_TUBES and not capsule_live:
+		if i == F_TUBES and capsules_waiting == 0:
 			capsule_wait = CAPSULE_FIRST   # la première capsule tombe peu après l'ouverture de l'étage
 		if i == F_MARKET:
 			get_tree().create_timer(30.0).timeout.connect(func() -> void: fire("market"))
@@ -831,39 +840,31 @@ func capsule_interval() -> float:
 
 
 ## Les capsules ne tombent qu'avec l'étage Tubes, jamais pendant le récit d'un dossier ni quand le guichet est caché
-## (écran ouvert) ; en pause, Game ne tourne pas. Une capsule non ouverte repart au bout de 10 s.
+## (écran ouvert) ; en pause, Game ne tourne pas. Une capsule ne repart plus : elle attend qu'on l'ouvre. Jusqu'à trois
+## attendent ensemble ; tant qu'elles y sont toutes les trois, le compte à rebours de la suivante s'arrête.
 func _tick_capsule(delta: float) -> void:
 	if levels[F_TUBES] < 1:
-		capsule_wait = -1.0
-		if capsule_live:
-			capsule_live = false
-			capsule_missed.emit()
+		capsule_wait = -1.0   # sans l'étage, rien ne tombe (celles qui attendent déjà restent sur le guichet)
 		return
-	if story_reading or capsule_hold:
-		return
-	if capsule_live:
-		capsule_left -= delta
-		if capsule_left <= 0.0:
-			capsule_live = false
-			capsule_wait = capsule_interval()
-			capsule_missed.emit()
+	if story_reading or capsule_hold or capsules_waiting >= CAPSULE_WAITING_MAX:
 		return
 	if capsule_wait < 0.0:
 		capsule_wait = capsule_interval()
 	capsule_wait -= delta
 	if capsule_wait <= 0.0:
-		capsule_live = true
-		capsule_left = CAPSULE_LIFE
+		capsules_waiting += 1
+		capsule_wait = capsule_interval()
 		capsule_dropped.emit()
 
 
-## Ouvre la capsule posée sur le guichet : 60 s de production (+50 % par niveau de Gratitude des Âmes) ; avec le dossier
-## de Tobias, une sur quatre contient aussi de la Poussière. Renvoie {"ee", "pn"} (BigNum), vide sans capsule.
+## Ouvre une des capsules posées sur le guichet : 60 s de production (+50 % par niveau de Gratitude des Âmes, et une
+## demi-minute de plus une fois le carnet complet) ; avec le dossier de Tobias, une sur quatre contient aussi de la
+## Poussière. Chacune apporte un mot de merci (ThanksData) : nouveau tant que le carnet n'est pas complet.
+## Renvoie {"ee", "pn"} (BigNum), "word" (indice du mot) et "new" (il vient d'être collé), vide sans capsule.
 func open_capsule() -> Dictionary:
-	if not capsule_live:
+	if capsules_waiting <= 0:
 		return {}
-	capsule_live = false
-	capsule_wait = capsule_interval()
+	capsules_waiting -= 1
 	var gain := total_prod().mul_f(CAPSULE_SECONDS * stat("capsule_value"))
 	add_ee(gain)
 	var dust := BigNum.zero()
@@ -874,9 +875,70 @@ func open_capsule() -> Dictionary:
 			dust = BigNum.from_float(CAPSULE_PN * pn_mult())
 			add_pn(dust)
 	capsules_opened += 1
+	var word := ThanksData.next_word(thanks_words, randf())
+	var fresh := word >= 0 and not thanks_words.has(word)
+	if fresh:
+		thanks_words.append(word)
 	capsule_opened.emit(gain, dust)
 	fire("first_capsule")
-	return {"ee": gain, "pn": dust}
+	if fresh and thanks_complete():
+		invalidate()   # le bonus du carnet complet vaut pour les capsules suivantes
+		fire("thanks_complete")
+	return {"ee": gain, "pn": dust, "word": word, "new": fresh}
+
+
+## Le carnet des mots de merci est complet (tous les mots de ThanksData collés).
+func thanks_complete() -> bool:
+	return thanks_words.size() >= ThanksData.count()
+
+
+# --- Signes des mini-jeux (Archives, Direction) ----------------------------------------
+# Toutes les SIGN_EVERY âmes servies (à la main, par le bras ou par la poire), un signe arrive au guichet : la fiche
+# égarée (Archives) ou la pile de formulaires (Direction), en alternance quand les deux étages sont ouverts. Pas joués,
+# ils s'accumulent, SIGN_MAX de chaque sorte au plus. Un clic sur un signe ouvre son mini-jeu (MinigameSigns, Main).
+
+## Les sortes de mini-jeux que les étages achetés envoient au guichet : « fiche » (Archives), « formulaires » (Direction).
+func sign_kinds() -> Array[String]:
+	var out: Array[String] = []
+	if levels[F_ARCHIVES] >= 1:
+		out.append("fiche")
+	if levels[F_DIRECTION] >= 1:
+		out.append("formulaires")
+	return out
+
+
+## Signes de la sorte `kind` qui attendent au guichet.
+func signs_of(kind: String) -> int:
+	return minigame_signs.count(kind)
+
+
+func _count_sign(_reward: BigNum, _info: Dictionary) -> void:
+	var kinds := sign_kinds()
+	if kinds.is_empty():
+		return   # rien avant l'achat des Archives ou de la Direction
+	sign_toward += 1
+	if sign_toward < SIGN_EVERY:
+		return
+	sign_toward = 0
+	# en alternance : d'abord la sorte qui n'est pas venue la dernière fois, l'autre si celle-ci est au complet
+	if kinds.size() > 1 and kinds[0] == _sign_last:
+		kinds.reverse()
+	for kind: String in kinds:
+		if signs_of(kind) < SIGN_MAX:
+			minigame_signs.append(kind)
+			_sign_last = kind
+			minigame_signs_changed.emit()
+			return
+
+
+## On ouvre le mini-jeu `kind` depuis son signe au guichet : le plus ancien signe de cette sorte s'en va. false sans signe.
+func take_sign(kind: String) -> bool:
+	var i := minigame_signs.find(kind)
+	if i < 0:
+		return false
+	minigame_signs.remove_at(i)
+	minigame_signs_changed.emit()
+	return true
 
 
 # --- Salle d'attente (Bureau des Rêves Oubliés) ----------------------------------------
@@ -995,10 +1057,7 @@ func _reset_run() -> void:
 	buff_left = 0.0
 	buff_mult_val = 1.0
 	waiting_clear()   # les étages repartent de zéro : le Bureau des Rêves aussi
-	if capsule_live:
-		capsule_live = false
-		capsule_missed.emit()
-	capsule_wait = -1.0
+	capsule_wait = -1.0   # les capsules et les signes déjà posés sur le guichet attendent toujours (le guichet est gardé)
 	invalidate()
 
 
@@ -1100,6 +1159,7 @@ func to_dict() -> Dictionary:
 		"memos_seen": memos_seen, "events_fired": events_fired, "recent_souls": recent_souls,
 		"levels": levels, "skills": skills,
 		"dossiers_done": dossiers_done, "stories_heard": stories_heard, "returned_items": returned_items, "current_job": current_job,
+		"thanks_words": thanks_words, "capsules_waiting": capsules_waiting, "minigame_signs": minigame_signs, "sign_toward": sign_toward,
 		"souls_served": souls_served, "jobs_done": jobs_done, "souls_since_dossier": souls_since_dossier,
 		"playtime": playtime, "mistakes_total": mistakes_total, "best_combo": best_combo, "cat_pets": cat_pets,
 		"tickles": tickles, "arm_grabs": arm_grabs, "belt_distance": belt_distance, "buy_amount": buy_amount,
@@ -1169,6 +1229,18 @@ func from_dict(d: Dictionary) -> void:
 	for rid in d.get("returned_items", []):
 		if not returned_items.has(int(rid)):
 			returned_items.append(int(rid))
+	# absents des sauvegardes d'avant le 11 déc. 2026 : carnet vide, aucune capsule ni aucun signe au guichet
+	thanks_words = []
+	for wid in d.get("thanks_words", []):
+		if int(wid) >= 0 and int(wid) < ThanksData.count() and not thanks_words.has(int(wid)):
+			thanks_words.append(int(wid))
+	capsules_waiting = clampi(int(d.get("capsules_waiting", 0)), 0, CAPSULE_WAITING_MAX)
+	minigame_signs = []
+	for kind in d.get("minigame_signs", []):
+		if String(kind) in ["fiche", "formulaires"] and minigame_signs.count(String(kind)) < SIGN_MAX:
+			minigame_signs.append(String(kind))
+	sign_toward = clampi(int(d.get("sign_toward", 0)), 0, SIGN_EVERY - 1)
+	_sign_last = minigame_signs[-1] if not minigame_signs.is_empty() else ""
 	story_reading = false
 	# état de session : jamais hérité d'une autre partie (changement d'emplacement dans la même session)
 	combo = 0
@@ -1180,8 +1252,6 @@ func from_dict(d: Dictionary) -> void:
 	cat_cooldown = 0.0
 	waiting.clear()
 	waiting_pick = -1
-	capsule_live = false
-	capsule_left = 0.0
 	capsule_wait = -1.0
 	capsule_hold = false
 	_capsule_tip = 0.0
