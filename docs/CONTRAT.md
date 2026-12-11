@@ -32,6 +32,7 @@ Chaque contributeur n'écrit QUE dans ses fichiers. Besoin d'un changement aille
 | `scripts/ui/workshop_view.gd` | atelier |
 | `scripts/data/skills_data.gd`, `scripts/ui/skill_tree_view.gd` | compétences |
 | `scripts/ui/item_view.gd`, `spirit_view.gd`, `background.gd`, `scripts/data/items_data.gd` (couleurs seulement) | direction artistique |
+| `scripts/ui/trailer.gd`, `scenes/trailer.tscn`, `art/bande_annonce/*`, `dev/trailer_test.gd` | bande-annonce |
 
 ## Vues plein écran
 `DossiersView`, `SkillTreeView`, `WorkshopView` sont des `Control` (`class_name`) de taille `Ui.VIEW_RECT.size`

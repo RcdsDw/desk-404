@@ -514,10 +514,10 @@ func _start(slot: int, new_game: bool) -> void:
 		return
 	_busy = true
 	Audio.sfx("stamp")
-	SaveManager.start_slot(slot, new_game)
+	var scene := Trailer.route(slot, new_game)   # nouvelle partie : la bande-annonce d'abord, elle démarre la partie à sa fin
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, Access.dur(0.45))
-	tw.tween_callback(func() -> void: get_tree().change_scene_to_file("res://scenes/main.tscn"))
+	tw.tween_callback(func() -> void: get_tree().change_scene_to_file(scene))
 
 
 # ---------------------------------------------------------------- le titre
