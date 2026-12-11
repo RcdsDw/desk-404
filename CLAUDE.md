@@ -20,13 +20,13 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   PATH, l'appeler par son chemin complet ; ne lancer Godot que si `/tmp/.X11-unix/X106` existe ; `XDG_RUNTIME_DIR` privé, sinon
   Godot se rabat sur le Wayland de la session (libwayland trouve `wayland-0` même sans `WAYLAND_DISPLAY`).
 - Binaire Godot : `~/Téléchargements/Godot_v4.7.2-stable_linux.x86_64` sur la machine Linux d'origine (pas dans le PATH).
-  **Sur le PC Windows de l'utilisateur (depuis le 11 déc. 2026)**, tout passe par WSL (Ubuntu 22.04, utilisateur `rcds`, sans
+  **Sur le PC Windows de l'utilisateur (depuis le 11 déc. 2026)**, tout passe par WSL (Ubuntu 22.04, sans
   sudo) : Godot Linux `~/godot/Godot_v4.7.2-stable_linux.x86_64`, modèles d'export 4.7.2 installés. Racine privée `~/xroot`
   (Xvfb, Mesa, librsvg, Pillow : `source ~/xroot/xenv.sh`). `~/d404/d404.sh sync <copie> [source]` (copie privée
   `~/d404/<copie>` + import), `test <copie> <scène>`, `suite <copie> [scènes]` (sans scène : la suite complète) ; il imprime
   `code / problèmes / échecs / erreurs` (regarder aussi la colonne erreurs : `problèmes=0` peut cacher une erreur de script).
   Captures : `~/d404/xrun.sh <n° d'écran> <commande>` (Xvfb dans des espaces de noms privés, l'écran de l'utilisateur caché).
-  Sources de ces outils : `C:\Users\33643\desk404-wt\outils\`. Depuis PowerShell, écrire la commande WSL dans un `.sh` et lancer
+  Sources de ces outils : `%USERPROFILE%\desk404-wt\outils\`. Depuis PowerShell, écrire la commande WSL dans un `.sh` et lancer
   `wsl.exe -d Ubuntu -- bash /mnt/c/…/x.sh` (les guillemets et `$` passent mal). Un Godot Windows
   (`desk404-wt\outils\godot-win\`) ne sert qu'aux lancements demandés par l'utilisateur (mesure de fluidité).
 - Importer (cache des `class_name`, obligatoire après avoir ajouté un fichier, un `.wav` ou une scène) : `godot --headless --path . --import`

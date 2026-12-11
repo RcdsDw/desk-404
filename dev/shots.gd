@@ -1,16 +1,23 @@
 extends Node
 ## Prend des captures d'écran de plusieurs états du jeu (outil de dev : OUVRE UNE FENÊTRE, à lancer seulement sur demande).
 
-const OUT := "/tmp/claude-1000/-home-rafael-dev-keematic/be7af56a-57e1-452e-8341-e6a9c0c543d5/scratchpad/shots2/"
-
 var _main: Node
+
+
+## Dossier des captures : la variable d'environnement DESK404_SHOTS, sinon `build/shots/` dans la copie (hors git).
+static func out_dir() -> String:
+	var d := OS.get_environment("DESK404_SHOTS")
+	if d == "":
+		d = ProjectSettings.globalize_path("res://build/shots")
+	DirAccess.make_dir_recursive_absolute(d)
+	return d if d.ends_with("/") else d + "/"
 
 
 func _shot(name: String) -> void:
 	await get_tree().create_timer(0.35).timeout
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
-	img.save_png(OUT + name + ".png")
+	img.save_png(out_dir() + name + ".png")
 	print("capture: ", name, " ", img.get_size())
 
 
