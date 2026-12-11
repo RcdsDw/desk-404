@@ -456,6 +456,8 @@ func overlaps() -> void:
 		"Affinité": Counter.stamp_rect("Affinité ×3.0", Counter.CHAIN_POS, 20),
 		"Restauré": Counter.stamp_rect("Restauré ×10  60s", Counter.BUFF_POS, 18),
 		"Bourse": BoardLettres.RECT,
+		"Fiche": MinigameSigns.rect_of("fiche"),               # signes des mini-jeux (piles de trois feuilles)
+		"Formulaires": MinigameSigns.rect_of("formulaires"),
 	}
 	for k: String in items:
 		var r: Rect2 = items[k]

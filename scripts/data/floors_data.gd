@@ -35,7 +35,7 @@ const FLOORS := [
 	{
 		"short": "2e étage",
 		"name": "Les Tubes Pneumatiques",
-		"desc": "Les âmes arrivent par tube : l'attente entre deux visites est divisée par 2. De temps en temps, une capsule de remerciement tombe du plafond : ouverte à temps, elle vaut une minute de production. Prière de ne pas parler dans le tube.",
+		"desc": "Les âmes arrivent par tube : l'attente entre deux visites est divisée par 2. De temps en temps, une capsule de remerciement tombe du plafond et attend qu'on l'ouvre : une minute de production, et un mot de merci pour le Registre. Prière de ne pas parler dans le tube.",
 		"base_cost": 36000.0,
 		"cost_r": 1.18,
 		"base_prod": 250.0,

@@ -68,11 +68,20 @@ Game.waiting_souls() -> Array[Dictionary]    # copies : emotion, dossier (-1 si 
 Counter.call_waiting(i: int) -> bool         # le joueur choisit l'âme i (elle passe à la prochaine arrivée)
 # signal Game.waiting_changed
 
-# Capsules de remerciement (étage Tubes) : Game décide (2 à 4 min, ÷ capsule_rate), Counter montre et ouvre
-Game.capsule_live: bool                      # une capsule est posée sur le guichet (10 s pour l'ouvrir)
-Game.open_capsule() -> Dictionary            # {ee: BigNum, pn: BigNum} ; {} si aucune capsule
-# signaux Game.capsule_dropped, Game.capsule_missed, Game.capsule_opened(ee, pn). Rien ne tombe pendant un récit
-# (story_reading), quand un écran couvre le guichet (capsule_hold), en pause ni hors ligne.
+# Capsules de remerciement (étage Tubes) : Game décide (2 à 4 min, ÷ capsule_rate), CapsuleTray (enfant de Counter) montre et ouvre
+Game.capsules_waiting: int                   # capsules posées sur le guichet (0 à CAPSULE_WAITING_MAX = 3, sauvegardé) : elles attendent
+Game.open_capsule() -> Dictionary            # {ee, pn: BigNum, word: int, new: bool} ; {} si aucune capsule
+Game.thanks_words: Array[int]                # mots de merci collés au carnet (ThanksData, sauvegardé, gardé à la réincarnation)
+Game.thanks_complete() -> bool               # carnet complet : capsule_value + THANKS_BONUS (0,5), note `thanks_complete`
+# signaux Game.capsule_dropped, Game.capsule_opened(ee, pn). Rien ne tombe pendant un récit (story_reading), quand un
+# écran couvre le guichet (capsule_hold), en pause, hors ligne, ni tant que trois capsules attendent.
+
+# Signes des mini-jeux (Archives : « fiche », Direction : « formulaires ») : au guichet (MinigameSigns, ajouté par Main)
+Game.minigame_signs: Array[String]           # signes en attente, dans l'ordre d'arrivée (SIGN_MAX = 3 de chaque, sauvegardé)
+Game.signs_of(kind: String) -> int
+Game.take_sign(kind: String) -> bool         # le plus ancien de cette sorte s'en va (clic sur la pile : le mini-jeu s'ouvre)
+# un signe toutes les SIGN_EVERY = 15 âmes servies (sign_toward, sauvegardé), les deux sortes en alternance ;
+# signal Game.minigame_signs_changed
 
 # Divers (refonte des boosts)
 Game.is_night() -> bool                      # moment « nuit » du décor (Background.moment_at)
@@ -209,7 +218,8 @@ Plusieurs notes peuvent partager un `trigger` (on affiche d'abord les non vues).
 l'Atelier), `repairs_10`, `repairs_50`, `dossier_1` … `dossier_15` (n-ième dossier restauré), `hidden_branch`, `first_skill`, `combo`,
 `chain`, `market`, `prestige_1`, `prestige_3`, `prestige_10`, `vault_ready` (les 15 dossiers sont restaurés), `ending_door`,
 `ending_director`, `cosmic_1`, `cosmic_3`, `random` (notes d'ambiance tirées de temps en temps ; en prévoir beaucoup),
-`equip_<id>` (premier achat d'une amélioration), `first_capsule` (première capsule de remerciement ouverte), `boosts_refund`
+`equip_<id>` (premier achat d'une amélioration), `first_capsule` (première capsule de remerciement ouverte), `thanks_complete`
+(carnet des mots de merci complet), `boosts_refund`
 (une vieille sauvegarde a été remboursée des boosts retirés, quelques secondes après le chargement).
 Étages : 0 Guichet, 1 Tri Magnétique, 2 Atelier, 3 Tubes Pneumatiques, 4 Archives, 5 Rêves Oubliés, 6 Amours Manquées, 7 Direction.
 

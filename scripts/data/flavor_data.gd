@@ -94,7 +94,7 @@ const FLOORS := [
 	},
 	{
 	 "name": "Les Tubes Pneumatiques, pshhh",
-	 "desc": "Les âmes arrivent par tube, deux fois plus vite. Parfois, une capsule de remerciement tombe du plafond : ouverte à temps, elle vaut une minute de production. Prière de ne pas parler dans le tube."
+	 "desc": "Les âmes arrivent par tube, deux fois plus vite. Parfois, une capsule de remerciement tombe du plafond et attend qu'on l'ouvre : une minute de production et un mot de merci pour le Registre. Prière de ne pas parler dans le tube."
 	},
 	{
 	 "name": "Archives, rayon poussière",

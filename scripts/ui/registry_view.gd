@@ -251,13 +251,19 @@ func _word_scroll(idx: int) -> float:
 	return clampf(word_rect(idx).position.y - 60.0, 0.0, maxf(0.0, words_height() - (size.y - LIST_TOP)))
 
 
-## Phrase d'en-tête du carnet, selon qu'il est vide, en cours ou complet.
+## Phrases d'en-tête du carnet : vide, en cours, complet (à côté du tampon « Collection complète »).
+const WORDS_HEADS := [
+	"Aucun mot pour l'instant. Chaque capsule des Tubes en apporte un.",
+	"Un mot par capsule ouverte, collé à sa place.",
+	"Carnet complet : chaque capsule vaut une demi-minute de production de plus.",
+]
+const WORDS_STAMP := "Collection complète"
+
+
 static func words_head() -> String:
 	if Game.thanks_words.is_empty():
-		return "Aucun mot pour l'instant. Chaque capsule des Tubes en apporte un."
-	if Game.thanks_complete():
-		return "Carnet complet : chaque capsule vaut une demi-minute de production de plus."
-	return "Un mot par capsule ouverte, collé à sa place."
+		return WORDS_HEADS[0]
+	return WORDS_HEADS[2] if Game.thanks_complete() else WORDS_HEADS[1]
 
 
 func _draw_words(y: float) -> float:
@@ -266,7 +272,7 @@ func _draw_words(y: float) -> float:
 	Sketch.text(self, words_head(), Vector2(0.0, y + 26.0), 19, Access.soft_col)
 	if Game.thanks_complete():
 		var red: Color = Access.alert_col if Access.high_contrast else Sketch.STAMP
-		Sketch.stamp(self, "Collection complète", Vector2(size.x - 124.0, y + 21.0), 18, red, -0.06)
+		Sketch.stamp(self, WORDS_STAMP, Vector2(size.x - 124.0, y + 21.0), 18, red, -0.06)
 	elif not have.is_empty():
 		draw_string(Ui.hand, Vector2(size.x - 214.0, y + 28.0), "%d sur %d" % [have.size(), total], HORIZONTAL_ALIGNMENT_RIGHT, 200.0, 24, Access.soft_col)
 	for i in total:

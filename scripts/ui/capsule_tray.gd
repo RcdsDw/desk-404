@@ -289,6 +289,14 @@ static func word_lines(text: String) -> PackedStringArray:
 	return Typewriter.wrap(Ui.hand, text, WORD_FS, SLIP_W - 2.0 * SLIP_PAD)
 
 
+## L'en-tête du petit bleu tient sur sa ligne : le gain à gauche, le compte du carnet (« 17 sur 40 ») à droite.
+static func head_fits(gain: String, note: String) -> bool:
+	var w := CurrencyIcons.width(gain, GAIN_FS)
+	if note != "":
+		w += Ui.hand.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, NOTE_FS).x + 12.0
+	return w <= SLIP_W - 2.0 * SLIP_PAD
+
+
 ## Le bleu pâle des pneumatiques : le petit bleu au guichet, et ceux collés au carnet du Registre.
 static func slip_paper() -> Color:
 	return Sketch.DUST_BLUE.lightened(0.78).lerp(Sketch.CREAM, 0.25)
@@ -334,6 +342,8 @@ class _Slip extends Control:
 		from_text = "— %s" % w["from"]
 		var inner := CapsuleTray.SLIP_W - 2.0 * CapsuleTray.SLIP_PAD
 		from_fs = Sketch.fit_size(Ui.body, from_text, CapsuleTray.FROM_FS, inner, 12)
+		if not CapsuleTray.head_fits(gain, note):
+			note = ""   # gain énorme (Poussière comprise) : le compte du carnet cède la place
 		size = Vector2(CapsuleTray.SLIP_W, CapsuleTray.slip_height(lines.size()))
 		pivot_offset = Vector2(size.x * 0.5, size.y)   # il sort de la capsule par le bas
 		mouse_filter = Control.MOUSE_FILTER_STOP
