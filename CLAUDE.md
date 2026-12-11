@@ -202,11 +202,11 @@ V3 de `sketch.gd` : trait propre, ombre violette douce. Ton des textes : humour 
   (`Audio.voice_sample`). Écran ou feuille qu'on range (écrans, Statistiques, registre des parties, fiche de dossier,
   ouverture, pages de la fin, bande-annonce passées) : `paper`. Âme appelée au tableau de la Bourse : `craie`. Papillon
   attrapé, repris par sa lampe (plus vif) ou envolé dehors (plus grave) : `papillon` (et `ting` au départ, comme la fin
-  des autres mini-jeux). Lampe de l'écran titre : `squeak`,
-  comme le décor du bureau. Fragment de l'Atelier reposé ailleurs qu'à sa place : `pick`, plus sourd. Pas d'autre son au survol que celui des boutons papier ; rien d'automatique à l'écran titre.
-  `registre_replie` et `registre_ouvre` : la colonne de droite qui glisse hors de l'écran et revient (carton qui frotte,
-  puis se pose). Tous chargés au lancement (`Audio.SFX_NAMES`) ; `Audio.sfx_count` et `Audio.sfx_last` relèvent les
-  lectures (tests).
+  des autres mini-jeux). Lampe de l'écran titre : `squeak`, comme le décor du bureau. Fragment de l'Atelier reposé
+  ailleurs qu'à sa place : `pick`, plus sourd. Pas d'autre son au survol que celui des boutons papier ; rien
+  d'automatique à l'écran titre. `registre_replie` et `registre_ouvre` : la colonne de droite qui glisse hors de
+  l'écran et revient (carton qui frotte, puis se pose). Tous chargés au lancement (`Audio.SFX_NAMES`) ;
+  `Audio.sfx_count` et `Audio.sfx_last` relèvent les lectures (tests).
 - Curiosité trouvée, la première fois seulement : carillon `egg`, petit pouf de papiers `confettis` et une gerbe de 40
   confettis de papier (`Confettis` : rondelles de perforatrice et languettes, ocre, vert tendre, bleu poussière, sarcelle,
   lilas et brique mêlés à la crème) tirée du point trouvé, derrière la bulle, 1 à 1,5 s, puis le nœud se libère. Un seul
