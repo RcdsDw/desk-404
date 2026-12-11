@@ -67,6 +67,55 @@ func _watch_badge(badge: Control, dur: float) -> Dictionary:
 	return {"starts": starts, "top": top, "calm": calm}
 
 
+## Le rectangle vraiment dessiné (alpha > 0,5) de l'image `path` posée dans `cell` (pixels du jeu) ; `from_x` : seulement
+## ses colonnes à droite de cette abscisse. Rect2() si rien n'y est dessiné.
+static func _drawn_px(path: String, cell: Rect2, from_x: float = -INF) -> Rect2:
+	var img := Image.load_from_file(path)
+	if img == null or img.is_empty():
+		return Rect2()
+	img.convert(Image.FORMAT_RGBA8)
+	var w := img.get_width()
+	var h := img.get_height()
+	var a := img.get_data()
+	var k := cell.size / Vector2(w, h)
+	var x0 := 0 if from_x == -INF else clampi(ceili((from_x - cell.position.x) / k.x), 0, w)
+	var left := -1
+	var right := -1
+	var top := -1
+	var bottom := -1
+	for x in range(x0, w):
+		for y in h:
+			if a[(y * w + x) * 4 + 3] > 127:
+				left = x
+				break
+		if left >= 0:
+			break
+	if left < 0:
+		return Rect2()
+	for x in range(w - 1, left - 1, -1):
+		for y in h:
+			if a[(y * w + x) * 4 + 3] > 127:
+				right = x
+				break
+		if right >= 0:
+			break
+	for y in h:
+		for x in range(left, right + 1):
+			if a[(y * w + x) * 4 + 3] > 127:
+				top = y
+				break
+		if top >= 0:
+			break
+	for y in range(h - 1, top - 1, -1):
+		for x in range(left, right + 1):
+			if a[(y * w + x) * 4 + 3] > 127:
+				bottom = y
+				break
+		if bottom >= 0:
+			break
+	return Rect2(cell.position + Vector2(left, top) * k, Vector2(right + 1 - left, bottom + 1 - top) * k)
+
+
 ## Gains qui s'envolent de l'objet du bureau (textes posés par le guichet juste au-dessus de lui).
 static func _desk_floats(counter: Counter) -> int:
 	var n := 0
@@ -110,6 +159,28 @@ func _desk_checks(main: Node, counter: Counter, desk: DeskBrokenItem) -> void:
 		if zone.intersects(keep[k] as Rect2):
 			hidden += " " + k
 	_check("il ne cache rien du bureau", hidden == "", "%s :%s" % [zone, hidden])
+	# décalé à droite (A-DECIDER 10, 11 déc. 2026) : au pixel vraiment dessiné, quel que soit l'objet brisé, le pot de
+	# colle de l'Atelier (la marque de l'étage, le même à ses quatre paliers) se voit entier à sa gauche, et l'objet ne
+	# passe ni sur les papiers ni sur le remplissage de la jauge de l'âme
+	var pot := _drawn_px(FloorMarksData.DIR + "atelier_1.png", FloorMarks.rect_of("atelier", 1))
+	var fill := Rect2(Counter.SPIRIT_REST + counter.spirit.gauge_pos + Vector2(2.0, 2.0), SpiritView.GAUGE_SIZE - Vector2(4.0, 4.0))
+	var ids: Array[int] = []
+	for i in ItemsData.ITEMS.size():
+		ids.append(i)
+	for i in range(100, 115):
+		ids.append(i)
+	var bad := ""
+	var tightest := INF
+	for id: int in ids:
+		var path := "res://art/objets/%03d_b.png" % id
+		var used := _drawn_px(path, img)
+		var top := _drawn_px(path, img, fill.position.x)   # le haut du dessin, au-dessus de la jauge seulement
+		tightest = minf(tightest, used.position.x - pot.end.x)
+		if used.size.x <= 0.0 or used.position.x < pot.end.x or used.end.x > 420.0 \
+				or (top.size.x > 0.0 and top.position.y < fill.end.y):
+			bad += " %03d" % id
+	_check("le pot de colle de l'Atelier se voit entier à côté de chaque objet brisé (%d), ni papiers ni jauge cachés"
+			% ids.size(), pot.size.x > 0.0 and bad == "", "pot %s, écart le plus serré %.1f px :%s" % [pot, tightest, bad])
 	var feet: Vector2 = DecorData.SOUL_FIT_LAYOUT["rest"] + DecorData.SOUL_FIT_LAYOUT["feet"]
 	_check("ni l'âme : il est sous ses pieds, sur le plateau", img.position.y > feet.y and img.end.y <= 431.0, str(img))
 	_check("teinté à l'heure de la pièce", view.self_modulate.is_equal_approx(Background.room_tint))

@@ -242,8 +242,8 @@ d'avoir assez de Poussière, et que tu refermes l'Atelier : il ne te prend ni la
 agit : elle consomme de la Poussière de nostalgie (`repair_pn_rate`) ; si la Poussière manque, recollage au quart de vitesse sans
 consommation. À la fin : gain de Poussière, buff de production (×2 pendant 20 s, ×3 pendant 30 s avec Catharsis). Indicateur « À RÉPARER »
 sur le bouton Atelier tant qu'un objet attend : un battement de 0,6 s toutes les 4 s, aucun en mouvements réduits. L'objet brisé
-attend aussi **sur le bureau** (`DeskBrokenItem`, une ItemView de 56 px posée sur la ligne de sol `SPOT` (376, 422), teintée à
-l'heure de la pièce) : un clic l'ouvre à l'Atelier ; réparé, il reparaît entier et sa prime s'envole (pas par-dessus un écran
+attend aussi **sur le bureau** (`DeskBrokenItem`, une ItemView de 52 px posée sur la ligne de sol `SPOT` (394, 422), à droite
+du pot de colle de l'Atelier qui se voit entier, teintée à l'heure de la pièce) : un clic l'ouvre à l'Atelier ; réparé, il reparaît entier et sa prime s'envole (pas par-dessus un écran
 ouvert) ; annulé (prestige), il s'efface. Gestes : recoudre = **suivre la déchirure** (une déchirure irrégulière par objet,
 qui se referme derrière l'aiguille), défroisser = le fer ; l'or reste sur l'objet recollé. **Réparer à la main paie** : la
 prime du mini-jeu (`minigame_reward("reparation", q)`, §5), le stagiaire assembleur ne compte pas.
