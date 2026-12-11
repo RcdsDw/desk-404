@@ -268,7 +268,7 @@ func _draw_stamps() -> void:
 	for i: int in DossiersData.DOSSIERS.size():
 		if _done(i):
 			var r: Rect2 = _card_rect(i)
-			Sketch.stamp(_stamps, "RESTAURÉ", Vector2(r.position.x + r.size.x * 0.5, r.position.y + 88.0), 16, Access.alert_col, -0.1)
+			Sketch.stamp(_stamps, "RESTAURÉ", Vector2(r.position.x + r.size.x * 0.5, r.position.y + 88.0), 16, Access.stamp_col, -0.1)
 
 
 func _draw_detail(d: Dictionary) -> void:
@@ -283,7 +283,7 @@ func _draw_detail(d: Dictionary) -> void:
 	var emo: Dictionary = ItemsData.EMOTIONS[int(d["emotion"])]
 	Sketch.circle(self, Vector2(x + 8, y + 122), 7.0, Color(emo["color"]), Sketch.INK_SOFT, 1.5, 5.0)
 	Sketch.text(self, "Émotion : %s" % str(emo["name"]), Vector2(x + 24, y + 128), 17, Access.ink_col)
-	Sketch.stamp(self, "RESTAURÉ", Vector2(p.end.x - 100.0, y + 160), 14, Access.alert_col, -0.1)
+	Sketch.stamp(self, "RESTAURÉ", Vector2(p.end.x - 100.0, y + 160), 14, Access.stamp_col, -0.1)
 	Sketch.line(self, Vector2(x, y + 146), Vector2(p.end.x - 28.0, y + 146), Sketch.INK_SOFT, 1.5, 9.0)
 	var bonus_rect := Rect2(x, p.end.y - 78.0, p.size.x - 200.0, 58.0)
 	Sketch.rrect(self, bonus_rect, 6.0, Access.paper(Sketch.PAPER), Sketch.INK_SOFT, Access.line_w(1.8), 31.0, false)

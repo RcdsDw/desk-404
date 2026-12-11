@@ -214,7 +214,7 @@ func _paint_found() -> void:
 	var card := Rect2(r.position.x + 10.0, r.position.y - lift - 10.0, r.size.x - 20.0, 64.0)
 	Sketch.rrect(self, card, 4.0, Sketch.WHITE, Sketch.INK, Access.line_w(2.0), 480.0, false)
 	Sketch.text_fit(self, target_name, card.position.x + card.size.x * 0.5, card.position.y + 26.0, 18, card.size.x - 12.0, Access.ink_col, Ui.title)
-	Sketch.stamp(self, "Trouvée", card.position + Vector2(card.size.x * 0.5, 46.0), 15, Sketch.STAMP, -0.1)
+	Sketch.stamp(self, "Trouvée", card.position + Vector2(card.size.x * 0.5, 46.0), 15, Access.stamp_col, -0.1)
 
 
 func _paint_result() -> void:

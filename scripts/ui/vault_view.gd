@@ -96,7 +96,7 @@ func _draw() -> void:
 	Sketch.circle(self, c, 12.0, Sketch.GOLD if ready else Sketch.STONE.darkened(0.25), ink, 2.5, 153.0)
 	Sketch.rrect(self, Rect2(door.end.x - 54.0, door.position.y + 120.0, 30.0, 70.0), 8.0, Sketch.WOOD_DARK, ink, 2.5, 154.0)
 	if not ready:
-		Sketch.stamp(self, "SCELLÉ", Vector2(c.x, door.end.y - 26.0), 22, Access.alert_col, -0.06)
+		Sketch.stamp(self, "SCELLÉ", Vector2(c.x, door.end.y - 26.0), 22, Access.stamp_col, -0.06)
 
 	# état
 	var msg := ""

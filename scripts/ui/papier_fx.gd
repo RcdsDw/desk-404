@@ -1,19 +1,19 @@
 class_name PapierFx
 extends Control
-## Les coups de tampon de la colonne « papier » (Ui.papier), posés sur une rangée : à l'achat, le tampon de la variante
-## s'abat sur le bouton (PAYÉ, ACCORDÉ, VISÉ ; SOLDÉ, COMPLET, CLASSÉ pour la dernière amélioration) ; quand un
+## Les coups de tampon de la colonne « papier » (Ui.papier), posés sur une rangée, au rouge des tampons
+## (Access.stamp_col). Plus de coup de tampon à chaque achat (11 déc. 2026) : quand on achète le dernier niveau d'une
+## amélioration, CLASSÉ s'abat à la place du bouton et y reste (la rangée le reprend tel quel : PapierRows) ; quand un
 ## étage passe un palier, « PALIER ×… » s'abat sur le nom, sauf si la ligne porte déjà le sien (FloorTier, sur main :
-## c'est lui qui le pose, dans la même langue). C'est le geste du tampon CLASSÉ de la fiche d'âme (Sketch.stamp_blow) :
-## mouvements réduits, il est posé d'un coup. Calque à part (la rangée d'étage, elle, est cuite en texture) : il ne se
-## redessine que pendant un coup.
+## c'est lui qui le pose). C'est le geste du tampon CLASSÉ de la fiche d'âme (Sketch.stamp_blow) : mouvements réduits,
+## il est posé d'un coup. Calque à part (la rangée d'étage, elle, est cuite en texture) : il ne se redessine que pendant
+## un coup.
 
-const PAID_T := 0.9     # durée d'un coup d'achat (s)
+const LAND_T := 0.45    # CLASSÉ : il s'abat (0,2 s), se pose, puis la rangée le garde à sa place
 const TIER_T := 1.6     # durée du coup de palier (s)
-const FS := 24          # coup d'achat : un grand tampon (24 px, grand texte au sens WCAG : il se lit sur l'ocre, même la nuit)
 
 var _row: Control
 var _is_floor: bool = true
-var _blows: Array = []   # [mot, centre, taille, angle, instant du coup, durée]
+var _blows: Array = []   # [mot, centre, taille, angle, instant du coup, durée, reste posé]
 var _last_lvl: int = 0
 var _clock: float = 0.0
 var _row_has_tier: bool = false   # la ligne pose déjà le tampon du palier (FloorTier)
@@ -42,7 +42,6 @@ func _on_floor_bought(i: int) -> void:
 	if i != fr.index:
 		return
 	var lvl := Game.levels[i]
-	blow(Papier.word("paid"), FloorRow.BTN.get_center(), FS, PAID_T)
 	var crossed := floori(lvl / float(FloorsData.TIER_SIZE)) - floori(maxi(_last_lvl, 0) / float(FloorsData.TIER_SIZE))
 	if crossed > 0 and not _row_has_tier:
 		blow(Papier.tier_word(crossed), PapierRows.TIER_BLOW, 20, TIER_T)
@@ -54,17 +53,23 @@ func row_has_tier() -> bool:
 	return _row_has_tier
 
 
+## Le dernier niveau d'une amélioration : CLASSÉ s'abat à la place du bouton, là où la rangée le gardera.
 func _on_upgrade_bought(id: String) -> void:
 	var data := EquipmentData.by_id(id)
-	var maxed := not data.is_empty() and Game.equip_level(id) >= int(data["max_level"])
-	blow(Papier.word("max" if maxed else "paid"), UpgradeRow.BTN.get_center(), 20 if maxed else FS, PAID_T)
+	if data.is_empty() or Game.equip_level(id) < int(data["max_level"]):
+		return
+	blow(Papier.word("max"), UpgradeRow.BTN.get_center(), PapierRows.MAX_FS, LAND_T, PapierRows.MAX_ANGLE, true)
+	Audio.sfx("stamp")
 
 
-## Un coup de tampon `s` centré en `c` (repère de la rangée), qui reste `dur` secondes.
-func blow(s: String, c: Vector2, fs: int, dur: float) -> void:
-	_blows.append([s, c, fs, -0.12, _clock, dur])
+## Un coup de tampon `s` centré en `c` (repère de la rangée), qui reste `dur` secondes, penché de `angle`. `lands` : il
+## reste posé, sans s'effacer, et la rangée le reprend à la fin du coup (elle est redessinée).
+func blow(s: String, c: Vector2, fs: int, dur: float, angle: float = -0.12, lands: bool = false) -> void:
+	_blows.append([s, c, fs, angle, _clock, dur, lands])
 	set_process(true)
 	queue_redraw()
+	if lands and is_instance_valid(_row):
+		_row.queue_redraw()   # la rangée retire son tampon posé tant que le coup tombe
 
 
 ## Coups en cours (tests).
@@ -72,13 +77,34 @@ func active() -> int:
 	return _blows.size()
 
 
+## Vrai pendant un coup qui reste posé (CLASSÉ) : la rangée ne dessine pas encore le sien.
+func landing() -> bool:
+	for b: Array in _blows:
+		if bool(b[6]):
+			return true
+	return false
+
+
+## Vrai si la rangée `row` porte un calque PapierFx dont un coup est en train de se poser.
+static func landing_on(row: Node) -> bool:
+	for n: Node in row.get_children():
+		if n is PapierFx:
+			return (n as PapierFx).landing()
+	return false
+
+
 func _process(delta: float) -> void:
 	_clock += delta
 	var alive: Array = []
+	var landed := false
 	for b: Array in _blows:
 		if _clock - float(b[4]) < float(b[5]):
 			alive.append(b)
+		elif bool(b[6]):
+			landed = true
 	_blows = alive
+	if landed and is_instance_valid(_row):
+		_row.queue_redraw()   # la rangée reprend le tampon posé, au même endroit, à la même image
 	if _blows.is_empty():
 		set_process(false)
 	queue_redraw()
@@ -87,4 +113,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	for b: Array in _blows:
 		var age := _clock - float(b[4])
-		Sketch.stamp_blow(self, String(b[0]), b[1], int(b[2]), Papier.stamp_ink(), float(b[3]), age, float(b[5]) - age)
+		var left := float(b[5]) - age
+		if bool(b[6]):
+			left = maxf(left, 1.0)   # il reste posé : pas de fondu de sortie
+		Sketch.stamp_blow(self, String(b[0]), b[1], int(b[2]), Access.stamp_col, float(b[3]), age, left)

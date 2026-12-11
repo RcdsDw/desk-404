@@ -1302,7 +1302,7 @@ func _draw_sparkles() -> void:
 func _stamp_plate(word: String, center: Vector2, fs: int, a: float, tilt: float, zoom: float) -> void:
 	var w := Ui.title.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 22.0
 	var h := fs + 14.0
-	var col := Color(Access.alert_col, 0.92 * a)
+	var col := Color(Access.stamp_col, 0.92 * a)
 	_fx.draw_set_transform(center, tilt, Vector2(zoom, zoom))
 	Sketch.rrect(_fx, Rect2(-w * 0.5, -h * 0.5, w, h), 5.0, Sketch.CLEAR, Color(Sketch.CREAM, 0.7 * a), 6.0, 61.0)
 	Sketch.rrect(_fx, Rect2(-w * 0.5, -h * 0.5, w, h), 5.0, Sketch.CLEAR, col, 3.0, 61.0)

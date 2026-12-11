@@ -2,15 +2,17 @@ class_name PapierRows
 extends RefCounted
 ## Les rangées de la colonne « papier et tampons » (Ui.papier) : étages (FloorRow) et améliorations (UpgradeRow).
 ## Mêmes tailles, même zone de clic (FloorRow.BTN, UpgradeRow.BTN), mêmes textes et mêmes zones d'icône (production et
-## coût : `_hits`) que les rangées d'aujourd'hui ; seuls le papier et la façon de dire les états changent.
-##  (a) registre agrafé : une écriture du registre, un filet dessous ; « Niv. » et la production en colonnes alignées
-##      d'une rangée à l'autre ; bon de caisse ocre à perforation ; tampons posés librement sur la ligne ;
+## coût : `_hits`) que les rangées d'avant ; seuls le papier et la façon de dire les états changent.
+##  (a) registre agrafé, la colonne du jeu : une écriture du registre, un filet dessous ; « Niv. » et la production en
+##      colonnes alignées d'une rangée à l'autre ; bon de caisse ocre à perforation ;
 ##  (b) fiche bristol : une fiche par étage, à peine de travers, filet lilas d'en-tête et lignes bleu pâle, étiquette ocre
 ##      à œillet ;
-##  (c) formulaire : une rubrique encadrée, le niveau dans sa case, un cadre de visa où tombent les tampons d'un étage pas
-##      encore ouvert (nouveau, fermé), la case ocre d'achat.
-## Les paliers (main, 11 déc.) : l'annotation du prochain (FloorTier, à l'encre violette, à la main) garde sa place à
-## droite du nom court (TIER_NOTE) ; son coup de tampon s'abat sur le nom quand on le franchit.
+##  (c) formulaire : une rubrique encadrée, le niveau dans sa case, la case ocre d'achat.
+## Les états se lisent sans tampon (11 déc. 2026) : un étage verrouillé le dit en toutes lettres, un étage ou une
+## amélioration trop chers ont un bouton de papier terne écrit à l'encre délavée. Un seul tampon : CLASSÉ, à la place du
+## bouton d'une amélioration au maximum, au rouge des tampons (Access.stamp_col).
+## Les paliers (main, 11 déc.) : l'annotation du prochain (FloorTier, à la main) garde sa place à droite du nom court
+## (TIER_NOTE) ; son coup de tampon s'abat sur le nom quand on le franchit.
 ## Tout reste dans le rect de la rangée (la rangée d'étage est cuite en texture en rendu logiciel).
 
 const NAME_X := 16.0
@@ -21,20 +23,10 @@ const LVL_BOX := Rect2(52.0, 80.0, 44.0, 22.0)   # (c) la case du niveau
 ## La place de l'annotation du prochain palier (« ×1,3 au niv. 20 », FloorTier, enfant de la ligne sur main depuis le
 ## 11 déc.) : à droite du nom court, finie à x 210. Rien d'autre n'y est dessiné (dev/text_fit_test).
 const TIER_NOTE := Rect2(118.0, 6.0, 92.0, 28.0)
-const NEW_AT := Vector2(298.0, 22.0)            # (a, b) tampon NOUVEAU d'un étage
-const LOCK_AT := Vector2(290.0, 30.0)           # (a, b) tampon d'un étage verrouillé
 const SKULL_X := 262.0      # premier stagiaire (à gauche : l'annotation du palier)
-const VISA := Rect2(262.0, 6.0, 96.0, 25.0)     # (c) cadre de visa d'un étage pas encore ouvert (NOUVEAU, FERMÉ)
 const TIER_BLOW := Vector2(112.0, 58.0)         # coup de tampon d'un palier franchi, sur le nom (comme FloorTier)
-const UP_NEW_LEFT := 209.0  # tampon NOUVEAU d'une amélioration : au-dessus du bouton, calé à gauche (à droite : le niveau)
-const UP_NEW_Y := 13.0
-const STAMP_FS := 14        # tampons d'état d'une rangée (jamais sous 14 px)
-
-
-## Centre du tampon NOUVEAU d'une amélioration.
-static func up_new_center(variant: String) -> Vector2:
-	var w := Papier.stamp_rect(Papier.word("new", variant), Vector2.ZERO, STAMP_FS).size.x
-	return Vector2(UP_NEW_LEFT + w * 0.5, UP_NEW_Y)
+const MAX_FS := 20          # le tampon CLASSÉ d'une amélioration au maximum, centré sur la place du bouton
+const MAX_ANGLE := -0.1
 
 
 ## Texte du niveau d'une amélioration, au-dessus du bouton, aligné à droite.
@@ -67,15 +59,12 @@ static func paint_floor(row: FloorRow, ci: CanvasItem) -> void:
 		var y0 := 52.0 if vv == "c" else 44.0
 		Sketch.title(ci, "Étage verrouillé", Vector2(NAME_X, y0), 19, soft)
 		Sketch.text(ci, "Requiert : %s niv. 1" % prev["short"], Vector2(NAME_X, y0 + 28.0), 17, soft)
-		_floor_state(ci, vv, "locked")
 		return
 
 	var lvl := Game.levels[i]
 	var count := Game.buy_count(i)
 	var cost := Game.floor_cost(i, count)
 	var afford := Game.ee.gte(cost)
-	if vv == "c" and lvl == 0:
-		Papier.dashed_rect(ci.get_canvas_item(), VISA, Color(Sketch.INK, 0.55), 1.1)   # le visa attend son tampon
 	Sketch.text(ci, data["short"], Vector2(NAME_X, 24.0 if vv == "c" else 26.0), 15, soft)
 	ci.draw_multiline_string(Ui.title, Vector2(NAME_X, 52.0 if vv == "c" else 48.0), data["name"], HORIZONTAL_ALIGNMENT_LEFT, NAME_W, 16, 2, ink)
 	var prod := Game.floor_prod(i).mul_f(Game.extra_mult())
@@ -97,11 +86,8 @@ static func paint_floor(row: FloorRow, ci: CanvasItem) -> void:
 		var u := clampf((t - k * FloorRow.WAVE_STEP) / FloorRow.WAVE_HOP, 0.0, 1.0)
 		InternArt.draw_mini(ci, Vector2(SKULL_X + k * 20.0, sy + 2.0 - 8.0 * sin(PI * u) * (1.0 - 0.45 * u)), k)
 
-	# état : NOUVEAU tant que l'étage n'a aucun niveau. Le palier, lui, est dit par l'annotation du prochain et par son
-	# coup de tampon quand on le franchit (FloorTier sur main ; PapierFx sinon).
-	if lvl == 0:
-		_floor_state(ci, vv, "new")
-
+	# aucun tampon d'état : le palier est dit par l'annotation du prochain et par son coup de tampon quand on le franchit
+	# (FloorTier sur main ; PapierFx sinon)
 	buy_button(ci, vv, FloorRow.BTN, afford, row._hover_t if afford else 0.0, 50.0 + i)
 	var label := ("Acheter ×%d" % count) if Game.buy_amount > 0 else ("Max ×%d" % count)
 	buy_text(ci, vv, FloorRow.BTN, label, "{ee} %s" % cost.format(), afford, 17, 17, 22.0, 43.0, row._hits)
@@ -126,23 +112,7 @@ static func _floor_paper(ci: CanvasItem, vv: String, i: int, unlocked: bool) -> 
 			Sketch.rrect(ci, r, 2.0, Papier.paper(), Sketch.INK, Access.line_w(1.4), 40.0 + i, false)
 			ci.draw_line(Vector2(r.position.x, 33.5), Vector2(r.end.x, 33.5), Color(Sketch.INK, 0.5), 1.0, true)
 			if not unlocked:
-				Papier.dashed_rect(ci.get_canvas_item(), VISA, Color(Sketch.INK, 0.55), 1.1)   # le visa du tampon FERMÉ
 				_hatch(ci, FloorRow.BTN)   # la case d'achat est barrée : rien à remplir
-
-
-## Tampon d'état d'un étage : `state` = "locked" ou "new" ; dans le cadre de visa en « c ».
-static func _floor_state(ci: CanvasItem, vv: String, state: String) -> void:
-	var col := Papier.stamp_ink()
-	if vv == "c":
-		Sketch.stamp(ci, Papier.word(state, vv), VISA.get_center() + Vector2(0.0, 0.5), STAMP_FS, col, -0.05)
-		return
-	if state == "locked":
-		if vv == "a":
-			Sketch.stamp(ci, Papier.word("locked", vv), LOCK_AT, 16, col, -0.08)
-		else:
-			Sketch.stamp(ci, Papier.word("locked", vv), LOCK_AT + Vector2(2.0, 0.0), 18, col, -0.14)
-	else:
-		Sketch.stamp(ci, Papier.word("new", vv), NEW_AT, 15, col, -0.08 if vv == "a" else 0.1)
 
 
 ## Fiche bristol (b) dans `r`, à peine de travers (l'angle dépend du rang `k`) ; le texte, lui, reste droit.
@@ -198,6 +168,12 @@ static func buy_button(ci: CanvasItem, vv: String, btn: Rect2, afford: bool, hov
 			ci.draw_rect(btn.grow(-3.5), Sketch.INK, false, w * 0.8)
 
 
+## Encre du libellé et du prix du bouton d'achat : encre foncée sur l'ocre ; trop cher, encre délavée sur le papier terne
+## (ni brique ni tampon : ce n'est pas une faute).
+static func btn_text_ink(afford: bool) -> Color:
+	return Papier.btn_ink() if afford else Access.soft_col
+
+
 ## Contour de l'étiquette à œillet (b) : pointe à gauche, coins coupés.
 static func tag_pts(r: Rect2) -> PackedVector2Array:
 	var c := r.get_center().y
@@ -206,17 +182,15 @@ static func tag_pts(r: Rect2) -> PackedVector2Array:
 		Vector2(r.end.x, r.end.y), Vector2(r.position.x + 16.0, r.end.y), Vector2(r.position.x, c + 9.0)])
 
 
-## Les deux lignes du bouton : « Acheter ×N » (ou, trop cher, le petit tampon brun de la variante) puis le prix, en
-## encre (abordable) ou en brique sombre. Le prix ajoute sa zone d'icône à `hits`.
+## Les deux lignes du bouton : « Acheter ×N » puis le prix, à l'encre de `btn_text_ink` (plus pâle quand c'est trop
+## cher). Le prix ajoute sa zone d'icône à `hits`.
 static func buy_text(ci: CanvasItem, vv: String, btn: Rect2, label: String, price: String, afford: bool, fs_label: int, fs_price: int, base_label: float, base_price: float, hits: Array) -> void:
 	var box := text_box(vv, btn)
 	var cx := box.get_center().x
 	var mw := box.size.x - 6.0
-	if afford:
-		Sketch.text_fit(ci, label, cx, btn.position.y + base_label, fs_label, mw, Papier.btn_ink())
-	else:
-		Sketch.stamp(ci, Papier.word("poor", vv), Vector2(cx, btn.position.y + base_label - 5.0), STAMP_FS, Papier.poor_ink(), -0.04)
-	CurrencyIcons.text_fit(ci, price, cx, btn.position.y + base_price, fs_price, mw, Papier.btn_ink() if afford else Access.alert_col, null, hits)
+	var col := btn_text_ink(afford)
+	Sketch.text_fit(ci, label, cx, btn.position.y + base_label, fs_label, mw, col)
+	CurrencyIcons.text_fit(ci, price, cx, btn.position.y + base_price, fs_price, mw, col, null, hits)
 
 
 # --- Améliorations -----------------------------------------------------------------------------------------------------
@@ -253,11 +227,9 @@ static func paint_upgrade(row: UpgradeRow) -> void:
 		row.draw_string(Ui.body, Vector2(14.0, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, UpgradeRow.DESC_FS, soft)
 		y += UpgradeRow.LINE
 
-	# le niveau, au-dessus du bouton : « 2 / 8 » écrit, et des bâtons (a) ou des cases cochées (c)
+	# le niveau, au-dessus du bouton : « 2 / 8 » écrit, et des bâtons (a) ou des cases cochées (c), dès le niveau 0
 	Sketch.text(row, up_level_text(vv, lvl, max_lvl), Vector2(btn.end.x - 70.0, 22.0), 15, soft, HORIZONTAL_ALIGNMENT_RIGHT, 70.0)
-	if lvl == 0:
-		Sketch.stamp(row, Papier.word("new", vv), up_new_center(vv), STAMP_FS, Papier.stamp_ink(), 0.07 if vv == "b" else -0.06)
-	elif vv == "a":
+	if vv == "a":
 		_tallies(row, Vector2(btn.position.x + 4.0, 9.0), lvl, max_lvl)
 	elif vv == "c":
 		for k in max_lvl:
@@ -266,8 +238,9 @@ static func paint_upgrade(row: UpgradeRow) -> void:
 			if k < lvl:
 				Papier.cross(row.get_canvas_item(), cell.grow(2.0), Access.accent_col, 1.8)
 	if maxed:
-		# plus de bouton : le tampon de la variante, en grand, à sa place
-		Sketch.stamp(row, Papier.word("max", vv), btn.get_center(), 20, Papier.stamp_ink(), -0.1)
+		# plus de bouton : CLASSÉ, en grand, à sa place (pendant qu'il s'abat, c'est le coup de PapierFx qui le montre)
+		if not PapierFx.landing_on(row):
+			Sketch.stamp(row, Papier.word("max"), btn.get_center(), MAX_FS, Access.stamp_col, MAX_ANGLE)
 		return
 	var can := Game.can_buy_equip(row.id)
 	buy_button(row, vv, btn, can, row._hover_t if can else 0.0, 90.0 + float(row.id.hash() % 20))

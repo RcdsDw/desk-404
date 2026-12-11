@@ -2,7 +2,7 @@ class_name FloorTier
 extends Control
 ## Paliers d'un étage (11 déc. 2026, au lieu du doublement caché tous les 25 niveaux) : tous les FloorsData.TIER_SIZE
 ## niveaux, la production de l'étage est multipliée par FloorsData.TIER_MULT. Sur la ligne d'étage, une annotation dit le
-## prochain palier et ce qu'il donne (« ×1,3 au niv. 20 ») ; quand on l'atteint, un coup de tampon violet s'abat sur le nom
+## prochain palier et ce qu'il donne (« ×1,3 au niv. 20 ») ; quand on l'atteint, un coup de tampon rouge s'abat sur le nom
 ## de la pièce. Posé par FloorRow, par-dessus son dessin cuit : il ne couvre que son annotation (sa bulle d'aide au
 ## survol, les clics passent à la ligne), le tampon déborde sur le nom sans prendre la souris.
 
@@ -98,4 +98,4 @@ func _draw() -> void:
 	if _text != "":
 		draw_string(Ui.hand, Vector2(0.0, _fs), _text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, _fs, Access.accent_col)
 	if _stamp_left > 0.0:
-		Sketch.stamp_blow(self, _stamp_text, STAMP_AT - position, STAMP_FS, Access.accent_col, -0.08, STAMP_T - _stamp_left, _stamp_left)
+		Sketch.stamp_blow(self, _stamp_text, STAMP_AT - position, STAMP_FS, Access.stamp_col, -0.08, STAMP_T - _stamp_left, _stamp_left)

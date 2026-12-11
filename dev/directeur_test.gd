@@ -407,7 +407,7 @@ func _test_screen() -> void:
 		_:
 			Game.orders._advance()
 	await _wait(0.4)
-	_check("remplie : la fiche est tamponnée « HONORÉE »", slip._honored and slip._stamp_k > 0.9 and slip.visible, kind)
+	_check("remplie : la fiche est tamponnée « %s »" % DirectorOrder.stamp_word, slip._honored and slip._stamp_k > 0.9 and slip.visible, kind)
 	await _wait(DirectorOrder.HOLD_DONE + 0.8)
 	_check("puis elle repart", not slip.visible)
 

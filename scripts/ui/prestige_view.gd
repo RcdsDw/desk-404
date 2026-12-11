@@ -122,4 +122,4 @@ func _draw() -> void:
 	if _kb >= 0 and has_focus():
 		Ui.focus_ring(self, BTN, 12.0, 83.0)
 	if _flash > 0.0:   # le coup de tampon : il s'abat comme CLASSÉ, reste, s'efface (_flash part de 3 s)
-		Sketch.stamp_blow(self, "RÉINCARNÉ", Vector2(416.0, 580.0), 34, Access.alert_col, -0.08, 3.0 - _flash, _flash)
+		Sketch.stamp_blow(self, "RÉINCARNÉ", Vector2(416.0, 580.0), 34, Access.stamp_col, -0.08, 3.0 - _flash, _flash)

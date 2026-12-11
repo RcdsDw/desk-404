@@ -180,5 +180,5 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if _stamp_k > 0.0:
 			var zoom := lerpf(1.9, 1.0, clampf(_stamp_k, 0.0, 1.0))
-			Sketch.stamp(self, "CLASSÉ", STAMP_CENTER, STAMP_FS, Sketch.STAMP.darkened(0.55), -0.2, zoom)
+			Sketch.stamp(self, "CLASSÉ", STAMP_CENTER, STAMP_FS, Access.stamp_col, -0.2, zoom)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

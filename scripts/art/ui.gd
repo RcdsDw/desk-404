@@ -225,11 +225,19 @@ static func hover_fill(base: Color, k: float = 1.0) -> Color:
 	return base.lerp(HOVER_TOP, 0.75 * clampf(k, 0.0, 1.0))
 
 
-# --- Direction « papier et tampons » (11 déc. 2026 ; trois variantes à choisir sur captures) ---------------------------
-## Colonne de droite : "" = celle d'aujourd'hui (défaut, rien ne change) ; "a" registre agrafé, "b" fiches bristol,
-## "c" formulaire à cases (scripts/ui/papier*.gd). Lu à la construction de la scène principale. La variable
-## d'environnement DESK404_PAPIER (a, b ou c) l'impose au lancement : tests et captures.
-static var papier: String = OS.get_environment("DESK404_PAPIER") if OS.get_environment("DESK404_PAPIER") in ["a", "b", "c"] else ""
+# --- Direction « papier et tampons » (11 déc. 2026 : le registre agrafé est retenu) ------------------------------------
+## Colonne de droite : "a" registre agrafé, la colonne du jeu (défaut) ; "b" fiches bristol et "c" formulaire à cases,
+## non retenues, gardées éteintes ; "" la colonne d'avant (scripts/ui/papier*.gd). Lu à la construction de la scène
+## principale. La variable d'environnement DESK404_PAPIER (a, b, c, ou 0 pour la colonne d'avant) l'impose au
+## lancement : tests et captures.
+static var papier: String = _papier_env()
+
+
+static func _papier_env() -> String:
+	var v := OS.get_environment("DESK404_PAPIER")
+	if v in ["a", "b", "c"]:
+		return v
+	return "" if v == "0" else "a"
 
 
 # --- Prototype de la direction « Tiroirs » (10 déc. 2026, soir ; proposition NON validée) ------------------------------

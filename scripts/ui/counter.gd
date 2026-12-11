@@ -2217,14 +2217,15 @@ const BUFF_POS := Vector2(711.0, 466.0)
 const STATUS_FS := 17
 
 
-## Tampons d'état sur la face du bureau : rythme, affinité, bonus de restauration. La Bourse a son tableau (`BoardLettres`).
+## Tampons d'état sur la face du bureau : rythme, affinité, bonus de restauration, au rouge des tampons. La Bourse a son
+## tableau (`BoardLettres`).
 func _paint_status(ci: CanvasItem) -> void:
 	if Game.combo > 1:
-		_plaque_stamp(ci, "Rythme ×%d" % Game.combo, COMBO_POS, STATUS_FS, Access.accent_col, -0.04)
+		_plaque_stamp(ci, "Rythme ×%d" % Game.combo, COMBO_POS, STATUS_FS, Access.stamp_col, -0.04)
 	if Game.chain >= 1:
-		_plaque_stamp(ci, _chain_text(), CHAIN_POS, STATUS_FS, Access.alert_col, 0.03)
+		_plaque_stamp(ci, _chain_text(), CHAIN_POS, STATUS_FS, Access.stamp_col, 0.03)
 	if Game.buff_left > 0.0:
-		_plaque_stamp(ci, "Restauré ×%d  %ds" % [int(Game.buff_mult_val), ceili(Game.buff_left)], BUFF_POS, STATUS_FS, Access.accent_col, 0.03)
+		_plaque_stamp(ci, "Restauré ×%d  %ds" % [int(Game.buff_mult_val), ceili(Game.buff_left)], BUFF_POS, STATUS_FS, Access.stamp_col, 0.03)
 
 
 ## Texte du tampon d'Affinité, virgule décimale à la française (« ×1,5 », « ×1,75 » avec le dossier de Mathis).

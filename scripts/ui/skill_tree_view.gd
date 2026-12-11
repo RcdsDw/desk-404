@@ -259,7 +259,7 @@ func _draw_branch_title() -> void:
 
 func _draw_sealed() -> void:
 	var c := Vector2(size.x * 0.5, 270.0)
-	Sketch.stamp(self, "SCELLÉ", c, 30, Color(Sketch.STONE, 0.9), -0.06)
+	Sketch.stamp(self, "SCELLÉ", c, 30, Access.stamp_col, -0.06)
 	Sketch.text(self, "Branche scellée jusqu'au cinquième Dossier Prioritaire.", c + Vector2(-300.0, 70.0), 20, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
 	var done := mini(Game.dossiers_done.size(), SEAL_COUNT)
 	Sketch.text(self, "%d / %d restaurés" % [done, SEAL_COUNT], c + Vector2(-300.0, 98.0), 16, Access.soft_col, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
@@ -356,7 +356,7 @@ func _draw_node(n: Dictionary) -> void:
 	Sketch.text(self, "Niv. %d/%d" % [lvl, max_lvl], Vector2(r.position.x + 10.0, r.position.y + 44.0), 15, sub_col)
 	var floor_missing := Game.skill_floor_missing(id)
 	if maxed:
-		Sketch.stamp(self, "COMPLET", Vector2(r.end.x - 52.0, r.end.y - 16.0), 14, Access.accent_col, -0.07)
+		Sketch.stamp(self, "COMPLET", Vector2(r.end.x - 52.0, r.end.y - 16.0), 14, Access.stamp_col, -0.07)
 	elif floor_missing >= 0 and Game.branch_unlocked(int(n["branch"])):
 		# compétence d'un étage pas encore acheté : comme un étage verrouillé, « Requiert : … » à la place du coût
 		var req := "Requiert : %s" % String(FloorsData.FLOORS[floor_missing]["short"])
