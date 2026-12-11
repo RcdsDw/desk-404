@@ -286,6 +286,10 @@ func contrast() -> void:
 		pair("après", "Infobulle : bonus %d px en rouge%s" % [Ui.TIP_FONT_SIZE, mode], Access.red_col, tip_bg, Ui.TIP_FONT_SIZE)
 		pair("après", "Infobulle : description %d px à l'encre%s" % [Ui.TIP_FONT_SIZE, mode], Access.ink_col, tip_bg, Ui.TIP_FONT_SIZE)
 		pair("après", "Compétences, fiche du bas : bonus 16 px en rouge%s" % mode, Access.red_col, shaded(Access.paper(Sketch.PAPER), 0.6), 16)
+		# les deux autres styles de bulle (Ui.TOOLTIP_STYLES, non retenus le 10 déc.) : le rouge y tient aussi
+		for st: Array in [["lilas", Sketch.CREAM.lerp(Sketch.ACCENT, 0.14)], ["kraft", Sketch.PAPER_DARK.lerp(Sketch.CREAM, 0.35)]]:
+			pair("après", "Infobulle « %s » : bonus %d px en rouge%s" % [st[0], Ui.TIP_FONT_SIZE, mode], Access.red_col,
+					shaded(Access.paper(st[1]), 0.6), Ui.TIP_FONT_SIZE)
 	Access.high_contrast = false
 	Access._apply()
 	papier_contrast()
