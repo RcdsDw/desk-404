@@ -110,6 +110,7 @@ func grab(with_mouse: bool) -> void:
 	_mouse_mode = with_mouse
 	kb_target = moth_pos
 	_left_lamp = false
+	Audio.sfx("papillon")   # un froissement d'ailes : il suit
 
 
 ## Un pas de vie du papillon (appelé à chaque image ; les tests l'appellent directement).
@@ -207,6 +208,7 @@ func _follow(delta: float, reduced: bool) -> void:
 		caught += 1                      # la lumière l'a repris : il reprend sa ronde
 		_left_lamp = false
 		_state = State.CIRCLING
+		Audio.sfx_pitch("papillon", 2.0)   # un battement d'ailes, plus vif : il retourne à sa lampe
 		_orbit_a = atan2(moth_pos.x - LAMP_C.x, ORBIT.x)
 
 
@@ -226,6 +228,8 @@ func _start_leaving() -> void:
 	last_quality = quality(_guide_t, caught)
 	var got := Game.minigame_reward("papillon", last_quality)
 	_float_reward(got["ee"] as BigNum, moth_pos)
+	Audio.sfx_pitch("papillon", -2.0)   # il s'envole dehors
+	Audio.sfx("ting")                   # client raccompagné, comme la fin des autres mini-jeux
 
 
 ## Le gain s'élève près de la fenêtre : l'icône de la monnaie et le montant, liseré crème, comme au guichet.

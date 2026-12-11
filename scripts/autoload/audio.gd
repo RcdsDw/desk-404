@@ -8,14 +8,19 @@ const MIN_GAP := 0.045
 const MIN_GAP_BY: Dictionary = {"type": 0.02, "type_space": 0.02, "type_return": 0.05, "hover": 0.08, "click": 0.06,
 	"paper": 0.12, "stamp": 0.08, "belt_start": 0.2, "belt_stop": 0.2, "purr": 0.4, "buy": 0.05, "error": 0.15,
 	"voix": 0.06, "voix_ouaf": 0.4,
-	"crew_tap": 0.3, "crew_set": 0.5, "crew_bones": 1.0, "crew_brush": 0.6, "crew_water": 1.0}   # stagiaires du bureau
+	"crew_tap": 0.3, "crew_set": 0.5, "crew_bones": 1.0, "crew_brush": 0.6, "crew_water": 1.0,   # stagiaires du bureau
+	"onglet": 0.05, "stylo": 0.12, "cran": 0.03, "craie": 0.15, "papillon": 0.25, "confettis": 0.4,   # interface
+	"registre_replie": 0.2, "registre_ouvre": 0.2}
 const MAX_VOICES := 3
 const MAX_VOICES_BY: Dictionary = {"type": 4, "type1": 4, "type2": 4, "type3": 4, "hover": 1, "purr": 1, "error": 2,
 	"paper": 2, "stamp": 2, "belt_start": 1, "belt_stop": 1, "voix": 2, "voix_ouaf": 1,
-	"crew_tap": 1, "crew_set": 1, "crew_bones": 1, "crew_brush": 1, "crew_water": 1}
+	"crew_tap": 1, "crew_set": 1, "crew_bones": 1, "crew_brush": 1, "crew_water": 1,
+	"onglet": 2, "stylo": 1, "cran": 2, "craie": 1, "papillon": 1, "confettis": 1, "registre_replie": 1, "registre_ouvre": 1}
 ## Hauteur aléatoire (± fraction) par son ; 0 = identique à chaque fois.
 const SPREAD_BY: Dictionary = {"type": 0.03, "hover": 0.02, "click": 0.03, "error": 0.015, "ting": 0.02,
-	"fusion": 0.015, "type_return": 0.015, "belt_start": 0.0, "belt_stop": 0.0}
+	"fusion": 0.015, "type_return": 0.015, "belt_start": 0.0, "belt_stop": 0.0,
+	"onglet": 0.05, "stylo": 0.03, "cran": 0.0, "craie": 0.05, "papillon": 0.06, "confettis": 0.03,
+	"registre_replie": 0.02, "registre_ouvre": 0.02}
 const AMBIENCE_DB := -12.0
 ## Le cycle du décor s'entend : grillons la nuit, oiseaux à l'aube (audio/grillons.wav, audio/oiseaux.wav, faits par
 ## tools/make_audio.py --cycle). Deux boucles sur le bus Ambience, discrètes ; leur force suit Background.night_k et la
@@ -28,6 +33,12 @@ const SFX_NAMES: Array[String] = [
 	"type1", "type2", "type3", "type_space", "type_return", "whoosh", "hover",
 	"pick", "grab", "belt_start", "belt_stop", "purr", "egg", "giggle", "coin", "squeak", "plop2",
 	"crew_tap", "crew_set", "crew_bones", "crew_brush", "crew_water",
+	# interface (11 déc. 2026, `make_audio.py --interface`) : un geste, un son, partout. « onglet » : tout onglet qu'on
+	# change (colonne, Compétences, Registre, Réglages) ; « stylo » : le lot d'achat qu'on entoure ; « cran » : les
+	# curseurs de volume (hauteur selon la valeur, `cran`) ; « craie » : une âme appelée au tableau de la Bourse ;
+	# « papillon » : le papillon de nuit pris, puis envolé ; « confettis » : une curiosité trouvée ; « registre_replie » et
+	# « registre_ouvre » : la colonne du registre qui glisse hors de l'écran et qui revient.
+	"onglet", "stylo", "cran", "craie", "papillon", "confettis", "registre_replie", "registre_ouvre",
 ]
 const MUSIC_NAMES: Array[String] = ["music1", "music2", "music3"]
 const CROSSFADE := 4.0
@@ -76,6 +87,8 @@ var settings_path: String = SETTINGS_PATH
 var voices_on: bool = true           # voix des fantômes audibles (curseur « Voix des fantômes » au-dessus de 0)
 var voice_count: int = 0             # sons de voix joués depuis le lancement (outils de dev)
 var voice_last: Dictionary = {}      # le dernier : son, hauteur, niveau (outils de dev)
+var sfx_count: Dictionary = {}       # effets réellement lancés depuis le lancement, par nom (outils de dev, tests)
+var sfx_last: Dictionary = {}        # le dernier : nom, hauteur, bus (outils de dev, tests)
 var _voice_bank: Array = []          # par registre, les cinq voyelles
 var _voice_yaps: Array[AudioStream] = []
 var _voice_players: Array[AudioStreamPlayer] = []
@@ -242,6 +255,27 @@ func _play_sfx(sfx_name: String, semitones: float) -> void:
 	player.stream = _sfx[key]
 	player.pitch_scale = randf_range(1.0 - spread, 1.0 + spread) * pow(2.0, semitones / 12.0)
 	player.play()
+	sfx_count[sfx_name] = int(sfx_count.get(sfx_name, 0)) + 1
+	sfx_last = {"name": sfx_name, "pitch": player.pitch_scale, "bus": player.bus}
+
+
+## Le cran d'un curseur de volume réglé à `v` (0..1) : plus aigu vers le haut, de -5 à +7 demi-tons.
+func cran(v: float) -> void:
+	_play_sfx("cran", lerpf(-5.0, 7.0, clampf(v, 0.0, 1.0)))
+
+
+## Essai du curseur « Voix des fantômes » : une syllabe, sur le bus des voix, au niveau réglé (rien si elles sont coupées).
+func voice_sample() -> void:
+	if not voices_on or _voice_bank.is_empty() or _voice_players.is_empty():
+		return
+	var now := Time.get_ticks_msec()
+	if float(now - int(_last_play.get("voix", -100000))) < 120.0:
+		return
+	var bank: Array = _voice_bank[1]   # registre moyen
+	_voice_next = (_voice_next + 1) % int(MAX_VOICES_BY["voix"])
+	# au niveau d'une âme au guichet : les Réglages ouverts baissent la musique, pas l'essai de la voix
+	_voice_play(_voice_players[_voice_next], bank[randi() % bank.size()] as AudioStream, "voix", randf_range(0.97, 1.05),
+		-_duck_db * 1.5, now, 0, 0.0)
 
 func start_music() -> void:
 	if _players.is_empty() or _music_on:

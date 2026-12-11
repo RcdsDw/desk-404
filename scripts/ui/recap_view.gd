@@ -87,6 +87,7 @@ func open(new_mode: String = "pause") -> void:
 
 func _finish(action: String) -> void:
 	visible = false
+	Audio.sfx("paper")   # la feuille se range, comme elle est venue (au bouton comme à Échap)
 	closed.emit(action)
 
 

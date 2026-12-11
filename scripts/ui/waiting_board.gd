@@ -77,6 +77,7 @@ func call_soul(i: int) -> void:
 	pick_index = i
 	pick_t = 0.0
 	leaving = queue[i].duplicate()
+	Audio.sfx("craie")   # la craie tape l'ardoise : c'est noté
 	soul_called.emit(i)
 
 

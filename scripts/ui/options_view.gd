@@ -36,6 +36,7 @@ var _page: int = 0
 var _kb: int = -1              # élément sous le clavier dans `_kb_list()` (-1 : anneau caché)
 
 var _drag: String = ""
+var _notch_step: int = -1   # le dixième du curseur tenu au dernier cran (voir `_notch`)
 var _wipe_armed: float = 0.0
 var _saved_flash: float = 0.0
 var _redraw_acc: float = 0.0
@@ -88,10 +89,10 @@ func _press(id: String) -> void:
 	match id:
 		"tab0":
 			_page = 0
-			Audio.sfx("click")
+			Audio.sfx("onglet")
 		"tab1":
 			_page = 1
-			Audio.sfx("click")
+			Audio.sfx("onglet")
 		"save":
 			SaveManager.save_game()
 			_saved_flash = 2.0
@@ -123,7 +124,7 @@ func _on_key(event: InputEvent) -> void:
 	if dir.x != 0.0 and _kb >= 0 and _kb < list.size() and String(list[_kb][0]).begins_with("slider:"):
 		var bus: String = SLIDERS[int(String(list[_kb][0]).substr(7))][0]
 		Audio.set_volume(bus, clampf(Audio.get_volume(bus) + dir.x * 0.05, 0.0, 1.0))
-		Audio.sfx("click")
+		_notch(bus, true, true)
 		accept_event()
 		queue_redraw()
 		return
@@ -170,6 +171,19 @@ func _set_from_x(i: int, x: float) -> void:
 	Audio.set_volume(SLIDERS[i][0], clampf((x - r.position.x) / r.size.x, 0.0, 1.0))
 
 
+## Le cran d'un curseur (11 déc. 2026) : un « tic » de bois, plus aigu vers le haut, au clic (`force`) et à chaque
+## dixième franchi en glissant. Il s'entend au niveau des effets qu'on règle ; le curseur des voix fait en plus dire une
+## syllabe à un fantôme, au niveau choisi (`speak` : à chaque pas du clavier ; à la souris, au relâcher).
+func _notch(bus: String, force: bool = false, speak: bool = false) -> void:
+	var v := Audio.get_volume(bus)
+	var step := roundi(v * 10.0)
+	if force or step != _notch_step:
+		_notch_step = step
+		Audio.cran(v)
+	if speak and bus == "voices":
+		Audio.voice_sample()
+
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		_on_key(event)
@@ -181,11 +195,11 @@ func _gui_input(event: InputEvent) -> void:
 			_kb = -1   # la souris reprend la main : l'anneau de focus disparaît
 		if event.pressed and TAB_SETTINGS.has_point(event.position):
 			_page = 0
-			Audio.sfx("click")
+			Audio.sfx("onglet")
 			return
 		if event.pressed and TAB_KEYS.has_point(event.position):
 			_page = 1
-			Audio.sfx("click")
+			Audio.sfx("onglet")
 			return
 		if _page == 1:
 			return
@@ -194,17 +208,20 @@ func _gui_input(event: InputEvent) -> void:
 				if _slider_rect(i).grow(10.0).has_point(event.position):
 					_drag = SLIDERS[i][0]
 					_set_from_x(i, event.position.x)
+					_notch(_drag, true)
 					return
 			var hit := _button_at(event.position)
 			if hit != "":
 				_press(hit)
 		elif _drag != "":
+			if _drag == "voices":
+				Audio.voice_sample()   # la voix, au niveau où on la laisse
 			_drag = ""
-			Audio.sfx("click")
 	elif event is InputEventMouseMotion and _drag != "":
 		for i in SLIDERS.size():
 			if SLIDERS[i][0] == _drag:
 				_set_from_x(i, event.position.x)
+				_notch(_drag)
 
 
 ## Supprime la partie en cours (son emplacement) et retourne à l'écran titre.

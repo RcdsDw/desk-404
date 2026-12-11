@@ -96,8 +96,9 @@ func trigger(id: String, pos: Vector2) -> void:
 		Audio.sfx("click")
 	if Game.find_egg(id):
 		Audio.sfx("egg")
-		if not Access.reduced_motion:
-			_burst(pos, 14, "spark")
+		# une poignée de confettis de papier part du point trouvé, derrière la bulle (mouvement réduit : posés, immobiles)
+		Audio.sfx("confettis")
+		Confettis.burst(fx, pos, Access.reduced_motion)
 		discovered.emit(id, Game.eggs_found.size(), maxi(FlavorData.EGGS.size(), 1))
 	fx.queue_redraw()
 

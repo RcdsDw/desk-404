@@ -187,6 +187,7 @@ func _ready() -> void:
 	hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND   # comme sur les âmes de la file
 	hit.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			Audio.sfx_pitch("squeak", randf_range(-3.0, 3.0))   # comme le décor touché au bureau (EasterEggs)
 			nudge_lamp())
 	add_child(hit)
 	# la poussière, dans la lumière de la lampe

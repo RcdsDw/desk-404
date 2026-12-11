@@ -873,6 +873,7 @@ func _release() -> void:
 		_set_placed(f, true)
 	elif f.position.distance_to(_grab_from) > SLIP_DIST:
 		Game.job_slip()   # Mains Douces : fragment lâché hors de sa place (un simple clic sans le bouger ne compte pas)
+		Audio.sfx_pitch("pick", -4.0)   # reposé sur la table, pas à sa place : le même son qu'à la prise, plus sourd
 
 
 func _set_placed(f: Frag, notify: bool) -> void:

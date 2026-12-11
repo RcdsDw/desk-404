@@ -51,13 +51,20 @@ func _process(delta: float) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
-		_leave()
+		_skip()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
-		_leave()
+		_skip()
 		get_viewport().set_input_as_handled()
+
+
+## Passée d'un clic ou d'une touche : la page se tourne (un bruit de papier ; rien quand elle finit seule).
+func _skip() -> void:
+	if not _fading:
+		Audio.sfx("paper")
+	_leave()
 
 
 func _leave() -> void:

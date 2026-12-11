@@ -89,6 +89,7 @@ func open(new_mode: String) -> void:
 func close() -> void:
 	if visible:
 		visible = false
+		Audio.sfx("paper")   # le registre des parties se range, comme il s'est ouvert
 		cancelled.emit()
 
 
