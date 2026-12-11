@@ -3,7 +3,7 @@ extends Node
 ## une commande arrive (après les Tubes, au bout de quelques âmes, guichet visible, jamais pendant un récit), se remplit à
 ## la main et pas en automatique (bras, stagiaires), paie sa prime, survit à une sauvegarde, une seule à la fois ; chaque
 ## sorte compte ce qu'elle doit ; les textes tiennent (note ≤ 170 signes, fiche, pas de « je ») ; une réincarnation la
-## retire. Au guichet : la fiche épinglée au classeur, tamponnée puis repartie ; la chemise du prochain dossier, ses cinq
+## retire. Au guichet : la fiche à sa place (en tête du registre par défaut), tamponnée puis repartie ; la chemise du prochain dossier, ses cinq
 ## états, absente quand le dossier est parti.
 ## Lancer : godot --headless --path . res://dev/directeur_test.tscn
 
@@ -417,7 +417,13 @@ func _test_screen() -> void:
 		if c is DirectorOrder:
 			slip = c
 	var counter: Counter = main._counter
-	_check("la fiche est posée sous le guichet", slip != null and slip.get_index() < counter.get_index())
+	# la place de la fiche (DirectorOrder.place, « tete » depuis le 11 déc.) : chaque place est vérifiée en détail par
+	# commande_place_test ; ici, la place en jeu
+	var place := DirectorOrder.place
+	var plane := DirectorOrder.plane_of(place)
+	var home := DirectorOrder.rect_of(place)
+	_check("la fiche est posée à son plan (« %s » : %s)" % [place, plane], slip != null
+			and ((slip.get_index() < counter.get_index()) if plane == "piece" else (slip.get_index() > counter.get_index())))
 	_check("hors d'une vraie partie, aucune commande n'arrive", not Game.orders.has_order() and not slip.visible)
 	Game.orders.souls_left = 0
 	DirectorOrder.force_live = true
@@ -433,11 +439,18 @@ func _test_screen() -> void:
 	_memos.clear()
 	await _wait(0.1)
 	_check("elle arrive", Game.orders.has_order() and slip.visible)
-	_check("elle tombe du plafond", slip.position.y < DirectorOrder.SLIP.position.y - 20.0, "y %.0f" % slip.position.y)
+	if plane == "colonne":
+		_check("elle entre par le bord droit de l'écran", slip.position.x > home.position.x + 20.0, "x %.0f" % slip.position.x)
+	elif plane == "devant":
+		_check("elle entre par la gauche", slip.position.x < home.position.x - 20.0, "x %.0f" % slip.position.x)
+	else:
+		_check("elle tombe du plafond", slip.position.y < home.position.y - 20.0, "y %.0f" % slip.position.y)
 	await _wait(DirectorOrder.DROP_TIME + 0.2)
 	var r := Rect2(slip.position, slip.size)
-	_check("épinglée au classeur de droite, à gauche du fil de la poire, sous le plateau du guichet",
-			r.is_equal_approx(DirectorOrder.SLIP) and r.position.x >= 757.0 and r.end.x <= 851.0 and r.end.y <= 388.01, "%s" % [r])
+	_check("posée à sa place (« %s »)" % place, r.is_equal_approx(home), "%s" % [r])
+	if place == "classeur":
+		_check("épinglée au classeur de droite, à gauche du fil de la poire, sous le plateau du guichet",
+				r.position.x >= 757.0 and r.end.x <= 851.0 and r.end.y <= 388.01, "%s" % [r])
 	_check("infobulle : la consigne en toutes lettres", "Commande de la Direction" in slip.tooltip_text and not "{" in slip.tooltip_text)
 	var asked: Array = []
 	slip.read_requested.connect(func(f: String, t: String) -> void: asked.append([f, t]))

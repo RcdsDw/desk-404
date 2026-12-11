@@ -1,23 +1,25 @@
 class_name DirectorOrder
 extends Control
-## La commande du Directeur, épinglée par un aimant sur la façade du classeur de droite : une petite fiche crème avec son
-## titre (« Commande »), ce qu'il faut faire (« Sans erreur », « Espoir » avec la pastille de l'aura…), où on en est
-## (« 12 / 40 âmes ») et la prime, avec l'icône de sa monnaie. La logique est dans `DirectorOrders` (`Game.orders`).
+## La commande du Directeur, en tête du registre (ou, selon `place`, épinglée sur le classeur de droite) : une fiche
+## crème avec son titre (« Commande »), ce qu'il faut faire (« Sans erreur », « Espoir » avec la pastille de l'aura…),
+## où on en est (« 12 / 40 âmes ») et la prime, avec l'icône de sa monnaie. La logique est dans `DirectorOrders`
+## (`Game.orders`).
 ##
-## Elle tombe du plafond quand la commande arrive (la note de service passe par le Narrateur et la fiche de note), se
-## tamponne « NICKEL » (`stamp_word`) quand elle est remplie (la prime s'envole au-dessus), puis remonte. Survol : la consigne entière,
-## la prime en toutes lettres ; clic, ou Entrée quand elle a le focus : la note de service se relit.
+## Elle arrive quand la commande arrive (du bord droit dans le registre, du plafond dans la pièce ; la note de service
+## passe par le Narrateur et la fiche de note), se tamponne « NICKEL » (`stamp_word`) quand elle est remplie (la prime
+## s'envole au-dessus), puis repart. Survol : la consigne entière, la prime en toutes lettres ; clic, ou Entrée quand
+## elle a le focus : la note de service se relit.
 ## C'est aussi elle qui fait arriver les commandes (`Game.orders.try_issue`, à chaque image, guichet visible), et seulement
 ## dans une vraie partie (`SaveManager.autosave_enabled`) : l'écran titre et les tests n'en reçoivent pas (`force_live`).
 ##
-## Place : `SLIP` = Rect2(764, 296, 86, 92), sur la façade du classeur de droite (767..873 × 300..388), à gauche du fil de
+## Place « classeur » : `SLIP` = Rect2(764, 296, 86, 92), sur la façade du classeur de droite (767..873 × 300..388), à gauche du fil de
 ## la poire (x 852) ; la bulle de l'âme s'arrête à x 756. Posée par main.gd AVANT le guichet : la capsule qui tombe, l'âme,
 ## les bulles et les stagiaires passent devant elle, et le plateau du guichet (y ≥ 388) la coupe comme il coupe le classeur.
 ## Teinte de l'heure sur le papier et sur l'encre de son tampon (le texte reste à l'encre pleine) ; mouvements réduits :
 ## elle apparaît et s'efface.
 ##
-## PROTOTYPE « mise en page » (11 déc. 2026, éteint par défaut : `place`, à régler AVANT de créer la scène du jeu) :
-## d'autres places pour la fiche, au choix de l'utilisateur. Par défaut (« classeur »), rien ne change.
+## Places « mise en page » (11 déc. 2026 : `place`, à régler AVANT de créer la scène du jeu), au choix de l'utilisateur.
+## Dans le jeu depuis la fusion du 11 déc. : « tete » (la place « classeur », ci-dessus, était celle d'avant).
 ##   coin : une étiquette pendue au coin gauche du guichet, à une ficelle (devant la façade : posée après le guichet) ;
 ##   tete : un bandeau agrafé en tête du registre, sous le lot d'achat ; la liste des étages descend d'autant ;
 ##   pied : le même bandeau en pied du registre, au-dessus des onglets du bas ; la liste remonte d'autant.
@@ -73,8 +75,8 @@ static var force_live: bool = false
 ## propositions, montrées sur captures : STAMP_WORDS ; la première est celle du jeu.
 const STAMP_WORDS: Array[String] = ["NICKEL", "TRAITÉE", "BOUCLÉE", "SERVIE", "EXAUCÉE"]
 static var stamp_word: String = STAMP_WORDS[0]
-## Où est la fiche (prototype, voir l'en-tête) : "classeur" (défaut), "coin", "tete", "pied".
-static var place: String = "classeur"
+## Où est la fiche (voir l'en-tête) : "tete" (défaut depuis le 11 déc.), "classeur" (la place d'avant), "coin", "pied".
+static var place: String = "tete"
 
 
 static func _spec(p: String) -> Dictionary:
@@ -384,7 +386,7 @@ func _draw() -> void:
 		Ui.focus_ring(self, Rect2(Vector2.ZERO, size), 6.0)
 
 
-## La fiche épinglée au classeur (la place d'aujourd'hui).
+## La fiche épinglée au classeur (la place d'avant le 11 déc., gardée en réglage).
 func _draw_slip() -> void:
 	var tint := paper_tint()
 	var paper := Access.paper(Sketch.CREAM) * Color(tint, 1.0)

@@ -4,15 +4,15 @@ extends Control
 ## de créer la scène du jeu) : les reçus à tamponner et la carte de pointage.
 ## Chaque âme servie (à la main ou par l'automatisation) laisse un reçu sur le bureau. La pile garde cinq reçus au
 ## plus : rien ne presse et rien ne se perd, au-delà la pile attend simplement. Un clic sur la pile (ou Entrée quand
-## elle a le focus) : le tampon tombe, le reçu tamponné file sur la carte de pointage aimantée au classeur.
+## elle a le focus) : le tampon tombe, le reçu tamponné file sur la carte de pointage.
 ## Dix cases pleines : la carte est validée (prime), une carte neuve la remplace.
 ## Gains : Game.minigame_reward("recu", 1) par reçu, Game.minigame_reward("carte", 1) par carte pleine.
 ## Place (11 déc.) : rien ne se recouvre, toutes les marques des étages posées, de jour comme de nuit, ni avec ce que main
 ## a posé le même jour (chemise du prochain dossier, porte de la salle d'attente, capsules, signes des mini-jeux, commande
 ## du Directeur, fantôme qui patiente, objet brisé) : recus_test le vérifie. Les reçus s'étalent en éventail sur le devant
-## du plateau, entre la loupe et les capsules, sous la sonnette et le pot à crayons. La carte est aimantée sur les tiroirs
-## du classeur de gauche, au plan du mur (enfant de Background, juste devant le fond) : l'âme, sa bulle et le fantôme qui
-## patiente passent devant elle.
+## du plateau, au pied du gros tampon du bureau ; la carte pend à une ficelle au coin gauche du plateau, devant la façade
+## du guichet (places du 11 déc., voir plus bas ; avant : l'éventail sous la sonnette, la carte aimantée sur les tiroirs
+## du classeur de gauche, au plan du mur).
 ## Trois dessins, chacun redessiné seulement quand il change : la carte (teinte du mur), la pièce (pile, tampon, reçus en
 ## vol : teinte de la pièce) et l'interface (gains, anneau de focus : jamais teintés).
 
@@ -31,8 +31,9 @@ const STAMP_IN := 0.18                           # le tampon « Validé » s'aba
 const GAIN_TIME := 1.4
 const GAIN_REDRAW := 0.033                       # les gains montent lentement : 30 redessins par seconde suffisent
 
-## PROTOTYPE « mise en page » (11 déc. 2026, éteint par défaut : `place_recus`, `place_carte`, à régler AVANT de créer la
-## scène du jeu) : d'autres places pour la pile et pour la carte, mêmes tailles. Par défaut, rien ne bouge.
+## Places « mise en page » (11 déc. 2026 : `place_recus`, `place_carte`, à régler AVANT de créer la scène du jeu), mêmes
+## tailles. Dans le jeu depuis la fusion du 11 déc. : la pile devant le tampon, la carte au coin du guichet. Les places
+## d'avant (pile « plateau », carte « classeur ») restent en réglage.
 ##   pile « tampon »  : devant le gros tampon peint du bureau, sous la carte : le tampon, les reçus et la carte d'un seul
 ##                      coup d'œil ; elle prend la place du rang des capsules (libre avec le panier au bout du guichet) ;
 ##   pile « chemise » : au milieu du plateau, sous la chemise du prochain dossier, devant l'âme (serrée : elle touche la
@@ -53,9 +54,10 @@ const CORNER := Vector2(54.0, 437.0)   # coin gauche du plateau : la ficelle de 
 
 ## Le seul réglage : allumé ou éteint. Éteint, la scène du jeu ne crée pas la pile de reçus.
 static var enabled: bool = true
-## Places (prototype, voir plus haut) : pile "plateau" (défaut), "tampon", "chemise" ; carte "classeur" (défaut), "coin".
-static var place_recus: String = "plateau"
-static var place_carte: String = "classeur"
+## Places (voir plus haut) : pile "tampon" (défaut depuis le 11 déc.), "plateau", "chemise" ; carte "coin" (défaut depuis
+## le 11 déc.), "classeur".
+static var place_recus: String = "tampon"
+static var place_carte: String = "coin"
 
 
 static func pile_pos() -> Vector2:

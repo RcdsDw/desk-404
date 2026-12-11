@@ -72,7 +72,8 @@ func _ready() -> void:
 	add_child(_eggs)
 	_eggs.discovered.connect(_on_egg_discovered)
 	add_child(Moth.new())   # papillon de nuit autour de la lampe (mini-jeu sur place), sous le guichet
-	# commandes du Directeur : la fiche épinglée au classeur de droite, sous le guichet (capsule et âme passent devant)
+	# commandes du Directeur : la fiche se place elle-même selon `DirectorOrder.place` (en tête du registre par défaut ;
+	# au classeur de droite, elle reste ici, sous le guichet : capsule et âme passent devant)
 	var order := DirectorOrder.new()
 	add_child(order)
 	order.read_requested.connect(func(f: String, t: String) -> void: _show_toast(t, 9.0, "De : %s" % f))
@@ -85,7 +86,7 @@ func _ready() -> void:
 	desk_item.pressed.connect(func() -> void: _open("Atelier"))
 	_counter.add_child(desk_item)
 	# PROTOTYPE minijeux (10 déc. 2026, allumé par défaut depuis le 11 déc. : `ReceiptTray.enabled`) : reçus à tamponner
-	# sur le devant du bureau, carte de pointage aimantée au classeur de gauche
+	# sur le devant du bureau, au pied du tampon, carte de pointage pendue au coin du guichet
 	if ReceiptTray.enabled:
 		var tray := ReceiptTray.new()
 		tray.name = "ReceiptTray"

@@ -305,7 +305,9 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   `words_unread()`). Carnet complet : `capsule_value` +0,5 (`THANKS_BONUS`), note `thanks_complete`. Capsules, mots et signes
   sont gardés à la réincarnation.
 - **Commandes du Directeur** (`Game.orders`, `DirectorOrders` dans `scripts/core/director_orders.gd`, données `OrdersData`) :
-  une commande à la fois, sans limite de temps, épinglée au classeur de droite (`DirectorOrder`, Rect2(764, 296, 86, 92)) ; un
+  une commande à la fois, sans limite de temps, en tête du registre (`DirectorOrder.place` « tete », bandeau Rect2(892, 94,
+  372, 40) sous le lot d'achat ; la liste des étages descend de 44 px le temps qu'elle est là ; place d'avant en réglage :
+  « classeur », épinglée au classeur de droite, Rect2(764, 296, 86, 92) ; autres : « coin », « pied ») ; un
   clic relit la note. Onze sortes (sans erreur, émotion, Rythme ×3, Affinité, cours > ×1, de nuit, papillon, capsules,
   réparations, formulaires, fiche). Ne comptent que les actions à la main (âmes hors pince, réparations avec au moins un
   fragment posé à la main, mini-jeux par `Game.minigame_played`, capsules). Arrivée : avec les Tubes, la première après 10
@@ -345,9 +347,12 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   de calme) ; aucune équipe en mouvements réduits (les marques se posent seules) ; pas de lampe quand le papillon est là,
   pas de plante quand le banc est occupé, rien dans la chute des capsules (`capsule_clear`) ; leur plan « devant » vient
   juste après `Counter._dyn_layer` ; redessin à 30 Hz au plus pendant une action, rien au repos. Sons `crew_*` (-24 à
-  -26 dB RMS, `make_audio.py --bureau`). Reçus (`ReceiptTray`) : éventail de tickets 38 × 12 sur le devant du plateau
-  (`PILE_POS` (603, 423), `PILE_STEP` (6, 0), zone Rect2(582, 415.5, 68, 15.5)) ; carte de pointage `CARD`
-  Rect2(662, 262, 60, 106), aimantée sur le classeur de gauche (dans Background, à l'index du fond + 1). Tampons d'état :
+  -26 dB RMS, `make_audio.py --bureau`). Reçus (`ReceiptTray`) : éventail de tickets 38 × 12 sur le devant du plateau,
+  au pied du gros tampon (`place_recus` « tampon » : `PILES`, premier reçu en (686, 423), `PILE_STEP` (6, 0), zone
+  Rect2(665, 416.5, 68, 14.5)) ; carte de pointage pendue à une ficelle au coin gauche du plateau, devant la façade
+  (`place_carte` « coin » : `CARDS`, Rect2(7, 458, 60, 106)). Places du 11 déc. (agent mise en page) ; celles d'avant
+  restent en réglage : pile « plateau » (603, 423), carte « classeur » Rect2(662, 262, 60, 106), aimantée sur le classeur
+  de gauche (dans Background, à l'index du fond + 1). Tampons d'état :
   Rythme `COMBO_POS` (559, 466), Affinité `CHAIN_POS` (389, 546), Restauré `BUFF_POS` (711, 466), `STATUS_FS` 17. Tout
   nouvel élément du bureau s'ajoute à `recus_test._layout()` (« rien ne se recouvre »).
 

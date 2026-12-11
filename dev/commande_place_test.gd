@@ -1,6 +1,6 @@
 extends Node
-## Places de la commande du Directeur (prototype « mise en page », 11 déc. 2026, éteint par défaut :
-## `DirectorOrder.place`). Par défaut la fiche reste épinglée au classeur de droite : rien ne change. Chaque autre place
+## Places de la commande du Directeur (« mise en page », 11 déc. 2026 : `DirectorOrder.place`). Par défaut, depuis la
+## fusion du 11 déc., la fiche est en tête du registre ; la place d'avant (« classeur ») reste en réglage. Chaque place
 ## tient dans l'écran et ne cache rien de ce qui compte : dans la pièce, ni l'âme, ni sa bulle, ni sa fiche, ni le
 ## tapis, ni la poire, ni les marques des étages (tous les paliers, au pixel dessiné près), ni les reçus, la carte de
 ## pointage, les capsules et leur chute, le bout du guichet (le futur panier), ni rien de ce qui se clique ; dans la
@@ -32,7 +32,7 @@ func _ready() -> void:
 	Narrator.set_process(false)
 	var was_place := DirectorOrder.place
 	var was_papier := Ui.papier
-	_check(DirectorOrder.place == "classeur", "par défaut, la fiche reste épinglée au classeur de droite")
+	_check(DirectorOrder.place == "tete", "par défaut (depuis le 11 déc.), la fiche est en tête du registre")
 	_check(DirectorOrder.PLACES.has("classeur") and DirectorOrder.rect_of("classeur") == DirectorOrder.SLIP,
 			"la place « classeur » est celle d'aujourd'hui (%s)" % [DirectorOrder.SLIP])
 	for p: String in ["coin", "tete", "pied"]:

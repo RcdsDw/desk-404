@@ -5,7 +5,7 @@ extends RefCounted
 ## De temps en temps, la Direction envoie par tube une commande à remplir À LA MAIN : le bras mécanique, la pince et
 ## les stagiaires ne la font pas avancer. Une seule à la fois, un objectif à taille humaine, aucune heure limite (on freine
 ## par objectifs, jamais par délai) ; la prime tombe dès que c'est fait. La logique est dans `DirectorOrders`, la fiche
-## épinglée au classeur dans `DirectorOrder`.
+## (en tête du registre) dans `DirectorOrder`.
 ##
 ## Chaque sorte de commande :
 ##   kind    identifiant (sauvegardé)
@@ -90,7 +90,7 @@ const KINDS := [
 
 ## La toute première commande (dès que les tubes marchent) : toujours « sans erreur », avec cette note-là.
 const FIRST_KIND := "sans_faute"
-const FIRST_NOTE := "Les tubes marchent : première commande. {n} âmes servies à la main, sans erreur. Rien ne presse : elle attend, épinglée au classeur."
+const FIRST_NOTE := "Les tubes marchent : première commande. {n} âmes servies à la main, sans erreur. Rien ne presse : elle attend, en tête du registre."
 
 const SENDER := "La Direction"
 const SENDER_DIRECTOR := "Vous"    # après la fin « Directeur », c'est toi qui écris les notes de la Direction
