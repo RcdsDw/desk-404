@@ -239,8 +239,9 @@ func global_mult() -> float:
 	return 1.0 + tk * TK_BONUS
 
 
+## Paliers de production d'un étage à `n` niveaux : ×TIER_MULT tous les TIER_SIZE niveaux (FloorsData).
 func tier_mult(n: int) -> float:
-	return pow(2.0, floori(n / float(FloorsData.TIER_SIZE)))
+	return pow(FloorsData.TIER_MULT, floori(n / float(FloorsData.TIER_SIZE)))
 
 
 func floor_prod(i: int) -> BigNum:

@@ -10,6 +10,7 @@ signal egg_triggered(id: String, pos: Vector2)
 enum State { ENTERING, WAITING, REPAIRING, LEAVING, STORY }
 
 const STORY_MIN_READ := 0.35     # une phrase affichée depuis moins longtemps n'est pas sautée (double clic)
+const STORY_ASIDE := 45.0        # [banc] personne n'écoute le fantôme d'un dossier, le guichet tourne seul : il se pousse sur le côté
 const PATIENCE_TIME := 30.0
 const SERVE_PAUSE := 0.3           # l'âme servie s'attarde 0,3 × délai, puis part pendant que la suivante entre
 const ANGER_FROM := 0.82           # colère : nulle avant le seuil d'inquiétude de la jauge de patience…
@@ -154,6 +155,8 @@ var _story_lines: Array = []       # récit du fantôme de dossier, phrase par p
 var _story_i: int = -1             # phrase en cours (-1 : il a salué et attend qu'on l'écoute)
 var _story_idle: float = 0.0       # temps écoulé depuis que la phrase est entièrement affichée
 var _story_t: float = 0.0          # horloge du petit chevron « suite »
+var _story_aside_t: float = 0.0    # [banc] attente sans écoute, guichet automatique (-1 : il se pousse déjà sur le côté)
+var bench: StoryBench              # [banc] le fantôme d'un dossier qui patiente sur le côté
 var _story_zone: Control           # la bulle devient cliquable pendant le récit
 var _bubble_rect: Rect2 = Rect2()  # rectangle de la bulle au dernier dessin
 var _forgiven: bool = false        # Formulaire de réclamation : la première erreur de cette âme a été classée sans suite
@@ -225,6 +228,9 @@ func _ready() -> void:
 	pear_intern.visible = Game.equip_level("moteur_auto") > 0
 	add_child(pear_intern)
 
+	# [banc] le fantôme d'un dossier qui patiente sur le côté : derrière le plateau, et derrière l'âme du guichet
+	bench = StoryBench.new()
+	add_child(bench)
 	# l'âme se tient derrière le guichet : dessinée avant tout le reste du comptoir (sa bulle, le plateau, les achats)
 	spirit = SpiritView.new()
 	spirit.show_behind_parent = true
@@ -371,6 +377,7 @@ func _process(delta: float) -> void:
 			Game.fire("first_impatient")
 			_say_temp(_line("impatient"), 4.0)
 		_tick_automation(delta)
+	_tick_story_aside(delta)   # [banc]
 	_tick_banter(delta)
 	# PERF : la couche dynamique (bouton, jauge, pointillés, tampons, bourse) ne change à chaque image que si le tapis bouge ;
 	# à l'arrêt (cas courant d'un idle) on la rafraîchit à 10 Hz (tampons d'état, compte à rebours, bourse).
@@ -978,6 +985,8 @@ func _dossier_pending(id: int) -> bool:
 			return true
 	if dossier_id == id and _soul_in_progress():
 		return true
+	if bench != null and bench.dossier == id:
+		return true   # [banc] il patiente sur le côté
 	return Game.has_job() and int(Game.current_job.get("dossier", -1)) == id
 
 
@@ -1058,7 +1067,9 @@ func _spawn(resume: bool = false) -> void:
 	else:
 		var workshop := Game.levels[Game.F_WORKSHOP] >= 1
 		# l'âme qui passe : celle de la salle d'attente (Bureau des Rêves), sinon tirée à l'instant
-		if Game.waiting_capacity() > 0:
+		if bench.called:
+			entry = bench.take()   # [banc] le fantôme qui patientait sur le côté repasse avant tout le monde
+		elif Game.waiting_capacity() > 0:
 			state = State.LEAVING   # le guichet est libre : la salle d'attente se complète sans compter l'âme partie
 			_refill_waiting()
 			entry = Game.waiting_take()
@@ -1122,6 +1133,7 @@ func _spawn(resume: bool = false) -> void:
 	_tween = create_tween()
 	_tween.tween_property(spirit, "position", SPIRIT_REST, Access.dur(0.9 * d)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_entry_tween(_tween, 0.9 * d)   # [entree] prototype : taille, opacité et trace, sur la même durée que le trajet
+	bench.hand_over(spirit, _tween, Access.dur(0.9 * d), SPIRIT_REST)   # [banc] revenu du côté : il part de là où il patientait
 	if resume and Game.has_job():
 		_tween.tween_callback(_enter_repairing)
 	else:
@@ -1347,11 +1359,45 @@ func _begin_story(lines: Array) -> void:
 	_story_lines = lines
 	_story_i = -1
 	_story_idle = 0.0
+	_story_aside_t = 0.0   # [banc]
 	spirit.story_mark = true
 	Game.story_reading = true
 	_temp_t = 0.0
 	_say(BanterData.line("arrival", dossier_id, randi()))
 	Game.fire("first_story")
+
+
+## [banc] Personne n'écoute le fantôme d'un dossier alors que le guichet tourne seul (StoryBench.automation_ready) : au
+## bout de STORY_ASIDE s, il dit qu'il patiente, puis se pousse sur le côté (_story_seat) et le guichet reprend. Un clic
+## sur lui avant qu'il parte lance son récit comme d'habitude.
+func _tick_story_aside(delta: float) -> void:
+	if state != State.STORY or _story_i >= 0 or _story_aside_t < 0.0 or not StoryBench.automation_ready():
+		return
+	_story_aside_t += delta
+	if _story_aside_t < STORY_ASIDE:
+		return
+	_story_aside_t = -1.0
+	var line := StoryBench.aside_line(dossier_id, randi())
+	_say(line)
+	if _tween:
+		_tween.kill()
+	_tween = create_tween()
+	_tween.tween_interval(read_secs(line))
+	_tween.tween_callback(_story_seat)
+
+
+## [banc] Il quitte le guichet pour le côté (StoryBench), son récit toujours à écouter ; l'âme suivante entre.
+func _story_seat() -> void:
+	if state != State.STORY or _story_i >= 0:
+		return   # on a commencé à l'écouter entre-temps
+	bench.seat(spirit, dossier_id, spirit_emotion)
+	spirit.story_mark = false
+	spirit.modulate.a = 0.0   # c'est la copie du côté qu'on voit ; _spawn rend l'âme du guichet à l'âme suivante
+	Game.story_reading = false
+	_story_lines = []
+	_hide_bubble()
+	state = State.LEAVING
+	_spawn()
 
 
 ## Un clic sur le fantôme ou sur sa bulle : la phrase en cours s'affiche en entier, puis on passe à la suivante.
@@ -1543,6 +1589,8 @@ func _on_item_pressed(view: ItemView) -> void:
 			Game.combo = 0
 			Game.combo_timer = 0.0
 		return
+	if not _arm_grabbing:
+		bench.nudge()   # [banc] tu sers toi-même : le fantôme qui patiente sur le côté repasse juste après
 	if is_broken and Game.levels[Game.F_WORKSHOP] >= 1:
 		_break_and_send(view)
 	else:
