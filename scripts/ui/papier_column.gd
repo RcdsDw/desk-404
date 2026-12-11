@@ -8,6 +8,8 @@ extends Control
 ##
 ## La nuit : la colonne prend la teinte de la pièce (Papier.tint, selon Background.night_k), posée en `modulate` sur
 ## tout ce qui la compose : son fond, les onglets, le lot d'achat, les deux listes, le bouton Menu.
+## Les paliers (main, 11 déc.) : l'annotation de chaque ligne d'étage (FloorTier) écrit et tamponne à l'encre des
+## tampons de la colonne (Papier.tier_note_mod) ; PapierFx ne double pas son coup de tampon.
 
 var main: Node
 var back: DrawLayer
@@ -54,6 +56,9 @@ func _adopt() -> void:
 		(nav["Guichet"] as Button).tooltip_text = Ui.wrap_tip(Papier.GUICHET_TIP)
 	for r: FloorRow in main.get("_rows"):
 		r.add_child(PapierFx.new(r, true))
+		var tier := Papier.floor_tier_of(r)   # l'annotation du palier (main) : à l'encre des tampons de la colonne
+		if tier != null:
+			tier.self_modulate = Papier.tier_note_mod()
 	for r: UpgradeRow in main.get("_upgrade_rows"):
 		r.add_child(PapierFx.new(r, false))
 	_targets = [self, main.get("_floor_scroll"), main.get("_upgrade_scroll"), main.get("_menu_button")]

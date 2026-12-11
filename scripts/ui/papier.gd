@@ -10,8 +10,9 @@ extends RefCounted
 ##  - papier crème grainé, encre brune, ombre violette ; le bouton d'achat est ocre quand on peut payer, papier terne
 ##    sinon (le prix y est écrit en brique sombre, comme aujourd'hui) ;
 ##  - les états sont des tampons à l'encre violette (l'encre des tampons de l'administration ; ACCENT assombri) :
-##    nouveau, acheté (coup de tampon à l'achat), palier atteint, au maximum, verrouillé. « Trop cher » est un petit
-##    tampon brun à la place de « Acheter » : ni alerte ni brique, ce n'est pas une faute ;
+##    nouveau, acheté (coup de tampon à l'achat), palier atteint (coup de tampon au franchissement : celui de FloorTier
+##    sur main), au maximum, verrouillé. « Trop cher » est un petit tampon brun à la place de « Acheter » : ni alerte ni
+##    brique, ce n'est pas une faute ;
 ##  - en bas, les onglets des écrans, « Guichet » en premier (il referme l'écran ouvert) ; l'onglet de l'écran ouvert est
 ##    marqué, une pastille brique signale ce qui attend (Atelier, Registre, Coffre) ;
 ##  - la nuit, toute la colonne bleuit avec la pièce (teinte multipliée, comme le décor : voir `tint`).
@@ -26,6 +27,7 @@ const KRAFT_DARK := Color("#d6c6b0")    # onglet fermé de la chemise (b)
 ## Part de la teinte de nuit de la pièce que prend la colonne : assez pour qu'elle bleuisse avec le décor, pas plus
 ## (les contrastes de nuit sont mesurés par dev/a11y_test, teinte pleine).
 const NIGHT_SHARE := 0.75
+const STAMP_DARKEN := 0.25              # l'encre des tampons : Access.accent_col assombri d'un quart
 ## Onglets du bas : deux rangées, « Guichet » en premier. Largeurs calculées sur les libellés (voir `nav_rects`).
 const NAV_ROWS := [["Guichet", "Atelier", "Compétences", "Dossiers"], ["Registre", "Direction", "Coffre", "Cycles"]]
 const NAV_Y := [604.0, 656.0]
@@ -84,7 +86,25 @@ static func btn_ink() -> Color:
 
 ## Tampons d'état : un violet d'encre à tampon (ACCENT assombri, puis encore un peu : il reste lisible la nuit).
 static func stamp_ink() -> Color:
-	return Access.accent_col.darkened(0.25)
+	return Access.accent_col.darkened(STAMP_DARKEN)
+
+
+## Ce que la colonne pose en `self_modulate` sur l'annotation du palier d'une ligne (FloorTier, sur main), qui écrit et
+## tamponne en Access.accent_col : son violet devient exactement l'encre des tampons de la colonne (stamp_ink, lisible
+## sous la teinte de nuit ; `darkened` multiplie les trois canaux).
+static func tier_note_mod() -> Color:
+	var k := 1.0 - STAMP_DARKEN
+	return Color(k, k, k, 1.0)
+
+
+## L'annotation du palier posée sur une ligne d'étage (FloorTier, enfant de FloorRow sur main), ou null. Cherchée par son
+## nom de classe en texte : la classe n'existe pas encore sur la branche de la colonne.
+static func floor_tier_of(row: Node) -> CanvasItem:
+	for n: Node in row.get_children():
+		var s: Script = n.get_script()
+		if s != null and s.get_global_name() == &"FloorTier":
+			return n as CanvasItem
+	return null
 
 
 ## Tampon « trop cher » : brun foncé, sans brique (ce n'est pas une alerte).
@@ -146,28 +166,17 @@ static func stamp_rect(s: String, c: Vector2, fs: int) -> Rect2:
 	return Rect2(c - Vector2(w, h) * 0.5, Vector2(w, h))
 
 
-## Le sceau du palier : un ovale à double filet, « ×2 » au milieu (a), ou le cachet rond de la poste à deux barres (b).
-static func seal(ci: CanvasItem, c: Vector2, label: String, col: Color, variant: String, zoom: float = 1.0, alpha: float = 1.0) -> void:
-	var fs := 15
-	var tw := Ui.title.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var rx := maxf(17.0, tw * 0.5 + 8.0)
-	var ry := 13.0
-	var a := Color(col, 0.85 * alpha)
-	ci.draw_set_transform(c, -0.12, Vector2(zoom, zoom))
-	if variant == "b":
-		rx = maxf(16.0, tw * 0.5 + 7.0)
-		ry = rx
-		for k in 3:   # les ondes d'oblitération, à gauche du cachet (à droite : les stagiaires)
-			var y := -6.0 + 6.0 * k
-			ci.draw_line(Vector2(-rx - 16.0, y), Vector2(-rx - 3.0, y), a, 1.5, true)
-	var ring := Sketch.ellipse_pts(Vector2.ZERO, rx, ry, 28)
-	ring.append(ring[0])
-	ci.draw_polyline(ring, a, 2.0, true)
-	var inner := Sketch.ellipse_pts(Vector2.ZERO, rx - 3.2, ry - 3.2, 28)
-	inner.append(inner[0])
-	ci.draw_polyline(inner, Color(col, 0.55 * alpha), 1.0, true)
-	ci.draw_string(Ui.title, Vector2(-tw * 0.5, fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, Color(col, 0.9 * alpha))
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+## Le mot du coup de tampon d'un palier franchi : « PALIER ×1,3 » (le multiplicateur d'un palier, à la française), ou
+## « 3 PALIERS » quand un achat en franchit plusieurs. Le même que celui de FloorTier sur main.
+static func tier_word(crossed: int, variant: String = "") -> String:
+	if crossed > 1:
+		return "%d %sS" % [crossed, word("tier", variant)]
+	return "%s ×%s" % [word("tier", variant), mult_text(Game.tier_mult(FloorsData.TIER_SIZE))]
+
+
+## « 1,3 » : un multiplicateur à la française (deux décimales au plus, sans zéro inutile).
+static func mult_text(m: float) -> String:
+	return ("%.2f" % m).rstrip("0").rstrip(".").replace(".", ",")
 
 
 ## Un trait à la main (a) : ellipse un peu ouverte qui se chevauche, comme un choix entouré au stylo.

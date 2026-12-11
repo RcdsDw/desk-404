@@ -254,6 +254,11 @@ func papier_contrast() -> void:
 			pair("après", p + "tampons d'état (NOUVEAU, palier, maximum, verrouillé)", _tint(stamp, t), sheet, PapierRows.STAMP_FS)
 			pair("après", p + "coup de tampon « %s » sur le bouton" % Papier.word("paid", vv), _tint(stamp, t), ochre + dull, PapierFx.FS)
 			pair("après", p + "titre de famille d'améliorations", _tint(Access.accent_col if vv == "a" else Access.ink_col, t), sheet, 15)
+			# l'annotation du prochain palier (FloorTier sur main : accent_col, à la main, 13 à 18 px) et son coup de tampon ;
+			# la colonne les fonce jusqu'à l'encre des tampons (Papier.tier_note_mod, en self_modulate)
+			var mod := Papier.tier_note_mod()
+			pair("après", p + "annotation du prochain palier", _tint(_tint(Access.accent_col, mod), t), sheet, 13)
+			pair("après", p + "coup de tampon du palier (90 %, sur le nom)", _tint(_tint(Color(Access.accent_col, 0.9), mod), t), sheet, 19)
 			# l'explication de l'onglet Améliorations est écrite sur la chemise kraft (b), sur la feuille sinon
 			pair("après", p + "explication des améliorations (Papier.ink)", _tint(Papier.ink(), t), _tinted(flat(Access.paper(Papier.KRAFT)), t) if vv == "b" else sheet, 16)
 			if vv == "b":   # l'étage verrouillé est une fiche grise

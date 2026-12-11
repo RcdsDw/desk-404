@@ -2,9 +2,10 @@ class_name PapierFx
 extends Control
 ## Les coups de tampon de la colonne « papier » (Ui.papier), posés sur une rangée : à l'achat, le tampon de la variante
 ## s'abat sur le bouton (PAYÉ, ACCORDÉ, VISÉ ; SOLDÉ, COMPLET, CLASSÉ pour la dernière amélioration) ; quand un
-## étage passe un palier, « PALIER ×2 » s'abat sur la ligne. C'est le geste du tampon CLASSÉ de la fiche d'âme
-## (Sketch.stamp_blow) : mouvements réduits, il est posé d'un coup. Calque à part (la rangée d'étage, elle, est cuite en
-## texture) : il ne se redessine que pendant un coup.
+## étage passe un palier, « PALIER ×… » s'abat sur le nom, sauf si la ligne porte déjà le sien (FloorTier, sur main :
+## c'est lui qui le pose, dans la même langue). C'est le geste du tampon CLASSÉ de la fiche d'âme (Sketch.stamp_blow) :
+## mouvements réduits, il est posé d'un coup. Calque à part (la rangée d'étage, elle, est cuite en texture) : il ne se
+## redessine que pendant un coup.
 
 const PAID_T := 0.9     # durée d'un coup d'achat (s)
 const TIER_T := 1.6     # durée du coup de palier (s)
@@ -15,6 +16,7 @@ var _is_floor: bool = true
 var _blows: Array = []   # [mot, centre, taille, angle, instant du coup, durée]
 var _last_lvl: int = 0
 var _clock: float = 0.0
+var _row_has_tier: bool = false   # la ligne pose déjà le tampon du palier (FloorTier)
 
 
 func _init(row: Control = null, is_floor: bool = true) -> void:
@@ -30,6 +32,7 @@ func _ready() -> void:
 	if _row is FloorRow:
 		_last_lvl = Game.levels[(_row as FloorRow).index]
 		Game.floor_bought.connect(_on_floor_bought)
+		_row_has_tier = Papier.floor_tier_of(_row) != null
 	elif _row is UpgradeRow:
 		(_row as UpgradeRow).bought.connect(_on_upgrade_bought)
 
@@ -40,9 +43,15 @@ func _on_floor_bought(i: int) -> void:
 		return
 	var lvl := Game.levels[i]
 	blow(Papier.word("paid"), FloorRow.BTN.get_center(), FS, PAID_T)
-	if Game.tier_mult(lvl) > Game.tier_mult(_last_lvl):
-		blow("%s ×%d" % [Papier.word("tier"), int(Game.tier_mult(lvl))], PapierRows.TIER_BLOW, 20, TIER_T)
+	var crossed := floori(lvl / float(FloorsData.TIER_SIZE)) - floori(maxi(_last_lvl, 0) / float(FloorsData.TIER_SIZE))
+	if crossed > 0 and not _row_has_tier:
+		blow(Papier.tier_word(crossed), PapierRows.TIER_BLOW, 20, TIER_T)
 	_last_lvl = lvl
+
+
+## Vrai si la ligne pose elle-même le tampon du palier (FloorTier) : PapierFx ne le double pas.
+func row_has_tier() -> bool:
+	return _row_has_tier
 
 
 func _on_upgrade_bought(id: String) -> void:

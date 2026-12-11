@@ -100,6 +100,8 @@ func _ready() -> void:
 			bubble_max = maxf(bubble_max, 26.0 + Typewriter.wrap(Ui.body, txt, 18, Counter.BUBBLE_W - 28.0).size() * 22.0 + 12.0)
 	print("bulle la plus haute: ", snappedf(bubble_max, 1.0), " px → bas à y=", snappedf(Counter.BUBBLE_Y + bubble_max, 1.0), " (bureau à 418) | indices vides: ", empty_clues)
 	_ui_checks()
+	var pb := _papier_checks()   # colonne « papier et tampons » (Ui.papier, les trois variantes, allumées ou non)
+	print("colonne papier (variantes a, b, c) : ", "tous OK" if pb == 0 else "%d problème(s)" % pb)
 	get_tree().quit()
 
 
@@ -300,18 +302,26 @@ func _ui_checks() -> void:
 	if cosmic_bottom > Ui.VIEW_RECT.size.y - 8.0:
 		bad += 1
 		print("DÉBORD rangées de règles: bas à y=", cosmic_bottom)
-	# 10) colonne « papier et tampons » (Ui.papier, les trois variantes, allumées ou non)
-	bad += _papier_checks()
 	print("contrôles UI: ", "tous OK" if bad == 0 else "%d problème(s)" % bad)
 
 
 ## Colonne « papier » : pour chaque variante, les textes du bouton d'achat (pires nombres, sans réduction), les tampons
-## (trop cher, achat, maximum, états d'un étage) dans leur place, la production devant le bouton, les onglets du bas
-## (libellé dans l'onglet, cible ≥ 32 px, dans la colonne, sans chevauchement, « Guichet » en premier).
+## (trop cher, achat, maximum, palier, états d'un étage) dans leur place, la place de l'annotation du prochain palier
+## laissée libre, la production devant le bouton, les onglets du bas (libellé dans l'onglet, cible ≥ 32 px, dans la
+## colonne, sans chevauchement, « Guichet » en premier) et le lot d'achat.
 func _papier_checks() -> int:
 	var bad := 0
 	var body := Ui.body
 	var row := Rect2(Vector2.ZERO, FloorRow.ROW_SIZE)
+	# l'annotation du prochain palier (FloorTier) : le nom court de chaque étage finit avant elle, les stagiaires
+	# commencent après (un crâne fait 18 px de large, centré sur sa place)
+	for f: Dictionary in FloorsData.FLOORS:
+		if PapierRows.NAME_X + body.get_string_size(String(f["short"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > PapierRows.TIER_NOTE.position.x - 4.0:
+			bad += 1
+			print("CHEVAUCHEMENT papier : le nom court « %s » touche l'annotation du palier" % f["short"])
+	if PapierRows.SKULL_X - 10.0 < PapierRows.TIER_NOTE.end.x + 4.0:
+		bad += 1
+		print("CHEVAUCHEMENT papier : les stagiaires touchent l'annotation du palier")
 	for vv: String in ["a", "b", "c"]:
 		var fb := PapierRows.text_box(vv, FloorRow.BTN)
 		var ub := PapierRows.text_box(vv, UpgradeRow.BTN)
@@ -328,17 +338,20 @@ func _papier_checks() -> int:
 			"tampon « trop cher » (amélioration)": [Papier.stamp_rect(Papier.word("poor", vv), ub.get_center(), PapierRows.STAMP_FS), ub],
 			"coup de tampon d'achat": [Papier.stamp_rect(Papier.word("paid", vv), FloorRow.BTN.get_center(), PapierFx.FS), FloorRow.BTN.grow(2.0)],
 			"tampon du maximum": [Papier.stamp_rect(Papier.word("max", vv), UpgradeRow.BTN.get_center(), 20), UpgradeRow.BTN.grow(2.0)],
-			"coup de tampon du palier": [Papier.stamp_rect("%s ×256" % Papier.word("tier", vv), PapierRows.TIER_BLOW, 20), row],
+			"coup de tampon du palier": [Papier.stamp_rect(Papier.tier_word(1, vv), PapierRows.TIER_BLOW, 20), row],
+			"coup de tampon de plusieurs paliers": [Papier.stamp_rect(Papier.tier_word(88, vv), PapierRows.TIER_BLOW, 20), row],
 		}
 		# NOUVEAU d'une amélioration : entre la description (x ≤ 206) et le niveau écrit à droite (pire : 0 / 8), au-dessus du bouton
 		var lvl_left := UpgradeRow.BTN.end.x - body.get_string_size(PapierRows.up_level_text(vv, 0, 8), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x - 2.0
 		checks["NOUVEAU d'une amélioration"] = [Papier.stamp_rect(Papier.word("new", vv), PapierRows.up_new_center(vv), PapierRows.STAMP_FS), Rect2(207.0, 0.0, lvl_left - 207.0, UpgradeRow.BTN.position.y + 1.0)]
+		# tampons d'un étage pas encore ouvert : à droite de l'annotation du palier
+		var after_note := PapierRows.TIER_NOTE.end.x + 4.0
 		if vv == "c":
 			for st: String in ["new", "locked"]:
 				checks["%s (cadre de visa)" % Papier.word(st, vv)] = [Papier.stamp_rect(Papier.word(st, vv), PapierRows.VISA.get_center(), PapierRows.STAMP_FS), PapierRows.VISA.grow(4.0)]
-			checks["PALIER ×64 (cadre de visa)"] = [Papier.stamp_rect("%s ×64" % Papier.word("tier", vv), PapierRows.VISA.get_center(), PapierRows.STAMP_FS), PapierRows.VISA.grow(4.0)]
+			checks["cadre de visa"] = [PapierRows.VISA, Rect2(after_note, 0.0, row.end.x - after_note, 40.0)]
 		else:
-			checks["NOUVEAU d'un étage"] = [Papier.stamp_rect(Papier.word("new", vv), PapierRows.NEW_AT, 15), Rect2(FloorRow.SIGN_RECT.end.x, 0.0, row.end.x - FloorRow.SIGN_RECT.end.x, 40.0)]
+			checks["NOUVEAU d'un étage"] = [Papier.stamp_rect(Papier.word("new", vv), PapierRows.NEW_AT, 15), Rect2(after_note, 0.0, row.end.x - after_note, 40.0)]
 			checks["étage verrouillé"] = [Papier.stamp_rect(Papier.word("locked", vv), PapierRows.LOCK_AT, 18), Rect2(200.0, 0.0, 164.0, 56.0)]
 		for k: String in checks:
 			var pair: Array = checks[k]

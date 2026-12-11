@@ -129,14 +129,24 @@ func _variant(vv: String) -> void:
 		if FloorRow.BTN.encloses(h[0] as Rect2):
 			in_btn += 1
 	_check(tag + " : rangée d'étage, zones d'icône (production + coût dans le bouton)", row._hits.size() == 2 and in_btn == 1, "%d zones, %d dans le bouton" % [row._hits.size(), in_btn])
+	# le palier (main, 11 déc.) : l'annotation de la ligne (FloorTier) dans la place que la colonne lui laisse
+	var tier := _tier_node(row)
+	if tier != null:
+		_check(tag + " : l'annotation du prochain palier est dans sa place", tier.visible and PapierRows.TIER_NOTE.encloses(Rect2(tier.position, tier.size)), str(Rect2(tier.position, tier.size)))
+		_check(tag + " : l'annotation du palier est à l'encre des tampons de la colonne", tier.self_modulate.is_equal_approx(Papier.tier_note_mod()))
 	var fx := _fx(row)
 	_click(row, FloorRow.BTN.get_center())
 	var words: Array = []
 	if fx != null:
 		for b: Array in fx._blows:
 			words.append(b[0])
-	_check(tag + " : achat d'étage qui passe un palier : « %s » puis « %s ×2 »" % [Papier.word("paid"), Papier.word("tier")],
-		Game.levels[0] == FloorsData.TIER_SIZE and words == [Papier.word("paid"), "%s ×2" % Papier.word("tier")], str(words))
+	# le coup de tampon du palier : celui de la ligne (FloorTier) s'il existe, sinon celui de PapierFx (jamais les deux)
+	var expect: Array = [Papier.word("paid")]
+	if tier == null:
+		expect.append(Papier.tier_word(1))
+	_check(tag + " : achat d'étage qui passe un palier, coups de tampon %s" % str(expect), Game.levels[0] == FloorsData.TIER_SIZE and words == expect and (fx != null and fx.row_has_tier() == (tier != null)), str(words))
+	if tier != null:
+		_check(tag + " : le tampon du palier de la ligne tombe", float(tier.get("_stamp_left")) > 0.0)
 	await get_tree().create_timer(PapierFx.TIER_T + 0.2).timeout
 	_check(tag + " : les coups de tampon s'effacent et le calque s'endort", fx != null and fx.active() == 0 and not fx.is_processing())
 
@@ -199,6 +209,11 @@ func _fx(row: Control) -> PapierFx:
 		if n is PapierFx:
 			return n
 	return null
+
+
+## L'annotation du palier de la ligne (FloorTier, sur main), ou null.
+func _tier_node(row: Control) -> Control:
+	return Papier.floor_tier_of(row) as Control
 
 
 func _bottom(nav: Dictionary, key: String) -> Papier.BottomTab:

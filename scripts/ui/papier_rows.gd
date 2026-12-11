@@ -6,9 +6,11 @@ extends RefCounted
 ##  (a) registre agrafé : une écriture du registre, un filet dessous ; « Niv. » et la production en colonnes alignées
 ##      d'une rangée à l'autre ; bon de caisse ocre à perforation ; tampons posés librement sur la ligne ;
 ##  (b) fiche bristol : une fiche par étage, à peine de travers, filet lilas d'en-tête et lignes bleu pâle, étiquette ocre
-##      à œillet ; cachet de la poste pour le palier ;
-##  (c) formulaire : une rubrique encadrée, le niveau dans sa case, un cadre de visa où tombent les tampons (nouveau,
-##      palier, fermé), la case ocre d'achat.
+##      à œillet ;
+##  (c) formulaire : une rubrique encadrée, le niveau dans sa case, un cadre de visa où tombent les tampons d'un étage pas
+##      encore ouvert (nouveau, fermé), la case ocre d'achat.
+## Les paliers (main, 11 déc.) : l'annotation du prochain (FloorTier, à l'encre violette, à la main) garde sa place à
+## droite du nom court (TIER_NOTE) ; son coup de tampon s'abat sur le nom quand on le franchit.
 ## Tout reste dans le rect de la rangée (la rangée d'étage est cuite en texture en rendu logiciel).
 
 const NAME_X := 16.0
@@ -16,13 +18,14 @@ const NAME_W := 196.0       # même largeur qu'aujourd'hui (dev/text_fit_test : 
 const PROD_X := 88.0        # (a, b) colonne de la production, après « Niv. 888 »
 const PROD_X_C := 104.0     # (c) après la case du niveau
 const LVL_BOX := Rect2(52.0, 80.0, 44.0, 22.0)   # (c) la case du niveau
-const SEAL := Vector2(230.0, 22.0)              # (a, b) sceau du palier
+## La place de l'annotation du prochain palier (« ×1,3 au niv. 20 », FloorTier, enfant de la ligne sur main depuis le
+## 11 déc.) : à droite du nom court, finie à x 210. Rien d'autre n'y est dessiné (dev/text_fit_test).
+const TIER_NOTE := Rect2(118.0, 6.0, 92.0, 28.0)
 const NEW_AT := Vector2(298.0, 22.0)            # (a, b) tampon NOUVEAU d'un étage
 const LOCK_AT := Vector2(290.0, 30.0)           # (a, b) tampon d'un étage verrouillé
-const SKULL_X := 262.0      # (a, b) premier stagiaire (le sceau du palier est à sa gauche)
-const SKULL_X_C := 168.0    # (c) stagiaires à gauche du cadre de visa
-const VISA := Rect2(262.0, 6.0, 96.0, 25.0)     # (c) cadre de visa d'un étage
-const TIER_BLOW := Vector2(150.0, 58.0)         # coup de tampon « PALIER ×2 » (PapierFx)
+const SKULL_X := 262.0      # premier stagiaire (à gauche : l'annotation du palier)
+const VISA := Rect2(262.0, 6.0, 96.0, 25.0)     # (c) cadre de visa d'un étage pas encore ouvert (NOUVEAU, FERMÉ)
+const TIER_BLOW := Vector2(112.0, 58.0)         # coup de tampon d'un palier franchi, sur le nom (comme FloorTier)
 const UP_NEW_LEFT := 209.0  # tampon NOUVEAU d'une amélioration : au-dessus du bouton, calé à gauche (à droite : le niveau)
 const UP_NEW_Y := 13.0
 const STAMP_FS := 14        # tampons d'état d'une rangée (jamais sous 14 px)
@@ -64,13 +67,15 @@ static func paint_floor(row: FloorRow, ci: CanvasItem) -> void:
 		var y0 := 52.0 if vv == "c" else 44.0
 		Sketch.title(ci, "Étage verrouillé", Vector2(NAME_X, y0), 19, soft)
 		Sketch.text(ci, "Requiert : %s niv. 1" % prev["short"], Vector2(NAME_X, y0 + 28.0), 17, soft)
-		_floor_state(ci, vv, "locked", "")
+		_floor_state(ci, vv, "locked")
 		return
 
 	var lvl := Game.levels[i]
 	var count := Game.buy_count(i)
 	var cost := Game.floor_cost(i, count)
 	var afford := Game.ee.gte(cost)
+	if vv == "c" and lvl == 0:
+		Papier.dashed_rect(ci.get_canvas_item(), VISA, Color(Sketch.INK, 0.55), 1.1)   # le visa attend son tampon
 	Sketch.text(ci, data["short"], Vector2(NAME_X, 24.0 if vv == "c" else 26.0), 15, soft)
 	ci.draw_multiline_string(Ui.title, Vector2(NAME_X, 52.0 if vv == "c" else 48.0), data["name"], HORIZONTAL_ALIGNMENT_LEFT, NAME_W, 16, 2, ink)
 	var prod := Game.floor_prod(i).mul_f(Game.extra_mult())
@@ -87,17 +92,15 @@ static func paint_floor(row: FloorRow, ci: CanvasItem) -> void:
 
 	# stagiaires squelettes et leur vague à l'achat : comme aujourd'hui (FloorRow)
 	var t := (1.0 - row._bounce) * FloorRow.WAVE_T if row._bounce > 0.001 else FloorRow.WAVE_T
-	var sx := SKULL_X_C if vv == "c" else SKULL_X
 	var sy := 22.0 if vv == "c" else 24.0
 	for k in mini(lvl, 5):
 		var u := clampf((t - k * FloorRow.WAVE_STEP) / FloorRow.WAVE_HOP, 0.0, 1.0)
-		InternArt.draw_mini(ci, Vector2(sx + k * 20.0, sy + 2.0 - 8.0 * sin(PI * u) * (1.0 - 0.45 * u)), k)
+		InternArt.draw_mini(ci, Vector2(SKULL_X + k * 20.0, sy + 2.0 - 8.0 * sin(PI * u) * (1.0 - 0.45 * u)), k)
 
-	# états : NOUVEAU tant que l'étage n'a aucun niveau ; le sceau du palier dès le premier (production ×2)
+	# état : NOUVEAU tant que l'étage n'a aucun niveau. Le palier, lui, est dit par l'annotation du prochain et par son
+	# coup de tampon quand on le franchit (FloorTier sur main ; PapierFx sinon).
 	if lvl == 0:
-		_floor_state(ci, vv, "new", "")
-	elif Game.tier_mult(lvl) >= 2.0:
-		_floor_state(ci, vv, "tier", "×%d" % int(Game.tier_mult(lvl)))
+		_floor_state(ci, vv, "new")
 
 	buy_button(ci, vv, FloorRow.BTN, afford, row._hover_t if afford else 0.0, 50.0 + i)
 	var label := ("Acheter ×%d" % count) if Game.buy_amount > 0 else ("Max ×%d" % count)
@@ -122,32 +125,24 @@ static func _floor_paper(ci: CanvasItem, vv: String, i: int, unlocked: bool) -> 
 			var r := Rect2(3.0, 3.0, sz.x - 6.0, sz.y - 6.0)
 			Sketch.rrect(ci, r, 2.0, Papier.paper(), Sketch.INK, Access.line_w(1.4), 40.0 + i, false)
 			ci.draw_line(Vector2(r.position.x, 33.5), Vector2(r.end.x, 33.5), Color(Sketch.INK, 0.5), 1.0, true)
-			Papier.dashed_rect(ci.get_canvas_item(), VISA, Color(Sketch.INK, 0.55), 1.1)
 			if not unlocked:
+				Papier.dashed_rect(ci.get_canvas_item(), VISA, Color(Sketch.INK, 0.55), 1.1)   # le visa du tampon FERMÉ
 				_hatch(ci, FloorRow.BTN)   # la case d'achat est barrée : rien à remplir
 
 
-## Tampon d'état d'un étage : `state` = "locked", "new" ou "tier" (`label` : « ×2 »…).
-static func _floor_state(ci: CanvasItem, vv: String, state: String, label: String) -> void:
+## Tampon d'état d'un étage : `state` = "locked" ou "new" ; dans le cadre de visa en « c ».
+static func _floor_state(ci: CanvasItem, vv: String, state: String) -> void:
 	var col := Papier.stamp_ink()
 	if vv == "c":
-		var txt := Papier.word(state, vv)
-		if state == "tier":
-			txt = "%s %s" % [Papier.word("tier", vv), label]
-			if Papier.stamp_rect(txt, VISA.get_center(), STAMP_FS).size.x > VISA.size.x + 4.0:
-				txt = label   # (très hauts niveaux) le multiplicateur seul tient dans le cadre
-		Sketch.stamp(ci, txt, VISA.get_center() + Vector2(0.0, 0.5), STAMP_FS, col, -0.05)
+		Sketch.stamp(ci, Papier.word(state, vv), VISA.get_center() + Vector2(0.0, 0.5), STAMP_FS, col, -0.05)
 		return
-	match state:
-		"locked":
-			if vv == "a":
-				Sketch.stamp(ci, Papier.word("locked", vv), LOCK_AT, 16, col, -0.08)
-			else:
-				Sketch.stamp(ci, Papier.word("locked", vv), LOCK_AT + Vector2(2.0, 0.0), 18, col, -0.14)
-		"new":
-			Sketch.stamp(ci, Papier.word("new", vv), NEW_AT, 15, col, -0.08 if vv == "a" else 0.1)
-		"tier":
-			Papier.seal(ci, SEAL, label, col, vv)
+	if state == "locked":
+		if vv == "a":
+			Sketch.stamp(ci, Papier.word("locked", vv), LOCK_AT, 16, col, -0.08)
+		else:
+			Sketch.stamp(ci, Papier.word("locked", vv), LOCK_AT + Vector2(2.0, 0.0), 18, col, -0.14)
+	else:
+		Sketch.stamp(ci, Papier.word("new", vv), NEW_AT, 15, col, -0.08 if vv == "a" else 0.1)
 
 
 ## Fiche bristol (b) dans `r`, à peine de travers (l'angle dépend du rang `k`) ; le texte, lui, reste droit.
