@@ -402,7 +402,7 @@ func _test_counter() -> void:
 		var want := CapsuleTray.slip_rect(slip.size.y, counter._bubble_rect if counter.bubble_k > 0.02 else Rect2())
 		_check("petit bleu à sa place, au-dessus du rang, hors de la bulle", slip.position.distance_to(want.position) < 2.0
 				and (counter.bubble_k <= 0.02 or not Rect2(slip.position, slip.size).intersects(counter._bubble_rect)), "%s" % [slip.position])
-		_click(slip)
+		_click(slip, Vector2(12.0, 12.0))   # son coin haut gauche : jamais sur une capsule
 		await _wait(0.4)
 		_check("un clic sur le petit bleu le range", tray.slip() == null)
 	# un trou dans le rang : la nouvelle pousse seulement celle de la première place
@@ -415,6 +415,23 @@ func _test_counter() -> void:
 	Game.open_capsule()
 	await _wait(0.1)
 	_check("ouverte hors du guichet : le rang suit", tray.count() == 2 and tray.capsule_at(2) == null)
+	# bulle de l'âme très basse (une note de service l'a poussée) : le petit bleu descend sur le rang, et un clic sur une
+	# capsule qu'il cache l'ouvre quand même
+	var real_bubble: Callable = tray.bubble_area
+	tray.bubble_area = func() -> Rect2: return Rect2(532.0, 168.0, 223.0, 150.0)
+	var hidden := tray.capsule_at(1)
+	_click(tray.capsule_at(0))
+	await _wait(0.5)
+	var low := tray.slip()
+	_check("bulle basse : le petit bleu descend sous elle et cache le rang", low != null and hidden != null
+			and Rect2(low.position, low.size).intersects(hidden.get_rect()) and low.position.y >= 318.0, "%s" % [low.position if low else Vector2.ZERO])
+	if low != null and hidden != null:
+		var under := Rect2(low.position, low.size).intersection(hidden.get_rect())   # la partie cachée de la capsule
+		_click(low, low.get_transform().affine_inverse() * under.get_center())
+		await _wait(0.1)
+		_check("un clic sur une capsule cachée par le petit bleu l'ouvre", Game.capsules_waiting == 0 and tray.count() == 0
+				and tray.slip() != null and tray.slip() != low)
+	tray.bubble_area = real_bubble
 	# nuit : capsules teintées comme le décor, petit bleu jamais teinté
 	Background.forced_phase = 0.7
 	await _wait(0.4)
@@ -460,11 +477,12 @@ func _test_counter() -> void:
 	await _wait(0.2)
 
 
-func _click(c: Control) -> void:
+## Clic gauche sur `c`, en son milieu ou en `at` (coordonnées de `c`).
+func _click(c: Control, at := Vector2(-1.0, -1.0)) -> void:
 	if c == null:
 		return
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = true
-	ev.position = c.size * 0.5
+	ev.position = c.size * 0.5 if at.x < 0.0 else at
 	c._gui_input(ev)

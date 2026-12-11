@@ -265,9 +265,22 @@ func _show_slip(got: Dictionary, from: Vector2) -> void:
 	var note := "%d sur %d" % [Game.thanks_words.size(), ThanksData.count()] if bool(got.get("new", false)) else ""
 	_slip = _Slip.new()
 	_slip.setup(word, gain, note)
+	_slip.clicked.connect(_on_slip_clicked)
 	add_child(_slip)   # après les capsules, hors de la teinte de l'heure : il se lit comme la bulle
 	var bubble: Rect2 = bubble_area.call() if bubble_area.is_valid() else Rect2()
 	_slip.appear(slip_rect(_slip.size.y, bubble).position, from)
+
+
+## Un clic sur le petit bleu (`at` : coordonnées du plateau). Quand il cache le rang (la bulle de l'âme l'a fait
+## descendre), un clic sur une capsule qu'il couvre l'ouvre quand même et son mot prend la place ; ailleurs, il le range.
+func _on_slip_clicked(at: Vector2) -> void:
+	for c: _Capsule in _caps.get_children():
+		if c.mouse_filter != Control.MOUSE_FILTER_IGNORE and c.get_rect().has_point(at):
+			_on_pressed(c)
+			return
+	var s := slip() as _Slip
+	if s != null:
+		s.dismiss(0.2)
 
 
 ## Hauteur du petit bleu pour un mot de `n` lignes.
@@ -276,7 +289,8 @@ static func slip_height(n: int) -> float:
 
 
 ## Où se pose le petit bleu de hauteur `h` : au-dessus des capsules, à droite. Si la bulle de l'âme (`bubble`) descend
-## jusque-là, il se pose sous elle (il cache alors les capsules un instant), sans descendre sous le bord avant du plateau.
+## jusque-là, il se pose sous elle (il cache alors les capsules un instant, qui s'ouvrent quand même d'un clic à travers
+## lui), sans descendre sous le bord avant du plateau.
 static func slip_rect(h: float, bubble: Rect2) -> Rect2:
 	var r := Rect2(SLIP_RIGHT - SLIP_W, SLIP_BOTTOM - h, SLIP_W, h)
 	if bubble.size != Vector2.ZERO and bubble.grow(4.0).intersects(r):
@@ -320,8 +334,9 @@ class _Capsule extends Control:
 
 
 ## Le petit bleu d'une capsule ouverte : papier bleu pâle, le gain en en-tête (et « 17 sur 40 » si le mot est nouveau au
-## carnet), le mot écrit à la main, la signature à droite. Un clic le range tout de suite.
+## carnet), le mot écrit à la main, la signature à droite. Un clic le range tout de suite (CapsuleTray._on_slip_clicked).
 class _Slip extends Control:
+	signal clicked(at: Vector2)   # où, en coordonnées du plateau
 	var word: Dictionary = {}
 	var gain: String = ""
 	var note: String = ""
@@ -385,7 +400,7 @@ class _Slip extends Control:
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			accept_event()
-			dismiss(0.2)
+			clicked.emit(get_transform() * (event as InputEventMouseButton).position)
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
