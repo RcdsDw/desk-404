@@ -1,18 +1,20 @@
 extends Control
 ## Écran d'accueil : la salle d'attente du sous-sol, devant la porte du guichet.
 ## Le fond est une image du style V3 (`art/ecrans/accueil.png`, source `dev/styles/v3_src/ecrans.py`). Par-dessus :
-##  - le titre, tapé à la machine sur les deux plaques suspendues (vides dans l'image) ;
-##  - une file d'âmes tirées au hasard à chaque ouverture, qu'on peut chatouiller ;
+##  - la vie de la salle (`TitleLife`) : la lampe qui se balance, la poussière dans sa lumière, des ombres derrière la
+##    vitre de la porte ; sa variante (`TitleLife.style`) règle aussi le rythme de la file ;
+##  - le titre, tapé à la machine sur la plaque suspendue (vide dans l'image). Le sous-titre « Le Bureau des Objets
+##    Trouvés de l'Au-Delà » et sa petite plaque sont partis le 11 déc. 2026 (« on répète deux fois "objets trouvés" ») :
+##    reste la plaque « OBJETS TROUVÉS » peinte au-dessus de la porte ;
+##  - une file d'âmes tirées au hasard à chaque ouverture, qu'on peut chatouiller ; de loin en loin, la suivante est
+##    appelée (`call_next`) : la première passe la porte, les autres avancent d'une place, une nouvelle arrive ;
 ##  - le menu : chaque bouton est un ticket de la bande qui sort du distributeur « Prenez un ticket ».
 ## Les rectangles ci-dessous sont ceux de l'image : les changer oblige à changer `ecrans.py` et à relancer l'export.
 
 const BG_PATH := "res://art/ecrans/accueil.png"
-const PLATE := Rect2(48.0, 34.0, 524.0, 120.0)        # grande plaque : le titre
-const SUBPLATE := Rect2(58.0, 166.0, 504.0, 40.0)     # petite plaque : le sous-titre
+const PLATE := Rect2(48.0, 34.0, 524.0, 120.0)        # la plaque suspendue : le titre
 const TITLE_TEXT := "DESK 404"
-const SUB_TEXT := "Le Bureau des Objets Trouvés de l'Au-Delà"
 const TITLE_FS := 96
-const SUB_FS := 22
 const BTN_X := 932.0
 const BTN_W := 300.0
 const BTN_Y: Array[float] = [208.0, 292.0, 358.0, 424.0, 490.0]
@@ -26,10 +28,44 @@ const QUEUE := [
 ## Dans la boîte de `SpiritView`, le point du sol sous une âme : le bas de l'ourlet flotte `BASE_LIFT` au-dessus.
 const GROUND := SpiritView.FEET + Vector2(0.0, SpiritView.BASE_LIFT)
 const VERSION_POS := Vector2(1062.0, 702.0)
+## L'appel de la suivante (`call_next`), en secondes depuis la sonnerie : la porte s'ouvre ; la première de la file
+## sautille, puis la passe ; les autres avancent d'une place, la plus proche de la porte d'abord ; une nouvelle arrive au
+## bout de la file ; la porte se referme derrière l'appelée.
+const CALL_OPEN := 0.45
+const CALL_HOP := 0.6
+const CALL_GO := 0.95
+const CALL_GO_TIME := 1.25
+const CALL_SHIFT := 1.35
+const CALL_SHIFT_GAP := 0.15
+const CALL_SHIFT_TIME := 1.5
+const CALL_ARRIVE := 1.6
+const CALL_ARRIVE_TIME := 2.0
+const CALL_CLOSE := 2.3
+const CALL_END := 3.7
+const DOOR_IN := Vector2(722.0, 454.0)       # le seuil de la porte, au sol : l'appelée y entre et s'efface
+const DOOR_IN_SCALE := 0.875                 # (un peu plus loin que la première place : un peu plus petite)
+const ARRIVE_FROM := Vector2(-130.0, 618.0)  # d'où vient la nouvelle : hors de l'écran, à gauche
+## Le rythme de la file, selon la variante (`TitleLife.style`) : le premier appel, puis l'écart entre deux appels (s).
+## « sobre » : la file ne bouge pas d'elle-même.
+const CALL_FIRST := {"douce": Vector2(10.0, 14.0), "vivante": Vector2(6.0, 9.0)}
+const CALL_EVERY := {"douce": Vector2(40.0, 60.0), "vivante": Vector2(16.0, 26.0)}
+const HOP_EVERY := {"vivante": Vector2(5.0, 9.0)}   # « vivante » : de temps en temps, une âme de la file sautille
+
+## Appels de la suivante depuis l'ouverture (tests).
+var calls_done: int = 0
 
 var _title_typer := Typewriter.new()
-var _sub_typer := Typewriter.new()
 var _title_layer: DrawLayer
+var _life: TitleLife
+var _shadow_layer: Control
+var _shadows: Array[TextureRect] = []   # l'ombre au sol de chaque âme de la file (mêmes places que `_ghosts`)
+var _call_t: float = -1.0               # temps depuis la sonnerie (−1 : pas d'appel en cours)
+var _leaving: SpiritView = null         # l'appelée, qui passe la porte
+var _leaving_shadow: TextureRect = null
+var _call_k := PackedFloat32Array()     # où en est chaque âme de son trajet (les places de la file, puis l'appelée)
+var _next_call: float = 0.0
+var _next_hop: float = 0.0
+var _rng := RandomNumberGenerator.new()
 var _float_label: Label = null    # la réplique qui monte (une seule à la fois, voir `_float`)
 var _float_tween: Tween = null
 var _continue: PaperButton
@@ -56,12 +92,20 @@ func _ready() -> void:
 	Ui.install_tooltips(get_tree().root)   # infobulles au style V3 dès l'écran titre
 	_build_backdrop()
 	_build_queue()
+	_life = TitleLife.new()   # sur le fond, sous la file : la lampe, la poussière, la porte
+	add_child(_life)
+	move_child(_life, 1)
+	# (tirés après la file : à graine égale, une capture montre la même file qu'avant la vie de la salle)
+	_rng.seed = randi()
+	if CALL_FIRST.has(TitleLife.style):
+		var first: Vector2 = CALL_FIRST[TitleLife.style]
+		_next_call = _rng.randf_range(first.x, first.y)
+	_next_hop = _hop_wait()
 
 	_title_layer = DrawLayer.new(_paint_title)
 	_title_layer.size = Vector2(1280.0, 720.0)
 	add_child(_title_layer)
 	_title_typer.start(TITLE_TEXT, 0.4, 12.0, true)
-	_sub_typer.start(SUB_TEXT, 1.4, 30.0, false)
 
 	_build_menu()
 	_picker = SlotPicker.new()
@@ -105,7 +149,6 @@ func _build_backdrop() -> void:
 	var flat := DrawLayer.new(func(ci: CanvasItem) -> void:
 		ci.draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Sketch.PAPER)
 		Sketch.rrect(ci, PLATE, 10.0, Sketch.CREAM, Sketch.INK, 3.0)
-		Sketch.rrect(ci, SUBPLATE, 7.0, Sketch.CREAM, Sketch.INK, 2.6)
 		Sketch.rrect(ci, TAPE, 4.0, Sketch.CREAM, Sketch.INK, 2.4))
 	flat.size = Vector2(1280.0, 720.0)
 	add_child(flat)
@@ -113,13 +156,18 @@ func _build_backdrop() -> void:
 
 # ---------------------------------------------------------------- la file d'attente
 
-## Tire `n` personnages différents parmi les âmes ordinaires, de tailles bien distinctes. Le chat n'attend pas ici :
-## il a sa place dans le bureau.
-static func pick_queue(n: int) -> Array[String]:
+## Les âmes qui peuvent faire la queue : les âmes ordinaires. Le chat n'attend pas ici : il a sa place dans le bureau.
+static func _queue_pool() -> Array[String]:
 	var pool: Array[String] = []
 	for id: String in SpiritRoster.SOULS:
 		if id != "chat" and String(SpiritRoster.SOULS[id]["kind"]) != "dossier":
 			pool.append(id)
+	return pool
+
+
+## Tire `n` personnages différents parmi les âmes ordinaires, de tailles bien distinctes.
+static func pick_queue(n: int) -> Array[String]:
+	var pool := _queue_pool()
 	var best: Array[String] = []
 	var best_spread := -1.0
 	for _attempt in 6:
@@ -141,35 +189,181 @@ static func pick_queue(n: int) -> Array[String]:
 
 func _build_queue() -> void:
 	var ids := pick_queue(QUEUE.size())
-	var shadows := Control.new()
-	shadows.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(shadows)
+	_shadow_layer = Control.new()
+	_shadow_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_shadow_layer)
 	_ghosts.resize(ids.size())
+	_shadows.resize(ids.size())
 	for i in range(ids.size() - 1, -1, -1):   # du fond vers l'avant : la plus proche est dessinée en dernier
-		var id := ids[i]
-		var info: Dictionary = SpiritRoster.SOULS[id]
-		var ground: Vector2 = QUEUE[i][0]
-		var s: float = QUEUE[i][1]
-		var body: Rect2 = info["body"]
-		var sh := TextureRect.new()
-		sh.texture = _shadow_texture()
-		sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		sh.stretch_mode = TextureRect.STRETCH_SCALE
-		sh.size = Vector2(body.size.x * 0.92, 20.0) * s
-		sh.position = ground - sh.size * 0.5 + Vector2(5.0, 1.0) * s
-		sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		shadows.add_child(sh)
-		var g := SpiritView.new()
-		g.show_gauge = false
-		g.show_aura = false   # ni halo d'émotion ni petits signes : des indices de jeu, la salle d'attente n'en a pas besoin
-		g.setup_soul(int(info["emotion"]), -1, randi(), id)
+		var g := _new_ghost(ids[i])
 		g.ensure_loaded()   # visible dès la première image
-		g.pivot_offset = GROUND
-		g.scale = Vector2(s, s)
-		g.position = ground - GROUND
-		g.pressed.connect(_on_ghost_pressed.bind(g))
 		add_child(g)
 		_ghosts[i] = g
+		_shadows[i] = _new_shadow()
+		_set_place(g, _shadows[i], QUEUE[i][0], QUEUE[i][1])
+
+
+## Une âme de la file, pas encore posée (voir `_set_place`) : on peut la chatouiller.
+func _new_ghost(id: String) -> SpiritView:
+	var g := SpiritView.new()
+	g.show_gauge = false
+	g.show_aura = false   # ni halo d'émotion ni petits signes : des indices de jeu, la salle d'attente n'en a pas besoin
+	g.setup_soul(int(SpiritRoster.SOULS[id]["emotion"]), -1, randi(), id)
+	g.pivot_offset = GROUND
+	g.pressed.connect(_on_ghost_pressed.bind(g))
+	return g
+
+
+## L'ombre au sol d'une âme, dans la couche des ombres (sous toute la file).
+func _new_shadow() -> TextureRect:
+	var sh := TextureRect.new()
+	sh.texture = _shadow_texture()
+	sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sh.stretch_mode = TextureRect.STRETCH_SCALE
+	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shadow_layer.add_child(sh)
+	return sh
+
+
+## Pose une âme et son ombre : `ground`, le point du sol sous elle ; `s`, son échelle ; `a`, son opacité.
+func _set_place(g: SpiritView, sh: TextureRect, ground: Vector2, s: float, a: float = 1.0) -> void:
+	g.scale = Vector2(s, s)
+	g.position = ground - GROUND
+	g.modulate.a = a
+	var body: Rect2 = SpiritRoster.SOULS[g.character_id]["body"]
+	sh.size = Vector2(body.size.x * 0.92, 20.0) * s
+	sh.position = ground - sh.size * 0.5 + Vector2(5.0, 1.0) * s
+	sh.modulate.a = a
+
+
+## La suivante est appelée : le voyant du distributeur s'allume, la porte s'ouvre, la première de la file la passe, les
+## autres avancent d'une place et une nouvelle arrive au bout (le déroulé : `_tick_call`). Faux si ce n'est pas le
+## moment : un appel en cours, une partie qui démarre, mouvements réduits.
+func call_next() -> bool:
+	if _call_t >= 0.0 or _busy or Access.reduced_motion or _ghosts.size() != QUEUE.size():
+		return false
+	_leaving = _ghosts.pop_back()
+	_leaving_shadow = _shadows.pop_back()
+	_leaving.mouse_filter = Control.MOUSE_FILTER_IGNORE   # elle s'en va : on ne la chatouille plus
+	var taken: Array[String] = [_leaving.character_id]   # la nouvelle n'est aucune de celles qui étaient là
+	for q in _ghosts:
+		taken.append(q.character_id)
+	var pool := _queue_pool().filter(func(id: String) -> bool: return not taken.has(id))
+	var g := _new_ghost(String(pool[_rng.randi() % pool.size()]) if not pool.is_empty() else _leaving.character_id)
+	add_child(g)   # (ses images se chargent en arrière-plan : elle n'entre qu'à CALL_ARRIVE)
+	move_child(g, _ghosts[0].get_index() + 1)   # devant toute la file : c'est la plus proche
+	g.visible = false
+	_ghosts.push_front(g)
+	_shadows.push_front(_new_shadow())
+	_shadows[0].visible = false
+	_call_t = 0.0
+	_call_k.resize(QUEUE.size() + 1)
+	_call_k.fill(-1.0)
+	calls_done += 1
+	if CALL_EVERY.has(TitleLife.style):
+		var every: Vector2 = CALL_EVERY[TitleLife.style]
+		_next_call = _rng.randf_range(every.x, every.y)
+	_life.ring()
+	_tick_call(0.0)
+	return true
+
+
+## L'appel en cours, `_call_t` secondes après la sonnerie (les temps : CALL_*). Une âme n'est reposée que si elle a
+## bougé depuis l'image d'avant (la plupart du temps, chacune attend son tour ou est arrivée).
+func _tick_call(delta: float) -> void:
+	var t0 := _call_t
+	_call_t += delta
+	var t := _call_t
+	if t0 < CALL_OPEN and t >= CALL_OPEN:
+		_life.open_door()
+	if t0 < CALL_HOP and t >= CALL_HOP:
+		_leaving.happy = false
+		_leaving.happy = true   # elle a entendu son numéro : un petit saut
+	if t0 < CALL_CLOSE and t >= CALL_CLOSE:
+		_life.close_door()
+	# l'appelée va jusqu'au seuil et s'efface en le passant
+	var last := QUEUE.size() - 1
+	var k := smoothstep(0.0, 1.0, clampf((t - CALL_GO) / CALL_GO_TIME, 0.0, 1.0))
+	if k != _call_k[last + 1]:
+		_call_k[last + 1] = k
+		var head: Vector2 = QUEUE[last][0]
+		_set_place(_leaving, _leaving_shadow, head.lerp(DOOR_IN, k), float(QUEUE[last][1]) * lerpf(1.0, DOOR_IN_SCALE, k),
+			1.0 - smoothstep(0.55, 1.0, k))
+	# les autres avancent d'une place : la plus proche de la porte d'abord
+	for i in range(1, _ghosts.size()):
+		var start := CALL_SHIFT + CALL_SHIFT_GAP * float(last - i)
+		var m := smoothstep(0.0, 1.0, clampf((t - start) / CALL_SHIFT_TIME, 0.0, 1.0))
+		if m != _call_k[i]:
+			_call_k[i] = m
+			var from: Vector2 = QUEUE[i - 1][0]
+			_set_place(_ghosts[i], _shadows[i], from.lerp(QUEUE[i][0], m), lerpf(QUEUE[i - 1][1], QUEUE[i][1], m))
+	# la nouvelle arrive au bout de la file, et ralentit en arrivant
+	if t >= CALL_ARRIVE:
+		var g := _ghosts[0]
+		if not g.visible:
+			g.ensure_loaded()   # (en général déjà chargée)
+			g.visible = true
+			_shadows[0].visible = true
+		var n := clampf((t - CALL_ARRIVE) / CALL_ARRIVE_TIME, 0.0, 1.0)
+		n = 1.0 - (1.0 - n) * (1.0 - n)
+		if n != _call_k[0]:
+			_call_k[0] = n
+			_set_place(g, _shadows[0], ARRIVE_FROM.lerp(QUEUE[0][0], n), QUEUE[0][1])
+	if t >= CALL_END:
+		_finish_call()
+
+
+## L'appel fini (ou coupé net : mouvements réduits) : chacune à sa place exacte, l'appelée partie, la porte fermée.
+func _finish_call() -> void:
+	_call_t = -1.0
+	if is_instance_valid(_leaving):
+		_leaving.queue_free()
+	if is_instance_valid(_leaving_shadow):
+		_leaving_shadow.queue_free()
+	_leaving = null
+	_leaving_shadow = null
+	for i in _ghosts.size():
+		_ghosts[i].visible = true
+		_shadows[i].visible = true
+		_set_place(_ghosts[i], _shadows[i], QUEUE[i][0], QUEUE[i][1])
+	if _life.door_ajar() > 0.0:
+		_life.close_door()
+
+
+## La file : l'appel en cours avance ; sinon, selon la variante, la suivante est appelée de loin en loin et (« vivante »)
+## une âme sautille de temps en temps. Rien ne commence sous un panneau ni quand une partie démarre ; en mouvements
+## réduits, un appel en cours finit d'un coup.
+func _tick_queue(delta: float) -> void:
+	var calm := _busy or _picker.visible or _settings.visible
+	_life.quiet = calm
+	if Access.reduced_motion:
+		if _call_t >= 0.0:
+			_finish_call()
+		return
+	if _call_t >= 0.0:
+		_tick_call(delta)
+		return
+	if calm:
+		return
+	if CALL_EVERY.has(TitleLife.style):
+		_next_call -= delta
+		if _next_call <= 0.0:
+			call_next()
+			return
+	if HOP_EVERY.has(TitleLife.style):
+		_next_hop -= delta
+		if _next_hop <= 0.0:
+			_next_hop = _hop_wait()
+			var g := _ghosts[_rng.randi() % _ghosts.size()]
+			g.happy = false
+			g.happy = true
+
+
+func _hop_wait() -> float:
+	if not HOP_EVERY.has(TitleLife.style):
+		return 0.0
+	var every: Vector2 = HOP_EVERY[TitleLife.style]
+	return _rng.randf_range(every.x, every.y)
 
 
 ## Ombre douce au sol, sous une âme : une petite texture ovale, teintée de l'ombre violette du style V3.
@@ -197,7 +391,7 @@ func _on_ghost_pressed(g: SpiritView) -> void:
 	var at := _ghosts.find(g)
 	for i in _ghosts.size():
 		var gap := absi(i - at)
-		if gap == 0 or gap > 2:
+		if at < 0 or gap == 0 or gap > 2:
 			continue
 		var other := _ghosts[i]
 		get_tree().create_timer(0.09 * gap).timeout.connect(other.pulse)
@@ -330,12 +524,12 @@ func _start(slot: int, new_game: bool) -> void:
 
 func _process(delta: float) -> void:
 	# l'état est lu AVANT la frappe : l'image où la dernière lettre apparaît est redessinée elle aussi
-	var typing := not _title_typer.done or not _sub_typer.done
+	var typing := not _title_typer.done
 	_title_typer.tick(delta)
-	_sub_typer.tick(delta)
 	if typing or _acc_version != Access.version:   # (contraste élevé basculé dans les réglages : le titre suit)
 		_acc_version = Access.version
 		_title_layer.queue_redraw()
+	_tick_queue(delta)
 
 
 ## Numéro de version affiché : celui du projet (`application/config/version` dans project.godot).
@@ -354,6 +548,4 @@ func _paint_title(ci: CanvasItem) -> void:
 	if not _title_typer.done and fmod(Time.get_ticks_msec() / 1000.0, 0.7) < 0.4:
 		var w := Ui.title.get_string_size(typed, HORIZONTAL_ALIGNMENT_LEFT, -1, TITLE_FS).x
 		ci.draw_rect(Rect2(x + w + 6.0, base - 68.0, 6.0, 74.0), Color(Sketch.INK, 0.6))
-	var sub_w := Ui.title.get_string_size(SUB_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, SUB_FS).x
-	Sketch.title(ci, _sub_typer.shown_text(), Vector2(SUBPLATE.get_center().x - sub_w * 0.5, SUBPLATE.position.y + 28.0), SUB_FS, Access.ink_col)
 	Sketch.text(ci, version_text(), VERSION_POS, 16, Access.soft_col, HORIZONTAL_ALIGNMENT_RIGHT, 200.0)
