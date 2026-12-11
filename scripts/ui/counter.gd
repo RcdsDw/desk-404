@@ -205,6 +205,7 @@ func _ready() -> void:
 	if OfficeCrew.enabled:
 		add_child(OfficeCrew.new("devant"))
 	# [stagiaires] fin
+	add_child(DossierFolder.new())   # le prochain Dossier Prioritaire : sa chemise kraft sur la pile de papiers, sous la lampe
 	_decor_layer = DrawLayer.new(_paint_decor)
 	_decor_layer.size = size_hint()
 	_decor_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -1618,7 +1619,7 @@ func _serve(extra: float, by_arm: bool = false) -> void:
 	state = State.LEAVING
 	var reward := Game.serve_soul({
 		"emotion": spirit_emotion, "impatient": patience >= 1.0, "extra": extra, "mistakes": mistakes,
-		"item": target_item, "by_arm": by_arm,
+		"item": target_item, "by_arm": by_arm, "perso": spirit.character_id,   # perso : commandes « de nuit » du Directeur
 	})
 	spirit.happy = true
 	if by_arm and not Access.reduced_motion:

@@ -54,10 +54,20 @@ func _on_event(key: String) -> void:
 	_post(memo)
 
 
+## Une note hors catalogue (commande du Directeur) : même file et même écart que les autres ; sans id, elle n'entre pas
+## au Registre.
+func post_note(from_text: String, text: String) -> void:
+	var memo := {"id": "", "trigger": "", "from": from_text, "text": text}
+	if _gap > 0.0:
+		_queue.append(memo)
+		return
+	_post(memo)
+
+
 func _post(memo: Dictionary) -> void:
 	_gap = MIN_GAP
 	var id := String(memo["id"])
-	if not id in Game.memos_seen:
+	if id != "" and not id in Game.memos_seen:
 		Game.memos_seen.append(id)
 	memo_posted.emit(memo)
 
