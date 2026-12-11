@@ -84,3 +84,9 @@ Tout ce qui suit est déjà dans le jeu tel que décrit ; une réponse ne fait q
      tamponné toutes les demi-secondes) : 60 images/s en moyenne, avec de rares à-coups (1 % des images sous
      55 images/s, la pire à 34 ms ; tout éteint : 59 images/s et 17 ms). En jeu normal, c'est bien moins chargé.
      ★ J'optimise (images du bureau préchargées, dessins regroupés), puis je remesure sur ton PC / on laisse ?
+
+10. LA DURÉE DE L'HISTOIRE (remesurée après les fusions)
+   Le joueur virtuel ouvre le coffre en 2 h 08 en moyenne (16 parties), contre 2 h 16 ce matin et 2 h 22 le 7 déc. :
+   réparer à la main rapporte, les capsules attendent qu'on les ouvre. Pour un vrai joueur, ≈ 3 h à 3 h 25 (tu avais
+   accepté 3 h 20 à 3 h 50 le 7 déc. ; le format visé était 4-5 h).
+   ★ On garde (ce qui raccourcit, c'est le jeu à la main qui rapporte) / on rallonge un peu par les coûts des étages ?

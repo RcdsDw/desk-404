@@ -428,6 +428,10 @@ Attente avant Amours 35,7 → 24,3 min, avant Direction 44,6 → 35,3. Jeu mixte
 silence 58,5 → 3,1 min (20 min présent / 20 absent), 127,8 → 4,6 (15/30), grâce au banc. Avec les commandes du Directeur
 (`directeur_bot`, 8 graines) : coffre 137,6 → 137,2 min, attentes de plus de 10 min sans rien de neuf après les Tubes 3,9 → 0,
 la plus longue 6,4 → 4,3 min. Outils : variables `ECON_*` d'`econ_bot`, `dev/econ_runs.py`.
+**Après les fusions du 11 déc. 2026** (main de la v0.5.0, `econ_runs.py --seeds 1..16 --mix "" --hours 3`) : Tri 12,0 ;
+Atelier 23,9 ; Tubes 29,7 ; Archives 37,9 ; Rêves 52,2 ; Amours 74,6 ; Direction 104,7 ; coffre 128,3 min (de 90,9 à
+161,1 selon la graine ; 15e dossier 127,5). La réparation à la main qui paie et les capsules qui attendent raccourcissent
+l'histoire d'environ 8 min (−6 %) : ≈ 3 h à 3 h 25 pour un vrai joueur, question posée dans `A-DECIDER.txt`.
 
 ## 7. Narration
 Bible : `docs/NARRATION.md` (ton, personnages, motifs, révélation, fins). Le temps n'est jamais chiffré dans les textes ; l'horloge
