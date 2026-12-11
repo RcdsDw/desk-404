@@ -324,4 +324,14 @@ func _ui_checks() -> void:
 		bad += 1
 		print("RUBAN d'étiqueteuse : lettres sous 14 px")
 	print("rubans d'étiqueteuse: %d noms, %d sur deux bouts, texte le plus large %.1f px (≤ %.0f), lettres %d px" % [tape_names.size(), tape_two, tape_wide, ItemView.TAPE_WRAP, ItemView.LABEL_FS])
+	# 11) dossiers scellés : le numéro tapé (pire numéro) et la note au crayon tiennent dans la zone unie de la chemise kraft
+	#     (124 px de large, laissés sans fibre ni ficelle par chemise_scellee.py)
+	var widest_num := 0.0
+	for d: Dictionary in DossiersData.DOSSIERS:
+		widest_num = maxf(widest_num, title.get_string_size("Dossier #%03d" % int(d["number"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
+	var note_w := Ui.hand.get_string_size(DossiersView.FOLDER_NOTE, HORIZONTAL_ALIGNMENT_LEFT, -1, DossiersView.FOLDER_NOTE_FS).x
+	if widest_num > 124.0 or note_w > 124.0:
+		bad += 1
+		print("DÉBORD dossier scellé : numéro %.1f px, note %.1f px (zone de 124 px)" % [widest_num, note_w])
+	print("dossiers scellés: numéro tapé %.1f px, note au crayon %.1f px (zone unie de 124 px)" % [widest_num, note_w])
 	print("contrôles UI: ", "tous OK" if bad == 0 else "%d problème(s)" % bad)

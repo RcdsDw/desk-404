@@ -82,6 +82,33 @@ func wall(pos: Vector2) -> Array:
 	return out
 
 
+## Chemise kraft d'un dossier scellé (DossiersView.folder_tex) sous le texte `s` (police `font`, `fs` px, ligne de base
+## `base` dans la fiche, centré comme dans DossiersView._draw_card) : pixels sombre et clair de l'image (les 2 % extrêmes
+## écartés, comme pour le mur). Tableau vide si l'image manque.
+func kraft(k: int, font: Font, s: String, fs: int, base: float) -> Array:
+	var tex := DossiersView.folder_tex(k)
+	if tex == null:
+		return []
+	var img := tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var view := DossiersView.new()
+	var card: Rect2 = view._card_rect(0)
+	view.free()
+	var sc := Vector2(img.get_width(), img.get_height()) / card.size
+	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var x0 := DossiersView.FOLDER_TEXT_X + (DossiersView.FOLDER_TEXT_W - w) * 0.5
+	var zone := Rect2(x0, base - font.get_ascent(fs), w, font.get_ascent(fs) + font.get_descent(fs))
+	var px: Array = []
+	for y in range(int(zone.position.y * sc.y), int(zone.end.y * sc.y)):
+		for x in range(int(zone.position.x * sc.x), int(zone.end.x * sc.x)):
+			var c := img.get_pixel(x, y)
+			if c.a > 0.95:
+				px.append([Access.luminance(c), c])
+	px.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	return [px[int(px.size() * 0.02)][1], px[mini(px.size() - 1, int(px.size() * 0.98))][1]]
+
+
 # --- Contraste ---------------------------------------------------------------------
 
 func pair(tag: String, name: String, fg: Color, bgs: Array, size_px: int, bold: bool = false, owner: String = "") -> void:
@@ -222,6 +249,22 @@ func contrast() -> void:
 	pair("après", "Registre : onglet inactif SOFT sur PAPER_DARK", soft, shaded(Sketch.PAPER_DARK, 0.6, false), 15)
 	pair("après", "Registre : « Dossier prioritaire » 14 px ACCENT -40 %", Sketch.ACCENT.darkened(0.4), flat(Sketch.CREAM), 14)
 	pair("après", "Dossiers : tampon RESTAURÉ 14 px ALERT", Color(alert, 0.9), cream_plain, 14)
+	# dossiers scellés : numéro tapé et note au crayon sur les pixels mêmes des trois chemises kraft, normal et contraste élevé
+	for hc: bool in [false, true]:
+		Access.high_contrast = hc
+		Access._apply()
+		var mode := " (contraste élevé)" if hc else ""
+		for k in DossiersView.FOLDER_KINDS:
+			var under_num := kraft(k, Ui.title, "Dossier #404", 15, DossiersView.FOLDER_NUM_Y)
+			var under_note := kraft(k, Ui.hand, DossiersView.FOLDER_NOTE, DossiersView.FOLDER_NOTE_FS, DossiersView.FOLDER_NOTE_Y)
+			if under_num.is_empty():
+				fails += 1
+				print("  CHEMISE ABSENTE : art/dossiers/chemise_%d.png (relancer chemise_scellee.py)" % k)
+				continue
+			pair("après", "Dossier scellé : numéro tapé 15 px sur la chemise kraft %d%s" % [k, mode], DossiersView.kraft_ink(), under_num, 15)
+			pair("après", "Dossier scellé : note au crayon (Caveat %d px) sur la chemise kraft %d%s" % [DossiersView.FOLDER_NOTE_FS, k, mode], DossiersView.kraft_ink(), under_note, DossiersView.FOLDER_NOTE_FS)
+	Access.high_contrast = false
+	Access._apply()
 	pair("après", "Affiche du mur : 14 px INK sur crème", ink, cream_card, 14)
 	pair("après", "Titre d'écran 22-30 px INK sur feuille", ink, flat(Sketch.CREAM.lerp(Sketch.PAPER, 0.25)), 22)
 	pair("après", "« Fermer » INK sur PAPER_DARK", ink, flat(Sketch.PAPER_DARK), 20)
