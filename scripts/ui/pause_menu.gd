@@ -3,6 +3,10 @@ extends Control
 ## Menu pause : reprendre, sauvegarder, réglages, statistiques, menu principal, quitter.
 ## Le guichet fait une pause café : le menu est une pancarte émaillée pendue à un clou, par-dessus le jeu assombri.
 ## Met le jeu en pause ; le menu, lui, continue de tourner (process_mode ALWAYS).
+## Hiérarchie (maquette « hiérarchie » du 10 déc. 2026, choisie le 11 déc.) : « Reprendre », l'action qu'on vient
+## chercher, seul en tête et plus grand ; dessous, les trois gestes qui gardent la partie ouverte (Sauvegarder,
+## Réglages, Statistiques), plus petits et groupés ; enfin, sous un pointillé, les deux sorties côte à côte, les plus
+## petites et les plus loin du curseur (elles demandent une confirmation).
 
 signal settings_requested
 signal stats_requested
@@ -19,9 +23,22 @@ const MUG_GAP := 12.0
 const HANG_PATH := "res://art/ecrans/pancarte.png"
 const HANG_SIZE := Vector2(440.0, 112.0)          # clou, ficelle, œillets
 const HANG_EDGE := 76.0                           # dans cette image, le haut de la pancarte passe à cette hauteur
-const BUTTONS_Y := 124.0
-const BTN_H := 54.0
-const NOTE_BASE := 528.0
+## Boutons, en coordonnées de la pancarte : tous de PAD à PAD en largeur (les deux sorties se partagent la ligne).
+const PAD := 26.0
+const MAIN_Y := 118.0                    # « Reprendre »
+const MAIN_H := 70.0
+const MAIN_FS := 26
+const GROUP_Y := 204.0                   # Sauvegarder, Réglages, Statistiques
+const GROUP_H := 54.0
+const GROUP_STEP := 60.0
+const GROUP_FS := 22
+const SEP_Y := 396.0                     # le pointillé au-dessus des sorties
+const EXIT_Y := 410.0                    # Menu principal, Quitter le jeu
+const EXIT_H := 54.0
+const EXIT_GAP := 8.0
+const EXIT_FS := 18
+const NOTE_BASE := 522.0
+const ARMED_NOTE := "Ta partie est sauvegardée d'abord."
 ## Le mot du bas, tiré au hasard à chaque ouverture.
 const NOTES := [
 	"Les âmes patientent. Elles ont l'éternité.",
@@ -61,28 +78,41 @@ func _ready() -> void:
 		_mug = load(MUG_PATH) as Texture2D
 	if ResourceLoader.exists(HANG_PATH):
 		_hang = load(HANG_PATH) as Texture2D
-	var y := CARD.position.y + BUTTONS_Y
-	_resume = _add("Reprendre", y, true)
+	var full := CARD.size.x - 2.0 * PAD
+	_resume = _add("Reprendre", Rect2(PAD, MAIN_Y, full, MAIN_H), MAIN_FS)
+	_resume.accent = true
 	_resume.pressed.connect(close)
-	_save = _add("Sauvegarder", y + 62.0)
+	_save = _add("Sauvegarder", Rect2(PAD, GROUP_Y, full, GROUP_H), GROUP_FS)
 	_save.pressed.connect(_on_save)
-	_settings = _add("Réglages", y + 124.0)   # le même mot que le titre de l'écran qu'il ouvre
+	_settings = _add("Réglages", Rect2(PAD, GROUP_Y + GROUP_STEP, full, GROUP_H), GROUP_FS)   # le mot du titre de l'écran qu'il ouvre
 	_settings.pressed.connect(func() -> void: settings_requested.emit())
-	_stats = _add("Statistiques", y + 186.0)
+	_stats = _add("Statistiques", Rect2(PAD, GROUP_Y + 2.0 * GROUP_STEP, full, GROUP_H), GROUP_FS)
 	_stats.pressed.connect(func() -> void: stats_requested.emit())
-	_to_menu = _add("Menu principal", y + 262.0)
+	var half := (full - EXIT_GAP) * 0.5
+	_to_menu = _add("Menu principal", Rect2(PAD, EXIT_Y, half, EXIT_H), EXIT_FS)
 	_to_menu.pressed.connect(func() -> void: _confirm("menu", _to_menu, menu_requested))
-	_quit = _add("Quitter le jeu", y + 324.0)
+	_quit = _add("Quitter le jeu", Rect2(PAD + half + EXIT_GAP, EXIT_Y, half, EXIT_H), EXIT_FS)
 	_quit.danger = true
 	_quit.pressed.connect(func() -> void: _confirm("quit", _quit, quit_requested))
+	# au clavier : de haut en bas dans l'ordre de la pancarte, puis de gauche à droite entre les deux sorties
+	var column: Array[PaperButton] = [_resume, _save, _settings, _stats]
+	for i in range(1, column.size()):
+		column[i].focus_neighbor_top = column[i].get_path_to(column[i - 1])
+		column[i - 1].focus_neighbor_bottom = column[i - 1].get_path_to(column[i])
+	_stats.focus_neighbor_bottom = _stats.get_path_to(_to_menu)
+	for b: PaperButton in [_to_menu, _quit]:
+		b.focus_neighbor_top = b.get_path_to(_stats)
+	_to_menu.focus_neighbor_right = _to_menu.get_path_to(_quit)
+	_quit.focus_neighbor_left = _quit.get_path_to(_to_menu)
 
 
-func _add(label: String, y: float, accent: bool = false) -> PaperButton:
+## Un bouton de la pancarte, `r` en coordonnées de la pancarte.
+func _add(label: String, r: Rect2, fs: int) -> PaperButton:
 	var b := PaperButton.new(label)
-	b.position = Vector2(CARD.position.x + 40.0, y)
-	b.custom_minimum_size = Vector2(CARD.size.x - 80.0, BTN_H)   # avant `size` : la taille ne descend jamais sous le minimum
-	b.size = b.custom_minimum_size
-	b.accent = accent
+	b.font_size = fs
+	b.position = CARD.position + r.position
+	b.custom_minimum_size = r.size   # avant `size` : la taille ne descend jamais sous le minimum
+	b.size = r.size
 	add_child(b)
 	return b
 
@@ -138,10 +168,14 @@ func _confirm(id: String, btn: PaperButton, sig: Signal) -> void:
 	_disarm()
 	_armed = id
 	_armed_until = Time.get_ticks_msec() + 3000
-	btn.set_label("Sûr ? Clique encore", "Ta partie est sauvegardée d'abord")
+	# le bouton (demi-largeur) garde deux mots lisibles ; la phrase qui rassure prend la place du mot du bas
+	btn.set_label("Sûr ?", "Clique encore")
+	queue_redraw()
 
 
 func _disarm() -> void:
+	if _armed != "":
+		queue_redraw()   # le mot du bas revient
 	_armed = ""
 	_to_menu.set_label("Menu principal")
 	_quit.set_label("Quitter le jeu")
@@ -195,5 +229,12 @@ func _draw() -> void:
 		var w := Ui.title.get_string_size(typed, HORIZONTAL_ALIGNMENT_LEFT, -1, TITLE_FS).x
 		draw_rect(Rect2(x + mug_w + w + 3.0, base - 27.0, 3.0, 30.0), Color(Sketch.INK, 0.6))
 	Sketch.line(self, Vector2(CARD.position.x + 60.0, base + 20.0), Vector2(CARD.end.x - 60.0, base + 20.0), Color(Sketch.INK, 0.45), Access.line_w(2.0))
-	var msg := SAVED_NOTE if Time.get_ticks_msec() < _saved_until else _note
+	# le pointillé de découpe au-dessus des deux sorties
+	var sy := CARD.position.y + SEP_Y
+	draw_dashed_line(Vector2(CARD.position.x + PAD + 6.0, sy), Vector2(CARD.end.x - PAD - 6.0, sy), Color(Sketch.INK, 0.4), Access.line_w(1.4), 6.0)
+	var msg := _note
+	if _armed != "":
+		msg = ARMED_NOTE
+	elif Time.get_ticks_msec() < _saved_until:
+		msg = SAVED_NOTE
 	Sketch.text_fit(self, msg, CARD.get_center().x, CARD.position.y + NOTE_BASE, 24, CARD.size.x - 48.0, Access.accent_col, Ui.hand)

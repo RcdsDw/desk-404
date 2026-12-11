@@ -36,6 +36,68 @@ func _click(pos: Vector2) -> void:
 		get_viewport().push_input(ev, true)
 
 
+func _check(name: String, cond: bool, detail: String = "") -> void:
+	print(("ok    " if cond else "ÉCHEC ") + name + ((" : " + detail) if detail != "" else ""))
+
+
+## Menu pause réordonné (maquette « hiérarchie », 11 déc. 2026) : Reprendre seul et plus grand, puis Sauvegarder,
+## Réglages, Statistiques groupés, puis les deux sorties côte à côte sous le pointillé. Tout dans la pancarte, rien
+## ne se chevauche, chaque libellé tient à sa taille, l'état armé reste lisible, le clavier suit l'ordre.
+func _pause_layout(p: PauseMenu) -> void:
+	var card: Rect2 = PauseMenu.CARD
+	var order: Array[PaperButton] = [p._resume, p._save, p._settings, p._stats, p._to_menu, p._quit]
+	var labels := PackedStringArray()
+	var inside := true
+	for b in order:
+		labels.append(b.text)
+		inside = inside and card.grow(-8.0).encloses(b.get_rect())
+	_check("pause : l'ordre des boutons", labels == PackedStringArray(["Reprendre", "Sauvegarder", "Réglages", "Statistiques", "Menu principal", "Quitter le jeu"]), ", ".join(labels))
+	_check("pause : tous les boutons dans le cadre de la pancarte", inside)
+	var overlap := false
+	for i in order.size():
+		for j in range(i + 1, order.size()):
+			overlap = overlap or order[i].get_rect().intersects(order[j].get_rect())
+	_check("pause : aucun bouton n'en chevauche un autre", not overlap)
+	var group: Array[PaperButton] = [p._save, p._settings, p._stats]
+	var tallest := true
+	for b: PaperButton in [p._save, p._settings, p._stats, p._to_menu, p._quit]:
+		tallest = tallest and p._resume.size.y > b.size.y + 8.0 and p._resume.font_size > b.font_size
+	_check("pause : « Reprendre » plus grand que tous les autres (hauteur et texte)", tallest, "%.0f px, %d px" % [p._resume.size.y, p._resume.font_size])
+	var aligned := true
+	for b in group:
+		aligned = aligned and is_equal_approx(b.size.y, group[0].size.y) and is_equal_approx(b.position.x, p._resume.position.x) and is_equal_approx(b.size.x, p._resume.size.x)
+	_check("pause : Sauvegarder, Réglages, Statistiques de même taille, alignés sous « Reprendre »", aligned)
+	var exits_row := is_equal_approx(p._to_menu.position.y, p._quit.position.y) and p._to_menu.get_rect().end.x < p._quit.position.x \
+		and is_equal_approx(p._to_menu.position.x, p._resume.position.x) and is_equal_approx(p._quit.get_rect().end.x, p._resume.get_rect().end.x)
+	var sep_y := card.position.y + PauseMenu.SEP_Y
+	_check("pause : les deux sorties côte à côte, sous le pointillé", exits_row and p._stats.get_rect().end.y < sep_y and sep_y < p._to_menu.position.y,
+		"pointillé à y %.0f" % sep_y)
+	var big_enough := true
+	var fits := true
+	for b in order:
+		big_enough = big_enough and b.size.y - 8.0 >= 32.0
+		var fs := Sketch.fit_size(Ui.title, b.text, b.font_size, b.size.x - 6.0 - 24.0)
+		if fs < b.font_size:
+			fits = false
+			print("   « %s » réduit à %d px (prévu %d)" % [b.text, fs, b.font_size])
+	_check("pause : cibles d'au moins 32 px de haut", big_enough)
+	_check("pause : chaque libellé tient sans être réduit", fits)
+	# une sortie armée : deux mots lisibles dans le demi-bouton, la phrase qui rassure à la place du mot du bas
+	p._to_menu.pressed.emit()
+	var armed_ok: bool = p._armed == "menu" and p._to_menu.text == "Sûr ?" and p._to_menu.subtitle == "Clique encore"
+	var w := p._to_menu.size.x - 6.0 - 24.0
+	var sub_fs := Sketch.fit_size(Ui.body, p._to_menu.subtitle, 14, w)
+	var note_fs := Sketch.fit_size(Ui.hand, PauseMenu.ARMED_NOTE, 24, card.size.x - 48.0)
+	_check("pause : sortie armée lisible (« Sûr ? », « Clique encore » à 14 px, la note sur la pancarte)", armed_ok and sub_fs >= 14 and note_fs >= 20,
+		"sous-titre %d px, note %d px" % [sub_fs, note_fs])
+	p._disarm()
+	_check("pause : désarmée, la sortie reprend son nom", p._armed == "" and p._to_menu.text == "Menu principal")
+	# clavier : la colonne de haut en bas, puis gauche / droite entre les deux sorties
+	var nav_ok: bool = p._stats.get_node(p._stats.focus_neighbor_bottom) == p._to_menu and p._to_menu.get_node(p._to_menu.focus_neighbor_right) == p._quit \
+		and p._quit.get_node(p._quit.focus_neighbor_top) == p._stats and p._resume.get_node(p._resume.focus_neighbor_bottom) == p._save
+	_check("pause : voisins clavier (bas, droite, haut)", nav_ok)
+
+
 func _ready() -> void:
 	SaveSlots.prefix = "test_save"
 	SaveManager.save_path = "user://test_save_0.json"
@@ -116,6 +178,7 @@ func _ready() -> void:
 	await _wait(0.4)
 	_esc()
 	print("Échap ouvre la pause: menu visible=", _main._pause.visible, " | jeu en pause=", get_tree().paused)
+	_pause_layout(_main._pause)
 	var ee_a: BigNum = Game.ee
 	await _wait(0.3)
 	print("production arrêtée pendant la pause: ", Game.ee.cmp(ee_a) == 0)
