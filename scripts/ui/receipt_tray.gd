@@ -31,8 +31,43 @@ const STAMP_IN := 0.18                           # le tampon « Validé » s'aba
 const GAIN_TIME := 1.4
 const GAIN_REDRAW := 0.033                       # les gains montent lentement : 30 redessins par seconde suffisent
 
+## PROTOTYPE « mise en page » (11 déc. 2026, éteint par défaut : `place_recus`, `place_carte`, à régler AVANT de créer la
+## scène du jeu) : d'autres places pour la pile et pour la carte, mêmes tailles. Par défaut, rien ne bouge.
+##   pile « tampon »  : devant le gros tampon peint du bureau, sous la carte : le tampon, les reçus et la carte d'un seul
+##                      coup d'œil ; elle prend la place du rang des capsules (libre avec le panier au bout du guichet) ;
+##   pile « chemise » : au milieu du plateau, sous la chemise du prochain dossier, devant l'âme (serrée : elle touche la
+##                      chemise et le bord du plateau) ;
+##   carte « coin »   : pendue à une ficelle au coin gauche du plateau, devant la façade du guichet : elle ne cache plus
+##                      les étiquettes peintes des tiroirs du classeur (les reçus font un plus long vol).
+## recus_test vérifie que chaque place ne recouvre que ce qui est annoncé ici.
+const PILES := {
+	"plateau": {"pos": PILE_POS, "zone": ZONE},
+	"tampon": {"pos": Vector2(686.0, 423.0), "zone": Rect2(665.0, 416.5, 68.0, 14.5)},
+	"chemise": {"pos": Vector2(456.0, 424.5), "zone": Rect2(435.0, 418.0, 68.0, 13.0)},
+}
+const CARDS := {
+	"classeur": CARD,
+	"coin": Rect2(7.0, 458.0, 60.0, 106.0),
+}
+const CORNER := Vector2(54.0, 437.0)   # coin gauche du plateau : la ficelle de la carte « coin » y tient
+
 ## Le seul réglage : allumé ou éteint. Éteint, la scène du jeu ne crée pas la pile de reçus.
 static var enabled: bool = true
+## Places (prototype, voir plus haut) : pile "plateau" (défaut), "tampon", "chemise" ; carte "classeur" (défaut), "coin".
+static var place_recus: String = "plateau"
+static var place_carte: String = "classeur"
+
+
+static func pile_pos() -> Vector2:
+	return (PILES.get(place_recus, PILES["plateau"]) as Dictionary)["pos"]
+
+
+static func zone_rect() -> Rect2:
+	return (PILES.get(place_recus, PILES["plateau"]) as Dictionary)["zone"]
+
+
+static func card_rect() -> Rect2:
+	return CARDS.get(place_carte, CARD)
 
 var pile: int = 0
 var card: int = 0
@@ -62,7 +97,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wall = DrawLayer.new(_draw_wall)
 	_wall.size = size
-	var bg := _find_background()
+	var bg := _find_background() if place_carte != "coin" else null   # au coin : devant la façade, avec la pile
 	if bg != null:
 		bg.add_child(_wall)
 		bg.move_child(_wall, _wall_slot(bg))
@@ -72,8 +107,8 @@ func _ready() -> void:
 	_room.size = size
 	add_child(_room)
 	_zone = Control.new()
-	_zone.position = ZONE.position
-	_zone.size = ZONE.size
+	_zone.position = zone_rect().position
+	_zone.size = zone_rect().size
 	_zone.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_zone.gui_input.connect(_on_zone_input)
 	_zone.focus_entered.connect(queue_redraw)
@@ -115,10 +150,11 @@ static func _wall_slot(bg: Background) -> int:
 ## pour les tests de disposition.
 static func footprint() -> Dictionary:
 	var jit := Vector2(0.0, 0.5)
-	var low := Rect2(PILE_POS - SHEET * 0.5 - jit, SHEET + jit * 2.0)
+	var low := Rect2(pile_pos() - SHEET * 0.5 - jit, SHEET + jit * 2.0)
 	var high := Rect2(low.position + PILE_STEP * float(PILE_MAX - 1), low.size)
-	var behind := Rect2(CARD.position + BEHIND_STEP * float(CARDS_BEHIND), CARD.size)
-	return {"pile": low.merge(high).grow(1.0), "zone": ZONE, "carte": CARD.merge(behind).grow(1.0)}
+	var card_r := card_rect()
+	var behind := Rect2(card_r.position + BEHIND_STEP * float(CARDS_BEHIND), card_r.size)
+	return {"pile": low.merge(high).grow(1.0), "zone": zone_rect(), "carte": card_r.merge(behind).grow(1.0)}
 
 
 func _on_soul_served(_reward: BigNum, _info: Dictionary) -> void:
@@ -187,18 +223,19 @@ func _landed(box: int) -> void:
 		earned = earned.add(r["ee"] as BigNum)
 		_full_t = CARD_SHOW
 		Audio.sfx("ting")
-		_gains.append({"t": 0.0, "s": (r["ee"] as BigNum).format(), "pos": Vector2(CARD.position.x + 4.0, CARD.get_center().y + 8.0), "big": true})
+		var card_r := card_rect()
+		_gains.append({"t": 0.0, "s": (r["ee"] as BigNum).format(), "pos": Vector2(card_r.position.x + 4.0, card_r.get_center().y + 8.0), "big": true})
 		queue_redraw()
 
 
 ## Centre du reçu `k` de la pile (0 = celui du dessous) : chacun se pose un peu à droite du précédent, à peine de travers.
 func _sheet_center(k: int) -> Vector2:
-	return PILE_POS + PILE_STEP * float(k) + Vector2(0.0, (k % 2) * 1.0 - 0.5)
+	return pile_pos() + PILE_STEP * float(k) + Vector2(0.0, (k % 2) * 1.0 - 0.5)
 
 
 ## Les cases de la carte : deux colonnes, cinq rangées, remplies rangée par rangée.
 func _box_center(i: int) -> Vector2:
-	return CARD.position + Vector2(17.0 + (i % 2) * 26.0, 24.0 + int(i / 2.0) * 17.5)
+	return card_rect().position + Vector2(17.0 + (i % 2) * 26.0, 24.0 + int(i / 2.0) * 17.5)
 
 
 ## Les cercles des cases de la carte et ceux de leurs tampons, calculés une fois (la carte ne bouge pas).
@@ -313,7 +350,7 @@ func _draw() -> void:
 		draw_string_outline(Ui.body, pos, String(g["s"]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, 5, Color(Sketch.CREAM, al))
 		draw_string(Ui.body, pos, String(g["s"]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, Color(ink, al))
 	if _zone.has_focus() and pile > 0:
-		Ui.focus_ring(self, ZONE, 8.0)
+		Ui.focus_ring(self, zone_rect(), 8.0)
 
 
 ## La carte de pointage, sur le classeur (au plan du mur) : les cartes déjà validées dépassent derrière (trois au plus),
@@ -321,10 +358,13 @@ func _draw() -> void:
 func _draw_wall(ci: CanvasItem) -> void:
 	var ink := Sketch.INK
 	var behind := mini(cards_done - (1 if _full_t > 0.0 else 0), CARDS_BEHIND)
+	var card_r := card_rect()
+	if place_carte == "coin":   # pendue à une ficelle au coin du plateau
+		ci.draw_line(CORNER, Vector2(card_r.get_center().x, card_r.position.y + 8.0), Color(ink, 0.75), 1.6, true)
 	for k in range(behind, 0, -1):
-		Sketch.rrect(ci, Rect2(CARD.position + BEHIND_STEP * float(k), CARD.size), 5.0, Access.paper(Sketch.PAPER_DARK), Color(ink, 0.6), 1.4, 500.0 + k, false)
-	Sketch.rrect(ci, CARD, 5.0, Access.paper(Sketch.CREAM), ink, Access.line_w(1.8), 510.0, false)
-	var pin := Vector2(CARD.get_center().x, CARD.position.y + 8.0)
+		Sketch.rrect(ci, Rect2(card_r.position + BEHIND_STEP * float(k), card_r.size), 5.0, Access.paper(Sketch.PAPER_DARK), Color(ink, 0.6), 1.4, 500.0 + k, false)
+	Sketch.rrect(ci, card_r, 5.0, Access.paper(Sketch.CREAM), ink, Access.line_w(1.8), 510.0, false)
+	var pin := Vector2(card_r.get_center().x, card_r.position.y + 8.0)
 	ci.draw_circle(pin, 3.4, Sketch.GOLD)
 	ci.draw_arc(pin, 3.4, 0.0, TAU, 12, ink, 1.2)
 	var shown := CARD_BOXES if _full_t > 0.0 else clampi(card - _fly.size(), 0, CARD_BOXES)
@@ -343,7 +383,7 @@ func _draw_wall(ci: CanvasItem) -> void:
 	if _full_t > 0.0:
 		var k := clampf((CARD_SHOW - _full_t) / STAMP_IN, 0.0, 1.0)
 		var zoom := 1.0 if Access.reduced_motion else lerpf(1.35, 1.0, ease(k, 0.4))
-		Sketch.stamp(ci, "Validé", CARD.get_center() + Vector2(0.0, 6.0), 15, Sketch.STAMP, -1.2, zoom)
+		Sketch.stamp(ci, "Validé", card_r.get_center() + Vector2(0.0, 6.0), 15, Sketch.STAMP, -1.2, zoom)
 
 
 ## La pièce : la pile, le tampon qui tombe et les reçus qui filent vers la carte.

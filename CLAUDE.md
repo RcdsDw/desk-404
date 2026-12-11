@@ -281,7 +281,9 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   clic relit la note. Onze sortes (sans erreur, émotion, Rythme ×3, Affinité, cours > ×1, de nuit, papillon, capsules,
   réparations, formulaires, fiche). Ne comptent que les actions à la main (âmes hors pince, réparations avec au moins un
   fragment posé à la main, mini-jeux par `Game.minigame_played`, capsules). Arrivée : avec les Tubes, la première après 10
-  âmes, puis 45 âmes après chaque commande honorée. Sauvegarde : clé `"orders"` {active, done, souls_left, recent}.
+  âmes, puis 45 âmes après chaque commande honorée ET au moins 5 min de jeu après une commande honorée ou retirée
+  (`GAP_SECONDS`, décision du 11 déc. 2026 ; temps de jeu : `orders.tick` depuis `Game._process`). Sauvegarde : clé
+  `"orders"` {active, done, souls_left, wait_left, recent}.
   `Narrator.post_note(from, text)` ; infos de service : `"perso"` ; en mode Directeur, la note est signée « Vous ».
 - **Paliers des étages** (§5) : la ligne d'étage annonce le prochain (« ×1,3 au niv. 20 », `FloorTier`) et un coup de tampon
   « PALIER ×1,3 » l'accueille. Garder `class_name FloorTier` (la colonne papier le retrouve par son nom).

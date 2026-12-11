@@ -19,8 +19,18 @@ func _count_draws(ci: CanvasItem, key: String) -> void:
 	ci.draw.connect(func() -> void: _draws[key] = int(_draws[key]) + 1)
 
 
+var _used := {}   # marque et palier -> place dessinée (lue une fois : `_layout` sert aussi pour chaque autre place)
+
+
 ## La place vraiment dessinée (pixels non transparents) du dessin d'une marque à un palier, à l'écran.
 func _mark_used(mark: String, tier: int) -> Rect2:
+	var key := "%s_%d" % [mark, tier]
+	if not _used.has(key):
+		_used[key] = _mark_used_read(mark, tier)
+	return _used[key]
+
+
+func _mark_used_read(mark: String, tier: int) -> Rect2:
 	var r := FloorMarks.rect_of(mark, tier)
 	var img := Image.load_from_file(FloorMarksData.DIR + "%s_%d.png" % [mark, tier])
 	if img == null or img.is_empty():
@@ -35,7 +45,7 @@ func _mark_used(mark: String, tier: int) -> Rect2:
 ## ajouté le 11 déc. (porte, chemise, capsules et leur chute, signes, commande, fantôme qui patiente, objet brisé) ; et pas
 ## non plus entre eux. Rectangles les plus grands possibles : cinq reçus, trois cartes validées derrière, tampons aux
 ## textes les plus longs. La nuit ne change que la teinte : la même vérification vaut de jour comme de nuit.
-func _layout() -> void:
+func _layout(tag: String = "") -> Array[String]:
 	var fp := ReceiptTray.footprint()
 	var fs := Counter.STATUS_FS
 	var news := {
@@ -85,17 +95,22 @@ func _layout() -> void:
 		for t in range(1, FloorMarksData.TIER_COUNT + 1):
 			olds["la marque « %s » (palier %d)" % [m, t]] = _mark_used(m, t)
 	var hits := 0
+	var names: Array[String] = []   # ce que la pile, sa zone ou la carte recouvrent (pour les autres places, `_places`)
 	for a: String in news:
 		var ra: Rect2 = news[a]
 		for b: String in olds:
 			if ra.intersects(olds[b]):
 				hits += 1
-				print("  CHEVAUCHEMENT : %s %s  ×  %s %s" % [a, ra, b, olds[b]])
+				names.append(b)
+				print("  %sCHEVAUCHEMENT : %s %s  ×  %s %s" % [tag, a, ra, b, olds[b]])
 		for a2: String in news:
 			var pair := [a, a2]
 			if a2 < a and not (pair.has("la pile de reçus") and pair.has("la zone de la pile")) and ra.intersects(news[a2]):
 				hits += 1
-				print("  CHEVAUCHEMENT : %s %s  ×  %s %s" % [a, ra, a2, news[a2]])
+				names.append(a2)
+				print("  %sCHEVAUCHEMENT : %s %s  ×  %s %s" % [tag, a, ra, a2, news[a2]])
+	if tag != "":
+		return names
 	print("  disposition : %d éléments neufs contre %d (marques à tous les paliers, décor, interface, ajouts de main)" % [news.size(), olds.size()])
 	_check(hits == 0, "disposition : rien ne se recouvre, toutes les marques posées")
 	# la marque de l'Atelier (pot de colle) contre ce que main a posé sur le plateau le 11 déc. : à trancher par
@@ -108,6 +123,54 @@ func _layout() -> void:
 			if ra.intersects(rb):
 				var o := ra.intersection(rb)
 				print("  À TRANCHER : la marque « atelier » (palier %d) %s  ×  %s %s : %.0f × %.0f px" % [t, ra, b, rb, o.size.x, o.size.y])
+	return names
+
+
+## Prototype « mise en page » (11 déc. 2026, éteint par défaut) : les autres places de la pile et de la carte
+## (ReceiptTray.PILES, ReceiptTray.CARDS). Par défaut, rien ne bouge. Chaque autre place ne recouvre rien de plus que ce
+## qui est annoncé ici (et dit dans le rapport « mise en page ») : la pile devant le tampon du bureau prend la place du
+## rang des capsules d'aujourd'hui (libre quand le panier à capsules, au bout du guichet, le remplace : ce recouvrement-là
+## disparaît alors, sans échec) et touche le pied du tampon ; la pile sous la chemise la touche, ainsi que le bord du
+## plateau ; la carte pendue au coin du guichet ne recouvre rien.
+const PLACES_KNOWN := {
+	"pile:tampon": ["le rang des capsules", "le tampon du bureau"],
+	"pile:chemise": ["la chemise du prochain dossier", "le bord du plateau"],
+	"carte:coin": [],
+}
+
+
+func _places() -> void:
+	_check(ReceiptTray.place_recus == "plateau" and ReceiptTray.place_carte == "classeur",
+			"places : par défaut, la pile et la carte restent où elles sont")
+	_check(ReceiptTray.PILES.has("tampon") and ReceiptTray.PILES.has("chemise") and ReceiptTray.CARDS.has("coin"),
+			"places : la pile devant le tampon, sous la chemise ; la carte au coin du guichet")
+	var was := [ReceiptTray.place_recus, ReceiptTray.place_carte]
+	for key: String in PLACES_KNOWN:
+		var kind := key.get_slice(":", 0)
+		var p := key.get_slice(":", 1)
+		ReceiptTray.place_recus = p if kind == "pile" else "plateau"
+		ReceiptTray.place_carte = p if kind == "carte" else "classeur"
+		var fp := ReceiptTray.footprint()
+		var moved: Rect2 = fp["pile"] if kind == "pile" else fp["carte"]
+		var hits := _layout("[%s] " % key)
+		var extra: Array[String] = []
+		for h: String in hits:
+			if not h in (PLACES_KNOWN[key] as Array) and not h in extra:
+				extra.append(h)
+		var missing: Array[String] = []
+		for k: String in PLACES_KNOWN[key]:
+			if not k in hits:
+				missing.append(k)
+		_check(extra.is_empty() and moved.size.x > 0.0,
+				"places : %s %s ne recouvre rien de plus que ce qui est annoncé%s" % [key, moved,
+				"" if extra.is_empty() else " | en plus : %s" % [extra]])
+		if not missing.is_empty():
+			print("      (%s ne recouvre plus : %s)" % [key, ", ".join(PackedStringArray(missing))])
+		if kind == "pile":
+			_check(fp["zone"].encloses(Rect2(ReceiptTray.pile_pos() - ReceiptTray.SHEET * 0.5, ReceiptTray.SHEET)),
+					"places : %s, la zone cliquable couvre le premier reçu" % key)
+	ReceiptTray.place_recus = was[0]
+	ReceiptTray.place_carte = was[1]
 
 
 func _ready() -> void:
@@ -151,6 +214,7 @@ func _ready() -> void:
 	tray.queue_free()
 	await get_tree().process_frame
 	_layout()
+	_places()
 	# allumé par défaut : la pile est posée sur le bureau, la carte au mur (dans Background, juste devant le fond : l'âme
 	# et sa bulle passent devant) ; éteint : aucune pile
 	_check(ReceiptTray.enabled, "le prototype est allumé par défaut")
@@ -204,6 +268,27 @@ func _ready() -> void:
 	_check(main.get_node_or_null("ReceiptTray") == null, "éteint : aucune pile de reçus dans la scène du jeu")
 	main.queue_free()
 	ReceiptTray.enabled = true
+	await get_tree().process_frame
+	# prototype : la carte pendue au coin du guichet est devant sa façade (peinte dans le devant du décor), la zone de la
+	# pile suit la pile
+	ReceiptTray.place_carte = "coin"
+	ReceiptTray.place_recus = "tampon"
+	main = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	for i in 3:
+		await get_tree().process_frame
+	var t3: ReceiptTray = main.get_node_or_null("ReceiptTray")
+	var counter3: Node = null
+	for c: Node in main.get_children():
+		if c is Counter:
+			counter3 = c
+	_check(t3 != null and counter3 != null and t3._wall.get_parent() == t3 and t3.get_index() > counter3.get_index(),
+			"places : la carte au coin est devant la façade du guichet")
+	_check(t3 != null and Rect2(t3._zone.position, t3._zone.size).is_equal_approx(ReceiptTray.zone_rect())
+			and ReceiptTray.zone_rect().is_equal_approx(ReceiptTray.PILES["tampon"]["zone"]), "places : la zone cliquable suit la pile")
+	main.queue_free()
+	ReceiptTray.place_carte = "classeur"
+	ReceiptTray.place_recus = "plateau"
 	await get_tree().process_frame
 	print("PROBLÈMES: %d" % _bad)
 	get_tree().quit()

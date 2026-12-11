@@ -35,6 +35,7 @@ func _ready() -> void:
 	_test_texts()
 	_test_arrival()
 	_test_hand_only()
+	_test_pause()
 	_test_save()
 	_test_kinds()
 	_test_pick()
@@ -121,8 +122,8 @@ func _test_arrival() -> void:
 	Game.capsule_hold = false
 	Game.story_reading = false
 	_arrived = 0
-	_check("sauvegarde neuve : aucune commande, la première au bout de 10 âmes", not Game.orders.has_order()
-			and Game.orders.souls_left == DirectorOrders.FIRST_GAP and Game.orders.done == 0)
+	_check("sauvegarde neuve : aucune commande, la première au bout de 10 âmes, sans pause", not Game.orders.has_order()
+			and Game.orders.souls_left == DirectorOrders.FIRST_GAP and Game.orders.done == 0 and Game.orders.wait_left == 0.0)
 	for i in 30:
 		Game.serve_soul(_hand())
 	_check("avant les Tubes : rien, même après des âmes servies", not Game.orders.unlocked() and not Game.orders.try_issue(true)
@@ -171,7 +172,8 @@ func _test_hand_only() -> void:
 	var paid: BigNum = _completed[0][1]["ee"] if _completed.size() == 1 else BigNum.zero()
 	_check("prime versée : au moins la prime promise", paid.gte(promised) and not paid.is_zero()
 			and Game.ee.gte(ee0.add(reward).add(promised).mul_f(0.999)), "%s promis, %s versé" % [promised.format(), paid.format()])
-	_check("une commande honorée ; la suivante au bout de 45 âmes", Game.orders.done == 1 and Game.orders.souls_left == DirectorOrders.GAP_SOULS)
+	_check("une commande honorée ; la suivante au bout de 45 âmes et de la pause", Game.orders.done == 1
+			and Game.orders.souls_left == DirectorOrders.GAP_SOULS and Game.orders.wait_left == DirectorOrders.GAP_SECONDS)
 	_check("une prime vaut quelques minutes de production",
 			paid.to_float() >= Game.total_prod().to_float() * 60.0 and paid.to_float() <= Game.total_prod().to_float() * 900.0 + 1.0e4,
 			"%.0f s" % (paid.to_float() / maxf(Game.total_prod().to_float(), 1e-9)))
@@ -184,6 +186,39 @@ func _test_hand_only() -> void:
 	Game._prod_frame = -1
 	_check("le coup de fouet « Restauré » ne gonfle pas la prime", absf(boosted.to_float() / calm.to_float() - 1.0) < 0.001,
 			"%s au calme, %s pendant le coup de fouet" % [calm.format(), boosted.format()])
+
+
+# 3 b) jamais toutes les minutes : entre deux commandes, une pause en temps de jeu, en plus des 45 âmes
+func _test_pause() -> void:
+	_order("sans_faute", 1)
+	_arrived = 0
+	Game.serve_soul(_hand())
+	_check("honorée : la pause commence", not Game.orders.has_order() and Game.orders.wait_left == DirectorOrders.GAP_SECONDS)
+	for i in DirectorOrders.GAP_SOULS:
+		Game.serve_soul(_hand({"by_arm": true}))
+	_check("les 45 âmes servies d'un trait : pas encore", Game.orders.souls_left == 0 and not Game.orders.try_issue(true)
+			and _arrived == 0)
+	Game.orders.tick(DirectorOrders.GAP_SECONDS - 1.0)
+	_check("une seconde avant la fin de la pause : toujours rien", not Game.orders.try_issue(true) and _arrived == 0,
+			"%.1f s" % Game.orders.wait_left)
+	var left := Game.orders.wait_left
+	Game._process(0.5)
+	_check("le temps de jeu la fait passer", is_equal_approx(Game.orders.wait_left, left - 0.5), "%.2f s" % Game.orders.wait_left)
+	Game.orders.tick(1.0)
+	_check("pause finie, âmes servies : elle arrive", Game.orders.wait_left == 0.0 and Game.orders.try_issue(true) and _arrived == 1)
+	# l'inverse : la pause est finie, mais les âmes ne sont pas servies
+	Game.orders.active["count"] = int(Game.orders.active["goal"]) - 1
+	Game.orders._advance()
+	Game.orders.tick(DirectorOrders.GAP_SECONDS * 3.0)
+	_check("pause finie sans les âmes : rien", Game.orders.wait_left == 0.0 and Game.orders.souls_left == DirectorOrders.GAP_SOULS
+			and not Game.orders.try_issue(true) and _arrived == 1)
+	for i in DirectorOrders.GAP_SOULS:
+		Game.serve_soul(_hand())
+	_check("les deux : elle arrive", Game.orders.try_issue(true) and _arrived == 2)
+	Game.orders.tick(DirectorOrders.GAP_SECONDS)
+	_check("une commande en cours ne remet pas de pause", Game.orders.wait_left == 0.0)
+	_check("une pause de 4 à 6 min de jeu", DirectorOrders.GAP_SECONDS >= 240.0 and DirectorOrders.GAP_SECONDS <= 360.0,
+			"%.0f s" % DirectorOrders.GAP_SECONDS)
 
 
 # 4) sauvegarde et rechargement, valeurs par défaut
@@ -206,13 +241,29 @@ func _test_save() -> void:
 			and int(a["variant"]) == int(before["variant"]), "%s" % [a])
 	_check("et la même prime", (a["ee"] as BigNum).format() == (before["ee"] as BigNum).format())
 	_check("et le reste de l'état", Game.orders.done == 4 and Game.orders.recent.has("emotion"))
+	Game.orders.active = {}
+	Game.orders.souls_left = 7
+	Game.orders.wait_left = 123.5
+	SaveManager.save_game()
+	Game.from_dict({})
+	_check("partie neuve : pas de pause", Game.orders.wait_left == 0.0)
+	SaveManager.load_game()
+	_check("rechargée en pleine pause : la même pause, les mêmes âmes", is_equal_approx(Game.orders.wait_left, 123.5)
+			and Game.orders.souls_left == 7, "%.1f s, %d âmes" % [Game.orders.wait_left, Game.orders.souls_left])
+	Game.from_dict({"orders": {"active": {}, "done": 3, "souls_left": 12, "recent": []}})
+	_check("sauvegarde d'avant la pause : pas de pause, ses âmes gardées", Game.orders.wait_left == 0.0
+			and Game.orders.souls_left == 12 and Game.orders.done == 3)
 	Game.from_dict({"levels": [5, 0, 0, 0, 0, 0, 0, 0], "events_fired": ["start"]})
 	_check("ancienne sauvegarde sans « orders » : valeurs par défaut", not Game.orders.has_order()
-			and Game.orders.done == 0 and Game.orders.souls_left == DirectorOrders.FIRST_GAP and Game.orders.recent.is_empty())
-	Game.from_dict({"orders": {"active": {"kind": "inconnue", "goal": 3}, "done": -2, "souls_left": 9999, "recent": ["x", "nuit"]}})
+			and Game.orders.done == 0 and Game.orders.souls_left == DirectorOrders.FIRST_GAP and Game.orders.recent.is_empty()
+			and Game.orders.wait_left == 0.0)
+	Game.from_dict({"orders": {"active": {"kind": "inconnue", "goal": 3}, "done": -2, "souls_left": 9999, "recent": ["x", "nuit"],
+			"wait_left": 99999}})
 	_check("champs faux ou inconnus : ignorés, bornés", not Game.orders.has_order() and Game.orders.done == 0
 			and Game.orders.souls_left == DirectorOrders.GAP_SOULS and Game.orders.recent.size() == 1
-			and Game.orders.recent[0] == "nuit")
+			and Game.orders.recent[0] == "nuit" and Game.orders.wait_left == DirectorOrders.GAP_SECONDS)
+	Game.from_dict({"orders": {"wait_left": -4.0}})
+	_check("pause négative : zéro", Game.orders.wait_left == 0.0)
 
 
 ## Pose une commande `kind` neuve (objectif `goal`) dans une partie au milieu du jeu.
@@ -346,6 +397,7 @@ func _test_withdraw() -> void:
 	Game.prestiged.emit(3)
 	_check("réincarnation : commande retirée, sans prime", not Game.orders.has_order() and Game.ee.format() == ee0.format()
 			and Game.orders.souls_left == DirectorOrders.FIRST_GAP)
+	_check("et la pause avant la suivante", Game.orders.wait_left == DirectorOrders.GAP_SECONDS)
 
 
 # 8) au guichet : la fiche épinglée, la chemise du prochain dossier
