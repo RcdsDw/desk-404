@@ -8,6 +8,9 @@ extends Control
 ## dev/styles/v3_src/marques_etages.py), posées comme des nœuds : rien n'est redessiné, on change une texture quand un
 ## palier est franchi.
 ## Deux plans : « fond » (au mur, derrière l'âme : enfant de Background) et « devant » (sur le guichet : enfant de Counter).
+## Un troisième, « coin » (11 déc. 2026) : le coin de la pièce que découvre le registre replié (enfant de RoomCorner),
+## une déco par étage (table `FloorMarksData.CORNER`) ; tant que le coin est caché (`Background.corner_shown` faux), ses
+## décos apparaissent d'un coup, sans poseur.
 ## Ce qui bouge, lentement et loin du jeu : le mobile se balance (6 s), une capsule traverse le second tube (5 s, de
 ## temps en temps). Mouvements réduits : rien ne bouge. La nuit : la pièce teinte les marques, la colle et la lune luisent.
 ##
@@ -60,8 +63,9 @@ var _cap_t: float = -6.0        # horloge de la capsule (s) ; elle part à 0, re
 func _init(p: String = "fond") -> void:
 	plane = p
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	size = Vector2(880.0, 720.0)
-	clip_contents = true   # la capsule arrive de derrière la colonne de droite
+	# la capsule arrive de derrière la colonne de droite ; le coin va jusqu'au bord de l'écran (RoomCorner le rogne à 880)
+	size = Vector2(1280.0 if p == "coin" else 880.0, 720.0)
+	clip_contents = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
@@ -69,10 +73,18 @@ func _init(p: String = "fond") -> void:
 ## `level`. Les paliers sont réglés par étage (`"tiers"` de FloorMarksData.MARKS).
 static func tier_of(mark: String, level: int) -> int:
 	var t := 0
-	for v: int in (FloorMarksData.MARKS[mark] as Dictionary)["tiers"]:
+	for v: int in entry(mark)["tiers"]:
 		if level >= v:
 			t += 1
 	return t
+
+
+## La fiche d'une marque : celles de la pièce du guichet (`FloorMarksData.MARKS`) et celles du coin que découvre le
+## registre replié (`FloorMarksData.CORNER`, plan « coin »). {} si elle n'existe pas.
+static func entry(mark: String) -> Dictionary:
+	if FloorMarksData.MARKS.has(mark):
+		return FloorMarksData.MARKS[mark]
+	return FloorMarksData.CORNER.get(mark, {})
 
 
 static func tex(file: String) -> Texture2D:
@@ -109,9 +121,10 @@ static func waiting(mark: String) -> bool:
 ## La place et la taille à l'écran (pixels du jeu, repère global) du dessin de la marque `mark` au palier `tier`
 ## (1 à FloorMarksData.TIER_COUNT). Rect2 vide si la marque ou le palier n'existe pas.
 static func rect_of(mark: String, tier: int) -> Rect2:
-	if not FloorMarksData.MARKS.has(mark):
+	var e := entry(mark)
+	if e.is_empty():
 		return Rect2()
-	var rects: Array = (FloorMarksData.MARKS[mark] as Dictionary)["rects"]
+	var rects: Array = e["rects"]
 	if tier < 1 or tier > rects.size():
 		return Rect2()
 	var r: Rect2 = rects[tier - 1]
@@ -130,7 +143,7 @@ static func note_x(x: float, w: float, bottom: float) -> float:
 		for name: String in fm._fresh:
 			var t: int = fm._tiers[name]
 			if t > 0:
-				var r: Rect2 = fm.get_global_transform() * (((FloorMarksData.MARKS[name] as Dictionary)["rects"] as Array)[t - 1] as Rect2)
+				var r: Rect2 = fm.get_global_transform() * ((entry(name)["rects"] as Array)[t - 1] as Rect2)
 				if r.position.y < bottom:
 					busy.append(r.grow_individual(NOTE_GAP, 0.0, NOTE_GAP, 0.0))
 	var left := x
@@ -156,15 +169,18 @@ static func note_x(x: float, w: float, bottom: float) -> float:
 
 func _ready() -> void:
 	_all.append(self)
-	for name: String in FloorMarksData.MARKS:
-		var e: Dictionary = FloorMarksData.MARKS[name]
+	var corner := plane == "coin"
+	var table: Dictionary = FloorMarksData.CORNER if corner else FloorMarksData.MARKS
+	var glows: Dictionary = FloorMarksData.CORNER_GLOWS if corner else FloorMarksData.GLOWS
+	for name: String in table:
+		var e: Dictionary = table[name]
 		if String(e["plane"]) != plane:
 			continue
 		_nodes[name] = _image()
 		_tiers[name] = 0
 		_shown[name] = 0
-		if FloorMarksData.GLOWS.has(name):
-			_glows[name] = _glow(FloorMarksData.GLOWS[name])   # par-dessus la marque, en lumière ajoutée
+		if glows.has(name):
+			_glows[name] = _glow(glows[name])   # par-dessus la marque, en lumière ajoutée
 		if name == "tubes":
 			# la capsule passe sur le verre du second tube, derrière ses bagues et son reflet
 			_cap = _image()
@@ -227,7 +243,7 @@ func _on_bought(_i: int) -> void:
 ## réincarnation, mouvements réduits) est posé net.
 func _sync(bought: bool) -> void:
 	for name: String in _nodes:
-		var e: Dictionary = FloorMarksData.MARKS[name]
+		var e := entry(name)
 		var t := tier_of(name, int(Game.levels[int(e["index"])])) if Background.decor_progress else 0
 		var was: int = _tiers[name]
 		if t == was:
@@ -238,7 +254,8 @@ func _sync(bought: bool) -> void:
 		if _pending.has(name) and t > 0:
 			continue   # une pose est en cours pour cette marque : à « posée », elle prendra le dessin le plus récent
 		if bought and t > was and not Access.reduced_motion:
-			if placer.is_valid():
+			# le coin caché (registre ouvert) : personne ne vient poser ce qu'on ne verrait pas
+			if placer.is_valid() and (plane != "coin" or Background.corner_shown):
 				_pending[name] = place_timeout
 				placer.call(name, int(e["index"]), t, get_global_transform() * ((e["rects"] as Array)[t - 1] as Rect2))
 			else:
@@ -272,7 +289,7 @@ func _reveal(name: String, pop: bool) -> void:
 
 ## Pose l'image du palier courant de la marque `name` (ou la cache : palier 0).
 func _apply(name: String) -> void:
-	var e: Dictionary = FloorMarksData.MARKS[name]
+	var e := entry(name)
 	var t: int = _tiers[name]
 	_shown[name] = t
 	var n: TextureRect = _nodes[name]

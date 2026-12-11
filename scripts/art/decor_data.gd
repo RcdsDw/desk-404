@@ -25,6 +25,8 @@ const PIECES := {
 	"ciel_jour": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
 	"ciel_nuit": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
 	"ciel_soir": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
+	"coin_fond": {"rect": Rect2(880.0, 0.0, 400.0, 720.0)},
+	"coin_raccord": {"rect": Rect2(856.0, 0.0, 24.0, 388.0)},
 	"etoiles_a": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
 	"etoiles_b": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
 	"flaque": {"rect": Rect2(279.0, 388.0, 334.0, 46.0)},

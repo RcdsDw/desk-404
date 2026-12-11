@@ -8,7 +8,8 @@ extends Control
 ##   - le carré de soleil sur le mur, l'horloge (arrêtée à 4 h 04), le chat qui dort dessus, respire et rêve en « z »
 ##     (acheté, on le caresse : il ronronne sans se réveiller) ;
 ##   - la lampe du guichet, jamais éteinte : une lueur discrète le jour, un halo franc la nuit ; touchée, elle se balance.
-## Le devant (guichet, tapis : fond_bas) est posé par Counter, par-dessus l'âme.
+## Le devant (guichet, tapis : fond_bas) est posé par Counter, par-dessus l'âme. À droite de x = 880, le coin de la pièce
+## que découvre le registre replié (RoomCorner, `corner_shown`).
 ## Une journée dure DecorData.CYCLE_SECONDS. La pièce se teinte à peine selon l'heure : la teinte multiplie les images
 ## (modulate), aucune couche translucide plein écran en plus. Mouvements réduits : le chat ne respire plus, les « z » et les
 ## nuages restent en place ; le ciel, lui, change quand même.
@@ -31,6 +32,11 @@ static var forced_phase: float = -1.0
 ## [etages] PROTOTYPE (10 déc. 2026, allumé par défaut depuis le 11 déc.) : chaque étage acheté laisse sa marque dans la
 ## pièce (voir FloorMarks) ; elles repartent de zéro à la réincarnation. À régler AVANT de créer la scène du jeu.
 static var decor_progress: bool = true
+## [coin] Le coin de la pièce que découvre le registre replié se voit (RoomCorner) : à mettre à vrai dès que le registre
+## commence à se replier, à faux quand il est de nouveau ouvert. Faux : le coin n'est pas dessiné, le trait de séparation
+## de la pièce est là, les décos d'étages du coin apparaissent d'un coup ; vrai : plus de trait, la pièce continue
+## jusqu'au bord de l'écran et les stagiaires viennent poser les décos du coin.
+static var corner_shown: bool = false
 
 static var _driver: int = 0                 # le Background qui fait avancer l'heure (un seul, même s'il en existe deux)
 static var _tex_cache: Dictionary = {}
@@ -51,6 +57,7 @@ var _over_acc: float = 1.0
 var _v: Dictionary = {}
 var _panel: ColorRect
 var _fond: TextureRect
+var _corner: RoomCorner
 var _sky: Control
 var _over: Control
 # le ciel : des images posées une fois, qu'on déplace ou teinte (aucun redessin) ; le fondu entre deux ciels
@@ -88,6 +95,10 @@ func _ready() -> void:
 	_fond.material = opaque_material()
 	_fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fond)
+	# [coin] le coin de la pièce que découvre le registre replié (de x 880 au bord droit), par-dessus le panneau
+	_corner = RoomCorner.new()
+	add_child(_corner)
+	# [coin] fin
 	# [porte] la porte de la salle d'attente : peinte fermée dans le fond ; ouverte, la salle d'attente et l'ombre de sa
 	# file (SoulDoor), juste après le fond (la lumière de la nuit passe dessus comme sur le mur)
 	add_child(SoulDoor.new())
@@ -192,6 +203,7 @@ func _update_values() -> void:
 	if _fond == null:
 		return
 	_fond.modulate = room_tint
+	_corner.set_tint(room_tint)
 	# la flaque de la suspension : franche la nuit, à peine le soir, rien le jour
 	var lk := clampf((lamp_on - 0.3) / 0.7, 0.0, 1.0)
 	_pool.visible = lk > 0.01
@@ -412,6 +424,7 @@ func _draw_over() -> void:
 	put(_over, "halo_lampe", -DecorData.LAMP_PIVOT, Color(1.0, 1.0, 1.0, glow))
 	put_at(_over, "lampe", DecorData.LAMP - DecorData.LAMP_PIVOT, tint.lerp(Color.WHITE, lamp_on))
 	_over.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# séparateur entre la scène et le panneau
-	Sketch.line(_over, Vector2(884, 0), Vector2(884, 720), Sketch.INK, 2.5, 12.0, 1.4)
-	_over.draw_line(Vector2(881, 0), Vector2(881, 720), Color(Sketch.INK, 0.10), 3.0, true)
+	# séparateur entre la scène et le panneau (le registre replié, la pièce continue : pas de trait)
+	if not corner_shown:
+		Sketch.line(_over, Vector2(884, 0), Vector2(884, 720), Sketch.INK, 2.5, 12.0, 1.4)
+		_over.draw_line(Vector2(881, 0), Vector2(881, 720), Color(Sketch.INK, 0.10), 3.0, true)

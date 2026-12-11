@@ -1,0 +1,71 @@
+class_name RoomCorner
+extends Control
+## Le coin de la pièce que découvre le registre replié (11 déc. 2026, A-DECIDER 4 : « Oui, avec l'habillage du nouveau
+## coin ») : la pièce du guichet continue de x = 880 au bord droit de l'écran, et ce coin est le coin d'attente du
+## sous-sol. Enfant de Background, juste après le fond du décor : derrière l'âme et tout le reste.
+##   - fixe : une image opaque (`coin_fond` de DecorData : mur rayé, lambris, carrelage, le tuyau qui tourne au coin, le
+##     tapis roulant, et le coin d'attente : trois sièges, un tableau de liège, une fontaine à eau, un portemanteau, un
+##     petit tapis) et son raccord fondu sur le décor (`coin_raccord`, x 856..880 : aucune couture ne se voit) ;
+##   - à chaque étage acheté, une déco de plus (FloorMarks, plan « coin », table `FloorMarksData.CORNER`), posée par les
+##     stagiaires (OfficeCrew, plan « coin ») quand le coin se voit, d'un coup sinon.
+## Rien n'est redessiné : des images posées comme des nœuds, teintées à l'heure de la pièce par Background. Rien
+## d'important sous la languette du registre replié (les 48 px de droite) ; aucune information de jeu n'est seulement
+## ici (le coin est caché quand le registre est ouvert).
+##
+## POINT D'ACCROCHE pour le registre replié : `Background.corner_shown`. Faux (par défaut) : le registre est ouvert, il
+## couvre le coin ; on ne le dessine pas, le trait de séparation de la pièce est là et les décos du coin apparaissent
+## d'un coup. Vrai : le coin se voit (le mettre à vrai dès que le registre commence à se replier, à faux quand il est de
+## nouveau ouvert) ; plus de trait de séparation, les stagiaires viennent poser les décos du coin.
+
+const X0 := 880.0
+
+var _fond: TextureRect
+var _raccord: TextureRect
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	size = Vector2(1280.0, 720.0)
+	_raccord = _image("coin_raccord")
+	_fond = _image("coin_fond")
+	_fond.material = Background.opaque_material()
+	# les décos des étages et leurs poseurs : rognés au bord gauche du coin (à gauche, c'est le décor du jeu)
+	var box := Control.new()
+	box.position = Vector2(X0, 0.0)
+	box.size = Vector2(1280.0 - X0, 720.0)
+	box.clip_contents = true
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(box)
+	if Background.decor_progress:
+		var marks := FloorMarks.new("coin")
+		marks.position = Vector2(-X0, 0.0)
+		box.add_child(marks)
+	if OfficeCrew.enabled:
+		var crew := OfficeCrew.new("coin")
+		crew.position = Vector2(-X0, 0.0)
+		box.add_child(crew)
+	visible = Background.corner_shown
+	set_tint(Background.room_tint)
+
+
+func _process(_delta: float) -> void:
+	if visible != Background.corner_shown:
+		visible = Background.corner_shown
+
+
+## La teinte de l'heure (Background, à chaque mise à jour de la sienne) : le fond du coin et son raccord.
+func set_tint(c: Color) -> void:
+	_fond.modulate = c
+	_raccord.modulate = c
+
+
+func _image(name: String) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = Background.tex(name)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.position = Background.rect_of(name).position
+	r.size = Background.rect_of(name).size
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(r)
+	return r

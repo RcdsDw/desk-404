@@ -19,6 +19,7 @@ voir MARKS) :
 Les trois marques du guichet (tri, atelier, amours) ont été redessinées le 11 déc. 2026 ; leurs premiers dessins
 restent ici (`tri_1`, `atelier_1`, `amours_1`) : DESK404_MARQUES=1 à l'export les remet.
 Même main que le décor (kit.py : aplats, cerne, volume `vol`, grain cuit), même échelle (2 px d'image par px du jeu).
+Le coin de la pièce que découvre le registre replié a aussi ses décos d'étages (coin_attente.py : `coin_<étage>_<palier>`).
 Sorties :  art/decor/etages/<étage>_<palier>.png  +  scripts/art/floor_marks_data.gd (table GÉNÉRÉE).
 Usage :    python3 marques_etages.py        (DESK404_MARQUES=1 python3 marques_etages.py : les premiers dessins)
 Aucune fenêtre : rendu en mémoire par librsvg."""
@@ -777,6 +778,8 @@ MARKS = (
 )
 NT = 4      # dessins par marque
 SEEDS = {"tri": 7100, "atelier": 7200, "tubes": 7300, "archives": 7400, "reves": 7500, "amours": 7600, "direction": 7700}
+CORNER_SEEDS = {"coin_tubes": 7800, "coin_accueil": 7810, "coin_atelier": 7820, "coin_reves": 7830, "coin_amours": 7840,
+                "coin_direction": 7850, "coin_archives": 7860, "coin_tri": 7870}
 
 
 def render(fn, w=ed.W, h=ed.H, oy=0.0):
@@ -799,6 +802,19 @@ def export():
             crop.save(os.path.join(OUT, "%s_%d.png" % (name, t)), optimize=True)
             rects.append((box[0] / K, box[1] / K - PAD, (box[2] - box[0]) / K, (box[3] - box[1]) / K))
         table[name] = dict(index=idx, plane=plane, anchor=anchor, rects=rects, tiers=tiers)
+    # les décos du coin de la pièce (coin_attente.py) : une image par palier, sur une toile de 1280 px
+    import coin_attente as ca
+    corner = {}
+    for m in ca.MARKS_COIN:
+        rects = []
+        for t in range(1, len(m["tiers"]) + 1):
+            im = render(lambda S, t=t, m=m: ca.clip_corner(S, m["fn"](S, t)), int(ca.W), ed.H + 40, PAD)
+            box = ed.snap(ed.bbox(im))
+            if box[0] < ca.X0 * K:
+                sys.exit("marques_etages : %s déborde à gauche du coin (x %s)." % (m["name"], box[0] / K))
+            ed.grain(im.crop(box), CORNER_SEEDS[m["name"]] + t).save(os.path.join(OUT, "%s_%d.png" % (m["name"], t)), optimize=True)
+            rects.append((box[0] / K, box[1] / K - PAD, (box[2] - box[0]) / K, (box[3] - box[1]) / K))
+        corner[m["name"]] = rects
     # ce qui passe devant la capsule du second tube (paliers 2 à 4)
     fronts = []
     for t in range(2, NT + 1):
@@ -845,12 +861,34 @@ def export():
           "## Lueurs de nuit [centre, rayon, couleur] : la colle astrale, la lune du mobile.",
           'const GLOWS := {"atelier": [Vector2(%.1f, %.1f), %.1f, Color(0.76, 0.68, 0.95)], "reves": [Vector2(322.0, 62.0), 40.0, Color(1.0, 0.92, 0.66)]}' % (
               GLUE_GLOW[0][0], GLUE_GLOW[0][1], GLUE_GLOW[1]),
+          "",
+          "## Le coin de la pièce que découvre le registre replié (coin_attente.py, 11 déc. 2026) : à chaque étage acheté, une",
+          "## déco de plus dans le coin d'attente (plan « coin », de x = 880 au bord droit). Par déco : étage, ancre, paliers,",
+          "## place de l'image de chaque palier, et comment les stagiaires la posent : « nacelle » (au mur ou au plafond : `at`,",
+          "## le milieu du dessus de la planche) ou « pied » (ils entrent par la droite le long du tapis : `at`, les pieds de",
+          "## celui qui pose), tournés vers `face` (1 : la droite), leur geste (`pose`), combien ils sont (`crew`). Du fond vers",
+          "## l'avant : le jeu les pose dans cet ordre, les unes sur les autres.",
+          "const CORNER := {"]
+    for m in ca.MARKS_COIN:
+        L.append('\t"%s": {"index": %d, "plane": "coin", "anchor": Vector2(%s, %s), "tiers": [%s], "rects": [%s], "show": "%s", '
+                 '"at": Vector2(%s, %s), "face": %s, "pose": "%s", "crew": %d},' % (
+                     m["name"], m["index"], N(m["anchor"][0]), N(m["anchor"][1]), ", ".join(str(v) for v in m["tiers"]),
+                     ", ".join("Rect2(%s, %s, %s, %s)" % tuple(N(v) for v in r) for r in corner[m["name"]]), m["show"],
+                     N(m["at"][0]), N(m["at"][1]), "%.1f" % m["face"], m["pose"], m["crew"]))
+    L += ["}",
+          "## Lueurs de nuit des décos du coin [centre, rayon, couleur] : le voyant du distributeur, le coussin lune.",
+          "const CORNER_GLOWS := {%s}" % ", ".join('"%s": [Vector2(%.1f, %.1f), %.1f, Color(%.2f, %.2f, %.2f)]' % (
+              k, v[0][0], v[0][1], v[1], v[2][0], v[2][1], v[2][2]) for k, v in ca.GLOWS.items()),
+          "## À pied, dans le coin : les stagiaires entrent et sortent par la droite (x), le long du tapis (y).",
+          "const CORNER_DOOR := Vector2(%s, %s)" % (N(ca.DOOR_X), N(ca.LANE_Y)),
           ""]
     with open(DATA_GD, "w") as fh:
         fh.write("\n".join(L))
-    print("marques : %d images dans %s ; table %s" % (len(MARKS) * NT + NT, OUT, DATA_GD))
+    print("marques : %d images dans %s ; table %s" % (len(MARKS) * NT + NT + sum(len(v) for v in corner.values()), OUT, DATA_GD))
     for k, e in table.items():
         print(" ", k, e["rects"])
+    for k, r in corner.items():
+        print(" ", k, r)
 
 
 if __name__ == "__main__":
