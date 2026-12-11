@@ -449,7 +449,7 @@ func fiche_lines(id: String) -> Array:
 			last_col = Access.accent_col
 		else:
 			last += ". Encore quelques réparations à faire."
-	return [[String(n.get("bonus", "")), Access.red_col], [String(n["desc"]), Access.ink_col], [last, last_col]]
+	return [[String(n.get("bonus", "")), Access.stamp_col], [String(n["desc"]), Access.ink_col], [last, last_col]]
 
 
 func _requires_text(n: Dictionary) -> String:

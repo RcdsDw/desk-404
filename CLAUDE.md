@@ -287,7 +287,7 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   plus rien sur la ligne ; un coup de tampon « PALIER ×1,3 » l'accueille. Garder `class_name FloorTier` (la colonne papier le
   retrouve par son nom).
 - **Bulles à bonus** (étages, améliorations, compétences) : le bonus d'abord, une ligne courte par effet, en rouge
-  (`Access.red_col`, `Sketch.STAMP_INK`), puis la description à l'encre (`Ui.TipCard` par `_make_custom_tooltip`, texte brut
+  des tampons (`Access.stamp_col`, `Sketch.STAMP_INK`), puis la description à l'encre (`Ui.TipCard` par `_make_custom_tooltip`, texte brut
   `Ui.tip_text`). Les bonus sont dans les données (`bonus` de FloorsData, EquipmentData, SkillsData ; « {prod} » = ce que
   rapporte un niveau). Compétences : `SkillTreeView.tip_mode` « bulle » (par défaut) ou « fiche » (la fiche du bas seule).
 - **Entrée par la porte** (§2) : `Counter.entry_style = Entry.DOOR` par défaut (LEFT, WINDOW, COUNTER, WALL restent dans le

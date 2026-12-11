@@ -276,19 +276,20 @@ func contrast() -> void:
 	pair("après", "Contraste élevé : texte INK pur sur CREAM clair", Access.text_col(ink), shaded(Access.paper(Sketch.CREAM), 0.6), 14)
 	pair("après", "Contraste élevé : secondaire sur CREAM clair", Access.soft(SOFT), shaded(Access.paper(Sketch.CREAM), 0.6), 14)
 	Access.high_contrast = false
-	# infobulles (11 déc. 2026) : le bonus en rouge (Access.red_col) puis la description à l'encre, sur la fiche crème de la
-	# bulle ; le même rouge dans la fiche du bas de l'arbre des compétences (PAPER) ; normal et contraste élevé
+	# infobulles (11 déc. 2026) : le bonus au rouge des tampons (Access.stamp_col) puis la description à l'encre, sur la
+	# fiche crème de la bulle ; le même rouge dans la fiche du bas de l'arbre des compétences (PAPER) ; normal et contraste
+	# élevé
 	for hc: bool in [false, true]:
 		Access.high_contrast = hc
 		Access._apply()
 		var mode := " (contraste élevé)" if hc else ""
 		var tip_bg := shaded(Access.paper(Sketch.CREAM), 0.6)
-		pair("après", "Infobulle : bonus %d px en rouge%s" % [Ui.TIP_FONT_SIZE, mode], Access.red_col, tip_bg, Ui.TIP_FONT_SIZE)
+		pair("après", "Infobulle : bonus %d px en rouge%s" % [Ui.TIP_FONT_SIZE, mode], Access.stamp_col, tip_bg, Ui.TIP_FONT_SIZE)
 		pair("après", "Infobulle : description %d px à l'encre%s" % [Ui.TIP_FONT_SIZE, mode], Access.ink_col, tip_bg, Ui.TIP_FONT_SIZE)
-		pair("après", "Compétences, fiche du bas : bonus 16 px en rouge%s" % mode, Access.red_col, shaded(Access.paper(Sketch.PAPER), 0.6), 16)
+		pair("après", "Compétences, fiche du bas : bonus 16 px en rouge%s" % mode, Access.stamp_col, shaded(Access.paper(Sketch.PAPER), 0.6), 16)
 		# les deux autres styles de bulle (Ui.TOOLTIP_STYLES, non retenus le 10 déc.) : le rouge y tient aussi
 		for st: Array in [["lilas", Sketch.CREAM.lerp(Sketch.ACCENT, 0.14)], ["kraft", Sketch.PAPER_DARK.lerp(Sketch.CREAM, 0.35)]]:
-			pair("après", "Infobulle « %s » : bonus %d px en rouge%s" % [st[0], Ui.TIP_FONT_SIZE, mode], Access.red_col,
+			pair("après", "Infobulle « %s » : bonus %d px en rouge%s" % [st[0], Ui.TIP_FONT_SIZE, mode], Access.stamp_col,
 					shaded(Access.paper(st[1]), 0.6), Ui.TIP_FONT_SIZE)
 	Access.high_contrast = false
 	Access._apply()

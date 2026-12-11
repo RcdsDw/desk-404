@@ -419,7 +419,7 @@ static func wrap_tip(text: String, width: float = TIP_WIDTH) -> String:
 # --- Bulles « bonus puis description » (étages, améliorations, compétences) ------------------------------------
 # 11 déc. 2026 : « pour les hover, sois plus concis sur les bonus, qu'on puisse le lire en un seul coup d'œil, et mets
 # le bonus écrit en rouge sur le hover ; le reste c'est de la description, c'est pour les joueurs qui aiment la
-# narration ». La bulle dit d'abord le bonus, une ligne courte par effet, en rouge (Access.red_col), puis la
+# narration ». La bulle dit d'abord le bonus, une ligne courte par effet, au rouge des tampons (Access.stamp_col), puis la
 # description, à l'encre. Même fiche compacte que les autres bulles (TIP_FONT_SIZE, TIP_WIDTH, cadre TooltipPanel).
 
 ## Écart entre le bonus et la description (px), en plus de l'interligne.
@@ -441,7 +441,7 @@ static func tip_text(bonus: PackedStringArray, desc: String) -> String:
 class TipCard extends Control:
 	var bonus_lines := PackedStringArray()
 	var desc_lines := PackedStringArray()
-	var bonus_col: Color = Access.red_col
+	var bonus_col: Color = Access.stamp_col
 	var desc_col: Color = Access.ink_col
 	var font_size: int = Ui.TIP_FONT_SIZE
 	var line_h: float = 0.0

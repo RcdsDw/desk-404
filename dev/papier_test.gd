@@ -140,7 +140,7 @@ func _variant(vv: String) -> void:
 	_check(tag + " : la bulle de l'étage, bonus et palier d'abord", tip.begins_with(row.tip_bonus()[0]) and FloorTier.tip_line(Game.levels[0]) in tip
 			and tip.ends_with(String(FloorsData.FLOORS[0]["desc"])), tip)
 	var card: Object = row._make_custom_tooltip(tip)
-	_check(tag + " : bulle à deux encres (bonus en rouge)", card is Ui.TipCard and (card as Ui.TipCard).bonus_col.is_equal_approx(Access.red_col))
+	_check(tag + " : bulle à deux encres (bonus en rouge)", card is Ui.TipCard and (card as Ui.TipCard).bonus_col.is_equal_approx(Access.stamp_col))
 	if card != null:
 		card.free()
 	var fx := _fx(row)

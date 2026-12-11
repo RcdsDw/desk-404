@@ -22,11 +22,10 @@ const DUST_BLUE := Color("#7397c0")    # bleu poussière : la nuit, le regret
 const TEAL := Color("#6a9c9a")         # sarcelle : métal peint, tapis roulant
 const ACCENT := Color("#7f7698")       # lilas soutenu : sélection, focus, boutons actifs
 const STAMP := Color("#c47062")        # brique : tampons et alertes, avec parcimonie
-## Rouge des bonus d'infobulle (11 déc. 2026, « mets le bonus écrit en rouge sur le hover ») : la brique des tampons,
-## creusée jusqu'à se lire à 15 px sur la fiche crème des bulles (5,3:1 au pire, 4,6:1 sur les styles lilas et kraft,
-## dev/a11y_test). Le rouge des mots de l'histoire (STAMP foncé de 18 %) n'y tient que 3,6:1. Texte : passer par
-## Access.red_col (contraste élevé compris).
-const STAMP_INK := Color("#8c392e")
+## Rouge d'encre de tampon (11 déc. 2026, « les tampons et le cercle au stylo, en rouge ») : TOUS les tampons du jeu et
+## le cercle au stylo de la colonne. Un rouge brique profond de la famille de STAMP, assez foncé pour se lire en
+## 14 px sur la crème, la nuit comprise (dev/a11y_test). Pour un texte, passer par Access.stamp_col (contraste élevé).
+const STAMP_INK := Color("#8e3329")
 const SLATE := Color("#4b4862")        # ardoise : l'aplat le plus sombre (le « noir » du chat)
 const SHADOW := Color("#4b3f58")       # ombre violette : toute ombre est la couleur de la forme mêlée à cette teinte
 const CLEAR := Color(0, 0, 0, 0)

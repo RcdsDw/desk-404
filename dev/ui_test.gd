@@ -124,7 +124,7 @@ func _infobulles() -> void:
 	_main._refresh_upgrades()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var red := Access.red_col
+	var red := Access.stamp_col   # le rouge des tampons (agent colonne : Sketch.STAMP_INK), le même pour les bonus
 	_check("le rouge des bonus est un rouge (pas l'encre ni l'alerte brune)", red.r > red.g + 0.2 and red.r > red.b + 0.2
 			and not red.is_equal_approx(Access.ink_col) and not red.is_equal_approx(Access.alert_col), red.to_html(false))
 
@@ -145,7 +145,7 @@ func _infobulles() -> void:
 		_check("étage %d : bulle à deux encres" % i, card is Ui.TipCard)
 		if card is Ui.TipCard:
 			var tc := card as Ui.TipCard
-			_check("étage %d : bonus en rouge, description à l'encre" % i, tc.bonus_col.is_equal_approx(Access.red_col)
+			_check("étage %d : bonus en rouge, description à l'encre" % i, tc.bonus_col.is_equal_approx(Access.stamp_col)
 					and tc.desc_col.is_equal_approx(Access.ink_col) and tc.bonus_lines.size() >= bonus.size() and tc.desc_lines.size() > 0)
 			_check("étage %d : fiche compacte (≤ %d px de large, %d px)" % [i, int(Ui.TIP_WIDTH), Ui.TIP_FONT_SIZE],
 					tc.custom_minimum_size.x <= Ui.TIP_WIDTH and tc.font_size == Ui.TIP_FONT_SIZE, str(tc.custom_minimum_size))
@@ -174,7 +174,7 @@ func _infobulles() -> void:
 		_check("amélioration %s : bonus puis ambiance" % ur.id, String(e.get("bonus", "")) != "" and tip.begins_with(String(e["bonus"]))
 				and tip.ends_with(String(flav.get("flavor", "?"))), tip)
 		var card: Object = ur._make_custom_tooltip(tip)
-		_check("amélioration %s : bonus en rouge" % ur.id, card is Ui.TipCard and (card as Ui.TipCard).bonus_col.is_equal_approx(Access.red_col))
+		_check("amélioration %s : bonus en rouge" % ur.id, card is Ui.TipCard and (card as Ui.TipCard).bonus_col.is_equal_approx(Access.stamp_col))
 		if card != null:
 			card.free()
 	_check("amélioration : sur le bouton d'achat, pas de bulle", (_main._upgrade_rows[0] as UpgradeRow).get_tooltip(UpgradeRow.BTN.get_center()) == "")
@@ -197,14 +197,14 @@ func _infobulles() -> void:
 					_check("compétence %s : bonus puis description" % id, String(n.get("bonus", "")) != "" and tip.begins_with(String(n["bonus"]))
 							and tip.ends_with(String(n["desc"])), tip)
 					var card: Object = view._make_custom_tooltip(tip)
-					_check("compétence %s : bonus en rouge" % id, card is Ui.TipCard and (card as Ui.TipCard).bonus_col.is_equal_approx(Access.red_col))
+					_check("compétence %s : bonus en rouge" % id, card is Ui.TipCard and (card as Ui.TipCard).bonus_col.is_equal_approx(Access.stamp_col))
 					if card != null:
 						card.free()
 				else:
 					_check("compétence %s (fiche) : pas de bulle, la fiche du bas suffit" % id, tip == "", tip)
 				var lines: Array = view.fiche_lines(id)
 				_check("compétence %s : la fiche du bas met le bonus en rouge avant la description" % id, lines.size() >= 2
-						and String(lines[0][0]) == String(n["bonus"]) and (lines[0][1] as Color).is_equal_approx(Access.red_col)
+						and String(lines[0][0]) == String(n["bonus"]) and (lines[0][1] as Color).is_equal_approx(Access.stamp_col)
 						and String(lines[1][0]) == String(n["desc"]))
 	SkillTreeView.tip_mode = before_mode
 	view.queue_free()
