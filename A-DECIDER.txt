@@ -1,8 +1,9 @@
 DESK 404 : CE QUI ATTEND TA DÉCISION
-Mis à jour le 11 déc. 2026, à la fin du chantier des dix agents (publié en v0.5.0). Tes trois dernières réponses sont
-appliquées : étiquettes en ruban d'étiqueteuse, départ anticipé de la pince gardé, fluidité mesurée sur ton PC (§ BUREAU).
+Mis à jour le 11 déc. 2026, après la v0.5.0. Il ne reste ici que les points encore ouverts.
 Tout ce qui suit est déjà dans le jeu tel que décrit ; une réponse ne fait que confirmer ou changer un réglage.
-★ = ce que je recommande. Images et films : la page « Desk 404 : les visuels à décider ».
+★ = ce que je recommande.
+Images et films : le dossier A-DECIDER-visuels/, un sous-dossier par point, numéroté comme ici. Pour tout voir d'un
+coup, avec les questions sous les images : ouvrir A-DECIDER-visuels/index.html dans un navigateur.
 
 
 1. LA COLONNE DE DROITE « PAPIER ET TAMPONS » (trois variantes codées, éteintes : la colonne d'aujourd'hui reste)
@@ -19,6 +20,14 @@ Tout ce qui suit est déjà dans le jeu tel que décrit ; une réponse ne fait q
      (dans l'ordre : nouveau, acheté, au maximum, verrouillé, trop cher)
    → L'infobulle de l'onglet « Guichet » : « Retour au guichet : les âmes t'attendent. » ?
    → La nuit, la colonne prend 75 % du bleu de la pièce ; le soir, elle ne se réchauffe pas. On garde ?
+   Images : A-DECIDER-visuels/01-papier/
+     01-comparatif_immeuble.webp : l'Immeuble : aujourd'hui, A, B et C, de jour et de nuit
+     02-comparatif_ameliorations.webp : les Améliorations : aujourd'hui, A, B et C, de jour et de nuit
+     03-a_registre_film.gif : A ★ en jeu : survol, achat qui franchit un palier, onglets
+     04-b_fiches_film.gif : B en jeu
+     05-c_formulaire_film.gif : C en jeu
+     06-a_registre_jour.webp : A ★, le registre agrafé, de jour
+     07-a_registre_nuit.webp : A ★, la nuit
 
 2. LA PORTE DES ÂMES (en jeu, l'entrée par défaut)
    → L'affiche « Perdu ? » est punaisée sur le battant et tourne avec lui. Ça te va ?
@@ -27,6 +36,13 @@ Tout ce qui suit est déjà dans le jeu tel que décrit ; une réponse ne fait q
    → L'âme servie ne repasse pas par la porte : elle s'élève vers la gauche (deux âmes qui se croisent dans l'ouverture,
      ce serait illisible). Ça te va ?
    → L'âme qui entre est plus large que l'ouverture : translucide sur le seuil, elle prend corps en s'éloignant. Ça te va ?
+   Images : A-DECIDER-visuels/02-porte/
+     01-porte_jour.webp : la porte fermée, de jour, l'affiche sur son battant
+     02-entree_ralenti.gif : une âme entre, trois fois plus lent : l'ombre de la file se voit le mieux
+     03-entree_temps_reel.gif : une entrée juste après un service, en temps réel
+     04-file_d_attente.webp : l'ouverture, agrandie deux fois, à quatre moments
+     05-porte_jour_ouverte.webp : ouverte, de jour
+     06-porte_nuit_ouverte.webp : ouverte, la nuit
 
 3. LES COMMANDES DU DIRECTEUR (en jeu, avec les Tubes)
    Une commande à la fois, à faire à la main, sans limite de temps. Onze sortes : servir tant d'âmes sans erreur, d'une
@@ -38,6 +54,13 @@ Tout ce qui suit est déjà dans le jeu tel que décrit ; une réponse ne fait q
    → On ne peut ni refuser ni retirer une commande. Faut-il un moyen ?
    → Elles arrivent avec les Tubes. ★ On garde / dès l'Atelier ?
    → En mode Directeur, la note est signée « Vous ». Ça te va ?
+   Images : A-DECIDER-visuels/03-commandes/
+     01-commande_en_cours.webp : une commande en cours, épinglée au classeur
+     02-commande_zoom.webp : la fiche, de près
+     03-commande_nuit.webp : la nuit
+     04-commande_remplie.webp : commande honorée : le tampon et la prime
+     05-chemise_etats.webp : la chemise du prochain dossier se remplit, puis se cachette
+     06-chemise_en_jeu.webp : la chemise sur la pile de papiers du guichet
 
 4. LES PALIERS DES ÉTAGES (en jeu : tous les 10 niveaux, production ×1,3)
    ★ ×1,3 : 26 % d'attente en moins à la main, la durée de l'histoire bouge peu.
@@ -45,6 +68,14 @@ Tout ce qui suit est déjà dans le jeu tel que décrit ; une réponse ne fait q
      (le coffre attend le 15e dossier).
    → Le tampon « PALIER » : ★ violet (comme les autres tampons) ou rouge tampon ?
    → Les sept répliques du fantôme qui patiente sur le côté sont à relire (`scripts/ui/story_bench.gd`, LINES).
+   Images : A-DECIDER-visuels/04-paliers/
+     01-palier_annonce.webp : l'annonce sur chaque ligne d'étage
+     02-palier_tampon.webp : le coup de tampon quand on l'atteint
+     03-attente_par_etage.webp : l'attente avant chaque étage, avant et après
+     04-rythme_achats.webp : le rythme des achats, avant et après
+     05-guichet_absence.webp : le guichet arrêté en ton absence, avant et après
+     06-banc_1.webp à 09-banc_4.webp : le fantôme qui patiente : il le dit, il se pousse devant les classeurs, il est
+       rappelé, il revient au guichet raconter son histoire
 
 5. CAPSULES, MOTS DE MERCI ET SIGNES DES MINI-JEUX (en jeu)
    → Les 40 mots de merci sont à relire (`scripts/data/thanks_data.gd`).
@@ -52,17 +83,33 @@ Tout ce qui suit est déjà dans le jeu tel que décrit ; une réponse ne fait q
    → Avec les Archives et la Direction, les signes alternent : chaque mini-jeu revient toutes les 30 âmes (avant : 15).
      Ça te va ?
    → Capsules, mots et signes sont gardés à la réincarnation. Ça te va ?
+   Images : A-DECIDER-visuels/05-capsules/
+     01-capsules_jour.webp : trois capsules attendent au bout du guichet
+     02-capsule_chute.gif : une capsule tombe et se range
+     03-mot_zoom.webp : un mot de merci, de près
+     04-carnet.webp : le carnet des mots de merci, au Registre
+     05-signes_jour.webp : les signes des mini-jeux au guichet
+     06-signes_nuit.webp : la nuit
 
 6. DESSINS (en jeu)
    → Le ruban d'étiqueteuse est sarcelle sombre, lettres crème. ★ On garde / prune, brique, ardoise ?
    → Octave (dossier 103, le marin) garde les yeux clos pour sa blague du mal de mer. ★ On garde / on les ouvre ?
    → Les trois âmes de dossier redessinées sont Rosa (108), Adèle (109) et Tobias (112). Les bonnes ?
    → Le stagiaire zélé garde la main levée, sauf quand il travaille. Ça te va ?
+   Images : A-DECIDER-visuels/06-dessins/
+     01-ruban_zoom.webp : le ruban d'étiqueteuse sur le tapis
+     02-ruban_avant_apres.webp : les étiquettes, avant et après
+     03-fierte.webp : les âmes de Fierté, avant et après (Octave compris)
+     04-ames_dossier.webp : Rosa, Adèle et Tobias, avant et après
+     05-stagiaires.webp : les cinq stagiaires, avant et après (le zélé compris)
 
 7. LE TAPIS ET LA PINCE (en jeu)
    → Un objet déjà trop au fond de la zone n'est pas pris : il repasse au tour suivant (l'âme attend ≈ 5 s de plus,
      0 à 2 fois toutes les 1 à 2 minutes à vitesse max). Ça te va ?
    → Quand l'objet va glisser ou se briser, la pince attend un instant que le tapis freine. Le geste te paraît-il lent ?
+   Images : A-DECIDER-visuels/07-tapis/
+     01-glissade.webp : une glissade : avant, arrêt en 0,1 s ; après, le tapis freine en douceur en 0,3 s
+     02-apres_film.gif : une prise puis une glissade, la vitesse du tapis sous l'image
 
 8. L'ATELIER (en jeu)
    → Deux phrases à relire, quand la Poussière manque : « … Répare-le toi-même : la colle fera avec. » et
@@ -84,6 +131,11 @@ Tout ce qui suit est déjà dans le jeu tel que décrit ; une réponse ne fait q
      tamponné toutes les demi-secondes) : 60 images/s en moyenne, avec de rares à-coups (1 % des images sous
      55 images/s, la pire à 34 ms ; tout éteint : 59 images/s et 17 ms). En jeu normal, c'est bien moins chargé.
      ★ J'optimise (images du bureau préchargées, dessins regroupés), puis je remesure sur ton PC / on laisse ?
+   Images : A-DECIDER-visuels/09-bureau/
+     01-jour.webp : de jour : toutes les marques, une nacelle qui pose la marque des Tubes, les reçus, la carte, les tampons
+     02-nuit.webp : le même bureau, de nuit
+     03-pot_de_colle.gif : un stagiaire pose le pot de colle (vitesse réelle)
+     04-pot_sous_objet.webp : le pot de colle : sans objet brisé, puis avec
 
 10. LA DURÉE DE L'HISTOIRE (remesurée après les fusions)
    Le joueur virtuel ouvre le coffre en 2 h 08 en moyenne (16 parties), contre 2 h 16 ce matin et 2 h 22 le 7 déc. :

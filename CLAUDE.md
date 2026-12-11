@@ -467,7 +467,10 @@ lire tout ça ») :
 ## 8. Pas encore fait / à vérifier
 **Décisions en attente de l'utilisateur : `A-DECIDER.txt`, à la racine** (sa demande du 8 déc. 2026 : un seul .txt pour ce qui est à
 décider, les anciens .txt de notes retirés ; les licences `THIRD_PARTY_LICENSES.txt` et `fonts/*.txt` restent). Le tenir à jour : retirer
-un point dès qu'il est tranché.
+un point dès qu'il est tranché. Ses images et films sont dans `A-DECIDER-visuels/` (demande du 11 déc. 2026, pour les avoir
+sur son autre PC) : un sous-dossier par point, numéroté comme le .txt, qui liste chaque fichier sous son point ;
+`index.html` montre tout avec les questions ; `.gdignore` pour que Godot n'importe rien. Seulement ce qui sert à une
+décision ouverte : un point tranché, ses images partent avec lui.
 **Chantier V3 terminé le 7 déc. 2026, publié en v0.2.0** (la v0.1.7 n'avait jamais été publiée). Vérifié ce jour-là sur une copie fraîche :
 `--import` sans erreur ; les 20 tests headless passent sans erreur de script (`flow_test`, `narrative_test`, `text_fit_test`, `belt_test`,
 `clues_test`, `looks_test`, `story_test`, `list_reveal_test`, `workshop_test`, `menu_test`, `ui_test`, `a11y_test`, `personas_test`,
