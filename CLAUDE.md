@@ -63,7 +63,10 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   d'une image à l'autre) ; `capsule_test` réécrit, `economie_test` (paliers, banc), `pince_test` §8 bis (image très longue) et
   §11 (étiqueteuse).
   La suite complète compte 49 scènes, à lancer une par une sur une copie privée.
+  Banc `porte_mesure` (headless, ≈ 2 min 30 par réglage) : départ de l'âme servie, entrée de la suivante et âmes par minute,
+  à la main et en automatique, pour chaque réglage de `Counter.parting`.
   `smoke`, `souls`, `shots` et les bancs `fps_*` ouvrent une fenêtre : sous écran virtuel uniquement, ou sur demande explicite.
+  De même `dev/captures/porte_capture` (la porte de nuit, avant et après, à lancer avec `--fixed-fps 25`).
   Fluidité du bureau : `fps_bureau` (60 s, muet, se ferme seul ; `-- off=1` éteint marques, stagiaires et reçus,
   `off=marques|stagiaires|recus` un seul ; `libre=1` sans plafond, `duree=N` ; résultat dans la console et dans
   `user://fps_bureau.txt`), `frame_bench` (section « bureau au pire »), `perf_bench` scénario E ; pire cas commun :
@@ -290,6 +293,13 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   l'ombre de tête de la file s'efface, vient sous la lampe en grandissant, et la porte se referme aux trois quarts du chemin
   (même durée qu'avant, 0,9 × délai) ; l'âme servie s'élève vers la gauche (`DOOR_AWAY`). Mouvements réduits : posée à sa place,
   elle paraît en fondu, la porte ne bouge pas. Le fantôme rappelé du banc revient du côté, porte fermée (`bench.called`).
+  **Le dernier mot d'abord** (`Counter.parting` = `HURRY`, question de l'utilisateur du 11 déc. 2026 : la suivante entrait
+  pendant que l'âme servie parlait encore) : l'âme servie dit son dernier mot et reçoit son objet porte ouverte (l'ombre de
+  tête attend dans la file), puis s'en va, et la suivante entre d'autant plus vite (`_entry_plan`, jamais moins de
+  `ENTRY_MIN` × son trajet visible) : toujours jouable 1,2 × délai après le service. Le dernier mot s'écrit à 60 car./s, plus
+  vite s'il le faut pour être dit au plus tard (SERVE_PAUSE + `PARTING_LATE`) × délai après le service (SERVE_PAUSE × délai
+  en mouvements réduits) ; sa voix suit (`_say(…, hurried)`). `WAIT` (frappe normale : 7 à 18 % d'âmes en moins) et
+  `OVERLAP` (d'avant) restent dans le code ; mesures : `dev/porte_mesure` (variables `PORTE_VARIANTES`, `PORTE_GRAINES`).
   Dans un test qui met une âme en attente juste après `_spawn()` : `counter._tween.custom_step(60.0)` après `state = WAITING`.
 - **Colonne de droite « papier et tampons »** : trois variantes codées, **éteintes** en attendant le choix de l'utilisateur
   (`A-DECIDER.txt`) : `Ui.papier` = "" (la colonne d'aujourd'hui), "a" (registre agrafé), "b" (fiches bristol dans une chemise
