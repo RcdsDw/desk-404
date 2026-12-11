@@ -1241,7 +1241,7 @@ func _draw_pops() -> void:
 ## petits éclats naissent là où il passe.
 func _draw_glue() -> void:
 	var c := SQ_ORIGIN + Vector2(SQ, SQ) * 0.5
-	var tool_name := RepairData.crew_tool(_variant)
+	var tool_name := String(RepairData.CREW_TOOL.get(_variant, ""))
 	if tool_name != "":
 		var at := c + Vector2(62.0, 48.0)
 		if not Access.reduced_motion:

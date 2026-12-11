@@ -139,42 +139,20 @@ const DONE_STAMP := {
 }
 
 
-## PROTOTYPES (propositions du 10 déc. au soir, éteints par défaut) : un autre geste pour recoudre ("suivre",
-## "repriser") ou pour défroisser ("main", "presse"). "" : les gestes du jeu. Un seul réglage, posé par la scène de film ;
-## après le choix de l'auteur, il ne restera que le geste retenu et ce réglage disparaîtra.
-static var proto: String = ""
-
-
 static func variant(item_id: int) -> String:
 	return String(MATTER.get(item_id, RECOLLER))
 
 
-## Le geste qui répare l'objet ; null pour recoller (la vue garde ses fragments).
+## Le geste qui répare l'objet ; null pour recoller (la vue garde ses fragments). Choisis par l'utilisateur le 11 déc.
+## 2026 : recoudre en suivant la déchirure, défroisser au fer.
 static func make_gesture(v: String) -> RepairGesture:
 	match v:
 		RECOUDRE:
-			if proto == "suivre":
-				return RepairRecoudreSuivre.new()
-			if proto == "repriser":
-				return RepairRecoudreRepriser.new()
 			return RepairRecoudre.new()
 		POLIR:
 			return RepairPolir.new()
 		REMONTER:
 			return RepairRemonter.new()
 		DEFROISSER:
-			if proto == "main":
-				return RepairDefroisserMain.new()
-			if proto == "presse":
-				return RepairDefroisserPresse.new()
 			return RepairDefroisser.new()
 	return null
-
-
-## L'outil que les stagiaires passent sur l'objet pendant les finitions (celui du geste en cours, prototypes compris).
-static func crew_tool(v: String) -> String:
-	if v == DEFROISSER and proto == "main":
-		return "main_plate_nue"
-	if v == DEFROISSER and proto == "presse":
-		return ""
-	return String(CREW_TOOL.get(v, ""))

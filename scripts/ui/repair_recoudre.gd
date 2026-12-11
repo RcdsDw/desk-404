@@ -1,48 +1,37 @@
 class_name RepairRecoudre
 extends RepairGesture
-## Recoudre (tissu) : une déchirure irrégulière en travers de l'objet. Elle serpente, ses lèvres ne sont pas parallèles et
-## elles s'effilochent (une déchirure par objet, graine fixe). L'aiguille suit la souris, le fil la relie au dernier
-## point ; on pique les trous l'un après l'autre (un clic sur chacun, ou d'un seul trait en glissant) et la déchirure se
-## referme derrière le fil. PER points de couture par étape.
+## Recoudre (tissu), « suivre la déchirure » (choisi par l'utilisateur le 11 déc. 2026) : une déchirure irrégulière en
+## travers de l'objet. Elle serpente, ses lèvres ne sont pas parallèles et elles s'effilochent (une déchirure par objet,
+## graine fixe). On pose l'aiguille au bout de la couture et on suit la déchirure d'un trait, le long de sa courbe : les
+## points se cousent tout seuls derrière l'aiguille et la déchirure se referme à mesure, comme une fermeture éclair.
+## Chaque n-ième de la longueur est une étape. Un clic au bout de la couture en coud une demi-étape ; au clavier, Entrée
+## coud jusqu'au repère suivant.
 
-const PER := 2             # points de couture par étape
-const HOLE_HIT := 24.0
 const GAP := 7.5           # demi-ouverture de la déchirure, là où elle est la plus large
-const CLOSE_DUR := 0.28    # elle se referme en un quart de seconde derrière chaque point
-const NOT_YET := 1.0e9
 const THREAD := Color("#c8875a")            # fil ocre-brique, celui de la bobine
 const EYE := Vector2(42.8, -42.8)           # le chas de l'aiguille, depuis sa pointe (px à l'écran)
 const PATH_STEP := 4.0     # un point de la déchirure tous les 4 px
+const NEAR := 26.0         # l'aiguille doit rester à moins de ça de la déchirure
+const AHEAD := 0.14        # elle ne saute pas plus loin que ça devant la couture (fraction de la longueur)
+const STITCH_PX := 11.0    # un point tous les 11 px
+const CLICK_PART := 0.5    # un clic au bout de la couture coud une demi-étape
 
-var per := PER                       # points de couture par étape (les variantes en changent)
-var _holes := PackedVector2Array()   # n × per + 1 trous ; le fil part du premier
-var _st_at := PackedFloat32Array()   # instant où chaque point a été cousu (NOT_YET : pas encore)
-var _dir := Vector2.RIGHT
 var _path := PackedVector2Array()    # la ligne de la déchirure, d'un bout à l'autre
 var _nrm := PackedVector2Array()     # sa normale en chaque point
 var _lip := PackedFloat32Array()     # largeur propre de chaque lèvre : deux valeurs par point (dessus, dessous)
 var _fray: Array = []                # fibres qui dépassent : [n° du point, côté ±1, angle, longueur, boucle]
-
-
-func _layout() -> void:
-	_build_path()
-	var m := n * per + 1
-	for k in m:
-		var j := _idx(lerpf(0.07, 0.93, float(k) / float(m - 1)))
-		var up := -1.0 if k % 2 == 0 else 1.0
-		_holes.append(_path[j] + _nrm[j] * up * (13.0 + rng.randf_range(-2.0, 2.0)))
-	_st_at.resize(m - 1)
-	_st_at.fill(NOT_YET)
+var _front := 0.0                    # jusqu'où la couture est faite, de 0 à 1 le long de la déchirure
+var _ticks := 0                      # points déjà entendus
 
 
 ## La déchirure : elle traverse l'objet en serpentant (deux ondes lentes tirées par objet, plus de petites dents).
-func _build_path() -> void:
+func _layout() -> void:
 	var c := Vector2(side, side) * 0.5
-	_dir = Vector2.from_angle(rng.randf_range(-0.35, 0.35))
+	var dir := Vector2.from_angle(rng.randf_range(-0.35, 0.35))
 	# on cherche jusqu'où va l'objet de part et d'autre du centre
 	var ext := [50.0, 50.0]
 	for s in 2:
-		var d := _dir * (1.0 if s == 1 else -1.0)
+		var d := dir * (1.0 if s == 1 else -1.0)
 		var r := 20.0
 		var miss := 0
 		while r < 104.0 and miss < 2:
@@ -54,7 +43,7 @@ func _build_path() -> void:
 				miss += 1
 	var x0 := -(float(ext[0]) - 5.0)
 	var x1 := float(ext[1]) - 5.0
-	var nr := _dir.orthogonal()
+	var nr := dir.orthogonal()
 	var cnt := maxi(10, int((x1 - x0) / PATH_STEP))
 	var ph1 := rng.randf() * TAU
 	var ph2 := rng.randf() * TAU
@@ -69,7 +58,7 @@ func _build_path() -> void:
 		if j % 2 == 0:
 			tooth = rng.randf_range(-2.4, 2.4)
 		var y := (amp1 * sin(x / len1 * TAU + ph1) + amp2 * sin(x / len2 * TAU + ph2) + tooth + rng.randf_range(-0.7, 0.7)) * edge
-		_path.append(c + _dir * x + nr * y)
+		_path.append(c + dir * x + nr * y)
 		_lip.append(rng.randf_range(0.5, 1.3))
 		_lip.append(rng.randf_range(0.5, 1.3))
 	for j in _path.size():   # la normale se lit sur six pas : les petites dents ne font pas se croiser les lèvres
@@ -85,83 +74,88 @@ func _idx(u: float) -> int:
 	return clampi(roundi(u * float(_path.size() - 1)), 0, _path.size() - 1)
 
 
-## Points de couture faits, toutes étapes confondues.
-func stitch_count() -> int:
-	var s := 0
+## Main, clavier, stagiaire, reprise : la couture va jusqu'où les étapes faites la mènent.
+func _progressed(_live: bool) -> void:
+	var s := 0.0
 	for i in n:
-		s += roundi(prog[i] * float(per))
-	return s
+		s += prog[i]
+	_front = maxf(_front, s / float(n))
+	if done >= n:
+		_front = 1.0
 
 
-func _progressed(live: bool) -> void:
-	var cnt := stitch_count()
-	for k in _st_at.size():
-		if k < cnt and _st_at[k] >= NOT_YET:
-			_st_at[k] = _now if live else -100.0
+## Le bout de la couture : c'est de là qu'on repart.
+func front_pos() -> Vector2:
+	return _path[_idx(_front)]
 
 
-## La cible de l'étape en cours est le prochain trou à piquer.
+## La cible de l'étape en cours est le bout de la couture ; celle d'une étape suivante, son repère sur la déchirure.
 func _target(i: int) -> Vector2:
 	if i == next_target():
-		return _holes[mini(stitch_count() + 1, _holes.size() - 1)]
-	return _holes[mini((i + 1) * per, _holes.size() - 1)]
+		return front_pos()
+	return _path[_idx(float(i) / float(n))]
+
+
+## Le trajet de la souris pour faire l'étape i, dans la vue (tests et films).
+func path_for(i: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var u0 := maxf(_front, float(i) / float(n))
+	for k in 9:
+		out.append(position + _path[_idx(lerpf(u0, float(i + 1) / float(n) + 0.02, float(k) / 8.0))])
+	return out
 
 
 func _in_order() -> bool:
 	return true
 
 
-func _next_hole() -> Vector2:
-	return _holes[mini(stitch_count() + 1, _holes.size() - 1)]
+## Ouverture au point j de la ligne : 1 béant devant l'aiguille … 0 refermé derrière elle (sur 5 % de la longueur).
+func _open_at(j: int) -> float:
+	return clampf((float(j) / float(_path.size() - 1) - _front) / 0.05, 0.0, 1.0)
 
 
-func _stitch() -> void:
-	var i := next_target()
-	if i < 0:
-		return
-	add(i, 1.0 / float(per))
-	if i == next_target():
-		Audio.sfx_pitch("pick", float(stitch_count()))   # le point du milieu : un petit « tic », la note vient à l'étape
+## Coud jusqu'à la fraction u de la déchirure, étape par étape.
+func _sew_to(u: float) -> void:
+	var guard := 0
+	while u > _front + 0.0005 and guard <= n:
+		guard += 1
+		var i := next_target()
+		if i < 0:
+			break
+		var to := minf(u, float(i + 1) / float(n))
+		add(i, (to - _front) * float(n))
+		_front = maxf(_front, to)
+	var made := int(_front * float(_path.size() - 1) * PATH_STEP / STITCH_PX)
+	if made > _ticks and not is_complete():
+		_ticks = made
+		Audio.sfx_pitch("pick", float(made % 6))   # chaque point cousu : un petit « tic »
+	redraw()
 
 
 func _on_press(p: Vector2) -> void:
-	if next_target() >= 0 and p.distance_to(_next_hole()) <= HOLE_HIT:
-		_stitch()
+	if next_target() >= 0 and p.distance_to(front_pos()) <= NEAR:
+		_sew_to(minf(1.0, _front + CLICK_PART / float(n)))
 
 
-## En glissant : chaque trou suivant traversé est cousu, l'un après l'autre (même d'un geste rapide).
-func _on_drag(a: Vector2, b: Vector2) -> void:
+## En glissant : l'aiguille coud jusqu'au point de la déchirure le plus proche d'elle, un peu devant la couture seulement.
+func _on_drag(_a: Vector2, b: Vector2) -> void:
 	if next_target() < 0:
 		return
-	var h := _next_hole()
-	if Geometry2D.get_closest_point_to_segment(h, a, b).distance_to(h) <= HOLE_HIT * 0.7:
-		_stitch()
+	var j0 := _idx(_front)
+	var j1 := _idx(_front + AHEAD)
+	var best := -1
+	var bd := NEAR
+	for j in range(j0, j1 + 1):
+		var d := b.distance_to(_path[j])
+		if d <= bd:
+			bd = d
+			best = j
+	if best > j0:
+		_sew_to(float(best) / float(_path.size() - 1))
 
 
 func _over(p: Vector2) -> bool:
-	return next_target() >= 0 and p.distance_to(_next_hole()) <= HOLE_HIT
-
-
-## Ouverture du tronçon k de la déchirure : 1 béant … 0 refermé (d'un coup en mouvements réduits).
-func _open(k: int) -> float:
-	if k < 0 or k >= _st_at.size():
-		return 0.0
-	var cl := clampf((_now - _st_at[k]) / CLOSE_DUR, 0.0, 1.0)
-	if Access.reduced_motion:
-		cl = 1.0 if _now >= _st_at[k] else 0.0
-	return 1.0 - cl * cl * (3.0 - 2.0 * cl)
-
-
-## Ouverture au point j de la ligne : fondue entre les deux tronçons voisins, pour que la fermeture glisse.
-func _open_at(j: int) -> float:
-	var m1 := _st_at.size()
-	if m1 <= 0:
-		return 0.0
-	var v := float(j) / float(_path.size() - 1) * float(m1) - 0.5
-	var k0 := int(floorf(v))
-	var f := v - float(k0)
-	f = f * f * (3.0 - 2.0 * f)
-	return lerpf(_open(clampi(k0, 0, m1 - 1)), _open(clampi(k0 + 1, 0, m1 - 1)), f)
+	return next_target() >= 0 and p.distance_to(front_pos()) <= NEAR
 
 
 ## La déchirure : un trou sombre aux lèvres irrégulières, des fibres claires qui dépassent, les deux bouts en pointe.
@@ -231,23 +225,24 @@ func _needle(c: CanvasItem, last: Vector2, rest: Vector2) -> void:
 
 
 func _paint(c: CanvasItem) -> void:
-	var cnt := stitch_count()
-	var m := _holes.size()
-	# les trous qui restent à piquer
-	for k in range(cnt + 1, m):
-		c.draw_circle(_holes[k], 4.4, Color(Sketch.CREAM, 0.95))
-		c.draw_circle(_holes[k], 2.6, Color(Sketch.INK, 0.85))
-	# les points cousus : le fil se tend en se posant
-	for k in mini(cnt, m - 1):
-		_thread(c, _holes[k], _holes[k + 1], 7.0 * _open(k))
-		c.draw_circle(_holes[k + 1], 2.2, Color(Sketch.INK, 0.55))
-	c.draw_circle(_holes[0], 3.0, THREAD.darkened(0.2))   # le nœud de départ
+	var px := float(_path.size() - 1) * PATH_STEP
+	# les points cousus : de petites barres de fil en travers de la couture, penchées comme un surjet
+	var k := 0
+	while float(k) * STITCH_PX <= _front * px - 3.0:
+		var j := _idx(float(k) * STITCH_PX / px)
+		var tng := _nrm[j].orthogonal()
+		var a := _path[j] - _nrm[j] * 5.5 - tng * 2.4
+		var b := _path[j] + _nrm[j] * 5.5 + tng * 2.4
+		c.draw_line(a, b, Color(Sketch.INK, 0.6), 4.4, true)
+		c.draw_line(a, b, THREAD, 2.6, true)
+		k += 1
+	c.draw_circle(_path[0], 3.0, THREAD.darkened(0.2))   # le nœud de départ
 	if not is_complete():
-		var last := _holes[mini(cnt, m - 1)]
-		if sel < 0:
-			_next_ring(c, _next_hole(), 8.5)
-		_needle(c, last, last + Vector2(-6.0, 8.0))
+		var fp := front_pos()
+		if sel < 0 and not _press:
+			_next_ring(c, fp, 9.5)
+		_needle(c, fp, fp + Vector2(-6.0, 8.0))
 	if sel >= 0:
 		_focus_ring(c, _target(sel), 12.0)
 	for i in n:
-		_spark(c, i, _holes[mini((i + 1) * per, m - 1)])
+		_spark(c, i, _path[_idx(float(i + 1) / float(n))])
