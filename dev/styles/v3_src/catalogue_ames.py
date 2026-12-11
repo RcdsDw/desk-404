@@ -105,7 +105,7 @@ _DOSSIERS = [
     ("d106", ESPOIR, "m", "Astronome amateur", "clos", 106),
     ("d107", JOIE, "f", "Jardinière", "ouvert", 107),
     ("d108", FIERTE, "f", "Boxeuse", "clos", 108),
-    ("d109", FIERTE, "f", "Couturière", "ouvert", 109),
+    ("d109", FIERTE, "f", "Couturière", "clos", 109),
     ("d110", JOIE, "m", "Clown d'hôpital", "ouvert", 110),
     ("d111", REGRET, "f", "Photographe", "clos", 111),
     ("d112", JOIE, "m", "Musicien de rue", "ouvert", 112),
