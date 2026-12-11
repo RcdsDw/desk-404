@@ -84,8 +84,8 @@ func _ready() -> void:
 	var desk_item := DeskBrokenItem.new()
 	desk_item.pressed.connect(func() -> void: _open("Atelier"))
 	_counter.add_child(desk_item)
-	# PROTOTYPE minijeux (10 déc. 2026, éteint par défaut : `ReceiptTray.enabled`) : reçus à tamponner et carte de
-	# pointage, posés sur le bureau
+	# PROTOTYPE minijeux (10 déc. 2026, allumé par défaut depuis le 11 déc. : `ReceiptTray.enabled`) : reçus à tamponner
+	# sur le devant du bureau, carte de pointage aimantée au classeur de gauche
 	if ReceiptTray.enabled:
 		var tray := ReceiptTray.new()
 		tray.name = "ReceiptTray"

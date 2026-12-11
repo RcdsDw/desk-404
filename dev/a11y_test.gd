@@ -604,9 +604,9 @@ func overlaps() -> void:
 	var face := Rect2(40.0, 446.0, 800.0, 121.0)   # jusqu'au haut du tapis (y 567)
 	var sign_r := Rect2(340.0, 484.0, 200.0, 42.0)
 	var items := {
-		"Rythme": Counter.stamp_rect("Rythme ×5", Counter.COMBO_POS, 20),
-		"Affinité": Counter.stamp_rect("Affinité ×3.0", Counter.CHAIN_POS, 20),
-		"Restauré": Counter.stamp_rect("Restauré ×10  60s", Counter.BUFF_POS, 18),
+		"Rythme": Counter.stamp_rect("Rythme ×5", Counter.COMBO_POS, Counter.STATUS_FS),
+		"Affinité": Counter.stamp_rect("Affinité ×7,75", Counter.CHAIN_POS, Counter.STATUS_FS),
+		"Restauré": Counter.stamp_rect("Restauré ×3  45s", Counter.BUFF_POS, Counter.STATUS_FS),
 		"Bourse": BoardLettres.RECT,
 		"Fiche": MinigameSigns.rect_of("fiche"),               # signes des mini-jeux (piles de trois feuilles)
 		"Formulaires": MinigameSigns.rect_of("formulaires"),

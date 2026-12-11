@@ -7,10 +7,12 @@ const POOL_SIZE := 12
 const MIN_GAP := 0.045
 const MIN_GAP_BY: Dictionary = {"type": 0.02, "type_space": 0.02, "type_return": 0.05, "hover": 0.08, "click": 0.06,
 	"paper": 0.12, "stamp": 0.08, "belt_start": 0.2, "belt_stop": 0.2, "purr": 0.4, "buy": 0.05, "error": 0.15,
-	"voix": 0.06, "voix_ouaf": 0.4}
+	"voix": 0.06, "voix_ouaf": 0.4,
+	"crew_tap": 0.3, "crew_set": 0.5, "crew_bones": 1.0, "crew_brush": 0.6, "crew_water": 1.0}   # stagiaires du bureau
 const MAX_VOICES := 3
 const MAX_VOICES_BY: Dictionary = {"type": 4, "type1": 4, "type2": 4, "type3": 4, "hover": 1, "purr": 1, "error": 2,
-	"paper": 2, "stamp": 2, "belt_start": 1, "belt_stop": 1, "voix": 2, "voix_ouaf": 1}
+	"paper": 2, "stamp": 2, "belt_start": 1, "belt_stop": 1, "voix": 2, "voix_ouaf": 1,
+	"crew_tap": 1, "crew_set": 1, "crew_bones": 1, "crew_brush": 1, "crew_water": 1}
 ## Hauteur aléatoire (± fraction) par son ; 0 = identique à chaque fois.
 const SPREAD_BY: Dictionary = {"type": 0.03, "hover": 0.02, "click": 0.03, "error": 0.015, "ting": 0.02,
 	"fusion": 0.015, "type_return": 0.015, "belt_start": 0.0, "belt_stop": 0.0}
@@ -25,6 +27,7 @@ const SFX_NAMES: Array[String] = [
 	"stamp", "pneu", "ting", "paper", "click", "buy", "error", "fusion", "reveal", "piece",
 	"type1", "type2", "type3", "type_space", "type_return", "whoosh", "hover",
 	"pick", "grab", "belt_start", "belt_stop", "purr", "egg", "giggle", "coin", "squeak", "plop2",
+	"crew_tap", "crew_set", "crew_bones", "crew_brush", "crew_water",
 ]
 const MUSIC_NAMES: Array[String] = ["music1", "music2", "music3"]
 const CROSSFADE := 4.0

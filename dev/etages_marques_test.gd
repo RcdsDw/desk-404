@@ -1,7 +1,8 @@
 extends Node
-## Les marques des étages dans la pièce (prototype FloorMarks, headless) : éteint par défaut, rien n'est ajouté à la
-## scène ; allumé (`Background.decor_progress`), chaque étage pose sa marque à son premier niveau et elle change à
-## chacun de ses paliers (`"tiers"` de `FloorMarksData.MARKS`) ; un étage perdu (réincarnation) la retire ; mouvements
+## Les marques des étages dans la pièce (FloorMarks, headless) : allumées par défaut (`Background.decor_progress`,
+## décision du 11 déc.) ; éteintes, rien n'est ajouté à la scène ; allumées, chaque étage pose sa marque à son premier
+## niveau et elle change à chacun de ses paliers (`"tiers"` de `FloorMarksData.MARKS`) ; un étage perdu (réincarnation,
+## les marques repartent de zéro) la retire ; mouvements
 ## réduits : elle est posée d'un coup ; aucune marque n'empiète sur le tapis, la poire, la place de la capsule ni la
 ## case de l'âme. La note de service s'écarte de la marque qui arrive.
 ## Le point d'accroche des poseurs : sans poseur, un achat qui franchit un palier montre la marque tout de suite ; avec
@@ -86,9 +87,12 @@ func _ready() -> void:
 	_check("une image par étage et par palier (7 × %d)" % nt, missing == 0 and FloorMarksData.MARKS.size() == 7, "%d manquantes" % missing)
 	_check("aucune marque sur le tapis, la poire ni la capsule ; aucune devant l'âme", clash.is_empty(), ", ".join(clash))
 
-	# éteint par défaut : rien dans la scène
-	_check("le prototype est éteint par défaut", not Background.decor_progress)
-	_check("aucun poseur branché par défaut", not FloorMarks.placer.is_valid())
+	# allumé par défaut ; éteint : rien dans la scène
+	_check("les marques sont allumées par défaut", Background.decor_progress)
+	_check("aucun poseur branché hors de la scène du jeu", not FloorMarks.placer.is_valid())
+	var crew_was := OfficeCrew.enabled
+	OfficeCrew.enabled = false   # les stagiaires (le poseur du jeu) ont leur test, stagiaires_test : ici, les marques seules
+	Background.decor_progress = false
 	var main := _start()
 	await _wait(0.6)
 	var found: Array = []
@@ -217,7 +221,8 @@ func _ready() -> void:
 	_check("mouvements réduits : le mobile ne se balance pas", is_zero_approx(mobile.rotation))
 
 	Access.reduced_motion = was_reduced
-	Background.decor_progress = false
+	Background.decor_progress = true
+	OfficeCrew.enabled = crew_was
 	main.queue_free()
 	await _wait(0.2)
 	SaveManager.delete_save()

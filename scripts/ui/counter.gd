@@ -222,7 +222,7 @@ func _ready() -> void:
 	if Background.decor_progress:
 		add_child(FloorMarks.new("devant"))
 	# [etages] fin
-	# [stagiaires] prototype (éteint par défaut) : les stagiaires squelettes devant la façade du guichet
+	# [stagiaires] prototype (allumé par défaut) : les stagiaires squelettes devant la façade du guichet
 	if OfficeCrew.enabled:
 		add_child(OfficeCrew.new("devant"))
 	# [stagiaires] fin
@@ -2207,19 +2207,24 @@ static func stamp_rect(text: String, center: Vector2, fs: int) -> Rect2:
 	return Rect2(center - Vector2(w, h) * 0.5, Vector2(w, h))
 
 
-const COMBO_POS := Vector2(200.0, 468.0)
-const CHAIN_POS := Vector2(200.0, 510.0)
-const BUFF_POS := Vector2(690.0, 468.0)
+# Les tampons sur la façade (11 déc.) : Rythme et Restauré entre le bord du plateau (y 448) et le haut de la Bourse
+# (488), à droite des signes des mini-jeux (x ≥ 498), jusqu'à la poire (x 800) ; Affinité sous l'enseigne, entre la
+# carte postale et la pince du bras (x 315..463, jusqu'au tapis). L'aimant et les lettres des marques d'étage gardent la
+# gauche de la façade ; les stagiaires de la façade passent devant les tampons (OfficeCrew).
+const COMBO_POS := Vector2(559.0, 466.0)
+const CHAIN_POS := Vector2(389.0, 546.0)
+const BUFF_POS := Vector2(711.0, 466.0)
+const STATUS_FS := 17
 
 
 ## Tampons d'état sur la face du bureau : rythme, affinité, bonus de restauration. La Bourse a son tableau (`BoardLettres`).
 func _paint_status(ci: CanvasItem) -> void:
 	if Game.combo > 1:
-		_plaque_stamp(ci, "Rythme ×%d" % Game.combo, COMBO_POS, 20, Access.accent_col, -0.04)
+		_plaque_stamp(ci, "Rythme ×%d" % Game.combo, COMBO_POS, STATUS_FS, Access.accent_col, -0.04)
 	if Game.chain >= 1:
-		_plaque_stamp(ci, _chain_text(), CHAIN_POS, 20, Access.alert_col, 0.03)
+		_plaque_stamp(ci, _chain_text(), CHAIN_POS, STATUS_FS, Access.alert_col, 0.03)
 	if Game.buff_left > 0.0:
-		_plaque_stamp(ci, "Restauré ×%d  %ds" % [int(Game.buff_mult_val), ceili(Game.buff_left)], BUFF_POS, 18, Access.accent_col, 0.03)
+		_plaque_stamp(ci, "Restauré ×%d  %ds" % [int(Game.buff_mult_val), ceili(Game.buff_left)], BUFF_POS, STATUS_FS, Access.accent_col, 0.03)
 
 
 ## Texte du tampon d'Affinité, virgule décimale à la française (« ×1,5 », « ×1,75 » avec le dossier de Mathis).
@@ -2245,14 +2250,14 @@ func _sync_stamp_tips() -> void:
 		var tip := String(FlavorData.STAMP_TIPS["rythme"]) % roundi(Game.stat("combo_window"))
 		if Game.stat("combo_guard") <= 0.0:   # dossier de Rosa : une erreur ne fait plus retomber le Rythme
 			tip += "\n" + String(FlavorData.STAMP_TIPS["rythme_erreur"])
-		_fit_tip(_tip_combo, stamp_rect("Rythme ×%d" % Game.combo, COMBO_POS, 20), tip)
+		_fit_tip(_tip_combo, stamp_rect("Rythme ×%d" % Game.combo, COMBO_POS, STATUS_FS), tip)
 	_tip_chain.visible = Game.chain >= 1
 	if _tip_chain.visible:
-		_fit_tip(_tip_chain, stamp_rect(_chain_text(), CHAIN_POS, 20), String(FlavorData.STAMP_TIPS["affinite"]))
+		_fit_tip(_tip_chain, stamp_rect(_chain_text(), CHAIN_POS, STATUS_FS), String(FlavorData.STAMP_TIPS["affinite"]))
 	_tip_buff.visible = Game.buff_left > 0.0
 	if _tip_buff.visible:
 		var buff := "Restauré ×%d  %ds" % [int(Game.buff_mult_val), ceili(Game.buff_left)]
-		_fit_tip(_tip_buff, stamp_rect(buff, BUFF_POS, 18), String(FlavorData.STAMP_TIPS["restaure"]) % int(Game.buff_mult_val))
+		_fit_tip(_tip_buff, stamp_rect(buff, BUFF_POS, STATUS_FS), String(FlavorData.STAMP_TIPS["restaure"]) % int(Game.buff_mult_val))
 
 
 func _fit_tip(zone: Control, r: Rect2, tip: String) -> void:

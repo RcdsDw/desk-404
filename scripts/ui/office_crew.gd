@@ -1,14 +1,27 @@
 class_name OfficeCrew
 extends Control
-## PROTOTYPE (10 déc. 2026, éteint par défaut : `OfficeCrew.enabled`, à mettre à vrai AVANT de créer la scène du jeu).
+## PROTOTYPE (10 déc. 2026 ; allumé par défaut depuis le 11 déc. : `OfficeCrew.enabled`, à régler AVANT de créer la
+## scène du jeu ; taille 56 px, `size_k` 0,8 ; rythme mesuré, `pace` 1).
 ## Les stagiaires squelettes dans le bureau du guichet : les mêmes pantins de papier que ceux de l'Atelier (têtes, bras
 ## et ombre de `art/atelier/`), démontés pour marcher et travailler (`art/bureau/`, table `OfficeCrewData`, source
 ## dev/styles/v3_src/export_bureau.py), plus petits (`size_k`), animés par le code.
 ##   - La vie du bureau : de temps en temps, un stagiaire vient faire une petite chose (arroser la plante, balayer devant
 ##     le guichet, épousseter l'horloge, resserrer le tuyau, astiquer la lampe ou la plaque). Plus il y a de petits
-##     crânes dans l'Immeuble (`crew_count`), plus c'est fréquent et varié (`interval`, `AMBIENT`). Une seule à la fois.
+##     crânes dans l'Immeuble (`crew_count`), plus c'est fréquent et varié (`interval`, `AMBIENT`).
 ##   - La pose des marques des étages (`FloorMarks.placer`, si `Background.decor_progress`) : un à trois stagiaires
-##     viennent poser ou construire la marque, qui n'apparaît qu'une fois posée.
+##     viennent poser ou construire la marque, qui n'apparaît qu'une fois posée. Les marques à poser font la queue
+##     (`_queue`) ; tant qu'elles attendent, leur garde-fou est retenu (`FloorMarks.hold`).
+##   - Une seule équipe à la fois, dans toute la pièce : la suivante entre quand la précédente est sortie.
+##   - Rien pendant un mini-jeu (`quiet`) : formulaires, fiche égarée, papillon guidé, tout écran ouvert par-dessus le
+##     guichet (Atelier, Dossiers, Réglages…), récit d'un dossier, récapitulatif, introduction, fin du jeu. Personne
+##     n'entre ; l'équipe déjà là laisse tout et s'en va par où elle est venue (`_dismiss`) ; une marque pas encore
+##     posée retourne en tête de la file. Après, quelques secondes de calme (`CALM_TIME`) avant que la vie reprenne.
+##     Pas de lampe à astiquer quand le papillon de nuit tourne autour.
+##   - Rien dans la chute des capsules (`CAPSULE_X`) : une nacelle n'y descend pas si une capsule doit tomber avant
+##     qu'elle soit remontée, et si une capsule tombe quand même, l'équipe remonte. Pas de plante à arroser quand le
+##     fantôme d'un dossier patiente juste dessous (StoryBench). Le stagiaire de la plaque passe devant les tampons.
+##   - Quelques sons discrets (ils sont nombreux à l'écran) : coups de marteau (trois au plus), chiffon, plumeau ou
+##     balai, arrosoir, la marque posée, un petit cliquetis d'os quand ils sont contents (`crew_*`, tools/make_audio.py).
 ## D'où ils viennent : en hauteur, ils descendent des étages par le plafond, sur une nacelle ; au guichet, ils arrivent
 ## par la gauche et longent la façade ; pour le pot de colle, posé sur le plateau, un stagiaire monte de derrière le
 ## guichet (tout ce qui est sous `DecorData.CUT` est caché par le meuble). Rien ne passe devant l'âme, sa bulle, sa
@@ -33,18 +46,34 @@ const AMBIENT := [["plante", 1], ["balai", 5], ["horloge", 10], ["tuyau", 15], [
 const GAP_FIRST := 110.0
 const GAP_FULL := 26.0
 const CREW_FULL := 40
+## Calme après un mini-jeu, un écran ou un récit, avant que la vie du bureau reprenne (s) ; écart entre deux équipes.
+const CALM_TIME := 6.0
+const TEAM_GAP := 0.8
+## La colonne où tombent les capsules de remerciement (étage Tubes), de la bouche du tuyau au rang du guichet
+## (CapsuleTray) : une nacelle n'y descend pas si une capsule doit tomber avant qu'elle soit remontée (marge comprise).
+const CAPSULE_X := Vector2(767.0, 825.0)
+const CAPSULE_MARGIN := 1.5
 
 ## Le seul réglage : allumé ou éteint.
-static var enabled: bool = false
+static var enabled: bool = true
 ## Taille des stagiaires dans la pièce (1 = ceux de l'Atelier, 70 px).
 static var size_k: float = 0.8
 ## Rythme de la vie du bureau (1 = le rythme mesuré ; 2 = deux fois plus souvent).
 static var pace: float = 1.0
 ## Journal des actions jouées (tests, captures) : [nom, nombre de stagiaires].
 static var journal: Array = []
+## Les derniers sons joués (tests) : noms des effets.
+static var heard: Array[String] = []
+## Pourquoi les stagiaires se tiennent tranquilles en ce moment (vide : rien ne les retient). Revu 4 fois par seconde
+## par le plan du mur (`_scan_quiet`) ; un test peut le poser lui-même.
+static var quiet: String = ""
 
 static var _planes: Dictionary = {}      # plan -> OfficeCrew vivant
-static var _shows: Array = []            # les actions en cours
+static var _shows: Array = []            # l'action en cours (une seule équipe à la fois)
+static var _queue: Array = []            # les marques qui attendent leur équipe : {mark, rect}, dans l'ordre
+static var _calm: float = 0.0            # calme restant avant qu'une équipe puisse entrer (s)
+static var _moth_out: bool = false       # le papillon de nuit est là (autour de la lampe ou guidé)
+static var _bench_busy: bool = false     # le fantôme d'un dossier patiente devant les classeurs (StoryBench)
 static var _next_in: float = 24.0        # délai avant la prochaine petite action (s)
 static var _last: String = ""
 static var _tex: Dictionary = {}
@@ -52,6 +81,8 @@ static var _rng := RandomNumberGenerator.new()
 
 var plane: String = "fond"
 var _drawn: bool = false
+var _scan_t: float = 0.0
+var _rd_acc: float = 0.0
 
 
 func _init(p: String = "fond") -> void:
@@ -66,8 +97,26 @@ func _ready() -> void:
 	_planes[plane] = self
 	if plane == "fond":
 		_shows.clear()
+		_queue.clear()
+		_calm = 0.0
+		quiet = ""
+		_moth_out = false
+		_bench_busy = false
 		_next_in = 24.0
 		FloorMarks.placer = OfficeCrew.place_mark
+		Game.capsule_dropped.connect(_on_capsule_dropped)
+	else:
+		_front_of_status.call_deferred()
+
+
+## Plan « devant » : juste devant le calque des tampons d'état du guichet (`Counter._dyn_layer` : tampons, bras, bouton),
+## pour que le stagiaire qui astique la plaque passe devant le tampon d'Affinité posé sous l'enseigne. Toujours derrière
+## le tableau de la Bourse, l'âme, sa fiche, les objets du tapis et la poire, ajoutés après. (Différé : le guichet crée
+## ce calque après nous.)
+func _front_of_status() -> void:
+	var counter := get_parent() as Counter
+	if counter != null and is_instance_valid(counter._dyn_layer) and counter._dyn_layer.get_parent() == counter:
+		counter.move_child(self, counter._dyn_layer.get_index())
 
 
 func _exit_tree() -> void:
@@ -75,6 +124,7 @@ func _exit_tree() -> void:
 		_planes.erase(plane)
 		if plane == "fond":
 			_shows.clear()
+			_queue.clear()
 			FloorMarks.placer = Callable()
 
 
@@ -110,19 +160,60 @@ static func busy() -> bool:
 
 func _process(delta: float) -> void:
 	if plane == "fond":
+		_scan_t -= delta
+		if _scan_t <= 0.0:
+			_scan_t = 0.25
+			_scan_quiet()
 		_direct(delta)
 	var on := false
 	for s: Dictionary in _shows:
 		if String(s["plane"]) == plane:
 			on = true
+	# PERF : les pantins se redessinent à 30 Hz au plus pendant une action, comme ceux de l'Atelier ; rien au repos
 	if on:
-		modulate = Background.room_tint
-		queue_redraw()
+		_rd_acc += delta
+		if _rd_acc >= maxf(Sketch.redraw_interval, 0.033) or not _drawn:
+			_rd_acc = 0.0
+			modulate = Background.room_tint
+			queue_redraw()
 	elif _drawn:
 		queue_redraw()
 
 
-## Fait avancer les actions en cours, puis décide de la prochaine petite action.
+## Ce qui retient les stagiaires (voir `quiet`) : un récit de dossier, un écran ouvert par-dessus le guichet (dont les
+## mini-jeux des formulaires et de la fiche égarée), le papillon guidé ou qui s'envole, le récapitulatif, l'introduction,
+## la fin du jeu. Le plan du mur est dans Background, lui-même dans la scène du jeu : on regarde ses voisins.
+func _scan_quiet() -> void:
+	var why := "un récit de dossier" if Game.story_reading else ""
+	var moth := false
+	var bench := false
+	var room := get_parent()
+	var scene := room.get_parent() if room != null else null
+	if scene != null:
+		for c: Node in scene.get_children():
+			if c is Counter:
+				if (c as Counter).screen_open:
+					why = "un écran ouvert"
+				var b := (c as Counter).bench
+				bench = b != null and b.dossier >= 0
+			elif c is Moth:
+				var m := c as Moth
+				moth = m.is_active()
+				if m.is_following() or m.state_name() == "LEAVING":
+					why = "le papillon"
+			elif c is RecapView:
+				if (c as CanvasItem).visible:
+					why = "le récapitulatif"
+			elif c is EndingView or c is Intro:
+				why = "la fin du jeu" if c is EndingView else "l'introduction"
+	quiet = why
+	_moth_out = moth
+	_bench_busy = bench
+
+
+## Fait avancer l'action en cours, puis décide de la suivante : d'abord les marques qui attendent d'être posées (dans
+## l'ordre), puis les petites actions. Une seule équipe à la fois, et rien ne commence tant que les stagiaires se
+## tiennent tranquilles (`quiet`) ni pendant le calme qui suit ; si le calme s'impose pendant une action, l'équipe s'en va.
 static func _direct(delta: float) -> void:
 	var i := 0
 	while i < _shows.size():
@@ -134,24 +225,130 @@ static func _direct(delta: float) -> void:
 				(cue[1] as Callable).call()
 		if float(s["clock"]) >= float(s["dur"]):
 			_shows.remove_at(i)
+			_calm = maxf(_calm, TEAM_GAP)
 		else:
 			i += 1
-	if not _shows.is_empty() or Access.reduced_motion:
+	_hold_marks()
+	if Access.reduced_motion:
+		_release_all()
 		return
+	if quiet != "":
+		_calm = CALM_TIME
+		for s: Dictionary in _shows:
+			if not bool(s.get("leaving", false)):
+				_dismiss(s)
+		return
+	if _bench_busy:
+		# le fantôme d'un dossier vient patienter devant les classeurs : la plante est juste au-dessus, on la laisse
+		for s: Dictionary in _shows:
+			if String(s.get("name", "")) == "plante" and not bool(s.get("leaving", false)):
+				_dismiss(s)
+	if not _shows.is_empty():
+		return
+	if _calm > 0.0:
+		_calm -= delta
+		return
+	while not _queue.is_empty():
+		var q: Dictionary = _queue.pop_front()
+		var m := String(q["mark"])
+		if FloorMarks.waiting(m):   # une réincarnation a pu la retirer entre-temps
+			# elle a pu gagner un palier en attendant : l'équipe vient poser le dessin le plus récent
+			var tier := FloorMarks.tier_of(m, int(Game.levels[int((FloorMarksData.MARKS[m] as Dictionary)["index"])]))
+			var team := _placement_show(m, FloorMarks.rect_of(m, tier) if tier >= 1 else (q["rect"] as Rect2))
+			if in_capsule_column(team) and not capsule_clear(float(team["dur"])):
+				_queue.push_front(q)   # une capsule va tomber dans la colonne de la nacelle : la marque attend son passage
+				_calm = 0.25           # (et on regarde de nouveau dans un quart de seconde, pas à chaque image)
+				return
+			_begin(m, team)
+			return
 	_next_in -= delta
 	if _next_in > 0.0:
 		return
 	var crew := crew_count()
 	_next_in = interval(crew) * _rng.randf_range(0.8, 1.25)
 	var pool := unlocked(crew)
+	if _moth_out:
+		pool.erase("lampe")   # le papillon de nuit tourne autour : on ne vient pas l'astiquer
+	if _bench_busy:
+		pool.erase("plante")   # le fantôme qui patiente est juste sous la plante
 	if pool.size() > 1:
 		pool.erase(_last)
-	if not pool.is_empty():
-		play(pool[_rng.randi() % pool.size()])
+	while not pool.is_empty():
+		var pick: String = pool.pop_at(_rng.randi() % pool.size())
+		var s := _ambient_show(pick)
+		if s.is_empty() or (in_capsule_column(s) and not capsule_clear(float(s["dur"]))):
+			continue   # une capsule va tomber par là : une autre petite action
+		_begin(pick, s)
+		return
+
+
+## Vrai si l'action `s` passe en nacelle dans la colonne où tombent les capsules (planche, bras et outil compris).
+static func in_capsule_column(s: Dictionary) -> bool:
+	if not s.has("nacelle"):
+		return false
+	var nc: Dictionary = s["nacelle"]
+	var half := float([55.0, 95.0, 135.0][int(nc["n"]) - 1]) * 0.5 * size_k + 14.0
+	var x := float(nc["x"])
+	return x + half > CAPSULE_X.x and x - half < CAPSULE_X.y
+
+
+## Vrai si aucune capsule ne tombera pendant les `dur` secondes qui viennent : pas d'étage Tubes, compte à rebours pas
+## encore tiré (il le sera à deux minutes au moins), trois capsules qui attendent déjà (il s'arrête), ou assez loin.
+static func capsule_clear(dur: float) -> bool:
+	if Game.levels[Game.F_TUBES] < 1 or Game.capsule_wait < 0.0 or Game.capsules_waiting >= Game.CAPSULE_WAITING_MAX:
+		return true
+	return Game.capsule_wait > dur + CAPSULE_MARGIN
+
+
+## Une capsule tombe quand même (le compte à rebours repart quand on en ouvre une) : l'équipe en nacelle qui est dans sa
+## colonne lui laisse la place, la marque qu'elle posait retourne en tête de la file.
+func _on_capsule_dropped() -> void:
+	for s: Dictionary in _shows:
+		if not bool(s.get("leaving", false)) and in_capsule_column(s):
+			_dismiss(s)
+
+
+## Fait entrer l'équipe `s` (une petite action ou la pose de la marque `name`).
+static func _begin(name: String, s: Dictionary) -> void:
+	s["name"] = name
+	if not s.has("mark"):
+		_last = name
+	journal.append([name, (s["actors"] as Array).size()])
+	_shows.append(s)
+
+
+## Les marques confiées aux stagiaires (en file ou en cours de pose) attendent leur équipe : leur garde-fou repart.
+static func _hold_marks() -> void:
+	for q: Dictionary in _queue:
+		FloorMarks.hold(String(q["mark"]))
+	for s: Dictionary in _shows:
+		if s.has("mark") and not bool(s.get("placed", false)):
+			FloorMarks.hold(String(s["mark"]))
+
+
+## Mouvements réduits : plus personne ne bouge. L'action en cours s'arrête net, les marques qu'on posait ou qui
+## attendaient apparaissent tout de suite.
+static func _release_all() -> void:
+	for s: Dictionary in _shows:
+		if s.has("mark") and not bool(s.get("placed", false)):
+			FloorMarks.placed(String(s["mark"]), false)
+	_shows.clear()
+	for q: Dictionary in _queue:
+		FloorMarks.placed(String(q["mark"]), false)
+	_queue.clear()
 
 
 ## Joue tout de suite la petite action `name` (voir AMBIENT). Faux si elle n'existe pas ou si son plan n'est pas là.
 static func play(name: String) -> bool:
+	var s := _ambient_show(name)
+	if s.is_empty():
+		return false
+	_begin(name, s)
+	return true
+
+
+## La petite action `name`, prête à entrer ({} si elle n'existe pas ou si son plan n'est pas là).
+static func _ambient_show(name: String) -> Dictionary:
 	var who := _rng.randi() % InternRoster.INTERNS.size()
 	var s := {}
 	match name:
@@ -171,27 +368,38 @@ static func play(name: String) -> bool:
 			# au bord gauche de la plaque : son crâne ne cache pas les lettres
 			s = _ladder_show(352.0, 24.0, [who], "polish", 2.8, "chiffon", false)
 	if s.is_empty() or not _planes.has(String(s["plane"])):
-		return false
-	_last = name
-	journal.append([name, (s["actors"] as Array).size()])
-	_shows.append(s)
-	return true
+		return {}
+	return s
 
 
 # ---------------------------------------------------------------- la pose des marques (FloorMarks.placer)
 
-## Une marque gagne un palier : des stagiaires viennent la poser. Au plafond et au mur, ils descendent en nacelle ;
-## sur la façade du guichet, ils arrivent par la gauche avec l'escabeau ; sur le plateau, un seul monte de derrière le
-## guichet. La marque n'apparaît qu'au moment où elle est posée.
+## Une marque gagne un palier : des stagiaires viendront la poser. Elle prend sa place dans la file (une seule équipe à
+## la fois, rien pendant un mini-jeu) ; `_direct` fait entrer son équipe dès que la pièce est libre et calme.
 static func place_mark(mark: String, _floor_index: int, _tier: int, rect: Rect2) -> void:
 	var e: Dictionary = FloorMarksData.MARKS[mark]
-	var pl := String(e["plane"])
-	if not enabled or not _planes.has(pl):
+	if not enabled or not _planes.has(String(e["plane"])):
 		FloorMarks.placed(mark)
 		return
+	for q: Dictionary in _queue:
+		if String(q["mark"]) == mark:
+			q["rect"] = rect
+			return
+	_queue.append({"mark": mark, "rect": rect})
+
+
+## L'équipe d'une marque entre, pour poser le dessin qui va en `rect`. Au plafond et au mur, ils descendent en nacelle ;
+## sur la façade du guichet, ils arrivent par la gauche avec l'escabeau ; sur le plateau, un seul monte de derrière le
+## guichet. La marque n'apparaît qu'au moment où elle est posée.
+static func _start_placement(mark: String, rect: Rect2) -> void:
+	_begin(mark, _placement_show(mark, rect))
+
+
+## L'équipe qui posera `mark` en `rect`, prête à entrer.
+static func _placement_show(mark: String, rect: Rect2) -> Dictionary:
+	var pl := String((FloorMarksData.MARKS[mark] as Dictionary)["plane"])
 	var n := 1 if rect.size.x <= 70.0 else (2 if rect.size.x <= 140.0 else 3)
 	var crew := _pick(n)
-	var done := func() -> void: FloorMarks.placed(mark)
 	var s := {}
 	if pl == "fond":
 		# au mur comme au plafond : la nacelle s'arrête devant la marque, un stagiaire cloue, les autres tiennent
@@ -212,9 +420,138 @@ static func place_mark(mark: String, _floor_index: int, _tier: int, rect: Rect2)
 			var reach := 72.5 * size_k + 6.0
 			var up := clampf(FLOOR_Y - (rect.position.y + rect.size.y * 0.3) - reach, 0.0, 75.0 * size_k)
 			s = _ladder_show(maxf(rect.position.x + 10.0, 66.0), up, crew, "hammer", 1.5, "marteau", true)
+	s["mark"] = mark
+	s["rect"] = rect
+	var done := func() -> void:
+		s["placed"] = true
+		FloorMarks.placed(mark)
+		OfficeCrew._sound("crew_set")
 	(s["cues"] as Array).append([float(s["cue_t"]), done, false])
-	journal.append([mark, (s["actors"] as Array).size()])
-	_shows.append(s)
+	return s
+
+
+## Un petit son de l'équipe (bus SFX, anti-empilement par Audio.MIN_GAP_BY et MAX_VOICES_BY).
+static func _sound(name: String) -> void:
+	heard.append(name)
+	if heard.size() > 64:
+		heard.remove_at(0)
+	Audio.sfx(name)
+
+
+## Les sons d'une action, posés comme des repères dans son temps : trois coups de marteau au plus, deux coups de chiffon,
+## de plumeau ou de balai, un filet d'eau ; un cliquetis d'os quand ils sont contents (`cheer_t`).
+static func _sound_cues(s: Dictionary, pose: String, t_work: float, work: float) -> void:
+	var cues: Array = s["cues"]
+	match pose:
+		"hammer":
+			for k in 3:
+				var at := t_work + 0.48 * (float(k) + 0.74)   # l'instant où le marteau touche (voir `_puppet`)
+				if at < t_work + work:
+					cues.append([at, OfficeCrew._sound.bind("crew_tap"), false])
+		"dust", "polish", "sweep":
+			for k in 2:
+				var at := t_work + 0.1 + 1.2 * float(k)
+				if at < t_work + work:
+					cues.append([at, OfficeCrew._sound.bind("crew_brush"), false])
+		"water":
+			cues.append([t_work + 0.5, OfficeCrew._sound.bind("crew_water"), false])
+	if s.has("cheer_t"):
+		cues.append([float(s["cheer_t"]), OfficeCrew._sound.bind("crew_bones"), false])
+
+
+## L'équipe laisse ce qu'elle faisait et s'en va par où elle est venue (un mini-jeu commence, un écran s'ouvre, un
+## récit…). Rien de ce qui restait à faire n'arrive, ni coup de marteau ni son ; une marque pas encore posée retourne en
+## tête de la file.
+static func _dismiss(s: Dictionary) -> void:
+	s["leaving"] = true
+	var t := float(s["clock"])
+	s["cues"] = []
+	if s.has("mark") and not bool(s.get("placed", false)):
+		_queue.push_front({"mark": s["mark"], "rect": s["rect"]})
+	var door := Vector2(DOOR_X, FLOOR_Y)
+	var actors: Array = s["actors"]
+	var end := t
+	match String(s["kind"]):
+		"nacelle":
+			# la nacelle remonte d'où elle est ; on s'y tient, outil en main
+			var nc: Dictionary = s["nacelle"]
+			var y := _nacelle_y(nc, t)
+			end = t + maxf(0.05, (y - TOP_Y) / HOIST)
+			nc["keys"] = [[t, y], [end, TOP_Y]]
+			for a: Dictionary in actors:
+				var now := _cut(a, t)
+				_stay(a, end - t, "ride", String(now[2]), float(now[3]))
+		"ladder":
+			var l: Dictionary = s["ladder"]
+			var a: Dictionary = actors[0]
+			if t < float(l["t_take"]):
+				var now := _cut(a, t)
+				if t < float(l["t_set"]):
+					l["t_set"] = INF   # il arrivait, l'escabeau sur la tête : demi-tour
+					_go(a, door, "head_walk", "escabeau")
+				else:
+					var p: Vector2 = now[0]
+					if p.y < FLOOR_Y - 0.5:
+						_go(a, Vector2(p.x, FLOOR_Y), "climb", "", CLIMB * 1.4, 1.0)
+					elif p.distance_to(l["pos"]) > 0.5:
+						_go(a, l["pos"], "walk", "", WALK * 0.5)
+					_stay(a, 0.25, "ride")
+					l["t_take"] = float(a["t"])
+					_go(a, door, "head_walk", "escabeau")
+			if actors.size() > 1:
+				var b: Dictionary = actors[1]
+				if String(_cut(b, t)[1]) == "none":
+					_stay(b, 0.01, "none")   # il n'était pas encore entré
+				else:
+					_go(b, door, "carry", "carton")
+		"popup":
+			_cut(actors[0], t)
+			_go(actors[0], s["low"], "climb", "", CLIMB * 1.5, 1.0)
+		"sweep":
+			var a: Dictionary = actors[0]
+			if t < float(((a["segs"] as Array)[0] as Array)[1]):   # il arrivait encore : demi-tour, il balaiera une autre fois
+				_cut(a, t)
+				_go(a, door, "walk", "balai")
+	for a: Dictionary in actors:
+		end = maxf(end, float(a["t"]))
+	s["dur"] = end
+
+
+## Coupe la suite de l'acteur `a` à l'instant `t` : il reste où il en est. Renvoie [pieds, pose, accessoire, sens].
+static func _cut(a: Dictionary, t: float) -> Array:
+	var keep: Array = []
+	var segs: Array = a["segs"]
+	var now: Array = [a["p"], "ride", "", 1.0]
+	if not segs.is_empty():
+		var g0: Array = segs[0]
+		now = [g0[2], g0[4], g0[5], g0[6]]
+	for g: Array in segs:
+		if float(g[1]) <= t:
+			keep.append(g)
+			now = [g[3], g[4], g[5], g[6]]
+		elif float(g[0]) < t:
+			var p: Vector2 = (g[2] as Vector2).lerp(g[3], (t - float(g[0])) / (float(g[1]) - float(g[0])))
+			keep.append([g[0], t, g[2], p, g[4], g[5], g[6]])
+			now = [p, g[4], g[5], g[6]]
+		else:
+			break
+	a["segs"] = keep
+	a["t"] = t
+	a["p"] = now[0]
+	return now
+
+
+## La hauteur de la planche de la nacelle à l'instant `t` (mêmes clés et même lissage que `_draw_nacelle`).
+static func _nacelle_y(nc: Dictionary, t: float) -> float:
+	var keys: Array = nc["keys"]
+	var y := float(keys[keys.size() - 1][1])
+	for i in keys.size() - 1:
+		if t >= float(keys[i][0]) and t < float(keys[i + 1][0]):
+			var u := (t - float(keys[i][0])) / maxf(0.001, float(keys[i + 1][0]) - float(keys[i][0]))
+			return lerpf(float(keys[i][1]), float(keys[i + 1][1]), u * u * (3.0 - 2.0 * u))
+	if t < float(keys[0][0]):
+		return float(keys[0][1])
+	return y
 
 
 static func _pick(n: int) -> Array:
@@ -277,8 +614,12 @@ static func _nacelle_show(x: float, y: float, crew: Array, pose: String, work: f
 			_stay(a, t_up - t_back - 0.1, "cheer", held, f)
 		_until(a, dur, "ride", held, f)
 		actors.append(a)
-	return {"plane": "fond", "clock": 0.0, "dur": dur, "actors": actors, "cues": [], "cue_t": t_done,
+	var s := {"kind": "nacelle", "plane": "fond", "clock": 0.0, "dur": dur, "actors": actors, "cues": [], "cue_t": t_done,
 		"nacelle": {"x": x, "n": n, "keys": keys}}
+	if back > 0.0:
+		s["cheer_t"] = t_back + 0.1
+	_sound_cues(s, pose, t_work, work)
+	return s
 
 
 ## À l'escabeau (plan « devant ») : le premier stagiaire arrive par la gauche, l'escabeau sur la tête, le pose en `x`,
@@ -295,8 +636,10 @@ static func _ladder_show(x: float, up: float, crew: Array, pose: String, work: f
 	_stay(a, work, pose, prop)
 	var t_done := float(a["t"])
 	_go(a, foot, "climb", "", CLIMB * 1.4, 1.0)
+	var t_cheer := -1.0
 	if party:
 		_go(a, foot + Vector2(-17.0, 0.0), "walk", "", WALK * 0.5, 1.0)   # un pas en arrière, sans se retourner
+		t_cheer = float(a["t"])
 		_stay(a, 1.05, "cheer")
 		_go(a, foot, "walk", "", WALK * 0.5)
 	_stay(a, 0.25, "ride")
@@ -317,8 +660,12 @@ static func _ladder_show(x: float, up: float, crew: Array, pose: String, work: f
 	var dur := 0.0
 	for c: Dictionary in actors:
 		dur = maxf(dur, float(c["t"]))
-	return {"plane": "devant", "clock": 0.0, "dur": dur, "actors": actors, "cues": [], "cue_t": t_done,
+	var s := {"kind": "ladder", "plane": "devant", "clock": 0.0, "dur": dur, "actors": actors, "cues": [], "cue_t": t_done,
 		"ladder": {"pos": foot, "t_set": t_set, "t_take": t_take}}
+	if t_cheer >= 0.0:
+		s["cheer_t"] = t_cheer
+	_sound_cues(s, pose, t_work, work)
+	return s
 
 
 ## De derrière le guichet (plan « fond » : tout ce qui est sous DecorData.CUT est caché par le guichet) : il monte en
@@ -332,9 +679,13 @@ static func _popup_show(x: float, who: int, work: float) -> Dictionary:
 	_stay(a, work, "screw")
 	var t_done := float(a["t"])
 	_stay(a, 0.3, "ride")
+	var t_cheer := float(a["t"])
 	_stay(a, 1.05, "cheer")
 	_go(a, low, "climb", "", CLIMB * 1.5, 1.0)
-	return {"plane": "fond", "clock": 0.0, "dur": float(a["t"]), "actors": [a], "cues": [], "cue_t": t_done}
+	var s := {"kind": "popup", "plane": "fond", "clock": 0.0, "dur": float(a["t"]), "actors": [a], "cues": [], "cue_t": t_done,
+		"low": low, "cheer_t": t_cheer}
+	_sound_cues(s, "screw", 0.0, 0.0)
+	return s
 
 
 ## Un coup de balai devant le guichet : il arrive par la gauche, le balai sur l'épaule, puis balaie en repartant.
@@ -342,8 +693,11 @@ static func _sweep_show(who: int) -> Dictionary:
 	var a := _actor(who, Vector2(DOOR_X, FLOOR_Y))
 	_go(a, Vector2(176.0, FLOOR_Y), "walk", "balai")
 	_stay(a, 0.35, "ride", "balai", -1.0)
+	var t_sweep := float(a["t"])
 	_go(a, Vector2(DOOR_X, FLOOR_Y), "sweep", "balai", 36.0)
-	return {"plane": "devant", "clock": 0.0, "dur": float(a["t"]), "actors": [a], "cues": [], "cue_t": 0.0}
+	var s := {"kind": "sweep", "plane": "devant", "clock": 0.0, "dur": float(a["t"]), "actors": [a], "cues": [], "cue_t": 0.0}
+	_sound_cues(s, "sweep", t_sweep, float(a["t"]) - t_sweep)
+	return s
 
 
 # ---------------------------------------------------------------- le dessin

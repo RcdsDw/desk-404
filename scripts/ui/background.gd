@@ -28,9 +28,9 @@ static var night_k: float = 0.0
 static var dawn_k: float = 0.0
 ## Phase imposée (tests, captures) : une valeur ≥ 0 fige le cycle à cette phase.
 static var forced_phase: float = -1.0
-## [etages] PROTOTYPE (10 déc. 2026, éteint par défaut) : chaque étage acheté laisse sa marque dans la pièce (voir
-## FloorMarks). À mettre à vrai AVANT de créer la scène du jeu.
-static var decor_progress: bool = false
+## [etages] PROTOTYPE (10 déc. 2026, allumé par défaut depuis le 11 déc.) : chaque étage acheté laisse sa marque dans la
+## pièce (voir FloorMarks) ; elles repartent de zéro à la réincarnation. À régler AVANT de créer la scène du jeu.
+static var decor_progress: bool = true
 
 static var _driver: int = 0                 # le Background qui fait avancer l'heure (un seul, même s'il en existe deux)
 static var _tex_cache: Dictionary = {}
@@ -96,7 +96,7 @@ func _ready() -> void:
 	if decor_progress:
 		add_child(FloorMarks.new("fond"))
 	# [etages] fin
-	# [stagiaires] prototype (éteint par défaut) : les stagiaires squelettes au mur et au plafond, devant les marques,
+	# [stagiaires] prototype (allumé par défaut) : les stagiaires squelettes au mur et au plafond, devant les marques,
 	# derrière l'âme, l'horloge, le chat et la lampe (leurs cordes ne passent jamais devant le chat)
 	if OfficeCrew.enabled:
 		add_child(OfficeCrew.new("fond"))
