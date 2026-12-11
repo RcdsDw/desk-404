@@ -3,7 +3,8 @@ extends Node
 ## de Poussière en plus par niveau. Un fragment lâché loin de sa place est un faux pas ; un simple clic sans le bouger
 ## n'en est pas un ; poser au clavier compte comme à la main ; un fragment posé par le stagiaire assembleur ne compte pas
 ## comme posé à la main. Les mêmes comptes servent à la prime d'Éther de l'Atelier (Game.repair_quality) : les faux pas
-## la baissent, le stagiaire n'y compte pas.
+## la baissent, le stagiaire n'y compte pas. L'Atelier ouvert, le stagiaire attend que tu le refermes (A-DECIDER 8 b) :
+## il ne te prend ni la prime ni le bonus.
 ## Lancer : godot --headless --path . res://dev/mains_douces_test.tscn
 
 var _fails: int = 0
@@ -121,19 +122,47 @@ func _ready() -> void:
 			and not (sum[0]["ee"] as BigNum).is_zero())
 	_check("la Poussière gagnée est la bonne", Game.pn.to_float() > pn0 - Game.repair_pn_cost({"fragments": 4, "dossier": -1}).to_float())
 
-	# 3) le stagiaire assembleur pose seul : ce n'est plus « à la main »
+	# 3) le stagiaire assembleur (A-DECIDER 8 b, 11 déc. 2026) : l'Atelier ouvert, c'est toi qui répares ; il attend que
+	#    tu le refermes, la prime de la main et le bonus Mains Douces restent entiers. Refermé, il pose seul, et ce n'est
+	#    plus « à la main » ; rouvert, il s'arrête.
 	_check("encore un objet brisé", await _new_job(view))
-	Game.equipment["stagiaire_assembleur"] = 3
+	Game.equipment["stagiaire_assembleur"] = 3   # un fragment toutes les 3,5 s
 	Game.invalidate()
 	Game.pn = BigNum.from_float(500.0)
+	var autos: Array[float] = []
+	var on_auto := func(_j: Dictionary) -> void: autos.append(Time.get_ticks_msec() / 1000.0)
+	Game.job_piece_auto.connect(on_auto)
+	view.grab_focus()
+	for k in 4:
+		await _wait(2.4)   # un joueur posé : un fragment toutes les 2,4 s, 9,6 s en tout (près de trois fois son délai)
+		view._on_key(_enter())
+		view._on_key(_enter())
+	_check("l'Atelier ouvert : le stagiaire assembleur attend, tu poses tout toi-même", autos.is_empty()
+			and bool(Game.current_job.get("assembled", false)) and int(Game.current_job.get("hand", -1)) == 4,
+			"%d posés par lui, %d à la main" % [autos.size(), int(Game.current_job.get("hand", -1))])
+	_check("l'Atelier ouvert : bonus Mains Douces entier (réparation propre)", bool(Game.current_job.get("clean", false)))
+	_check("l'Atelier ouvert : prime de la main entière (q = 1)", is_equal_approx(Game.repair_quality(Game.current_job), 1.0),
+			"q = %.2f" % Game.repair_quality(Game.current_job))
+	_check("encore un objet brisé", await _new_job(view))
+	(main._overlays["Atelier"] as Overlay).close()
+	var closed_at := Time.get_ticks_msec() / 1000.0
+	var n_closed := autos.size()
 	for i in 60:
 		if int(Game.current_job.get("placed", 0)) >= 1:
 			break
 		await _wait(0.1)
-	_check("le stagiaire a posé un fragment", int(Game.current_job.get("placed", 0)) >= 1)
+	_check("l'Atelier refermé : le stagiaire a posé un fragment", int(Game.current_job.get("placed", 0)) >= 1)
+	var first := (autos[n_closed] - closed_at) if autos.size() > n_closed else -1.0
+	_check("… à son rythme, 3,5 s après", autos.size() == n_closed + 1 and first >= 3.0 and first < 3.5 + 0.4, "%.2f s" % first)
 	_check("un fragment posé par le stagiaire : pas de bonus Mains Douces", not bool(Game.current_job["clean"]))
 	_check("ni compté comme fait à la main (prime de l'Atelier), ni comme un faux pas",
 			int(Game.current_job.get("hand", -1)) == 0 and int(Game.current_job.get("slips", -1)) == 0)
+	main._open("Atelier")
+	var n_open := autos.size()
+	await _wait(4.2)
+	_check("rouvert : il s'arrête", autos.size() == n_open and not bool(Game.current_job.get("assembled", false)),
+			"%d posés pendant que l'Atelier était ouvert" % (autos.size() - n_open))
+	Game.job_piece_auto.disconnect(on_auto)
 	Game.equipment.erase("stagiaire_assembleur")
 	Game.invalidate()
 

@@ -5,12 +5,20 @@ extends Node
 ## s'efface et disparaît ; par la porte : elle s'ouvre avant que l'âme paraisse, reste ouverte pendant qu'elle passe le
 ## seuil, se referme une fois l'âme loin, et se cache (le battant n'est plus redessiné) ; la file avance d'une place ;
 ## l'âme servie s'élève à l'écart de la porte ; en mouvements réduits, l'âme est posée à sa place (par la porte : en
-## fondu, porte immobile) ; une entrée interrompue (prestige) repart proprement.
+## fondu, porte immobile) ; une entrée interrompue (prestige) repart proprement. Depuis le 11 déc. 2026 (§4), l'âme
+## suivante n'entre qu'une fois que l'âme servie a fini de dire son dernier mot et s'en va ; le rythme ne change pas.
 ## Lancer : godot --headless --path . res://dev/entree_test.tscn
 
 const NAMES := ["bord gauche", "fenêtre", "guichet", "mur du fond", "porte"]
 
 var _fails: int = 0
+## La plus longue image depuis la dernière remise à zéro : un tween finit à une image près, et une machine chargée fait
+## des images longues (les durées lues sur l'horloge des tweens en tiennent compte).
+var _worst_dt: float = 0.0
+
+
+func _process(delta: float) -> void:
+	_worst_dt = maxf(_worst_dt, delta)
 
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -106,6 +114,68 @@ func _new_main() -> Node:
 	return main
 
 
+## 4) Une âme servie (à la main, ou par la pince : `by_arm`), suivie jusqu'à ce que la suivante soit jouable : son dernier
+## mot, la porte, la file, l'âme suivante. `want` : le moment où la suivante est jouable, depuis le service (s).
+func _parting_case(tag: String, equip: Dictionary, tubes: int, by_arm: bool, want: float) -> void:
+	Game.from_dict({"levels": [10, 5, 0, tubes, 0, 0, 0, 0], "souls_served": 120, "ee_lifetime": BigNum.from_float(50.0).to_save()})
+	Game.equipment = equip.duplicate()
+	Game.invalidate()
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	var counter: Counter = main._counter
+	tag = "dernier mot, " + tag
+	_check(tag + " : une âme au guichet", await _await_state(counter, Counter.State.WAITING))
+	await _wait(1.6)   # la porte, ouverte pour la première âme, s'est refermée
+	var grabs := Game.arm_grabs
+	if by_arm:
+		var t0 := Time.get_ticks_msec()
+		while counter.state != Counter.State.LEAVING and Time.get_ticks_msec() - t0 < 30000:
+			await get_tree().process_frame
+		_check(tag + " : la pince la sert", counter.state == Counter.State.LEAVING and Game.arm_grabs > grabs)
+	else:
+		_serve_current(counter)
+	_worst_dt = 0.0
+	var door := SoulDoor.current
+	var line := counter._bubble_text
+	var leave_tw: Tween = counter._tween
+	var head0 := door._head_to
+	var shown := false
+	var typed_n := -1              # caractères du dernier mot écrits quand la suivante paraît
+	var typed_then := false        # quand la suivante paraît sur le seuil : le dernier mot est écrit en entier…
+	var item_then := false         # … l'âme servie a son objet dans les mains…
+	var leaving_then := false      # … et elle s'en va
+	var open_talking := false      # la porte grande ouverte pendant que l'âme servie parle encore
+	var queue_moved := false       # la file a avancé pendant qu'elle parlait
+	var t := 0.0
+	while counter.state != Counter.State.WAITING and t < 5.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		var talking := counter._bubble_text == line and not counter._bubble_typer.done
+		if talking and door.visible and door.ajar >= 0.99:
+			open_talking = true
+			queue_moved = queue_moved or door._head_to != head0
+		if not shown and counter.state == Counter.State.ENTERING and counter.spirit.modulate.a > 0.05:
+			shown = true
+			typed_n = counter._bubble_typer.shown
+			typed_then = not talking
+			item_then = counter._arm_land_t <= 0.02
+			leaving_then = is_instance_valid(counter._ghost)
+	_check(tag + " : la suivante paraît sur le seuil", shown)
+	_check(tag + " : … une fois le dernier mot de l'âme servie écrit en entier", typed_then,
+		"« %s » : %d car. sur %d" % [line, typed_n, line.length()])
+	_check(tag + " : … l'âme servie a son objet dans les mains et s'en va", item_then and leaving_then,
+		"objet %s, départ %s" % [item_then, leaving_then])
+	_check(tag + " : pendant qu'elle parle, la porte est ouverte et l'ombre de tête attend dans la file",
+		open_talking and not queue_moved, "porte ouverte %s, file avancée %s" % [open_talking, queue_moved])
+	_check(tag + " : son dernier mot est écrit en entier quand la suivante est jouable", counter._bubble_text == line
+		and counter._bubble_typer.done, "« %s »" % counter._bubble_text)
+	var took := leave_tw.get_total_elapsed_time() + counter._tween.get_total_elapsed_time()
+	_check(tag + " : le rythme ne change pas, jouable %.2f s après le service" % want, took >= want - 0.01
+		and took < want + 0.05 + 2.0 * _worst_dt, "%.3f s (image la plus longue %.3f s)" % [took, _worst_dt])
+	main.queue_free()
+	await _wait(0.2)
+
+
 func _ready() -> void:
 	SaveManager.save_path = "user://test_save.json"
 	Game.from_dict({})
@@ -131,6 +201,8 @@ func _ready() -> void:
 			queue0 = door._head_to
 			_check(tag + " : porte fermée, cachée, avant le service", not door.visible and door.ajar == 0.0)
 		_serve_current(counter)
+		_worst_dt = 0.0
+		var leave_tw: Tween = counter._tween   # l'âme servie s'attarde, puis la suivante entre (tween d'après)
 		_check(tag + " : servie, la suivante entre", await _await_state(counter, Counter.State.ENTERING))
 		var sp := counter.spirit
 		var s := float(DecorData.SOUL_SCALE.get(sp.character_id, 1.0))
@@ -161,11 +233,13 @@ func _ready() -> void:
 					and sp.position.distance_to(Counter.SPIRIT_REST) < 40.0, str(sp.position))
 				_check(tag + " : une trace sur le papier peint", _traces(counter) == 1)
 		_check(tag + " : elle arrive", await _await_state(counter, Counter.State.WAITING))
-		# la durée de l'entrée, lue sur l'horloge du tween lui-même (l'horloge murale varie avec le coût de l'image où l'âme
-		# est installée, que le premier pas du tween rattrape) : 0,9 × délai, à une image près
-		var took := counter._tween.get_total_elapsed_time()
+		# du service à l'âme suivante jouable, lu sur l'horloge des tweens eux-mêmes (l'horloge murale varie avec le coût de
+		# l'image où l'âme est installée, que le premier pas du tween rattrape) : l'âme servie s'attarde (et finit de parler),
+		# puis la suivante entre ; 1,2 × délai en tout, à une image près par tween
+		var took := leave_tw.get_total_elapsed_time() + counter._tween.get_total_elapsed_time()
 		times.append(took)
-		_check(tag + " : en 0,9 × délai d'âme", took >= 0.9 * d - 0.001 and took < 0.9 * d + 0.1, "%.3f s pour %.2f s" % [took, 0.9 * d])
+		_check(tag + " : jouable 1,2 × délai après le service", took >= 1.2 * d - 0.001
+			and took < 1.2 * d + 0.05 + 2.0 * _worst_dt, "%.3f s pour %.2f s (image la plus longue %.3f s)" % [took, 1.2 * d, _worst_dt])
 		_check(tag + " : à sa place, à sa taille, opaque", _at_rest(counter), "%s %s %.2f" % [sp.position, sp.scale, sp.modulate.a])
 		await _wait(1.6)
 		_check(tag + " : plus aucune trace", _traces(counter) == 0)
@@ -194,7 +268,16 @@ func _ready() -> void:
 		var tag := "mouvements réduits, " + String(NAMES[style])
 		_check(tag + " : une âme au guichet", await _await_state(counter, Counter.State.WAITING))
 		_serve_current(counter)
+		_worst_dt = 0.0
+		var leave_tw: Tween = counter._tween
+		var said := counter._bubble_text
 		_check(tag + " : la suivante entre", await _await_state(counter, Counter.State.ENTERING))
+		_check(tag + " : elle ne paraît qu'une fois le dernier mot de l'âme servie écrit", counter._bubble_text != said
+			or counter._bubble_typer.done, "« %s » : %d car. sur %d" % [said, counter._bubble_typer.shown, said.length()])
+		var d := maxf(Game.spawn_delay_mult(), 0.2)
+		var went := leave_tw.get_total_elapsed_time()
+		_check(tag + " : à l'heure, 0,3 × délai après le service, comme avant", went < 0.3 * d + 0.05 + _worst_dt,
+			"%.3f s (image la plus longue %.3f s)" % [went, _worst_dt])
 		_check(tag + " : aucune trace", _traces(counter) == 0)
 		await get_tree().process_frame
 		await get_tree().process_frame
@@ -238,6 +321,15 @@ func _ready() -> void:
 			_check(tag + " : la porte s'est refermée", not SoulDoor.current.visible and SoulDoor.current.ajar == 0.0)
 		main.queue_free()
 		await _wait(0.2)
+
+	# 4) l'âme suivante n'entre qu'une fois que l'âme servie a fini de parler et s'en va (question de l'utilisateur sur
+	# la capture « ouverte, de nuit », 11 déc. 2026) : elle attend derrière la porte, son ombre dans la file ; le rythme
+	# ne change pas (jouable 1,2 × délai après le service : 1,2 s au début, 1,2 × 0,5 × 0,94⁴ = 0,469 s au plus vite)
+	Counter.entry_style = Counter.Entry.DOOR
+	await _parting_case("début de partie, à la main", {}, 0, false, 1.2)
+	await _parting_case("rythme maximal, à la main", {"cafetiere": 4}, 1, false, 0.469)
+	await _parting_case("rythme maximal, guichet automatique", {"cafetiere": 4, "moteur_vitesse": 4, "moteur_auto": 5,
+		"oreille": 2, "bras": 8}, 1, true, 0.469)
 
 	Counter.entry_style = Counter.Entry.DOOR
 	print("PROBLÈMES: ", _fails)

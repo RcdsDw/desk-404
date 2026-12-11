@@ -294,6 +294,7 @@ func _ready() -> void:
 		for m: String in METRICS:
 			_hit[m] = false
 		Game._prod_frame = -1
+		Game.assemble_hold = Game.has_job()   # il répare à la main, l'Atelier ouvert : le stagiaire assembleur attend (A-DECIDER 8 b)
 		Game._process(1.0)
 		_t += 1.0
 		Background.phase = fposmod(Background.phase + 1.0 / DecorData.CYCLE_SECONDS, 1.0)

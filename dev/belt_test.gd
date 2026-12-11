@@ -136,6 +136,12 @@ func _ready() -> void:
 	print("oreille niveau 2: indice donné tout seul → niveau ", counter.clue_level)
 	# bras : l'objet attendu passe devant le bras et est attrapé
 	Game.equipment["bras"] = 8
+	# (la pince a pu servir l'âme pendant l'écoute : son départ en cours ferait entrer la suivante pendant la boucle, sans
+	# nouveau service ; on attend la suivante. L'âme servie part une fois son dernier mot dit, depuis le 11 déc. 2026)
+	var settle := 0.0
+	while counter.state != Counter.State.WAITING and settle < 10.0:
+		await get_tree().process_frame
+		settle += get_process_delta_time()
 	counter.state = Counter.State.WAITING
 	counter.clue_level = 2
 	var served_before := Game.souls_served

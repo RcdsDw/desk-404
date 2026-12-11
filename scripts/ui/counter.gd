@@ -206,7 +206,25 @@ const DOOR_FADE := 0.35                       # mouvements réduits : elle para�
 const DOOR_AWAY := Vector2(-50.0, -150.0)     # l'âme servie s'élève, à l'écart de la porte (celle qui entre en vient)
 var _entry_tex: GradientTexture2D             # la trace pâle laissée sur la vitre ou le papier peint
 var _entry_fade: Tween                        # mouvements réduits, par la porte : le fondu de l'âme qui paraît
+var _door_show: float = DOOR_SHOW             # part du trajet où l'âme paraît sur le seuil (0 : dès le départ, porte ouverte)
 # --- [entree] fin -----------------------------------------------------------------------------------------------------
+# --- [porte] L'âme suivante n'entre qu'une fois que l'âme servie a fini de parler et s'en va (11 déc. 2026) ------------
+## Question de l'utilisateur sur la capture « ouverte, de nuit » : « l'âme est déjà en train de rentrer que l'autre parle
+## encore : c'est normal ? ». C'était le cas à chaque service (dev/porte_mesure : la suivante paraissait sur le seuil
+## 0,4 à 0,8 s avant la fin du dernier mot ; au plus vite, elle était même jouable sous la lampe pendant qu'il
+## s'écrivait). Une seule valeur à changer :
+## HURRY (par défaut) : l'âme servie dit son dernier mot et reçoit son objet porte ouverte (l'ombre de tête attend dans la
+##   file), puis elle s'en va et la suivante entre, d'autant plus vite qu'elle a attendu : jouable à l'heure, 1,2 × délai
+##   après le service. Le dernier mot s'écrit à 60 car./s, plus vite s'il le faut pour être dit à temps (PARTING_LATE).
+## WAIT : la même attente, le dernier mot toujours à 60 car./s : le rythme baisse (dev/porte_mesure).
+## OVERLAP : l'ancien chevauchement (la suivante entre pendant le dernier mot).
+enum Parting { OVERLAP, WAIT, HURRY }
+static var parting: int = Parting.HURRY
+const PARTING_LATE := 0.3   # le dernier mot est dit au plus tard (SERVE_PAUSE + 0,3) × délai après le service…
+const ENTRY_MIN := 0.6      # … l'âme suivante entre alors plus vite, mais jamais en moins de 0,6 × son trajet visible
+const TYPE_DELAY := 0.05    # une réplique commence à s'écrire 0,05 s après avoir été dite
+var _late: float = 0.0      # l'âme servie est partie d'autant plus tard qu'avant : l'entrée de la suivante l'absorbe
+# --- [porte] fin ------------------------------------------------------------------------------------------------------
 
 
 func _ready() -> void:
@@ -1315,17 +1333,18 @@ func _spawn(resume: bool = false) -> void:
 	spirit.setup_soul(spirit_emotion, dossier_id, soul_seed, perso)
 	fit_soul()
 	spirit.position = Vector2(-300.0, SPIRIT_REST.y)
+	var d := maxf(Game.spawn_delay_mult(), 0.2)
+	var t_in := _entry_plan(d)   # [porte] 0,9 × délai, moins le retard de l'âme servie qui finissait de parler
 	_entry_place()   # [entree] prototype : un autre point de départ que le bord gauche (rien si entry_style vaut LEFT)
 	card.emotion = spirit_emotion
 	_make_lore(resume)
 	_build_belt(resume and Game.has_job())
 
-	var d := maxf(Game.spawn_delay_mult(), 0.2)
 	state = State.ENTERING
 	_tween = create_tween()
-	_tween.tween_property(spirit, "position", SPIRIT_REST, Access.dur(0.9 * d)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_entry_tween(_tween, 0.9 * d)   # [entree] prototype : taille, opacité et trace, sur la même durée que le trajet
-	bench.hand_over(spirit, _tween, Access.dur(0.9 * d), SPIRIT_REST)   # [banc] revenu du côté : il part de là où il patientait
+	_tween.tween_property(spirit, "position", SPIRIT_REST, Access.dur(t_in)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_entry_tween(_tween, t_in)   # [entree] prototype : taille, opacité et trace, sur la même durée que le trajet
+	bench.hand_over(spirit, _tween, Access.dur(t_in), SPIRIT_REST)   # [banc] revenu du côté : il part de là où il patientait
 	if resume and Game.has_job():
 		_tween.tween_callback(_enter_repairing)
 	else:
@@ -1388,7 +1407,7 @@ func _entry_tween(tw: Tween, t: float) -> void:
 		Entry.DOOR:
 			# ajouté après le trajet d'aujourd'hui dans le même pas du tween : c'est cette courbe qui place l'âme
 			tw.parallel().tween_method(_entry_door_step.bind(s), 0.0, 1.0, t)
-			SoulDoor.let_in(t, DOOR_SHOW)
+			SoulDoor.let_in(t, _door_show)
 		Entry.WINDOW:
 			# ajouté après le trajet d'aujourd'hui dans le même pas du tween : c'est cette courbe qui place l'âme
 			tw.parallel().tween_method(_entry_window_step.bind(s), 0.0, 1.0, t)
@@ -1417,14 +1436,29 @@ func _entry_window_step(u: float, s: float) -> void:
 
 
 ## Par la porte de la salle d'attente, de `u` = 0 (sur le seuil, un peu plus petite : elle vient de la file) à 1 (à sa
-## place, à sa taille `s`) : elle paraît sur le seuil une fois la porte ouverte (DOOR_SHOW), y prend corps pendant que
-## l'ombre de tête de la file s'efface (DOOR_LIT), et vient sous la lampe en grandissant, départ et arrivée en douceur.
+## place, à sa taille `s`) : elle paraît sur le seuil une fois la porte ouverte (`_door_show` : DOOR_SHOW, ou dès le
+## départ si la porte l'est déjà), y prend corps pendant que l'ombre de tête de la file s'efface (en 3/8 de son trajet
+## visible, de DOOR_SHOW à DOOR_LIT), et vient sous la lampe en grandissant, départ et arrivée en douceur.
 func _entry_door_step(u: float, s: float) -> void:
-	var k := smoothstep(DOOR_SHOW, 1.0, u)
+	var k := smoothstep(_door_show, 1.0, u)
 	var sc := lerpf(DoorData.ENTRY_SCALE * s, s, k)
 	spirit.scale = Vector2(sc, sc)
 	spirit.position = DoorData.ENTRY_FEET.lerp(SPIRIT_REST + SpiritView.FEET, k) - SpiritView.FEET
-	spirit.modulate.a = clampf((u - DOOR_SHOW) / (DOOR_LIT - DOOR_SHOW), 0.0, 1.0)
+	var lit := (DOOR_LIT - DOOR_SHOW) / (1.0 - DOOR_SHOW) * (1.0 - _door_show)
+	spirit.modulate.a = clampf((u - _door_show) / lit, 0.0, 1.0)
+
+
+## [porte] L'entrée de l'âme qui arrive (appelée par `_spawn`) : 0,9 × délai `d`, dont DOOR_SHOW à attendre que la
+## porte s'ouvre. Si l'âme servie est partie `_late` s plus tard qu'avant (elle finissait de parler, ou attendait son
+## objet), l'entrée l'absorbe : l'attente au seuil d'abord (la porte est déjà ouverte), puis le trajet, jamais plus court
+## que ENTRY_MIN × son trajet visible. Règle `_door_show` ; renvoie la durée de l'entrée.
+func _entry_plan(d: float) -> float:
+	var t := 0.9 * d
+	var late := _late
+	_late = 0.0
+	var t_in := maxf(t - late, ENTRY_MIN * (1.0 - DOOR_SHOW) * t)
+	_door_show = maxf(DOOR_SHOW * t - late, 0.0) / t_in
+	return t_in
 
 
 ## La trace : une tache de lumière pâle, derrière l'âme et devant le mur, qui s'élargit de `from` à `to` et s'efface
@@ -1682,7 +1716,9 @@ func _enter_repairing() -> void:
 
 # --- Paroles de l'âme ----------------------------------------------------------
 
-func _say(text: String, speed: float = 60.0) -> void:
+## `hurried` : [porte] le dernier mot de l'âme servie, dit plus vite qu'à 60 car./s pour être dit à temps : sa voix le
+## suit quand même (Audio tait une réplique écrite au-delà de 70 car./s : c'est l'indice qui reprend sa place d'un trait).
+func _say(text: String, speed: float = 60.0, hurried: bool = false) -> void:
 	# mots clés : `[[mot]]` dans les données ; frappe, voix, longueurs et découpage sur le texte sans crochets
 	_bubble_marks = Typewriter.mark_ranges(text)
 	text = Typewriter.strip_marks(text)
@@ -1690,10 +1726,10 @@ func _say(text: String, speed: float = 60.0) -> void:
 	if fold.holds():
 		fold.set_folded(false)   # [recit] récit replié : une nouvelle réplique rouvre la bulle, pour qu'on la lise
 	_bubble_text = text
-	_bubble_typer.start(text, 0.05, speed, false)
+	_bubble_typer.start(text, TYPE_DELAY, speed, false)
 	# sa voix : celle de son personnage s'il en a un, sinon celle de son dossier ou de sa graine (muette si le texte revient d'un trait)
 	var who: Variant = spirit.get("character_id")
-	Audio.voice_begin(text, speed, String(who) if (who is String or who is StringName) else "", _clue_sd, dossier_id)
+	Audio.voice_begin(text, minf(speed, 60.0) if hurried else speed, String(who) if (who is String or who is StringName) else "", _clue_sd, dossier_id)
 	if Access.reduced_motion:
 		bubble_k = 1.0
 	elif bubble_k < 0.99:
@@ -1910,8 +1946,20 @@ func _serve(extra: float, by_arm: bool = false) -> void:
 	if _was_angry:   # servie enfin après s'être fâchée : un merci du bout des lèvres
 		said = BanterData.line("late_thanks", dossier_id, randi())
 	spirit.anger = 0.0
-	_say(said)
-	_leave(SERVE_PAUSE, read_secs(said))
+	var cps := _parting_cps(said)   # [porte] dit à temps : la suivante n'entre qu'une fois le dernier mot dit
+	_say(said, cps, cps > 60.0)
+	_leave(SERVE_PAUSE, read_secs(said), TYPE_DELAY + Typewriter.strip_marks(said).length() / cps)
+
+
+## [porte] Vitesse de frappe du dernier mot de l'âme servie : 60 car./s, ou plus vite s'il le faut pour qu'il soit dit
+## au plus tard (SERVE_PAUSE + PARTING_LATE) × délai après le service, quand elle s'en va et que la suivante passe la
+## porte (SERVE_PAUSE × délai en mouvements réduits : la suivante y paraît à sa place, sans trajet à raccourcir).
+func _parting_cps(text: String) -> float:
+	if parting != Parting.HURRY:
+		return 60.0
+	var d := maxf(Game.spawn_delay_mult(), 0.2)
+	var by := (SERVE_PAUSE + (0.0 if Access.reduced_motion else PARTING_LATE)) * d - TYPE_DELAY
+	return maxf(60.0, float(Typewriter.strip_marks(text).length()) / maxf(by, 0.02))
 
 
 func _grind() -> void:
@@ -1928,15 +1976,24 @@ func _grind() -> void:
 ## entre en 0,9 × délai : elle est jouable (SERVE_PAUSE + 0,9) = 1,2 × délai après le service (avant : 3,75 × délai + 0,6 s).
 ## `read` : temps de lecture de sa dernière réplique, compté depuis le service ; sa bulle reste ouverte jusque-là, pendant
 ## l'entrée de la suivante (qui ne salue pas par-dessus), sauf si une nouvelle réplique la remplace.
-func _leave(pause: float, read: float = 0.0) -> void:
+## [porte] `said` : quand elle a fini de dire cette réplique, depuis le service. Elle ne part qu'une fois son dernier mot
+## dit et son objet dans les mains (la pince le lui apporte) ; la porte reste ouverte, l'ombre de tête de la file attend,
+## et l'entrée de la suivante absorbe ce retard (`_entry_plan`) : elle reste jouable 1,2 × délai après le service.
+func _leave(pause: float, read: float = 0.0, said: float = 0.0) -> void:
 	var d := maxf(Game.spawn_delay_mult(), 0.2)
 	_parting_t = read
+	var go := pause * d
+	if parting != Parting.OVERLAP:
+		go = maxf(go, maxf(said, _arm_land_t))
 	if entry_style == Entry.DOOR and not bench.called:   # [entree] la porte s'ouvre pendant que l'âme servie s'attarde (pas pour le fantôme du banc)
 		SoulDoor.open_door(minf(SoulDoor.OPEN_TIME, pause * d))
 	_tween = create_tween()
-	_tween.tween_interval(pause * d)
+	_tween.tween_interval(go)
 	_tween.tween_callback(func() -> void:
+		if parting != Parting.OVERLAP and _parting_t > 0.0 and not _bubble_typer.done:
+			_bubble_typer.finish()   # (à une image près : sa frappe et ce tween ne comptent pas le temps du même pas)
 		_part_ghost()
+		_late = go - pause * d
 		_spawn())
 
 
@@ -1957,6 +2014,8 @@ func _part_ghost() -> void:
 	ghost.keep_gauge_size(spirit.scale.x)
 	ghost.position = spirit.position
 	ghost.happy = true
+	if parting != Parting.OVERLAP:
+		ghost._hop_t = spirit._hop_t   # [porte] son saut de joie continue (partie plus tard, elle l'a commencé au guichet)
 	_ghost = ghost
 	var tw := ghost.create_tween()
 	if _arm_land_t > 0.0 and not Access.reduced_motion:

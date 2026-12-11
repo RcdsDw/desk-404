@@ -65,7 +65,10 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   d'une image à l'autre) ; `capsule_test` réécrit, `economie_test` (paliers, banc), `pince_test` §8 bis (image très longue) et
   §11 (étiqueteuse).
   La suite complète compte 49 scènes, à lancer une par une sur une copie privée.
+  Banc `porte_mesure` (headless, ≈ 2 min 30 par réglage) : départ de l'âme servie, entrée de la suivante et âmes par minute,
+  à la main et en automatique, pour chaque réglage de `Counter.parting`.
   `smoke`, `souls`, `shots` et les bancs `fps_*` ouvrent une fenêtre : sous écran virtuel uniquement, ou sur demande explicite.
+  De même `dev/captures/porte_capture` (la porte de nuit, avant et après, à lancer avec `--fixed-fps 25`).
   Fluidité du bureau : `fps_bureau` (60 s, muet, se ferme seul ; `-- off=1` éteint marques, stagiaires et reçus,
   `off=marques|stagiaires|recus` un seul ; `libre=1` sans plafond, `duree=N` ; résultat dans la console et dans
   `user://fps_bureau.txt`), `frame_bench` (section « bureau au pire »), `perf_bench` scénario E ; pire cas commun :
@@ -205,7 +208,7 @@ Bureau des Rêves Oubliés, Service des Amours Manquées, Bureau de la Direction
 (écoute auto des indices, 2 niveaux), bras de saisie (attrape l'objet attendu, fiabilité croissante), formulaire de réclamation (la
 première erreur de chaque âme est classée sans suite), tampon double face, encrier, cafetière, plante grasse (Poussière), tasse fumante
 (production), chat, et la catégorie Atelier : colle à prise rapide, colle diluée, stagiaire assembleur (pose seul les fragments, attend
-d'avoir assez de Poussière).
+d'avoir assez de Poussière, et que tu refermes l'Atelier : il ne te prend ni la prime de la main ni le bonus Mains Douces).
 
 **Atelier** : un seul travail à la fois. L'objet brisé a 3 à 5 fragments à glisser à leur place (ou au clavier). Une fois assemblé, la colle
 agit : elle consomme de la Poussière de nostalgie (`repair_pn_rate`) ; si la Poussière manque, recollage au quart de vitesse sans
@@ -328,6 +331,13 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   l'ombre de tête de la file s'efface, vient sous la lampe en grandissant, et la porte se referme aux trois quarts du chemin
   (même durée qu'avant, 0,9 × délai) ; l'âme servie s'élève vers la gauche (`DOOR_AWAY`). Mouvements réduits : posée à sa place,
   elle paraît en fondu, la porte ne bouge pas. Le fantôme rappelé du banc revient du côté, porte fermée (`bench.called`).
+  **Le dernier mot d'abord** (`Counter.parting` = `HURRY`, question de l'utilisateur du 11 déc. 2026 : la suivante entrait
+  pendant que l'âme servie parlait encore) : l'âme servie dit son dernier mot et reçoit son objet porte ouverte (l'ombre de
+  tête attend dans la file), puis s'en va, et la suivante entre d'autant plus vite (`_entry_plan`, jamais moins de
+  `ENTRY_MIN` × son trajet visible) : toujours jouable 1,2 × délai après le service. Le dernier mot s'écrit à 60 car./s, plus
+  vite s'il le faut pour être dit au plus tard (SERVE_PAUSE + `PARTING_LATE`) × délai après le service (SERVE_PAUSE × délai
+  en mouvements réduits) ; sa voix suit (`_say(…, hurried)`). `WAIT` (frappe normale : 7 à 18 % d'âmes en moins) et
+  `OVERLAP` (d'avant) restent dans le code ; mesures : `dev/porte_mesure` (variables `PORTE_VARIANTES`, `PORTE_GRAINES`).
   Dans un test qui met une âme en attente juste après `_spawn()` : `counter._tween.custom_step(60.0)` après `state = WAITING`.
 - **Colonne de droite « papier et tampons »** : le **registre agrafé** est la colonne du jeu (`Ui.papier` = "a", choisi le
   11 déc. 2026) ; "b" (fiches bristol) et "c" (formulaire à cases) restent codées, éteintes ; "" = la colonne d'avant.
@@ -427,7 +437,8 @@ Notation : n = niveau, N = nombre de niveaux possédés d'un étage, TK = Tampon
   (1 + plant_pn × plant_mult)` (plante grasse +0,1 par niveau, ×2 avec le dossier 107). Coût de colle =
   `min(fragments × (1 | 2) × repair_cost_mult, 50 % du gain)` (le gain est toujours ≥ 2× le coût). Durée =
   `max(3, 4 × fragments / ((1 + 0,35 × √niveau Atelier) × repair_speed_mult))` secondes. Fragments : 3 à 5. Net initial ≈ +12 Poussière
-  par réparation ordinaire. Stagiaire assembleur : un fragment toutes les 12 / 7 / 3,5 s ; il ne démarre que si la Poussière couvre le coût total.
+  par réparation ordinaire. Stagiaire assembleur : un fragment toutes les 12 / 7 / 3,5 s ; il ne démarre que si la Poussière couvre le coût total,
+  et l'Atelier ouvert il attend (`Game.assemble_hold`, posé par WorkshopView ; son compte reprend où il en était à la fermeture).
 - **Coût d'une compétence** : `cost_base × cost_r^niveau` (Poussière).
 - **Prestige** : `TK gagnés = floor((Éclats de la run / 1e6)^0,35 × tk_gain_mult)`. Cycle cosmique : `SE = floor(√(TK du cycle / 20))`.
 - **Amélioration typique** (par niveau) : moteur ×1,25 vitesse (n ≤ 4), tampon double ×1,06, cafetière ×0,94 délai, colle rapide −20 % de
