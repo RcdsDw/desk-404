@@ -4,6 +4,8 @@ extends RefCounted
 ## `res://art/atelier/`, mesures dans `InternRoster`, le tout produit par `dev/styles/v3_src/export_squelettes.py`),
 ## animés par le code. Un pantin = une ombre, un corps (pose « repos » ou « travail »), une tête posée sur le cou et,
 ## au travail, un bras articulé (épaule, coude) : le pinceau trempe dans le pot, se lève, bat trois fois, recommence.
+## Dix stagiaires, chacun une fois dans la rangée (`InternRoster.ROW`). En attendant, celui qui s'ennuie pique du nez
+## (son « z » monte) et la mélomane bat la mesure (une note s'envole de son casque).
 ## Rien n'est dessiné en vecteur : cinq rectangles texturés par stagiaire au plus, sans état à entretenir entre deux images.
 ## Avec « mouvement réduit » (`Access.reduced_motion`), chaque pose est fixe.
 ##
@@ -25,6 +27,9 @@ const TOP_LIMIT := 529.0     # pendant le recollage, rien ne monte plus haut : l
 const GLUE := Color("#a3a7c0")
 const KICK_DUR := 0.34       # durée du sursaut (s), suivi d'un petit tassement
 const MINI_TILT := [-5.0, 3.0, -2.0, 4.0, -3.0]   # petits crânes des lignes d'étage : chacun penche à sa façon
+const BEAT_HZ := 1.6         # la mélomane bat la mesure : temps par seconde (96 à la minute)…
+const NOTE_RATE := 0.45      # … et une note s'envole de son casque toutes les 2,2 s
+const NOTE_FROM := Vector2(20.0, -24.0)   # d'où part la note : au-dessus de l'écouteur droit, dans le repère de la tête
 
 static var _cache: Dictionary = {}   # nom de pièce -> Texture2D (ou null si l'image manque)
 
@@ -82,6 +87,13 @@ static func arm_angles(u: float) -> Vector3:
 	return Vector3(a.x, a.y, w)
 
 
+## Le balancement de la tête de celle qui écoute de la musique à l'instant `t` : x = inclinaison (radians, un côté à
+## chaque temps), y = de combien elle plonge (px à l'échelle 1, au plus bas sur le temps). Sert aussi dans le bureau.
+static func groove(t: float) -> Vector2:
+	var s := sin(t * PI * BEAT_HZ)
+	return Vector2(s * 0.07, s * s * 1.6)
+
+
 ## À appeler à chaque dessin avec le nombre de fragments en place : un fragment de plus, et la rangée sursaute.
 func watch(placed: int, t: float) -> void:
 	if _placed >= 0 and placed > _placed:
@@ -91,11 +103,12 @@ func watch(placed: int, t: float) -> void:
 
 ## La pose du stagiaire de la place `idx`, pieds en `feet`, à l'instant `t` : les matrices de ses pièces dans le repère
 ## de la vue (`shadow`, `body`, `head`, et au travail `upper`, `fore`), ses images (`parts` : [nom, matrice] dans l'ordre
-## du dessin), `z` (phase du « z » de celui qui s'ennuie, -1 sinon) et `drop` (goutte de colle : x, y, opacité).
-## `still` fige la pose (mouvement réduit).
+## du dessin), `z` (phase du « z » de celui qui s'ennuie, -1 sinon), `note` (opacité de la note de la mélomane, qui est
+## alors la dernière pièce ; -1 sinon) et `drop` (goutte de colle : x, y, opacité). `still` fige la pose (mouvement réduit).
 func pose(feet: Vector2, idx: int, mood: Mood, t: float, still: bool) -> Dictionary:
 	var me := who(idx)
 	var id: String = me["id"]
+	var music := String(me.get("quirk", "")) == "musique"
 	# ceux qui reviennent dans la rangée sont un peu plus petits que leur premier exemplaire
 	var k: float = float(me["scale"]) * SIZE * (1.0 if idx < InternRoster.INTERNS.size() else 0.95)
 	var ph := float(idx) * 1.9
@@ -107,14 +120,24 @@ func pose(feet: Vector2, idx: int, mood: Mood, t: float, still: bool) -> Diction
 	var lift := 0.0       # la tête se décolle du cou (px)
 	var arm := Vector3(InternRoster.STROKE.x, InternRoster.STROKE.y, 0.0)
 	var z := -1.0
+	var note := -1.0      # la note de la mélomane : où elle en est de son envol (0..1), -1 sinon
 	var drop := Vector3.ZERO
 	match mood:
 		Mood.WAIT:
 			if bool(me["bored"]):
 				z = 0.5
+			if music:
+				note = 0.5
 			if not still:
 				sway = sin(t * 1.3 + ph) * 0.04
-				tilt += sin(t * 0.9 + ph * 1.7) * 0.05
+				if music:
+					# elle bat la mesure : la tête penche d'un côté à chaque temps et plonge un peu
+					var g := groove(t + ph)
+					tilt += g.x
+					lift = -g.y
+					note = fposmod(t * NOTE_RATE + float(idx) * 0.37, 1.0)
+				else:
+					tilt += sin(t * 0.9 + ph * 1.7) * 0.05
 				if bool(me["bored"]):
 					# il pique du nez, lentement, puis se redresse d'un coup
 					z = fposmod(t * 0.3 + float(idx) * 0.37, 1.0)
@@ -157,8 +180,15 @@ func pose(feet: Vector2, idx: int, mood: Mood, t: float, still: bool) -> Diction
 	var body := Transform2D(sway, Vector2(k, k * stretch), 0.0, feet + Vector2(0.0, -hop))
 	var head := body * Transform2D(tilt, InternRoster.NECK + Vector2(0.0, -lift))
 	var shadow := Transform2D(0.0, Vector2(k, k) * (1.0 - hop * 0.02), 0.0, feet)
-	var out := {"who": me, "scale": k, "shadow": shadow, "body": body, "head": head, "z": z, "drop": drop}
+	var out := {"who": me, "scale": k, "shadow": shadow, "body": body, "head": head, "z": z, "note": -1.0, "drop": drop}
 	var parts: Array = [["ombre", shadow], [id + ("_travail" if mood == Mood.WORK else "_repos"), body], [id + "_tete", head]]
+	if note >= 0.0:
+		# la note monte de l'écouteur en ondulant, grandit un peu et s'efface ; en mouvement réduit, elle reste à mi-chemin
+		var from: Vector2 = head * NOTE_FROM
+		var at := from + Vector2(2.0 + 6.0 * note + sin(note * TAU) * 1.5, -3.0 - 18.0 * note)
+		var nk := k * (0.85 + 0.25 * note)
+		parts.append(["note", Transform2D(sin(note * TAU * 1.5) * 0.2, Vector2(nk, nk), 0.0, at)])
+		out["note"] = 1.0 if still else sin(note * PI)
 	if mood == Mood.WORK:
 		var upper := body * Transform2D(deg_to_rad(arm.x), InternRoster.SHOULDER)
 		var fore := upper * Transform2D(deg_to_rad(arm.y), InternRoster.ELBOW)
@@ -199,7 +229,7 @@ static func bounds(p: Dictionary, with_shadow: bool = false) -> Rect2:
 func draw(ci: CanvasItem, feet: Vector2, idx: int, mood: Mood, t: float) -> void:
 	var p := pose(feet, idx, mood, t, Access.reduced_motion)
 	for entry: Array in p["parts"]:
-		_part(ci, entry[0], entry[1])
+		_part(ci, entry[0], entry[1], float(p["note"]) if entry[0] == "note" else 1.0)
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 	var k: float = p["scale"]
 	var drop: Vector3 = p["drop"]
@@ -225,10 +255,10 @@ static func draw_mini(ci: CanvasItem, p: Vector2, rank: int = 0) -> void:
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-static func _part(ci: CanvasItem, part: String, xf: Transform2D) -> void:
+static func _part(ci: CanvasItem, part: String, xf: Transform2D, alpha: float = 1.0) -> void:
 	var tex := texture(part)
 	if tex == null:
 		return
 	var info: Dictionary = InternRoster.PARTS[part]
 	ci.draw_set_transform_matrix(xf)
-	ci.draw_texture_rect(tex, Rect2(-(info["origin"] as Vector2), info["size"]), false)
+	ci.draw_texture_rect(tex, Rect2(-(info["origin"] as Vector2), info["size"]), false, Color(1.0, 1.0, 1.0, alpha))

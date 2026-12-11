@@ -12,6 +12,8 @@ extends Control
 ##     viennent poser ou construire la marque, qui n'apparaît qu'une fois posée. Les marques à poser font la queue
 ##     (`_queue`) ; tant qu'elles attendent, leur garde-fou est retenu (`FloorMarks.hold`).
 ##   - Une seule équipe à la fois, dans toute la pièce : la suivante entre quand la précédente est sortie.
+##   - Les dix stagiaires viennent chacun leur tour (`_pick` : un sac qu'on vide, puis qu'on remplit) : on les voit tous
+##     avant d'en revoir un. La mélomane bat la mesure quand elle attend (`quirk_tilt`).
 ##   - Rien pendant un mini-jeu (`quiet`) : formulaires, fiche égarée, papillon guidé, tout écran ouvert par-dessus le
 ##     guichet (Atelier, Dossiers, Réglages…), récit d'un dossier, récapitulatif, introduction, fin du jeu. Personne
 ##     n'entre ; l'équipe déjà là laisse tout et s'en va par où elle est venue (`_dismiss`) ; une marque pas encore
@@ -78,6 +80,8 @@ static var _next_in: float = 24.0        # délai avant la prochaine petite acti
 static var _last: String = ""
 static var _tex: Dictionary = {}
 static var _rng := RandomNumberGenerator.new()
+static var _bag: Array = []              # les stagiaires pas encore venus depuis que le sac a été rempli (`_pick`)
+static var _last_who: int = -1           # le dernier venu : il ne revient pas tout de suite quand le sac se remplit
 
 var plane: String = "fond"
 var _drawn: bool = false
@@ -349,7 +353,7 @@ static func play(name: String) -> bool:
 
 ## La petite action `name`, prête à entrer ({} si elle n'existe pas ou si son plan n'est pas là).
 static func _ambient_show(name: String) -> Dictionary:
-	var who := _rng.randi() % InternRoster.INTERNS.size()
+	var who: int = _pick(1)[0]
 	var s := {}
 	match name:
 		"plante":
@@ -554,11 +558,22 @@ static func _nacelle_y(nc: Dictionary, t: float) -> float:
 	return y
 
 
+## `n` stagiaires différents (InternRoster.INTERNS), tirés d'un sac : chacun des dix vient une fois avant qu'on en revoie
+## un (on les voit vite tous), et le dernier venu ne revient pas tout de suite quand le sac se remplit.
 static func _pick(n: int) -> Array:
-	var all := range(InternRoster.INTERNS.size())
 	var out: Array = []
-	for i in n:
-		out.append(all.pop_at(_rng.randi() % all.size()))
+	while out.size() < n:
+		var free: Array = _bag.filter(func(w: int) -> bool: return not out.has(w))
+		if free.is_empty():
+			_bag = range(InternRoster.INTERNS.size())
+			var last := _last_who
+			free = _bag.filter(func(w: int) -> bool: return not out.has(w) and w != last)
+			if free.is_empty():
+				break
+		var who: int = free[_rng.randi() % free.size()]
+		_bag.erase(who)
+		out.append(who)
+		_last_who = who
 	return out
 
 
@@ -889,6 +904,7 @@ func _puppet(who: int, feet: Vector2, pose: String, u: float, d: float, prop: St
 			ar = Vector2(156.0, -8.0)
 			al = Vector2(156.0, -8.0)
 			hop = 0.8 * absf(sin(u * 5.0))
+	tilt += quirk_tilt(me, pose, u)
 	match prop:
 		"carton":
 			if pose == "reach" or pose == "cheer":
@@ -939,6 +955,14 @@ func _puppet(who: int, feet: Vector2, pose: String, u: float, d: float, prop: St
 	if prop != "" and (prop_at == "r" or prop_at == "top"):
 		_part(prop, prop_xf)
 	_effects(pose, u, d, body, prop_xf, hand_r, k)
+
+
+## Le petit geste d'un stagiaire qui attend dans le bureau (sur la nacelle, ou en tenant l'escabeau) : la mélomane bat la
+## mesure, la tête penche d'un côté à chaque temps (radians, `InternArt.groove`). 0 pour les autres, et dès qu'on travaille.
+static func quirk_tilt(me: Dictionary, pose: String, u: float) -> float:
+	if String(me.get("quirk", "")) != "musique" or (pose != "ride" and pose != "hold"):
+		return 0.0
+	return InternArt.groove(u).x
 
 
 ## Les petits effets d'une pose : poussière du marteau, du plumeau et du balai, gouttes de l'arrosoir, éclats du chiffon.

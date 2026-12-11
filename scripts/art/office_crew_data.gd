@@ -36,4 +36,9 @@ const PARTS := {
 	"eclat": {"size": Vector2(10, 12), "origin": Vector2(5, 6)},
 	"goutte": {"size": Vector2(8, 8), "origin": Vector2(4, 4)},
 	"avant_bras_nu": {"size": Vector2(12, 18), "origin": Vector2(6, 5)},
+	"torse_frileuse": {"size": Vector2(34, 34), "origin": Vector2(17, 49)},
+	"torse_doyen": {"size": Vector2(24, 30), "origin": Vector2(12, 45)},
+	"torse_jardiniere": {"size": Vector2(28, 38), "origin": Vector2(14, 50)},
+	"torse_melomane": {"size": Vector2(27, 30), "origin": Vector2(12, 45)},
+	"torse_bricoleuse": {"size": Vector2(29, 30), "origin": Vector2(14, 45)},
 }

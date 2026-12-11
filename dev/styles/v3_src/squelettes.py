@@ -28,6 +28,17 @@ SOCK = mix(INK, SHADOW, 0.4)     # orbites et creux : brun violacé, jamais noir
 RED = "#c9574b"                  # le brassard de la déléguée : la brique, un cran plus rouge
 GLUE = "#aba9c9"                 # la colle (le jeu dessine ses gouttes en #a3a7c0)
 PANEL = "#d8d5c8"                # fond de l'Atelier dans le jeu (Sketch.PAPER_DARK)
+# Les cinq derniers (11 déc. 2026) : chacun sa couleur, qu'aucun des cinq premiers ne porte.
+ROSE = "#e59ba5"                 # la frileuse : bonnet et doudoune, rose framboise à peine pastel
+TWEED = "#9a8c7c"                # le doyen : la casquette plate, tweed gris-brun
+POIL = "#d6d0c6"                 # ses sourcils et sa moustache : gris clair, un cran sous l'os pour se lire
+PAILLE = "#e6cf93"               # la jardinière : le chapeau de paille
+SAUGE = "#94b08a"                # son tablier
+TERRE = "#cc8a67"                # son pot de fleurs, en terre cuite
+CANARD = "#5d93a2"               # la mélomane : casque audio et baladeur, bleu canard
+ABRICOT = "#e3a061"              # la bricoleuse : le casque de chantier
+CUIR = "#a57650"                 # sa ceinture à outils
+STEEL = "#bdbab3"                # le métal des outils (lame, tête de marteau)
 OW = 3.8                         # cerne des grandes formes (1,9 px en jeu)
 LW = 3.2                         # cerne des os longs
 
@@ -119,6 +130,10 @@ def crane(S, yeux="ronds", bouche="sourire", rx=9.5, ry=11.5, gap=29.0, mid="", 
         elif yeux == "mi-clos":
             g += ellipse(x, ey + 2, rx, ry - 2.5, fill=SOCK) + paupiere(x, ey + 2, rx, ry - 2.5, sg, -0.4, 2.6)
             g += circle(x - rx * 0.28, ey + 5.2, rx * 0.2, fill=WHITE, opacity=".8")
+        elif yeux == "rieurs" or (yeux == "clin" and sg > 0):
+            g += rieur(x, ey, rx, ry)
+        elif yeux == "clin":
+            g += orbite(x, ey, rx, ry, sg)
     # nez : un petit cœur à l'envers
     g += path("M0 -16 Q-4.6 -10.6 -2.4 -9.6 Q-0.7 -9.1 0 -11.2 Q0.7 -9.1 2.4 -9.6 Q4.6 -10.6 0 -16 Z", fill=SOCK)
     if bouche == "sourire":
@@ -139,7 +154,27 @@ def crane(S, yeux="ronds", bouche="sourire", rx=9.5, ry=11.5, gap=29.0, mid="", 
         g += path("M-6.5 -3.6 Q0 2 6.5 -3.6", stroke=INK, sw=2.8)
         for x in (-2.2, 2.2):
             g += line(x, -2.8, x, 0.6, stroke=INK, sw=1.8)
+    elif bouche == "grand":
+        # grand sourire ouvert : la rangée de dents du haut, la langue rose au fond
+        d2 = "M-12.5 -6.5 Q0 -4.4 12.5 -6.5 Q11.4 4.6 0 5.6 Q-11.4 4.6 -12.5 -6.5 Z"
+        g += path(d2, fill=SOCK, stroke=INK, sw=2.6)
+        g += ellipse(0, 2.4, 6.2, 2.6, fill=mix(BLUSH, SOCK, 0.25))
+        g += path("M-11.4 -5.9 Q0 -4 11.4 -5.9 L10.4 -2.6 Q0 -0.8 -10.4 -2.6 Z", fill=WHITE)
+        for x in (-6.4, -2.1, 2.1, 6.4):
+            g += line(x, -5.0, x, -1.9, stroke=mix(INK, WHITE, 0.45), sw=1.4)
+    elif bouche == "grelotte":
+        # les dents qui claquent : serrées, la ligne entre les deux rangées en zigzag
+        d2 = "M-11 -6.4 Q0 -4.6 11 -6.4 Q10.6 1.4 0 2.6 Q-10.6 1.4 -11 -6.4 Z"
+        g += path(d2, fill=WHITE, stroke=INK, sw=2.6)
+        g += path("M-9.8 -2.6 L-7 -0.6 L-4.2 -3 L-1.4 -0.6 L1.4 -3 L4.2 -0.6 L7 -3 L9.8 -1", stroke=INK, sw=1.6)
     return g + front
+
+
+def rieur(x, y, rx, ry):
+    """Une orbite fermée de bonheur : l'os remonte en arc par-dessus, comme un œil qui rit."""
+    d = "M%s %s Q%s %s %s %s Q%s %s %s %s Z" % (N(x - rx), N(y + 3.2), N(x), N(y - ry * 1.15), N(x + rx), N(y + 3.2),
+                                                N(x), N(y - ry * 0.32), N(x - rx), N(y + 3.2))
+    return path(d, fill=SOCK, stroke=SOCK, sw=1.6)
 
 
 # ------------------------------------------------------------------ corps
@@ -328,6 +363,277 @@ def lunettes(gap):
     return g + path("M%s -29 Q0 -33.5 %s -29" % (N(-b0), N(b0)), stroke=col, sw=3.2)
 
 
+# ------------------------------------------------------------------ les accessoires des cinq derniers (11 déc. 2026)
+# Mêmes conventions : repère du cou pour ce qui va sur la tête, repère des pieds pour le reste ; une bande qui fait le
+# tour de la tête s'arque vers le haut au milieu (comme la visière du zélé), une couture du torse vers le bas.
+def _bande(y_bord, y_haut, x):
+    """Hauteur, à l'abscisse relative u = x / demi-largeur, d'un bord en arc (quadratique symétrique)."""
+    return y_bord + (1.0 - x * x) * 0.5 * (y_haut - y_bord)
+
+
+def bonnet(S, col=ROSE):
+    """Le bonnet à pompon de la frileuse, enfoncé jusqu'au-dessus des orbites (repère du cou) : la calotte tricotée, le
+    revers à côtes, un pompon crème ébouriffé."""
+    dome = "M-35.5 -49 C-37 -61 -22 -68.5 0 -68.5 C22 -68.5 37 -61 35.5 -49 Z"
+    knit = "".join(path("M%s -51 Q%s -60 %s -67" % (N(x), N(x * 1.03), N(x * 0.68)), stroke=shade(col, 0.3), sw=1.6, opacity=".7")
+                   for x in (-24.0, -12.0, 0.0, 12.0, 24.0))
+    g = vol(S, dome, col, sw=3.0, dx=4, dy=3.5, t=0.22, extra=knit)
+    cuff = "M-38.5 -52 Q0 -59.5 38.5 -52 L37.6 -40.6 Q0 -48 -37.6 -40.6 Z"
+    ribs = ""
+    for i in range(1, 14):
+        u = -1.0 + 2.0 * i / 14.0
+        ribs += line(u * 36.0, _bande(-52.0, -59.5, u) + 1.8, u * 35.6, _bande(-40.6, -48.0, u) - 1.4,
+                     stroke=shade(col, 0.34), sw=1.5, opacity=".75")
+    g += vol(S, cuff, tint(col, 0.12), sw=3.0, dx=3, dy=2.5, t=0.22, extra=ribs)
+    pts = []
+    for i in range(22):
+        a = 2 * math.pi * i / 22.0
+        r = 7.9 + 0.55 * math.sin(i * 2.3) + (0.35 if i % 2 == 0 else -0.35)
+        pts.append((3.0 + math.cos(a) * r, -70.5 + math.sin(a) * r * 0.94))
+    fluff = path("M-1 -73.5 Q2.5 -75.6 5.5 -73.2 M0.5 -68 Q3.5 -66.4 6.8 -68.4 M-2.6 -70.4 Q-1.6 -71.8 0 -71.2",
+                 stroke=shade(CREAM, 0.22), sw=1.3, opacity=".75")
+    g += vol(S, blob(pts), CREAM, sw=2.6, dx=2.4, dy=2.4, t=0.24, extra=fluff)
+    return g
+
+
+def doudoune(S, col=ROSE):
+    """La doudoune sans manches de la frileuse, sur les côtes : quatre boudins matelassés plus larges que la cage, le col
+    montant, la fermeture éclair."""
+    R = [(0, -88.5), (8.5, -92.5), (17.5, -88.0), (22.0, -81.5), (23.0, -76.5), (28.5, -71.5), (25.0, -66.5), (29.5, -61.5),
+         (25.8, -56.5), (29.5, -51.0), (24.5, -45.0), (0, -43.5)]
+    d = blob(R + [(-x, y) for x, y in R[-2:0:-1]])
+    seams = "".join(path("M%s %s Q0 %s %s %s" % (N(-w), N(y), N(y + 3.4), N(w), N(y)), stroke=shade(col, 0.4), sw=2.4, opacity=".95")
+                    for y, w in ((-76.5, 23.0), (-66.5, 25.0), (-56.5, 25.8)))
+    puffs = "".join(ellipse(-15.0, y, 6.0, 2.0, rot=-8, fill=WHITE, opacity=".6") for y in (-81.5, -71.5, -61.5, -51.0))
+    zip_ = line(0, -88, 0, -45.5, stroke=shade(col, 0.45), sw=2.2) + "".join(
+        line(-1.6, y, 1.6, y, stroke=shade(col, 0.45), sw=1.2) for y in range(-85, -47, 3))
+    g = vol(S, d, col, sw=OW - 0.4, dx=4, dy=3.5, t=0.24, extra=seams + puffs + zip_)
+    g += rect(-1.9, -85.5, 3.8, 7.0, r=1.4, fill=CREAM, stroke=INK, sw=1.6)            # la tirette
+    return g
+
+
+def tasse(S):
+    """La tasse de thé de la frileuse (repère : le milieu du fond), un cœur rose dessus, la vapeur qui monte."""
+    body = "M-8 -14.5 L8 -14.5 L7 -1.6 Q7 0.5 5 0.5 L-5 0.5 Q-7 0.5 -7 -1.6 Z"
+    heart = path("M0 -5 Q-4.6 -8.6 -2.4 -10.6 Q-0.8 -11.6 0 -9.6 Q0.8 -11.6 2.4 -10.6 Q4.6 -8.6 0 -5 Z", fill=ROSE)
+    g = path("M-7.5 -12 Q-13.5 -11.5 -12.6 -7 Q-12 -3.6 -6.8 -4", stroke=INK, sw=5.6) \
+        + path("M-7.5 -12 Q-13.5 -11.5 -12.6 -7 Q-12 -3.6 -6.8 -4", stroke=CREAM, sw=2.4)  # l'anse
+    g += vol(S, body, CREAM, sw=2.8, dx=3, dy=2.5, t=0.2, extra=heart)
+    g += path(ell_d(0, -14.5, 8.0, 2.4), fill=mix(WOOD, BLUSH, 0.35), stroke=INK, sw=2.2)     # le thé
+    for x, h in ((-2.8, 14.0), (3.2, 11.0)):
+        g += path("M%s -18 Q%s %s %s %s Q%s %s %s %s" % (N(x), N(x - 3.6), N(-18 - h * 0.3), N(x), N(-18 - h * 0.55),
+                                                       N(x + 3.6), N(-18 - h * 0.8), N(x), N(-18 - h)),
+                  stroke=WHITE, sw=3.0, opacity=".92")
+    return g
+
+
+def casquette(S, col=TWEED):
+    """La casquette plate du doyen (repère du cou) : la calotte souple qui avance sur le front, la courte visière, le
+    bouton ; le tweed se devine en petits chevrons."""
+    crown = "M-37 -48 C-40 -59 -26 -67.5 -2 -67.5 C22 -67.5 41 -60.5 39.5 -49.5 Q1 -56 -37 -48 Z"
+    tex = ""
+    for y in (-60.5, -55.0):
+        for x in range(-28, 32, 8):
+            tex += path("M%s %s l2.6 -2 l2.6 2" % (N(x), N(y + (x % 16) * 0.05)), stroke=shade(col, 0.3), sw=1.3, opacity=".75")
+    g = vol(S, crown, col, sw=3.0, dx=4, dy=3.5, t=0.24, extra=tex)
+    brim = "M-29 -49.5 Q0 -57 29 -49.5 Q26.5 -42.4 0 -42 Q-26.5 -42.4 -29 -49.5 Z"
+    g += path(brim, fill=shade(col, 0.3), stroke=INK, sw=2.8)
+    g += path("M-23 -48.6 Q0 -54 23 -48.6", stroke=tint(col, 0.35), sw=1.6, opacity=".7")
+    g += circle(1.0, -66.6, 2.6, fill=shade(col, 0.12), stroke=INK, sw=1.8)
+    return g
+
+
+def sourcils(gap):
+    """Les sourcils broussailleux du doyen : une touffe au-dessus de chaque orbite, le bout qui retombe vers la tempe
+    (l'air bonhomme, pas fâché : le côté du nez reste haut)."""
+    g = ""
+    for sg in (-1, 1):
+        x = sg * gap / 2.0
+        pts = [(x - sg * 7.5, -42.8), (x - sg * 1.5, -45.6), (x + sg * 6.0, -45.0), (x + sg * 11.5, -41.6), (x + sg * 14.0, -35.6),
+               (x + sg * 9.5, -38.4), (x + sg * 3.0, -40.6), (x - sg * 5.5, -40.4)]
+        g += path(blob(pts), fill=POIL, stroke=INK, sw=2.2)
+        g += path("M%s -43 Q%s -43.6 %s -40.6" % (N(x - sg * 2.0), N(x + sg * 5.0), N(x + sg * 10.5)), stroke=shade(POIL, 0.3), sw=1.2)
+    return g
+
+
+def moustache():
+    """La moustache de morse du doyen, sous le nez, qui retombe sur le sourire."""
+    R = [(0, -10.6), (5.0, -12.6), (11.0, -12.0), (16.5, -7.6), (18.4, -0.6), (14.2, -2.0), (9.8, -4.0), (5.0, -3.2), (0, -5.0)]
+    d = blob(R + [(-x, y) for x, y in R[-2:0:-1]])
+    g = path(d, fill=POIL, stroke=INK, sw=2.4)
+    for sg in (-1, 1):
+        g += path("M%s -9.4 Q%s -7.4 %s -4.0" % (N(sg * 4.0), N(sg * 8.6), N(sg * 12.5)), stroke=shade(POIL, 0.3), sw=1.3)
+    return g
+
+
+def canne(main=(27.0, -50.0), sol=(31.5, -0.5)):
+    """La canne du doyen : un bâton de bois, la crosse sous la main, l'embout de caoutchouc."""
+    o = Os(col=WOOD, ow=2.6)
+    o.dark = WOOD_D
+    o.shaft(main, sol, 4.2)
+    hook = "M%s %s Q%s %s %s %s Q%s %s %s %s" % (N(main[0]), N(main[1] + 2), N(main[0] - 0.5), N(main[1] - 8.5),
+                                                  N(main[0] - 7.5), N(main[1] - 8.0), N(main[0] - 12.0), N(main[1] - 7.5), N(main[0] - 12.5), N(main[1] - 2.5))
+    g = o.svg() + path(hook, stroke=INK, sw=4.2 + 2 * 2.6) + path(hook, stroke=WOOD_D, sw=4.2) \
+        + path(hook, stroke=tint(WOOD, 0.2), sw=1.6, transform="translate(-0.8 -0.8)")
+    g += rect(sol[0] - 3.0, sol[1] - 5.0, 6.0, 5.0, r=1.4, fill=SLATE, stroke=INK, sw=2.0)
+    return g
+
+
+def chapeau_paille(S):
+    """Le grand chapeau de paille de la jardinière (repère du cou) : le large bord souple, la calotte ronde, le ruban
+    sauge et sa marguerite."""
+    cy, rx, ry, rot_ = -50.5, 48.0, 9.5, -3.0
+    brim = ell_d(0, cy, rx, ry, rot=rot_, n=24)
+    straw = "".join(path(ell_d(0, cy, rx * k, ry * k, rot=rot_, n=24), stroke=shade(PAILLE, 0.3), sw=1.2, opacity=".55") for k in (0.82, 0.66))
+    g = vol(S, brim, shade(PAILLE, 0.06), sw=3.0, dx=0, dy=-2.5, t=0.22, extra=straw)
+    crown = "M-30.5 -52 C-32 -62 -19 -70 0 -70 C19 -70 32 -62 30.5 -52 Z"
+    weave = "".join(path("M-30 %s Q0 %s 30 %s" % (N(y), N(y + 2.6), N(y)), stroke=shade(PAILLE, 0.28), sw=1.2, opacity=".6") for y in (-63.0, -58.0))
+    g += vol(S, crown, PAILLE, sw=3.0, dx=4, dy=3.5, t=0.2, extra=weave)
+    band = "M-31 -57 Q0 -61.5 31 -57 L30.8 -51.5 Q0 -56 -30.8 -51.5 Z"
+    g += vol(S, band, SAUGE, sw=2.6, dx=2, dy=2, t=0.2)
+    front = brim_front(0, cy, rx, ry, rot_, irx=31.0, iry=4.2)
+    g += vol(S, front, PAILLE, sw=3.0, dx=2, dy=-2, t=0.15,
+             extra="".join(path("M%s %s l%s 4.5" % (N(x), N(cy + 2.5 - abs(x) * 0.02), N(x * 0.05)), stroke=shade(PAILLE, 0.3), sw=1.1, opacity=".55")
+                           for x in range(-40, 44, 7)))
+    return g + daisy(-21.5, -55.0, 6.4)
+
+
+def tablier(S, col=SAUGE):
+    """Le tablier de la jardinière : la bavette sur les côtes, la jupe jusqu'au-dessus des genoux, une poche d'où dépasse
+    un sachet de graines, les liens noués à la taille."""
+    bib = "M-11.5 -87 L11.5 -87 L13.8 -60 L-13.8 -60 Z"
+    skirt = "M-15.5 -62 L15.5 -62 Q21 -47 24 -30.5 Q0 -27 -24 -30.5 Q-21 -47 -15.5 -62 Z"
+    stitch = dict(stroke=CREAM, sw=1.3, opacity=".8", stroke_dasharray="2.4 2.2")
+    g = path("M-10 -86 L-6 -95 M10 -86 L6 -95", stroke=INK, sw=4.6) + path("M-10 -86 L-6 -95 M10 -86 L6 -95", stroke=col, sw=2.0)
+    g += vol(S, skirt, col, sw=OW - 0.6, dx=3.5, dy=3, t=0.24,
+             extra=path("M-21 -32.5 Q0 -29.4 21 -32.5", **stitch))
+    g += vol(S, bib, col, sw=OW - 0.6, dx=3, dy=2.5, t=0.22, extra=path("M-9.4 -84.6 L9.4 -84.6", **stitch))
+    g += path("M-15.5 -61 Q0 -58 15.5 -61", stroke=shade(col, 0.35), sw=2.2)                 # la taille
+    for sg in (-1, 1):                                                                         # les liens
+        g += path("M%s -61 q%s -4 %s 0.6 q%s 4.4 %s 2" % (N(sg * 15), N(sg * 4), N(sg * 6.5), N(-sg * 2), N(-sg * 5.5)), stroke=INK, sw=4.0)
+        g += path("M%s -61 q%s -4 %s 0.6 q%s 4.4 %s 2" % (N(sg * 15), N(sg * 4), N(sg * 6.5), N(-sg * 2), N(-sg * 5.5)), stroke=col, sw=1.8)
+    g += rect(-3.5, -56.5, 8.5, 9.5, r=1.2, fill=CREAM, stroke=INK, sw=1.8, transform="rotate(-8 0 -52)")    # le sachet
+    g += circle(0.8, -53.0, 2.2, fill=OCRE, transform="rotate(-8 0 -52)")
+    g += vol(S, rr_d(-10.5, -51.0, 21.0, 12.5, 2.4), shade(col, 0.08), sw=2.4, dx=2, dy=1.6, t=0.2,
+             extra=path("M-8.6 -49.2 L8.6 -49.2", **stitch))
+    return g
+
+
+def pot_fleur(S):
+    """Le petit pot de la jardinière (repère : le milieu du fond) : la terre cuite, le rebord, une pousse à deux feuilles."""
+    g = path("M0 -13 Q-0.6 -19 1.5 -25", stroke=INK, sw=4.6) + path("M0 -13 Q-0.6 -19 1.5 -25", stroke=GREEN, sw=2.2)
+    g += leaf(1.5, -25.0, 11.0, 6.4, rot=-128.0, col=GREEN, sw=2.0) + leaf(1.5, -25.0, 10.0, 6.0, rot=-40.0, col=GREEN, sw=2.0)
+    g += vol(S, "M-7.4 -11 L7.4 -11 L5.6 0 L-5.6 0 Z", TERRE, sw=2.6, dx=2.5, dy=2, t=0.24)
+    g += vol(S, rr_d(-9.0, -14.6, 18.0, 4.8, 1.6), tint(TERRE, 0.1), sw=2.4, dx=2, dy=1.5, t=0.22)
+    return g
+
+
+def arrosoir(S, col=TEAL):
+    """Le petit arrosoir de la jardinière (repère : le poing, sur l'anse du dessus) : la panse pend dessous, le bec part
+    vers la droite et finit par sa pomme. Le bleu-vert de l'arrosoir du bureau."""
+    da = "M-7.4 10 C-7.4 -2.8 7.4 -2.8 7.4 10"
+    g = tube(da, 3.0, shade(col, 0.20), ow=2.6)
+    g += path(da, stroke=tint(col, 0.25), sw=1.2, transform="translate(-0.6 -0.6)")
+    p0, tip = (6.5, 24.5), (21.0, 8.5)                  # le bec : de la panse à la pomme
+    ux, uy = tip[0] - p0[0], tip[1] - p0[1]
+    ln = math.hypot(ux, uy)
+    ux, uy = ux / ln, uy / ln
+    nx, ny = -uy, ux
+    p1 = (tip[0] - ux * 5.0, tip[1] - uy * 5.0)
+    c = (tip[0] - ux * 1.4, tip[1] - uy * 1.4)
+    bec = [(p0[0] + nx * 3.4, p0[1] + ny * 3.4), (p1[0] + nx * 1.9, p1[1] + ny * 1.9),
+           (p1[0] - nx * 1.9, p1[1] - ny * 1.9), (p0[0] - nx * 3.4, p0[1] - ny * 3.4)]
+    g += vol(S, poly(bec), col, sw=2.8, dx=1.5, dy=1.5, t=0.26, soft=False)
+    cone = [(p1[0] + nx * 1.9, p1[1] + ny * 1.9), (c[0] + nx * 4.6, c[1] + ny * 4.6),
+            (c[0] - nx * 4.6, c[1] - ny * 4.6), (p1[0] - nx * 1.9, p1[1] - ny * 1.9)]
+    g += path(poly(cone), fill=shade(col, 0.26), stroke=INK, sw=2.6)
+    g += ellipse(c[0], c[1], 1.9, 4.6, rot=math.degrees(math.atan2(uy, ux)), fill=tint(col, 0.5), stroke=INK, sw=2.2)
+    d = "M-11 9 L11 9 L10 26.2 Q10 28.6 7.6 28.6 L-7.6 28.6 Q-10 28.6 -10 26.2 Z"     # la panse
+    ex = rect(-12, 21.0, 24, 2.8, fill=tint(col, 0.32), opacity=".85")
+    ex += ellipse(-6.2, 15.4, 1.5, 3.8, rot=6, fill=WHITE, opacity=".5")
+    g += vol(S, d, col, sw=3.0, dx=3.6, dy=2.8, t=0.26, extra=ex)
+    g += path(ell_d(0, 8.8, 11.4, 2.7), fill=tint(BLUE, 0.30), stroke=INK, sw=2.6)   # l'ouverture : on voit l'eau
+    g += path("M-6 8 Q0 6.4 6 8", stroke=WHITE, sw=1.3, opacity=".8")
+    return g
+
+
+def casque_audio(S, col=CANARD):
+    """Le casque audio de la mélomane (repère du cou) : l'arceau par-dessus le crâne, deux gros écouteurs sur les tempes
+    (il n'y a pas d'oreilles : ils tiennent quand même), les coussinets crème."""
+    band = "M-35.5 -33 C-38.5 -51 -23 -64.5 0 -64.5 C23 -64.5 38.5 -51 35.5 -33"
+    g = tube(band, 5.6, col, ow=2.8) + path("M-27 -52 Q-16 -61.5 0 -62", stroke=tint(col, 0.4), sw=1.8, opacity=".85")
+    for sg in (-1, 1):
+        x = sg * 39.5
+        g += ellipse(sg * 34.0, -27.0, 4.6, 11.0, fill=CREAM, stroke=INK, sw=2.6)
+        g += rect(x - 2.6, -42.0, 5.2, 7.0, r=1.4, fill=shade(col, 0.2), stroke=INK, sw=2.0)
+        g += vol(S, ell_d(x, -27.0, 8.4, 12.6), col, sw=3.0, dx=sg * 2.5 + 1.0, dy=2.5, t=0.26,
+                 extra=ellipse(x + sg * 1.2, -27.0, 4.2, 7.4, fill=tint(col, 0.25), opacity=".8"))
+    return g
+
+
+def baladeur(S, col=CANARD):
+    """Le baladeur accroché au bassin, sur la hanche droite de l'image, sa cassette, et le fil en tire-bouchon qui monte
+    vers le casque."""
+    a, b = (15.5, -61.0), (4.0, -86.0)
+    L = math.hypot(b[0] - a[0], b[1] - a[1])
+    tx, ty = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+    nx, ny = -ty, tx
+    pts = []
+    for i in range(73):
+        s = i / 72.0
+        th = 2 * math.pi * 6.0 * s
+        r = 2.6 * min(1.0, s * 6.0, (1.0 - s) * 6.0)
+        pts.append((a[0] + tx * L * s + tx * r * math.cos(th) + nx * r * math.sin(th),
+                    a[1] + ty * L * s + ty * r * math.cos(th) + ny * r * math.sin(th)))
+    cord = "M" + " L".join(pt(p) for p in pts)
+    g = path(cord, stroke=INK, sw=3.6) + path(cord, stroke=shade(col, 0.15), sw=1.6)
+    # la fenêtre de la cassette : la bande brune tendue entre deux petites bobines (pas deux gros yeux : on y verrait un visage)
+    win = rr_d(11.4, -57.0, 12.2, 8.0, 1.6)
+    tape = rect(12.6, -53.8, 9.8, 2.2, fill=mix(WOOD_D, INK, 0.35)) + circle(14.4, -52.7, 1.1, fill=CREAM, stroke=INK, sw=1.0) \
+        + circle(20.6, -52.7, 1.1, fill=CREAM, stroke=INK, sw=1.0)
+    g += vol(S, rr_d(9.5, -60.5, 16.0, 19.5, 3.2), col, sw=2.8, dx=2.5, dy=2, t=0.24,
+             extra=path(win, fill=CREAM) + tape + line(12.5, -46.0, 22.5, -46.0, stroke=tint(col, 0.4), sw=1.6))
+    g += rect(12.0, -63.0, 4.4, 3.0, r=0.8, fill=OCRE, stroke=INK, sw=1.4) + rect(18.0, -63.0, 4.4, 3.0, r=0.8, fill=ROSE, stroke=INK, sw=1.4)
+    return g
+
+
+def casque_chantier(S, col=ABRICOT):
+    """Le casque de chantier de la bricoleuse (repère du cou) : la coque bombée, l'arête du milieu, le rebord et la courte
+    visière au-dessus des orbites."""
+    shell = "M-35.5 -47 C-37.5 -60 -22 -68.5 0 -68.5 C22 -68.5 37.5 -60 35.5 -47 Q0 -54 -35.5 -47 Z"
+    ridge = "M-5.4 -50.5 Q-5.8 -61 -3.2 -68 L3.2 -68 Q5.8 -61 5.4 -50.5 Z"
+    g = vol(S, shell, col, sw=3.0, dx=4.5, dy=4, t=0.24,
+            extra=path(ridge, fill=tint(col, 0.22)) + path("M-5.4 -50.5 Q-5.8 -61 -3.2 -68 M5.4 -50.5 Q5.8 -61 3.2 -68",
+                                                          stroke=shade(col, 0.3), sw=1.5))
+    g += gloss(-19.0, -60.0, 3.6, 7.0, rot=38, op=0.7)
+    rim = "M-39 -48.5 Q0 -56.5 39 -48.5 Q40 -44.6 36.6 -43.6 Q0 -51.5 -36.6 -43.6 Q-40 -44.6 -39 -48.5 Z"
+    g += path(rim, fill=shade(col, 0.12), stroke=INK, sw=2.6)
+    peak = "M-22 -50.8 Q0 -56.6 22 -50.8 Q19.5 -43.4 0 -42.4 Q-19.5 -43.4 -22 -50.8 Z"
+    g += path(peak, fill=shade(col, 0.2), stroke=INK, sw=2.6) + path("M-17 -50.2 Q0 -54.6 17 -50.2", stroke=tint(col, 0.35), sw=1.5, opacity=".75")
+    return g
+
+
+def ceinture_outils(S):
+    """La ceinture à outils de la bricoleuse, sur le bassin : la courroie, sa boucle, deux poches ; le manche d'un
+    marteau et un tournevis dépassent."""
+    g = ""
+    # ce qui dépasse des poches (derrière elles)
+    g += rect(15.4, -64.0, 4.2, 18.0, r=1.6, fill=WOOD, stroke=INK, sw=2.0, transform="rotate(10 17.5 -50)")      # le manche
+    g += rect(12.0, -67.6, 11.0, 5.2, r=1.2, fill=STEEL, stroke=INK, sw=2.0, transform="rotate(10 17.5 -50)")     # sa tête
+    g += rect(-19.6, -61.0, 3.6, 11.0, r=1.4, fill=ROSE, stroke=INK, sw=1.8, transform="rotate(-12 -17.8 -50)")    # le tournevis
+    g += line(-17.8, -61.5, -18.6, -66.5, stroke=INK, sw=3.4, transform="rotate(-12 -17.8 -50)")
+    g += line(-17.8, -61.5, -18.6, -66.5, stroke=STEEL, sw=1.6, transform="rotate(-12 -17.8 -50)")
+    strap = "M-21.5 -52.5 Q0 -49 21.5 -52.5 L21.5 -46 Q0 -42.6 -21.5 -46 Z"
+    g += vol(S, strap, CUIR, sw=2.6, dx=2, dy=1.5, t=0.22,
+             extra=path("M-19.5 -49.6 Q0 -46.2 19.5 -49.6", stroke=tint(CUIR, 0.35), sw=1.2, opacity=".8", stroke_dasharray="2.4 2.2"))
+    g += rect(-3.4, -48.8, 6.8, 6.0, r=1.2, fill=OCRE, stroke=INK, sw=1.8)                        # la boucle
+    for sg in (-1, 1):
+        d = rr_d(sg * 17.5 - 7.0, -50.0, 14.0, 14.5, 2.6)
+        g += vol(S, d, shade(CUIR, 0.06), sw=2.6, dx=sg * 1.5 + 1.0, dy=1.5, t=0.24,
+                 extra=path("M%s -46.4 L%s -46.4" % (N(sg * 17.5 - 5.0), N(sg * 17.5 + 5.0)), stroke=tint(CUIR, 0.3), sw=1.4))
+    return g
+
+
 # ------------------------------------------------------------------ pièces communes
 def p_ombre(S=None):
     return ellipse(3.0, 0.5, 25.0, 5.6, fill=SHADOW, opacity=".30", filter="url(#soft3)")
@@ -381,6 +687,15 @@ def bout_du_pinceau(a1, a2):
     return pol(pol(pol(EPAULE, a1, L1), a1 + a2, L2), a1 + a2 + BETA, LB)
 
 
+def p_note(S=None):
+    """La note qui s'envole du casque de la mélomane quand elle attend (le pendant du « z » du rêveur) ; son repère : le
+    milieu de la tête de la note."""
+    stem = line(2.4, -1.4, 2.4, -19.0, stroke=INK, sw=2.6)
+    flag = path("M2.4 -19.4 Q9.4 -17.2 9.6 -9.4 Q7.6 -13.2 2.4 -13.6 Z", fill=INK, stroke=INK, sw=1.4)
+    return stem + flag + ellipse(-2.4, 0.0, 5.6, 4.2, rot=-22, fill=CANARD, stroke=INK, sw=2.4) \
+        + ellipse(-3.8, -1.0, 1.8, 1.0, rot=-22, fill=WHITE, opacity=".8")
+
+
 def p_mini(S):
     """Le petit crâne des lignes d'étage (un par niveau) : 40 unités de large, pensé pour 17 px en jeu."""
     R = [(0, -21), (11.5, -19.5), (18.5, -10), (18, 1.5), (12, 8), (10.5, 14.5), (5.5, 17.5), (0, 18)]
@@ -395,8 +710,10 @@ def p_mini(S):
 
 
 # ------------------------------------------------------------------ les cinq stagiaires
-def perso(ident, name, detail, corps, tete, tilt=0.0, echelle=1.0, ennui=False, cou=COU):
-    return dict(id=ident, name=name, detail=detail, corps=corps, tete=tete, tilt=tilt, echelle=echelle, ennui=ennui, cou=cou)
+def perso(ident, name, detail, corps, tete, tilt=0.0, echelle=1.0, ennui=False, cou=COU, manie=""):
+    """manie : un petit geste que le jeu ajoute à l'attente (« musique » : la tête bat la mesure, une note s'envole)."""
+    return dict(id=ident, name=name, detail=detail, corps=corps, tete=tete, tilt=tilt, echelle=echelle, ennui=ennui, cou=cou,
+                manie=manie)
 
 
 def bras_pot(o, ep=1.0):
@@ -497,6 +814,133 @@ def s_binocle(S, pose="repos"):
     return perso("binocle", "Le binoclard", "tête en œuf, lunettes rondes, pull moutarde", corps, tete, echelle=0.93)
 
 
+# Les cinq derniers (11 déc. 2026 : « rajoutes-en 5 autres qu'on en ait 10 différents »). Même règle que les cinq
+# premiers : une carrure, une posture, une couleur qu'aucun autre ne porte, une pièce sur la tête (elle reste au travail)
+# et une sur le corps (elle reste dans le bureau).
+#   la frileuse   petite et toute ronde ; bonnet à pompon et doudoune sans manches roses ; une tasse de thé, genoux serrés
+#   le doyen      tassé, jambes arquées ; casquette plate en tweed, sourcils et moustache blancs, nœud papillon ; une canne
+#   la jardinière grand chapeau de paille à marguerite, tablier sauge ; une pousse en pot levée à côté de la joue
+#   la mélomane   longue et fine ; casque audio et baladeur bleu canard ; la main sur l'écouteur, les yeux fermés, le pied
+#                 qui bat la mesure
+#   la bricoleuse solide ; casque de chantier abricot, ceinture à outils ; bras croisés, clin d'œil
+ENFONCE = 3.5    # le doyen rentre la tête dans les épaules : son crâne est dessiné plus bas sur le cou
+
+
+def noeud_pap():
+    """Le nœud papillon du doyen, ardoise, juste sous la mâchoire (rentrée dans les épaules)."""
+    return bow(0.0, -72.0, 0.42, SLATE, sw=2.2)
+
+
+def claque(x, y):
+    """Un claquement de doigts : trois petits traits qui partent de la main."""
+    g = ""
+    for a in (-75.0, -35.0, 5.0):
+        r = math.radians(a)
+        g += line(x + math.cos(r) * 8.0, y + math.sin(r) * 8.0, x + math.cos(r) * 12.5, y + math.sin(r) * 12.5, stroke=INK, sw=2.0)
+    return g
+
+
+def jambes_tape(ecart=1.0, ep=1.0):
+    """Les jambes de la mélomane : la gauche de l'image bien plantée, la droite qui bat la mesure (genou en dehors,
+    talon levé, la pointe au sol)."""
+    o = Os()
+    hip, knee, ankle = (-7.4, -38.5), (-8.6 * ecart, -24.5), (-9.4 * ecart, -9.5)
+    o.shaft(hip, knee, 6.2 * ep).shaft(knee, ankle, 6.2 * ep).knob(knee, 4.3 * ep)
+    o.oval((-(12.6 * ecart + 0.6), -5.2), 8.8, 5.0, rot=-4)
+    hip, knee, ankle = (7.4, -38.5), (12.8, -25.5), (12.0, -12.5)
+    o.shaft(hip, knee, 6.2 * ep).shaft(knee, ankle, 6.2 * ep).knob(knee, 4.3 * ep)
+    o.oval((16.4, -6.6), 8.6, 4.8, rot=24)
+    return o.svg()
+
+
+def s_frileuse(S, pose="repos"):
+    """La frileuse : petite et toute ronde dans sa doudoune sans manches, le bonnet à pompon enfoncé jusqu'aux orbites,
+    les dents qui claquent. Au repos, elle se réchauffe les phalanges sur une tasse de thé, genoux serrés."""
+    o = Os()
+    if pose == "travail":
+        bras_pot(o, 0.95)
+        devant = o.svg() + pot_en_main(S)
+    else:
+        bras((-20, -77), (-25.0, -63.0), (-10.5, -56.5), o, ep=0.95)
+        bras((20, -77), (25.0, -63.0), (10.5, -56.5), o, ep=0.95)
+        devant = at(tasse(S), 0.0, -50.0) + o.svg()
+    corps = jambes(0.86, ep=0.95, genou=-2.6, pied=10) + bassin(S) + cage(S) + doudoune(S) + devant
+    tete = crane(S, "ronds", "grelotte", front=bonnet(S))
+    return perso("frileuse", "La frileuse", "bonnet à pompon, doudoune rose, tasse de thé", corps, tete, tilt=-4.0, echelle=0.88)
+
+
+def s_doyen(S, pose="repos"):
+    """Le doyen : stagiaire depuis toujours. Casquette plate, sourcils et moustache de morse tout blancs, nœud papillon,
+    jambes arquées. Au repos, une main sur sa canne, l'autre dans le creux du dos."""
+    o = Os()
+    back = ""
+    if pose == "travail":
+        bras_pot(o, 0.92)
+        devant = o.svg() + pot_en_main(S)
+    else:
+        b = Os()
+        bras((-20, -77), (-27.0, -64.0), (-13.0, -52.0), b, main=False, ep=0.92)
+        back = b.svg()
+        bras((20, -77), (28.5, -63.0), (27.0, -50.0), o, ep=0.92)
+        devant = canne() + o.svg()
+    corps = jambes(1.0, ep=0.92, genou=2.6) + bassin(S) + back + cage(S) + noeud_pap() + devant
+    face = sourcils(30.0) + moustache() + at(casquette(S), 0.0, -3.5)
+    tete = at(crane(S, "ronds", "sourire", rx=8.4, ry=10.0, gap=30.0, front=face), 0.0, ENFONCE)
+    return perso("doyen", "Le doyen", "casquette plate, moustache blanche, canne", corps, tete, tilt=5.0, echelle=0.88)
+
+
+def s_jardiniere(S, pose="repos"):
+    """La jardinière : grand chapeau de paille à marguerite, tablier sauge, grand sourire. Au repos, elle montre sa pousse
+    dans un petit pot, levée à côté de la joue, l'arrosoir pendu à l'autre main."""
+    o = Os()
+    if pose == "travail":
+        bras_pot(o)
+        devant = o.svg() + pot_en_main(S)
+    else:
+        bras((-20, -77), (-33.0, -67.0), (-44.0, -74.0), o)
+        bras((20, -77), (25.5, -61.0), (27.5, -45.5), o)
+        devant = at(arrosoir(S), 27.5, -45.5) + o.svg() + at(pot_fleur(S), -44.5, -78.5)
+    corps = jambes(1.0) + bassin(S) + cage(S) + tablier(S) + devant
+    tete = crane(S, "ronds", "grand", front=chapeau_paille(S))
+    return perso("jardiniere", "La jardinière", "chapeau de paille, tablier sauge, pousse et arrosoir", corps, tete, tilt=-3.0, echelle=0.92)
+
+
+def s_melomane(S, pose="repos"):
+    """La mélomane : longue et fine, grand casque audio bleu canard, baladeur à la hanche, les yeux fermés de bonheur.
+    Au repos, une main sur l'écouteur, l'autre qui claque des doigts, un pied qui bat la mesure."""
+    o = Os()
+    if pose == "travail":
+        bras_pot(o, 0.88)
+        devant = o.svg() + pot_en_main(S)
+        legs = jambes(0.92, ep=0.88)
+    else:
+        bras((-20, -77), (-36.0, -87.0), (-47.0, -103.0), o, ep=0.88)
+        bras((20, -77), (29.5, -63.0), (31.0, -48.5), o, ep=0.88)
+        devant = o.svg() + claque(31.0, -48.5)
+        legs = jambes_tape(0.92, ep=0.88)
+    corps = legs + bassin(S) + cage(S) + baladeur(S) + devant
+    tete = crane(S, "rieurs", "sourire", front=casque_audio(S))
+    return perso("melomane", "La mélomane", "casque audio, baladeur, le pied qui bat", corps, tete, tilt=-6.0, echelle=0.94,
+                 manie="musique")
+
+
+def s_bricoleuse(S, pose="repos"):
+    """La bricoleuse : solide, casque de chantier abricot, ceinture à outils. Au repos, les bras croisés et un clin
+    d'œil : elle a ce qu'il faut."""
+    o = Os()
+    if pose == "travail":
+        bras_pot(o, 1.05)
+        devant = o.svg() + pot_en_main(S)
+    else:
+        b = Os()
+        bras((-20, -77), (-24.5, -61.5), (10.5, -66.5), b, ep=1.05)
+        bras((20, -77), (24.5, -62.5), (-11.0, -69.0), o, ep=1.05)
+        devant = b.svg() + o.svg()
+    corps = jambes(1.12, ep=1.05) + bassin(S, 1.05) + cage(S, large=1.04) + ceinture_outils(S) + devant
+    tete = crane(S, "clin", "dents", front=casque_chantier(S))
+    return perso("bricoleuse", "La bricoleuse", "casque de chantier, ceinture à outils, bras croisés", corps, tete, tilt=-3.0, echelle=0.94)
+
+
 def torse(S, ident):
     """Le tronc d'un stagiaire et ce qu'il porte, sans bras ni jambes : pour les stagiaires du bureau (export_bureau.py),
     qui marchent avec des bras et des jambes communs. Mêmes pièces, mêmes proportions que dans l'Atelier."""
@@ -504,13 +948,20 @@ def torse(S, ident):
             "deleguee": lambda: bassin(S, 1.14) + cage(S, large=1.1),
             "reveur": lambda: echarpe_dos() + bassin(S) + cage(S) + echarpe(S),
             "nouveau": lambda: bassin(S) + cage(S) + besace(S) + badge(),
-            "binocle": lambda: bassin(S) + cage(S) + gilet(S)}[ident]()
+            "binocle": lambda: bassin(S) + cage(S) + gilet(S),
+            "frileuse": lambda: bassin(S) + cage(S) + doudoune(S),
+            "doyen": lambda: bassin(S) + cage(S) + noeud_pap(),
+            "jardiniere": lambda: bassin(S) + cage(S) + tablier(S),
+            "melomane": lambda: bassin(S) + cage(S) + baladeur(S),
+            "bricoleuse": lambda: bassin(S, 1.05) + cage(S, large=1.04) + ceinture_outils(S)}[ident]()
 
 
-STAGIAIRES = [s_zele, s_deleguee, s_reveur, s_nouveau, s_binocle]
-# Qui occupe chaque place de la rangée (une par niveau de l'Atelier, huit au plus). La déléguée n'y est qu'une fois : il n'y a
-# qu'une déléguée. Les autres reviennent, jamais côte à côte.
-RANGEE = [0, 1, 2, 3, 4, 0, 3, 2]
+# Les cinq premiers d'abord : leurs images gardent leur rang (et donc la graine de leur grain de papier) à l'export.
+STAGIAIRES = [s_zele, s_deleguee, s_reveur, s_nouveau, s_binocle, s_frileuse, s_doyen, s_jardiniere, s_melomane, s_bricoleuse]
+# Qui occupe chaque place de la rangée (une par niveau de l'Atelier, dix au plus) : les dix, chacun une fois. Un ancien,
+# un nouveau, et ainsi de suite (dès le deuxième niveau, on en voit un nouveau) ; deux voisins n'ont jamais la même
+# couleur dominante.
+RANGEE = [0, 6, 1, 7, 2, 9, 3, 8, 4, 5]
 
 
 def montage(S, f, pose="repos", angles=None, ombre=True, tilt=None, s=1.0):
@@ -542,29 +993,31 @@ def bande(S, x, y, w, h, floor_h=40, col=PANEL):
 def planche():
     muted = mix(INK, PAPER, 0.3)
     W = 1860
-    S = Svg(W, 1500)
-    header(S, "Les stagiaires squelettes", "Cinq pantins de papier pour l'Atelier, un par niveau. Mêmes gestes que les âmes : un aplat, une ombre à droite, un cerne brun, un reflet.")
-    # 1. au repos, en grand
+    S = Svg(W, 2400)
+    header(S, "Les stagiaires squelettes", "Dix pantins de papier pour l'Atelier, un par niveau. Mêmes gestes que les âmes : un aplat, une ombre à droite, un cerne brun, un reflet.")
+    # 1. au repos, en grand : les cinq premiers, puis les cinq derniers
     cw = (W - 120) / 5.0
-    gy = bande(S, 60, 150, W - 120, 396)
+    for b, (y1, titre) in enumerate(((150, "au repos : les cinq premiers"), (636, "au repos : les cinq derniers"))):
+        gy = bande(S, 60, y1, W - 120, 396)
+        for i, f in enumerate(STAGIAIRES[b * 5:b * 5 + 5]):
+            cx = 60 + cw * i + cw / 2.0
+            g, p = montage(S, f, "repos")
+            S.add(at(g, cx, gy, 2.2))
+            S.add(text(cx, y1 + 396 + 34, p["name"], 27, "Patrick Hand", anchor="middle"))
+            S.add(text(cx, y1 + 396 + 58, p["detail"], 21, "Caveat", fill=muted, anchor="middle"))
+        S.add(text(78, y1 + 32, titre, 22, "Special Elite", fill=mix(INK, PANEL, 0.4)))
+    # 2. au travail : le pinceau trempe, puis se lève (les dix, dans le même ordre)
+    y2 = 1136
+    gy = bande(S, 60, y2, W - 120, 300)
+    cw2 = (W - 120) / 10.0
     for i, f in enumerate(STAGIAIRES):
-        cx = 60 + cw * i + cw / 2.0
-        g, p = montage(S, f, "repos")
-        S.add(at(g, cx, gy, 2.2))
-        S.add(text(cx, 150 + 396 + 34, p["name"], 27, "Patrick Hand", anchor="middle"))
-        S.add(text(cx, 150 + 396 + 58, p["detail"], 21, "Caveat", fill=muted, anchor="middle"))
-    S.add(text(78, 182, "au repos", 22, "Special Elite", fill=mix(INK, PANEL, 0.4)))
-    # 2. au travail : le pinceau trempe, puis se lève
-    y2 = 650
-    gy = bande(S, 60, y2, W - 120, 330)
-    for i, f in enumerate(STAGIAIRES):
-        cx = 60 + cw * i + cw / 2.0
+        cx = 60 + cw2 * i + cw2 / 2.0
         g, _ = montage(S, f, "travail", TREMPE if i % 2 == 0 else GESTE, tilt=-6.0 if i % 2 == 0 else 5.0)
-        S.add(at(g, cx, gy, 1.8))
+        S.add(at(g, cx, gy, 1.3))
     S.add(text(78, y2 + 32, "au travail : le pinceau trempe dans le pot, se lève, bat trois fois, et recommence", 22, "Special Elite",
                fill=mix(INK, PANEL, 0.4)))
     # 3. les pièces du pantin
-    y3 = 1016
+    y3 = 1462
     S.add(text(60, y3 + 26, "Les pièces du pantin", 30, "Special Elite"))
     px, py, k = 60, y3 + 50, 1.7
     S.add(rect(px, py, 830, 250, r=18, fill=PANEL, stroke=INK, sw=3))
@@ -586,16 +1039,26 @@ def planche():
     for i in range(5):
         S.add(at(p_mini(S), mx + 70 + i * 40, py + 184, 0.85, rot=(-5, 3, -2, 4, -3)[i]))
     S.add(text(mx + 150, py + 236, "le crâne des lignes d'étage", 21, "Patrick Hand", fill=muted, anchor="middle"))
-    # 5. la rangée, à la taille du jeu (× 2 sur la planche)
-    rx0, rw = 1280, 520
-    S.add(rect(rx0, py, rw, 250, r=18, fill=PANEL, stroke=INK, sw=3))
-    for i, who in enumerate(RANGEE[:5]):
-        g, _ = montage(S, STAGIAIRES[who], "repos" if i < 3 else "travail", GESTE)
-        S.add(at(g, rx0 + 62 + i * 99, py + 196, 1.0))
-    S.add(text(rx0 + rw / 2.0, py + 236, "la rangée, comme dans l'Atelier", 21, "Patrick Hand", fill=muted, anchor="middle"))
+    # 5. la note de la mélomane
+    nx = 1280
+    S.add(rect(nx, py, 520, 250, r=18, fill=PANEL, stroke=INK, sw=3))
+    g, _ = montage(S, s_melomane, "repos")
+    S.add(at(g, nx + 150, py + 212, 1.3))
+    for i, (dx, dy, a, k2) in enumerate(((250, 150, -8, 2.2), (320, 104, 6, 2.0), (390, 64, -4, 1.7))):
+        S.add(at(p_note(S), nx + dx, py + dy, k2, rot=a))
+    S.add(text(nx + 260, py + 236, "la mélomane bat la mesure ; une note s'envole", 21, "Patrick Hand", fill=muted, anchor="middle"))
+    # 6. la rangée de dix, à la taille du jeu (× 2 sur la planche : 70 px entre deux places)
+    ry = py + 250 + 30
+    S.add(rect(60, ry, W - 120, 250, r=18, fill=PANEL, stroke=INK, sw=3))
+    n = len(RANGEE)
+    for i, who in enumerate(RANGEE):
+        g, _ = montage(S, STAGIAIRES[who], "repos" if i % 3 else "travail", GESTE)
+        S.add(at(g, W / 2.0 + (i - (n - 1) / 2.0) * 140, ry + 196, 0.97))
+    S.add(text(W / 2.0, ry + 236, "la rangée, comme dans l'Atelier : un ancien, un nouveau, et ainsi de suite", 21, "Patrick Hand",
+               fill=muted, anchor="middle"))
     # légende
-    y4 = py + 250 + 44
-    notes = ["La déléguée syndicale porte son brassard rouge sur l'humérus. Elle n'apparaît qu'une fois dans la rangée.",
+    y4 = ry + 250 + 44
+    notes = ["La déléguée syndicale porte son brassard rouge sur l'humérus. Chacun n'apparaît qu'une fois dans la rangée.",
              "Le jeu anime les pièces : le corps se balance autour des pieds, la tête penche autour du cou, le bras pivote à l'épaule puis au coude.",
              "Avec « mouvement réduit », chacun garde une pose fixe."]
     for i, ln in enumerate(notes):
@@ -606,20 +1069,23 @@ def planche():
 
 
 def essai():
-    """Contrôle rapide : les cinq au repos, puis au travail dans les deux positions du bras, sur le fond de l'Atelier."""
+    """Contrôle rapide : tous au repos, puis au travail dans les deux positions du bras, sur le fond de l'Atelier (cinq
+    par bande : les cinq premiers, puis les cinq derniers)."""
     k, cw = 3.0, 300
-    S = Svg(cw * 5, 1500, bg=PANEL)
+    S = Svg(cw * 5, 2880, bg=PANEL)
     for r, (pose, ang, tl) in enumerate((("repos", None, None), ("travail", TREMPE, -6.0), ("travail", GESTE, 5.0))):
         for i, f in enumerate(STAGIAIRES):
             g, _ = montage(S, f, pose, ang, tilt=tl)
-            S.add(at(g, cw * i + cw / 2.0, 470 + r * 480, k))
+            S.add(at(g, cw * (i % 5) + cw / 2.0, 470 + r * 480 + (i // 5) * 1440, k))
     render(S.tostring(1.0), os.path.join(TMP, "sq_test.png"), grain=False)
-    # à la taille du jeu : 8 de front, espacés de 87,5 px, au repos puis au travail
+    # à la taille du jeu : la rangée entière, espacée comme dans l'Atelier (InternArt.slot_x), au repos puis au travail
+    n = len(RANGEE)
+    step = min(90.0, 700.0 / n)
     S = Svg(832, 260, bg=PANEL)
     for r, pose in enumerate(("repos", "travail")):
         for i, who in enumerate(RANGEE):
             g, _ = montage(S, STAGIAIRES[who], pose, GESTE if i % 2 else TREMPE)
-            S.add(at(g, 416 + (i - 3.5) * 87.5, 110 + r * 130, 0.5))
+            S.add(at(g, 416 + (i - (n - 1) / 2.0) * step, 110 + r * 130, 0.5 * 0.97))
     render(S.tostring(2.0), os.path.join(TMP, "sq_rangee.png"), grain=False)
     S = Svg(200, 60, bg=CREAM)
     for i in range(5):

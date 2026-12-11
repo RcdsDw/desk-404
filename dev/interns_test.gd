@@ -1,11 +1,20 @@
 extends Node
 ## Stagiaires squelettes de l'Atelier (headless) : les images du style V3 existent et ont la taille annoncée par la table,
-## la rangée tient sous l'établi sans jamais monter jusqu'aux textes de la barre de recollage ni se chevaucher, un fragment
-## posé fait sursauter la rangée, et « mouvement réduit » fige les poses.
+## les dix sont tous différents (les cinq premiers tels qu'ils étaient) et ont chacun leur place dans la rangée, la rangée
+## tient sous l'établi sans jamais monter jusqu'aux textes de la barre de recollage ni se chevaucher, un fragment posé
+## fait sursauter la rangée, la mélomane bat la mesure en attendant, et « mouvement réduit » fige les poses.
 ## Lancer : godot --headless --path . res://dev/interns_test.tscn
 
 const MOODS := [InternArt.Mood.WAIT, InternArt.Mood.WATCH, InternArt.Mood.WORK, InternArt.Mood.CHEER]
 const MOOD_NAMES := ["attente", "fragments", "recollage", "fête"]
+## Les cinq premiers stagiaires, tels qu'ils ont été validés : on n'y touche pas.
+const FIRST_FIVE := [
+	{"id": "zele", "label": "Le zélé", "scale": 1.0, "tilt": 0.0, "height": 72.5, "bored": false},
+	{"id": "deleguee", "label": "La déléguée", "scale": 0.97, "tilt": 0.0, "height": 74.5, "bored": false},
+	{"id": "reveur", "label": "Le rêveur", "scale": 0.95, "tilt": 9.0, "height": 73.0, "bored": true},
+	{"id": "nouveau", "label": "Le petit nouveau", "scale": 0.88, "tilt": -5.0, "height": 76.5, "bored": false},
+	{"id": "binocle", "label": "Le binoclard", "scale": 0.93, "tilt": 0.0, "height": 76.0, "bored": false},
+]
 
 var _fails: int = 0
 
@@ -21,7 +30,7 @@ func _wait(sec: float) -> void:
 
 
 func _same(a: Dictionary, b: Dictionary) -> bool:
-	if a["parts"].size() != b["parts"].size() or a["z"] != b["z"] or a["drop"] != b["drop"]:
+	if a["parts"].size() != b["parts"].size() or a["z"] != b["z"] or a["drop"] != b["drop"] or a["note"] != b["note"]:
 		return false
 	for i in a["parts"].size():
 		if a["parts"][i][0] != b["parts"][i][0] or not (a["parts"][i][1] as Transform2D).is_equal_approx(b["parts"][i][1]):
@@ -79,11 +88,34 @@ func _test_images() -> void:
 	_check("chaque stagiaire a sa tête et ses deux corps", incomplete.is_empty(), ", ".join(incomplete))
 
 
-# 2) la rangée : assez de places, une seule déléguée, pas deux voisins identiques
+# 2) les dix et la rangée : dix stagiaires différents, les cinq premiers inchangés, l'Atelier les accueille tous, chacun
+#    a sa place (une seule), anciens et nouveaux alternent, une seule déléguée, pas deux voisins identiques
 func _test_row() -> void:
+	var ids := {}
+	for me: Dictionary in InternRoster.INTERNS:
+		ids[String(me["id"])] = true
+	_check("dix stagiaires, tous différents", InternRoster.INTERNS.size() == 10 and ids.size() == 10,
+			"%d stagiaires, %d noms" % [InternRoster.INTERNS.size(), ids.size()])
+	var changed: Array = []
+	for i in FIRST_FIVE.size():
+		var me: Dictionary = InternRoster.INTERNS[i] if i < InternRoster.INTERNS.size() else {}
+		for key: String in FIRST_FIVE[i]:
+			if not me.has(key) or me[key] != FIRST_FIVE[i][key]:
+				changed.append("%s.%s" % [FIRST_FIVE[i]["id"], key])
+	_check("les cinq premiers sont restés tels quels (ordre, nom, échelle, tête, hauteur)", changed.is_empty(), ", ".join(changed))
+	_check("l'Atelier les accueille tous (un par niveau)", WorkshopView.MAX_INTERNS == InternRoster.INTERNS.size(),
+			"%d au plus pour %d" % [WorkshopView.MAX_INTERNS, InternRoster.INTERNS.size()])
 	var row: Array = InternRoster.ROW
 	_check("la rangée couvre le nombre maximal de stagiaires", row.size() >= WorkshopView.MAX_INTERNS,
 			"%d places pour %d" % [row.size(), WorkshopView.MAX_INTERNS])
+	var first: Array = row.slice(0, WorkshopView.MAX_INTERNS)
+	first.sort()
+	_check("chacun a sa place dans la rangée, une seule", first == range(InternRoster.INTERNS.size()), "%s" % [row])
+	var mixed := true
+	for i in row.size():
+		if (int(row[i]) >= FIRST_FIVE.size()) != (i % 2 == 1):
+			mixed = false
+	_check("un ancien, un nouveau : dès le deuxième niveau, on en voit un nouveau", mixed, "%s" % [row])
 	var deleguee := 0
 	var twins := 0
 	for i in row.size():
@@ -94,10 +126,14 @@ func _test_row() -> void:
 	_check("la déléguée n'apparaît qu'une fois", deleguee == 1, "%d fois" % deleguee)
 	_check("jamais deux fois le même stagiaire côte à côte", twins == 0, "%d paires" % twins)
 	var bored := 0
+	var music := 0
 	for me: Dictionary in InternRoster.INTERNS:
 		if bool(me["bored"]):
 			bored += 1
+		if String(me.get("quirk", "")) == "musique":
+			music += 1
 	_check("un stagiaire s'ennuie", bored == 1, "%d" % bored)
+	_check("une stagiaire écoute de la musique", music == 1, "%d" % music)
 
 
 # 3) mise en page : sur toute l'animation, la rangée reste sous l'établi, dans la vue, sous les textes de la barre
@@ -195,6 +231,45 @@ func _test_motion() -> void:
 		_check("son « z » monte quand il attend", float(crew.pose(feet, bored_idx, InternArt.Mood.WAIT, 1.0, false)["z"]) >= 0.0
 				and float(crew.pose(feet, bored_idx, InternArt.Mood.WORK, 1.0, false)["z"]) < 0.0
 				and float(crew.pose(feet, 0, InternArt.Mood.WAIT, 1.0, false)["z"]) < 0.0)
+	# la mélomane : en attendant, sa tête bat la mesure (elle plonge à chaque temps) et une note s'envole de son casque ;
+	# rien de tout ça au travail, ni chez les autres ; en mouvement réduit, la note reste posée, la tête ne bouge plus
+	var music_idx := -1
+	for i in InternRoster.ROW.size():
+		if String(InternArt.who(i).get("quirk", "")) == "musique":
+			music_idx = i
+			break
+	_check("la mélomane a sa place dans la rangée", music_idx >= 0)
+	if music_idx >= 0:
+		var dips := {}
+		var notes := {}
+		for i: int in [0, music_idx]:
+			var lows := 0
+			var shown := 0
+			var ys: Array = []
+			var t := 0.0
+			while t < 5.0:
+				var p := crew.pose(feet, i, InternArt.Mood.WAIT, t, false)
+				ys.append((p["head"] as Transform2D).origin.y)
+				if float(p["note"]) > 0.05:
+					shown += 1
+				t += 1.0 / 60.0
+			for j in range(1, ys.size() - 1):
+				if ys[j] > ys[j - 1] and ys[j] >= ys[j + 1]:
+					lows += 1
+			dips[i] = lows
+			notes[i] = shown
+		_check("la mélomane bat la mesure : sa tête plonge à chaque temps (le zélé non)", int(dips[music_idx]) >= 6 and int(dips[0]) <= 3,
+				"%d plongeons en 5 s, le zélé %d" % [dips[music_idx], dips[0]])
+		_check("une note s'envole de son casque quand elle attend (pas chez le zélé)", int(notes[music_idx]) > 60 and int(notes[0]) == 0,
+				"note visible sur %d images en 5 s, le zélé %d" % [notes[music_idx], notes[0]])
+		var busy := true
+		for mood: InternArt.Mood in [InternArt.Mood.WATCH, InternArt.Mood.WORK, InternArt.Mood.CHEER]:
+			if float(crew.pose(feet, music_idx, mood, 1.3, false)["note"]) >= 0.0:
+				busy = false
+		_check("pas de note quand elle regarde, recolle ou fête", busy)
+		var sa := crew.pose(feet, music_idx, InternArt.Mood.WAIT, 1.0, true)
+		var sb := crew.pose(feet, music_idx, InternArt.Mood.WAIT, 7.77, true)
+		_check("mouvement réduit : sa pose est fixe et sa note reste affichée", _same(sa, sb) and is_equal_approx(float(sa["note"]), 1.0))
 
 
 # 5) dans le jeu : la vue de l'Atelier dessine la rangée, un fragment posé la fait sursauter, les lignes d'étage ont leurs crânes

@@ -19,7 +19,7 @@ const STAMP_AT := 0.45                     # le tampon de fin part à cet instan
 const STAMP_LAND := 0.2                    # …et se pose en 0,2 s, comme CLASSÉ
 const POP_DUR := 0.6                       # éclat d'un morceau posé
 const SV_FRAMES := 4                      # images réellement dessinées avant de figer le rendu de l'icône agrandie
-const MAX_INTERNS := 8
+const MAX_INTERNS := 10                    # un stagiaire par niveau de l'Atelier : les dix (InternRoster), chacun une fois
 # L'établi commence sous l'en-tête (trois lignes de texte, lignes de base 30, 50 et 70) : rien ne s'écrit sur le bois.
 const MAT_RECT := Rect2(206.0, 100.0, 420.0, 334.0)
 const BENCH_RECT := Rect2(24.0, 80.0, 784.0, 396.0)
