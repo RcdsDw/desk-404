@@ -166,6 +166,7 @@ func _process(delta: float) -> void:
 	add_ee(total_prod().mul_f(delta))
 	_tick_repair(delta)
 	_tick_capsule(delta)
+	orders.tick(delta)   # la pause entre deux commandes du Directeur : du temps de jeu
 
 
 func add_ee(v: BigNum) -> void:

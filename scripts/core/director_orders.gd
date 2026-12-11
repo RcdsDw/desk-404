@@ -5,9 +5,15 @@ extends RefCounted
 ## avec sa valeur par défaut). Le catalogue et les textes sont dans `OrdersData` ; la fiche épinglée au classeur, dans
 ## `DirectorOrder`.
 ##
-## Rythme (« freiner par objectifs, jamais par délai ») : aucune horloge. Les commandes s'ouvrent avec l'étage Tubes (elles
-## arrivent par tube) ; la suivante arrive au bout de `GAP_SOULS` âmes servies (main ou bras) après la précédente, au
-## premier moment calme (`try_issue` : guichet visible, aucun récit en cours). Une commande n'a pas d'heure limite.
+## Rythme : les commandes s'ouvrent avec l'étage Tubes (elles arrivent par tube) ; la suivante arrive au bout de
+## `GAP_SOULS` âmes servies (main ou bras) après la précédente ET d'au moins `GAP_SECONDS` de jeu (5 min, la pause), au
+## premier moment calme (`try_issue` : guichet visible, aucun récit en cours). La pause (décision de l'utilisateur, 11 déc.
+## 2026 : « il ne doit pas en tomber toutes les minutes ») ne compte que le temps de jeu (`tick`, depuis `Game._process` :
+## ni la pause café, ni le jeu fermé) ; elle commence quand une commande est honorée ou retirée. La première commande n'en
+## a pas. Mesure (dev/commandes_rythme.gd, dev/directeur_bot.gd) : 45 âmes passent en 2,5 à 3,3 min pour la main la plus
+## rapide, 6,4 à 7,2 min pour le guichet automatique à fond, 5,4 à 5,6 min pour le joueur virtuel ; la pause ne
+## freine donc que le jeu le plus rapide (une commande toutes les 3 min au plus vite sans elle). Une commande n'a pas
+## d'heure limite.
 ## Ce qui compte : une âme servie à la main (pas par le bras), une capsule ouverte, une réparation où au moins un fragment
 ## a été posé à la main (le stagiaire assembleur peut aider, pas tout faire : à son plus haut niveau, une réparation
 ## « propre » des Mains Douces devient presque impossible), une pile de formulaires, une fiche retrouvée, le papillon
@@ -23,6 +29,7 @@ signal withdrawn
 const UNLOCK_EVENT := "floor_3"     # Game.fire("floor_3") : l'étage Tubes a été ouvert une fois (jalon gardé à vie)
 const FIRST_GAP := 10               # âmes servies entre l'ouverture des Tubes (ou une commande retirée) et la commande suivante
 const GAP_SOULS := 45               # âmes servies (main ou bras) entre une commande honorée et la suivante
+const GAP_SECONDS := 300.0          # et au moins tant de secondes de jeu (5 min) après une commande honorée ou retirée
 const GOAL_RAMP := 8.0              # l'objectif atteint le haut de sa fourchette après tant de commandes honorées
 const AVOID_LAST := 2               # une sorte de commande ne revient pas avant deux autres
 const BASE_SOULS := 10.0            # fond de prime en Éclats : la récompense de base de dix âmes (pèse en début de partie)
@@ -34,6 +41,7 @@ const NIGHT_WEIGHT := 3.0           # le soir et la nuit, les commandes « de nu
 var active: Dictionary = {}         # {kind, goal, count, emotion, variant, ee, pn, tk} (ee, pn : BigNum) ; {} : aucune
 var done: int = 0                   # commandes honorées depuis le début de la partie
 var souls_left: int = FIRST_GAP     # âmes à servir avant la prochaine commande
+var wait_left: float = 0.0          # secondes de jeu avant la prochaine commande (la pause ; 0 : aucune)
 var recent: Array[String] = []      # dernières sortes tirées (AVOID_LAST)
 var _attached: bool = false
 var _auto_pieces: int = 0           # fragments de la réparation en cours posés par le stagiaire assembleur
@@ -63,10 +71,16 @@ func has_order() -> bool:
 	return not active.is_empty()
 
 
-## Fait arriver la commande suivante si c'est son tour et que le moment s'y prête : guichet visible (`counter_visible`),
-## aucun récit en cours. Renvoie true si une commande vient d'arriver.
+## Le temps de jeu passe (appelé par `Game._process`) : la pause entre deux commandes s'écoule.
+func tick(delta: float) -> void:
+	if wait_left > 0.0 and not has_order():
+		wait_left = maxf(wait_left - delta, 0.0)
+
+
+## Fait arriver la commande suivante si c'est son tour (les âmes servies, la pause finie) et que le moment s'y prête :
+## guichet visible (`counter_visible`), aucun récit en cours. Renvoie true si une commande vient d'arriver.
 func try_issue(counter_visible: bool) -> bool:
-	if has_order() or not unlocked() or souls_left > 0:
+	if has_order() or not unlocked() or souls_left > 0 or wait_left > 0.0:
 		return false
 	if Game.story_reading or not counter_visible:
 		return false
@@ -109,6 +123,7 @@ func withdraw() -> void:
 		return
 	active = {}
 	souls_left = FIRST_GAP
+	wait_left = GAP_SECONDS
 	withdrawn.emit()
 
 
@@ -203,6 +218,7 @@ func _complete() -> void:
 		Game.invalidate()
 	done += 1
 	souls_left = GAP_SOULS
+	wait_left = GAP_SECONDS
 	active = {}
 	completed.emit(order, {"ee": ee, "pn": pn, "tk": tk})
 
@@ -362,13 +378,15 @@ func to_dict() -> Dictionary:
 		a = active.duplicate()
 		a["ee"] = (active["ee"] as BigNum).to_save()
 		a["pn"] = (active["pn"] as BigNum).to_save()
-	return {"active": a, "done": done, "souls_left": souls_left, "recent": recent.duplicate()}
+	return {"active": a, "done": done, "souls_left": souls_left, "wait_left": wait_left, "recent": recent.duplicate()}
 
 
-## Valeurs par défaut pour tout champ absent (anciennes sauvegardes : aucune commande, la première arrive bientôt).
+## Valeurs par défaut pour tout champ absent (anciennes sauvegardes : aucune commande, la première arrive bientôt ;
+## d'avant la pause : pas de pause, les âmes gardées).
 func from_dict(d: Dictionary) -> void:
 	done = maxi(int(d.get("done", 0)), 0)
 	souls_left = clampi(int(d.get("souls_left", FIRST_GAP)), 0, GAP_SOULS)
+	wait_left = clampf(float(d.get("wait_left", 0.0)), 0.0, GAP_SECONDS)
 	recent = []
 	for k in d.get("recent", []):
 		if not OrdersData.by_kind(String(k)).is_empty():
