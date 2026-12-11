@@ -2,8 +2,8 @@ class_name DirectorOrders
 extends RefCounted
 ## Les commandes du Directeur : l'état (une commande à la fois), ce qui les fait avancer (À LA MAIN seulement), la prime.
 ## Une seule instance, tenue par Game (`Game.orders`) et sauvegardée avec la partie (`to_dict` / `from_dict`, chaque champ
-## avec sa valeur par défaut). Le catalogue et les textes sont dans `OrdersData` ; la fiche (en tête du registre),
-## dans `DirectorOrder`.
+## avec sa valeur par défaut). Le catalogue et les textes sont dans `OrdersData` ; la fiche (au coin du guichet, avec la
+## carte de pointage), dans `DirectorOrder`.
 ##
 ## Rythme : les commandes s'ouvrent avec l'étage Tubes (elles arrivent par tube) ; la suivante arrive au bout de
 ## `GAP_SOULS` âmes servies (main ou bras) après la précédente ET d'au moins `GAP_SECONDS` de jeu (5 min, la pause), au

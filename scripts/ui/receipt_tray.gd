@@ -38,8 +38,12 @@ const GAIN_REDRAW := 0.033                       # les gains montent lentement :
 ##                      coup d'œil ; elle prend la place du rang des capsules (libre avec le panier au bout du guichet) ;
 ##   pile « chemise » : au milieu du plateau, sous la chemise du prochain dossier, devant l'âme (serrée : elle touche la
 ##                      chemise et le bord du plateau) ;
-##   carte « coin »   : pendue à une ficelle au coin gauche du plateau, devant la façade du guichet : elle ne cache plus
-##                      les étiquettes peintes des tiroirs du classeur (les reçus font un plus long vol).
+##   carte « coin »   : pendue à une ficelle au clou du coin gauche du plateau, devant la façade du guichet, avec la
+##                      commande du Directeur (11 déc. 2026, « au coin du guichet, mais avec la commande du
+##                      directeur ») : couchée, dix cases en deux rangées de cinq, à la place que lui donne la
+##                      disposition de la commande (`DirectorOrder.coin` : sous l'étiquette enfilée sur sa ficelle, ou
+##                      sous le plateau avec la commande agrafée dessous ; `DirectorOrder.card_rect_of`). Les reçus
+##                      font un plus long vol.
 ## recus_test vérifie que chaque place ne recouvre que ce qui est annoncé ici.
 const PILES := {
 	"plateau": {"pos": PILE_POS, "zone": ZONE},
@@ -48,9 +52,21 @@ const PILES := {
 }
 const CARDS := {
 	"classeur": CARD,
-	"coin": Rect2(7.0, 458.0, 60.0, 106.0),
+	"coin": Rect2(),   # sa place dépend de la disposition de la commande : `card_rect`
 }
-const CORNER := Vector2(54.0, 437.0)   # coin gauche du plateau : la ficelle de la carte « coin » y tient
+## La carte couchée du coin (76 × 41) : cinq cases par rangée (centres, en coordonnées de la carte), leur rayon, le rayon
+## du tampon et du point de chaque case ; l'épingle en haut au milieu, où arrive la ficelle ; les cartes validées dépassent
+## derrière, vers la gauche (en haut, la fiche de l'âme ; à droite, l'aimant du Tri ; en bas, le tapis) ; « Validé »
+## presque à plat, au milieu, au-dessus du bas de la carte (la commande agrafée en couvre les 3 derniers pixels).
+const COIN_COLS := [9.4, 23.7, 38.0, 52.3, 66.6]
+const COIN_ROWS := [17.0, 30.5]
+const COIN_RING := 6.2
+const COIN_STAMP := 4.6
+const COIN_DOT := 1.9
+const COIN_PIN_Y := 5.5
+const COIN_PIN_R := 3.0
+const COIN_BEHIND_STEP := Vector2(-2.0, 0.0)
+const COIN_VALID_ANGLE := -0.12
 
 ## Le seul réglage : allumé ou éteint. Éteint, la scène du jeu ne crée pas la pile de reçus.
 static var enabled: bool = true
@@ -69,7 +85,24 @@ static func zone_rect() -> Rect2:
 
 
 static func card_rect() -> Rect2:
+	if place_carte == "coin":
+		return DirectorOrder.card_rect_of()
 	return CARDS.get(place_carte, CARD)
+
+
+## La carte du coin est couchée (cinq cases par rangée) ; ailleurs, debout (deux colonnes).
+static func card_flat() -> bool:
+	return place_carte == "coin"
+
+
+## Les cartes validées qui dépassent derrière : de combien chacune.
+static func behind_step() -> Vector2:
+	return COIN_BEHIND_STEP if card_flat() else BEHIND_STEP
+
+
+## Le clou de la ficelle (carte du coin) : celui de la commande du Directeur, qui y est enfilée ou agrafée à la carte.
+static func corner() -> Vector2:
+	return DirectorOrder.CORNER
 
 var pile: int = 0
 var card: int = 0
@@ -105,6 +138,7 @@ func _ready() -> void:
 		bg.move_child(_wall, _wall_slot(bg))
 	else:
 		add_child(_wall)   # sans la pièce (tests) : la carte reste avec la pile
+		_wall.show_behind_parent = true   # les gains (dessinés par la pile elle-même) passent devant la carte
 	_room = DrawLayer.new(_draw_room)
 	_room.size = size
 	add_child(_room)
@@ -155,7 +189,7 @@ static func footprint() -> Dictionary:
 	var low := Rect2(pile_pos() - SHEET * 0.5 - jit, SHEET + jit * 2.0)
 	var high := Rect2(low.position + PILE_STEP * float(PILE_MAX - 1), low.size)
 	var card_r := card_rect()
-	var behind := Rect2(card_r.position + BEHIND_STEP * float(CARDS_BEHIND), card_r.size)
+	var behind := Rect2(card_r.position + behind_step() * float(CARDS_BEHIND), card_r.size)
 	return {"pile": low.merge(high).grow(1.0), "zone": zone_rect(), "carte": card_r.merge(behind).grow(1.0)}
 
 
@@ -226,7 +260,10 @@ func _landed(box: int) -> void:
 		_full_t = CARD_SHOW
 		Audio.sfx("ting")
 		var card_r := card_rect()
-		_gains.append({"t": 0.0, "s": (r["ee"] as BigNum).format(), "pos": Vector2(card_r.position.x + 4.0, card_r.get_center().y + 8.0), "big": true})
+		# carte couchée du coin : la prime monte à droite de la carte (« Validé » la couvre toute ; au-dessus, la commande)
+		var at := Vector2(card_r.end.x + 26.0, card_r.get_center().y + 8.0) if card_flat() \
+				else Vector2(card_r.position.x + 4.0, card_r.get_center().y + 8.0)
+		_gains.append({"t": 0.0, "s": (r["ee"] as BigNum).format(), "pos": at, "big": true})
 		queue_redraw()
 
 
@@ -235,8 +272,11 @@ func _sheet_center(k: int) -> Vector2:
 	return pile_pos() + PILE_STEP * float(k) + Vector2(0.0, (k % 2) * 1.0 - 0.5)
 
 
-## Les cases de la carte : deux colonnes, cinq rangées, remplies rangée par rangée.
+## Les cases de la carte, remplies rangée par rangée : debout, deux colonnes et cinq rangées ; couchée (au coin), cinq
+## colonnes et deux rangées.
 func _box_center(i: int) -> Vector2:
+	if card_flat():
+		return card_rect().position + Vector2(float(COIN_COLS[i % 5]), float(COIN_ROWS[int(i / 5.0)]))
 	return card_rect().position + Vector2(17.0 + (i % 2) * 26.0, 24.0 + int(i / 2.0) * 17.5)
 
 
@@ -244,15 +284,19 @@ func _box_center(i: int) -> Vector2:
 func _box_shapes() -> void:
 	if not _ring_pts.is_empty():
 		return
+	var flat := card_flat()
+	var ring_r := COIN_RING if flat else 7.5
+	var stamp_r := COIN_STAMP if flat else 5.6
+	var dot_r := COIN_DOT if flat else 2.3
 	for i in CARD_BOXES:
 		var c := _box_center(i)
-		_ring_segments(_ring_pts, c, 7.5, 18)
-		var wob := Sketch.noise(77.0, i) * 1.4
+		_ring_segments(_ring_pts, c, ring_r, 18)
+		var wob := Sketch.noise(77.0, i) * (1.1 if flat else 1.4)
 		var ring := PackedVector2Array()
-		_ring_segments(ring, c + Vector2(wob, -wob), 5.6, 16)
+		_ring_segments(ring, c + Vector2(wob, -wob), stamp_r, 16)
 		_stamp_pts.append(ring)
 		var dot := PackedVector2Array()
-		_disc_triangles(dot, c + Vector2(wob, -wob), 2.3, 10)
+		_disc_triangles(dot, c + Vector2(wob, -wob), dot_r, 10)
 		_dot_pts.append(dot)
 
 
@@ -355,37 +399,48 @@ func _draw() -> void:
 		Ui.focus_ring(self, zone_rect(), 8.0)
 
 
-## La carte de pointage, sur le classeur (au plan du mur) : les cartes déjà validées dépassent derrière (trois au plus),
-## un aimant doré, dix cases ; pleine, le tampon « Validé » s'abat en travers.
+## La carte de pointage (au classeur : au plan du mur ; au coin : devant la façade du guichet) : les cartes déjà validées
+## dépassent derrière (trois au plus), une épingle dorée, dix cases ; pleine, le tampon « Validé » s'abat en travers.
+## Au coin, la ficelle part du clou du plateau (celui de la commande du Directeur) jusqu'à l'épingle.
 func _draw_wall(ci: CanvasItem) -> void:
 	var ink := Sketch.INK
 	var behind := mini(cards_done - (1 if _full_t > 0.0 else 0), CARDS_BEHIND)
 	var card_r := card_rect()
-	if place_carte == "coin":   # pendue à une ficelle au coin du plateau
-		ci.draw_line(CORNER, Vector2(card_r.get_center().x, card_r.position.y + 8.0), Color(ink, 0.75), 1.6, true)
+	var flat := card_flat()
+	var pin := Vector2(card_r.get_center().x, card_r.position.y + (COIN_PIN_Y if flat else 8.0))
+	var pin_r := COIN_PIN_R if flat else 3.4
+	if place_carte == "coin":   # pendue à une ficelle au clou du coin du plateau
+		ci.draw_line(corner(), pin, Color(ink, 0.75), 1.6, true)
+		DirectorOrder.nail(ci, corner())
+	var step := behind_step()
 	for k in range(behind, 0, -1):
-		Sketch.rrect(ci, Rect2(card_r.position + BEHIND_STEP * float(k), card_r.size), 5.0, Access.paper(Sketch.PAPER_DARK), Color(ink, 0.6), 1.4, 500.0 + k, false)
+		Sketch.rrect(ci, Rect2(card_r.position + step * float(k), card_r.size), 5.0, Access.paper(Sketch.PAPER_DARK), Color(ink, 0.6), 1.4, 500.0 + k, false)
 	Sketch.rrect(ci, card_r, 5.0, Access.paper(Sketch.CREAM), ink, Access.line_w(1.8), 510.0, false)
-	var pin := Vector2(card_r.get_center().x, card_r.position.y + 8.0)
-	ci.draw_circle(pin, 3.4, Sketch.GOLD)
-	ci.draw_arc(pin, 3.4, 0.0, TAU, 12, ink, 1.2)
+	ci.draw_circle(pin, pin_r, Sketch.GOLD)
+	ci.draw_arc(pin, pin_r, 0.0, TAU, 12, ink, 1.2)
 	var shown := CARD_BOXES if _full_t > 0.0 else clampi(card - _fly.size(), 0, CARD_BOXES)
 	# PERF : les dix cases d'un seul trait, leurs tampons d'un trait et d'un aplat : trois appels de dessin par image au
 	# lieu de trente (chaque cercle dessiné à part en est un)
 	_box_shapes()
-	ci.draw_multiline(_ring_pts, Color(ink, 0.4), 1.3)
+	# carte pleine, couchée : les cases et leurs dix coups de tampon pâlissent sous « Validé », qui se lit seul
+	var faded := flat and _full_t > 0.0
+	ci.draw_multiline(_ring_pts, Color(ink, 0.15 if faded else 0.4), 1.3)
 	if shown > 0:
+		var mark_a := 0.3 if faded else 0.9
 		var stamped := PackedVector2Array()
 		var dots := PackedVector2Array()
 		for i in shown:
 			stamped.append_array(_stamp_pts[i])
 			dots.append_array(_dot_pts[i])
-		ci.draw_multiline(stamped, Color(Access.stamp_col, 0.9), 2.2)
-		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array(), dots, PackedColorArray([Color(Access.stamp_col, 0.9)]))
+		ci.draw_multiline(stamped, Color(Access.stamp_col, mark_a), 2.2)
+		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array(), dots, PackedColorArray([Color(Access.stamp_col, mark_a)]))
 	if _full_t > 0.0:
 		var k := clampf((CARD_SHOW - _full_t) / STAMP_IN, 0.0, 1.0)
 		var zoom := 1.0 if Access.reduced_motion else lerpf(1.35, 1.0, ease(k, 0.4))
-		Sketch.stamp(ci, "Validé", card_r.get_center() + Vector2(0.0, 6.0), 15, Access.stamp_col, -1.2, zoom)
+		if flat:
+			Sketch.stamp(ci, "Validé", card_r.get_center(), 15, Access.stamp_col, COIN_VALID_ANGLE, zoom)
+		else:
+			Sketch.stamp(ci, "Validé", card_r.get_center() + Vector2(0.0, 6.0), 15, Access.stamp_col, -1.2, zoom)
 
 
 ## La pièce : la pile, le tampon qui tombe et les reçus qui filent vers la carte.
@@ -414,12 +469,14 @@ func _draw_room(ci: CanvasItem) -> void:
 		ci.draw_arc(Vector2(x, by - 23.0), 5.6, 0.0, TAU, 14, Color(ink, al), 1.6)
 		Sketch.rrect(ci, Rect2(x - 12.5, by - 7.0, 25.0, 7.0), 2.5, Color(Sketch.SLATE, al), Color(ink, al), 1.6, 651.0, false)
 		ci.draw_rect(Rect2(x - 10.5, by, 21.0, 2.0), Color(Access.stamp_col, 0.85 * al))
-	# reçus en vol vers leur case de la carte
+	# reçus en vol vers leur case de la carte (plus petits à l'arrivée sur la carte couchée du coin)
+	var flat := card_flat()
+	var land := Vector2(13.0, 9.0) if flat else Vector2(16.0, 11.0)
 	for f: Dictionary in _fly:
 		var t := ease(float(f["t"]), 0.45)
 		var a: Vector2 = f["from"]
 		var b := _box_center(int(f["box"]) % CARD_BOXES)
 		var p := a.lerp(b, t) + Vector2(0.0, -46.0 * sin(t * PI))
-		var s := SHEET.lerp(Vector2(16.0, 11.0), t)
+		var s := SHEET.lerp(land, t)
 		Sketch.rrect(ci, Rect2(p - s * 0.5, s), 3.0, paper, Color(ink, 0.8), 1.6, 640.0, false)
-		ci.draw_circle(p, lerpf(6.0, 2.6, t), Color(Access.stamp_col, 0.9))
+		ci.draw_circle(p, lerpf(6.0, 2.2 if flat else 2.6, t), Color(Access.stamp_col, 0.9))

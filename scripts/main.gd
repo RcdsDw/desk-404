@@ -72,8 +72,8 @@ func _ready() -> void:
 	add_child(_eggs)
 	_eggs.discovered.connect(_on_egg_discovered)
 	add_child(Moth.new())   # papillon de nuit autour de la lampe (mini-jeu sur place), sous le guichet
-	# commandes du Directeur : la fiche se place elle-même selon `DirectorOrder.place` (en tête du registre par défaut ;
-	# au classeur de droite, elle reste ici, sous le guichet : capsule et âme passent devant)
+	# commandes du Directeur : la fiche se place elle-même au coin du guichet, avec la carte de pointage (`DirectorOrder.coin`),
+	# juste sous le premier écran
 	var order := DirectorOrder.new()
 	add_child(order)
 	order.read_requested.connect(func(f: String, t: String) -> void: _show_toast(t, 9.0, "De : %s" % f))

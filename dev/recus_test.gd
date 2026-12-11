@@ -80,7 +80,9 @@ func _layout(tag: String = "") -> Array[String]:
 		"la porte de la salle d'attente": DoorData.FRAME,
 		"le signe de la fiche égarée": MinigameSigns.rect_of("fiche"),
 		"le signe des formulaires": MinigameSigns.rect_of("formulaires"),
-		"la commande du Directeur": DirectorOrder.SLIP,
+		# (au coin du guichet, avec la carte : la disposition du jeu, « ficelle », l'étiquette au-dessus de la carte ;
+		# commande_place_test vérifie les deux dispositions)
+		"la commande du Directeur": DirectorOrder.rect_of(),
 		# (appelé, il s'avance un instant de 24 px vers le guichet : il passe alors devant le bord de la carte)
 		"le fantôme qui patiente (sa plus grande boîte)": Rect2(StoryBench.FEET - SpiritView.FEET * ghost_k, SpiritView.BOX * ghost_k),
 		"l'objet brisé qui attend sur le bureau": Rect2(DeskBrokenItem.SPOT - Vector2(28.0, 48.0), Vector2(56.0, 60.0)),

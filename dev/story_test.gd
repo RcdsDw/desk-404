@@ -439,10 +439,11 @@ func _ready() -> void:
 			and (barnabe.begins_with("Ouaf") or barnabe.begins_with("(")), barnabe)
 	print("répliques de dossier avec mot clé : ", marked)
 
-	# 10) le « ? » se lit sur le fond crème
-	var red: Color = Sketch.STAMP.darkened(0.22)   # même teinte que `SpiritView.Mark`
+	# 10) le « ? » se lit sur le fond crème : il est au rouge des tampons (un seul rouge dans le jeu, 11 déc. 2026), comme
+	# `SpiritView.Mark` le dessine
+	var red: Color = Access.stamp_col
 	var cr := Access.ratio(red, Sketch.CREAM)
-	_check("contraste du « ? » sur crème ≥ 4,5:1", cr >= 4.5, "%.2f:1" % cr)
+	_check("contraste du « ? » (rouge des tampons) sur crème ≥ 4,5:1", cr >= 4.5, "%.2f:1" % cr)
 
 	print("PROBLÈMES: ", _fails)
 	save.delete_save()
