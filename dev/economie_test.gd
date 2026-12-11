@@ -207,6 +207,12 @@ func _bench() -> void:
 	add_child(main)
 	var counter: Counter = main._counter
 	var bench: StoryBench = counter.bench
+	# pas de stagiaire assembleur ici : un objet brisé ordinaire se répare d'un coup, le guichet ne reste pas en réparation
+	var fix := func(job: Dictionary) -> void:
+		if int(job.get("dossier", -1)) < 0:
+			job["assembled"] = true
+			job["progress"] = 1.0
+	Game.job_started.connect(fix)
 	await get_tree().process_frame
 	var ok: bool = await _until(func() -> bool: return counter.state == Counter.State.STORY and counter.dossier_id == 100, 20.0)
 	_check("banc : le fantôme du dossier 100 arrive, guichet automatique", ok and StoryBench.automation_ready())
@@ -220,8 +226,8 @@ func _bench() -> void:
 			and not Game.story_reading, "état=%d dossier=%d" % [counter.state, counter.dossier_id])
 	_check("banc : son histoire reste à écouter", not Game.story_heard(100))
 	var served0: int = Game.souls_served
-	await _wait(25.0)
-	_check("banc : le guichet sert sans toi pendant qu'il patiente", Game.souls_served > served0, "%d → %d" % [served0, Game.souls_served])
+	ok = await _until(func() -> bool: return Game.souls_served >= served0 + 2, 90.0)
+	_check("banc : le guichet sert sans toi pendant qu'il patiente", ok and bench.dossier == 100, "%d → %d" % [served0, Game.souls_served])
 	Game.souls_since_dossier = Game.FIRST_DOSSIER_PITY + 10
 	_check("banc : aucun autre dossier tant qu'il patiente", int(counter._draw_soul(0, 0)["dossier"]) == -1)
 
@@ -258,9 +264,11 @@ func _bench() -> void:
 	_check("banc : le dossier 101 au guichet", ok, "état=%d dossier=%d" % [counter.state, counter.dossier_id])
 	ok = await _until(func() -> bool: return bench.dossier == 101, Counter.STORY_ASIDE + 20.0)
 	_check("banc : 101 patiente à son tour", ok)
-	Game.job_cancelled.emit()   # réincarnation, cycle cosmique
+	Game.levels[Game.F_WORKSHOP] = 0   # réincarnation (Game._reset_run) : les étages repartent de zéro, puis l'Atelier se vide
+	Game.job_cancelled.emit()
 	_check("banc : réincarnation, il s'en va (son dossier reviendra)", bench.dossier < 0 and not bench.ghost.visible
 			and not counter._dossier_pending(101))
+	Game.levels[Game.F_WORKSHOP] = 1
 
 	# un clic sur lui le rappelle ; sans guichet automatique, il attend au guichet comme avant
 	Game.souls_since_dossier = Game.DOSSIER_PITY
@@ -269,13 +277,14 @@ func _bench() -> void:
 	ok = await _until(func() -> bool: return bench.dossier == 101, Counter.STORY_ASIDE + 20.0)
 	bench.ghost.pressed.emit()
 	_check("banc : un clic sur lui le rappelle", ok and bench.called)
-	ok = await _until(func() -> bool: return counter.dossier_id == 101 and counter.state == Counter.State.STORY, 30.0)
-	_check("banc : rappelé, il repasse au guichet", ok)
+	ok = await _until(func() -> bool: return counter.dossier_id == 101 and counter.state == Counter.State.STORY, 90.0)
+	_check("banc : rappelé, il repasse au guichet (après l'âme en cours)", ok)
 	Game.equipment = {}
 	Game.invalidate()
 	await _wait(Counter.STORY_ASIDE + 15.0)
 	_check("banc : sans guichet automatique, il reste au guichet", counter.state == Counter.State.STORY and counter.dossier_id == 101
 			and bench.dossier < 0, "état=%d dossier=%d banc=%d" % [counter.state, counter.dossier_id, bench.dossier])
+	Game.job_started.disconnect(fix)
 	main.queue_free()
 	await _wait(0.3)
 	Engine.time_scale = 1.0

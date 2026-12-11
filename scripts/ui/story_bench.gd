@@ -68,6 +68,7 @@ func seat(from: SpiritView, dossier_id: int, emotion: int) -> void:
 		ghost.pressed.connect(_on_pressed)
 		add_child(ghost)
 	ghost.visible = true
+	ghost.process_mode = Node.PROCESS_MODE_INHERIT
 	ghost.setup_soul(emotion, dossier_id, from.soul_seed, from.character_id)
 	ghost.show_gauge = false
 	ghost.patience = 0.0
@@ -121,6 +122,7 @@ func clear() -> void:
 	if ghost != null:
 		ghost.visible = false
 		ghost.story_mark = false
+		ghost.process_mode = Node.PROCESS_MODE_DISABLED   # caché : il ne s'anime pas pour rien (60 images/s)
 
 
 ## Une âme servie à la main : tu es là, il repasse juste après.
