@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
-"""Desk 404 · la capsule de remerciement (étage Tubes) -> art/capsule/capsule.png et art/capsule/ombre.png.
+"""Desk 404 · la capsule de remerciement (étage Tubes) -> art/capsule/capsule.png.
 
 Une cartouche de tube pneumatique couchée sur le guichet : deux embouts de laiton bombés, une bague de feutre à chaque
 jonction, et entre les deux un cylindre de verre où l'on voit un papier roulé. Rien d'écrit dessus. Lumière en haut à
 gauche. Dossier à part : export_decor.py efface de art/decor/ toute image qu'il n'a pas produite.
 
-Le jeu la fait tomber du tuyau du plafond : l'ombre au sol est donc une image à part (même cadre que la capsule), qu'il
-ne montre qu'une fois la capsule posée. Les deux images ont la même taille ; leur milieu est le milieu de la zone de clic
-de la capsule (`CapsuleTray.SLOTS` : jusqu'à trois capsules attendent en rang au bord du guichet).
+Le jeu la fait tomber du tuyau du plafond dans le panier à capsules (panier.py), où jusqu'à trois s'entassent, tournées
+autour de son milieu (CX, CY : `CapsuleTray.PIVOT`) ; le panier cache leur bas, elles n'ont pas d'ombre à elles (celle
+au sol de la planche n'est qu'un repère).
 
 Usage :
-    python3 capsule.py              écrit les deux images dans art/capsule/
+    python3 capsule.py              écrit l'image dans art/capsule/
     python3 capsule.py --planche    écrit aussi une planche de contrôle dans DESK404_TMP (jamais dans le dépôt)
 
 Rendu en mémoire par librsvg : aucune fenêtre. Grain de papier à graine fixe : deux exports donnent les mêmes fichiers.
@@ -129,9 +129,8 @@ def export():
     box = cap.getchannel("A").getbbox()
     if box is None or box[0] <= 0 or box[1] <= 0 or box[2] >= W * K or box[3] >= H * K:
         sys.exit("capsule : le dessin sort de son cadre.")
-    shadow = draw(ground_shadow)       # pas de grain : un flou n'en a pas besoin
+    shadow = draw(ground_shadow)       # pour la planche seulement (pas de grain : un flou n'en a pas besoin)
     cap.save(os.path.join(OUT, "capsule.png"), optimize=True)
-    shadow.save(os.path.join(OUT, "ombre.png"), optimize=True)
     print("capsule : %d × %d px (jeu %d × %d), dessin %d × %d px du jeu" % (
         W * K, H * K, W, H, (box[2] - box[0]) // K, (box[3] - box[1]) // K))
     return cap, shadow

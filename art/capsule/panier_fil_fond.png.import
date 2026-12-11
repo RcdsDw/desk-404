@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dolpydonrfe15"
-path="res://.godot/imported/ombre.png-9eb0ad10e4d766ec102192de751c15bc.ctex"
+uid="uid://cb1b4xyitkn5e"
+path="res://.godot/imported/panier_fil_fond.png-62e5736299c78ea0fd465674bbc4cd17.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/capsule/ombre.png"
-dest_files=["res://.godot/imported/ombre.png-9eb0ad10e4d766ec102192de751c15bc.ctex"]
+source_file="res://art/capsule/panier_fil_fond.png"
+dest_files=["res://.godot/imported/panier_fil_fond.png-62e5736299c78ea0fd465674bbc4cd17.ctex"]
 
 [params]
 

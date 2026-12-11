@@ -307,8 +307,8 @@ func _ready() -> void:
 	_tip_chain = _stamp_tip_zone()
 	_tip_buff = _stamp_tip_zone()
 
-	# les capsules de remerciement (étage Tubes) : elles tombent du plafond et attendent en rang au bout du guichet,
-	# jusqu'à trois (CapsuleTray) ; le petit bleu de leur mot évite la bulle
+	# les capsules de remerciement (étage Tubes) : elles tombent du tube dans le panier au bout du guichet, jusqu'à trois
+	# (CapsuleTray) ; le petit bleu de leur mot évite la bulle
 	_capsules = CapsuleTray.new()
 	_capsules.bubble_area = func() -> Rect2: return _bubble_rect if bubble_k > 0.02 and _bubble_text != "" else Rect2()
 	add_child(_capsules)
@@ -2003,11 +2003,11 @@ func _float_text(s: String, pos: Vector2, z: int = 10) -> void:
 
 
 # --- Capsules de remerciement (étage Tubes) -----------------------------------------
-# Game décide quand une capsule tombe et ce qu'elle vaut ; CapsuleTray les montre (jusqu'à trois en rang au bout du
-# guichet), les fait ouvrir d'un clic et déplie leur mot de merci.
+# Game décide quand une capsule tombe et ce qu'elle vaut ; CapsuleTray les montre (jusqu'à trois dans le panier au bout
+# du guichet), les fait ouvrir d'un clic et déplie leur mot de merci.
 
-const CAPSULE_REST := CapsuleTray.ROW_CENTER   # milieu du rang des capsules posées
-const CAPSULE_ZONE := CapsuleTray.ROW_SIZE     # le rang entier : les zones de clic des trois places
+const CAPSULE_REST := CapsuleTray.AREA_CENTER   # milieu du panier à capsules plein et de son « ! »
+const CAPSULE_ZONE := CapsuleTray.AREA_SIZE     # ce qu'ils couvrent
 
 
 # --- Dessin -----------------------------------------------------------------------

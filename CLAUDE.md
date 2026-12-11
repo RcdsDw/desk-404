@@ -141,7 +141,9 @@ V3 de `sketch.gd` : trait propre, ombre violette douce. Ton des textes : humour 
     plastron « mid »). Rosa (d108), Adèle (d109) et Tobias (d112) ne sont plus des cloches. Stagiaires : cinq tenues
     distinctes (`squelettes.torse(S, ident)` ; relancer `export_squelettes.py` ET `export_bureau.py` après un changement).
     Capture d'une âme précise : `counter.spirit.setup_soul(emo, dossier, graine, id)`, `fit_soul()`, `Background.forced_phase`.
-  - **Capsule** dessinée ×1,5 (`capsule.py` `SCALE` 1.5, cadre 84×51).
+  - **Capsule** dessinée ×1,5 (`capsule.py` `SCALE` 1.5, cadre 84×51). **Panier à capsules** (`panier.py`, 11 déc. 2026) :
+    deux images au même cadre 72×68, le fond (intérieur, arrière du bord) et le devant (paroi, avant du bord), les
+    capsules entre les deux ; styles « osier » (bord en torsade) et « fil » (laiton à claire-voie). Relancer `--import`.
 - Performance du rendu : `Sketch.detail` (2 haute / 1 moyenne / 0 basse, Réglages). Redessiner seulement quand l'état change
   (cadences : comptoir dynamique 10 Hz au repos, ambiance 15 Hz, atelier 30 Hz). Objectif 60 FPS (`max_fps=60`).
 - Son : 3 musiques lo-fi en boucle aléatoire avec fondu enchaîné ; `Audio.duck(true)` quand un écran plein est ouvert ; bus
@@ -183,7 +185,7 @@ Bureau des Rêves Oubliés, Service des Amours Manquées, Bureau de la Direction
 - Tri Magnétique : retire des intrus du tapis (1 + 1 tous les 10 niveaux, plafonné à 25 % des intrus).
 - Atelier : un stagiaire squelette par niveau (répare plus vite, plus de Poussière par réparation). Sans Atelier, un objet brisé est servi normalement.
 - Tubes : délai entre deux âmes ×0,5, et capsules de remerciement (une minute de production chacune) qui attendent qu'on les
-  ouvre, jusqu'à trois en rang au bout du guichet ; chacune apporte un mot de merci au Registre (§ « Ajouts du 11 déc. »).
+  ouvre, jusqu'à trois dans le panier au bout du guichet ; chacune apporte un mot de merci au Registre (§ « Ajouts du 11 déc. »).
 - Archives : +4 % de production par Dossier Prioritaire restauré, un peu plus à chaque niveau.
 - Rêves : la Bourse (chaque émotion a son cours, de ×0,5 à ×1,5) et la salle d'attente (deux âmes patientent, on choisit laquelle
   appeler, un dossier passe devant ; sans choix, la première passe). Tableau sur la façade : `BoardLettres` (§8).
@@ -271,8 +273,15 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
 
 **Ajouts du 11 déc. 2026** (réponses de l'utilisateur aux dix points du 10 déc., codées par dix agents, publiées en v0.5.0) :
 - **Capsules qui attendent** : plus de départ ni de `capsule_missed` ; `Game.capsules_waiting` (0..3, sauvegardé), le compte à
-  rebours s'arrête à `CAPSULE_WAITING_MAX` (3) et repart à chaque ouverture. `CapsuleTray` (dans Counter) les pose en rang,
-  Rect2(651, 398, 174, 40) (`Counter.CAPSULE_REST`/`CAPSULE_ZONE`). Chacune apporte un **mot de merci** (`ThanksData`, 40 mots,
+  rebours s'arrête à `CAPSULE_WAITING_MAX` (3) et repart à chaque ouverture. `CapsuleTray` (dans Counter) les reçoit dans un
+  **panier à capsules** au bout du plateau, sous la bouche du tube (demande du 11 déc. 2026, chantier « panier ») : elle sort
+  du tube, tombe tout droit dedans (0,5 s, le « plop » du son `pneu`), bascule à sa place (`POSES`, trois, entassées) et le
+  panier tressaille ; un petit « ! » rouge (rouge des mots en rouge) attend au coin droit du bord tant qu'il en reste une ;
+  un clic sur le panier ouvre celle du dessus ; le petit bleu se pose à gauche du panier. Mouvements réduits : ni chute, ni
+  tressaillement, ni battement. Deux réglages statiques à trancher : `CapsuleTray.style` (« osier », défaut ; « fil »,
+  corbeille de bureau) et `CapsuleTray.bang_spot` (« coin », défaut ; « dessus »). Images `art/capsule/panier_<style>_fond`
+  et `_devant` (source `dev/styles/v3_src/panier.py`) ; le panier plein et son « ! » : x 791,5..849, y 330..430,5
+  (`Counter.CAPSULE_REST`/`CAPSULE_ZONE`). Chacune apporte un **mot de merci** (`ThanksData`, 40 mots,
   `next_word` ; `Game.thanks_words`) à lire dans le Registre, onglet « Mots de merci » (`RegistryView.TAB_WORDS`,
   `words_unread()`). Carnet complet : `capsule_value` +0,5 (`THANKS_BONUS`), note `thanks_complete`. Capsules, mots et signes
   sont gardés à la réincarnation.
@@ -595,7 +604,8 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
   - Bureau (11 déc. 2026), chevauchements passagers laissés tels quels : le fantôme qui patiente sur le banc se tient devant
     la commande du Directeur ; la bulle poussée vers le bas par un mot du tube couvre le haut de la carte de pointage ; le
     petit bleu d'une capsule ouverte peut couvrir la carte et les reçus ; la fiche de commande passe en tombant ; une
-    capsule tombe devant les boîtes des Archives ; le stagiaire de la plaque passe devant le tampon Affinité.
+    capsule tombe devant la plante du classeur (debout, elle passe à côté des boîtes des Archives) ; le panier plein (haut des capsules, « ! ») passe devant le bas de la
+    commande du Directeur et du fantôme qui patiente (à trancher, chantier « panier » du 11 déc.) ; le stagiaire de la plaque passe devant le tampon Affinité.
   - `export_bureau.py` regénère `art/bureau/balai.png`, `marteau.png` et `torse_nouveau.png` un peu autrement que les
     images commitées.
   - Fluidité du bureau, mesurée le 11 déc. 2026 sur le PC de l'utilisateur (i3-12100F, RTX 3060 Ti, écran 144 Hz, plafond
