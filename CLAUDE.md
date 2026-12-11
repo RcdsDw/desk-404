@@ -19,8 +19,16 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   Regarder les PNG produits. **Garde-fous** (une fenêtre s'est ouverte chez l'utilisateur le 7 déc. 2026) : Xvfb n'est pas dans le
   PATH, l'appeler par son chemin complet ; ne lancer Godot que si `/tmp/.X11-unix/X106` existe ; `XDG_RUNTIME_DIR` privé, sinon
   Godot se rabat sur le Wayland de la session (libwayland trouve `wayland-0` même sans `WAYLAND_DISPLAY`).
-- Binaire Godot : `~/Téléchargements/Godot_v4.7.2-stable_linux.x86_64` sur la machine Linux d'origine (pas dans le PATH). Sur le
-  PC Windows de l'utilisateur, aucun binaire n'a été trouvé : sans Godot, on ne peut que relire le code (rien n'est vérifié à l'exécution).
+- Binaire Godot : `~/Téléchargements/Godot_v4.7.2-stable_linux.x86_64` sur la machine Linux d'origine (pas dans le PATH).
+  **Sur le PC Windows de l'utilisateur (depuis le 11 déc. 2026)**, tout passe par WSL (Ubuntu 22.04, utilisateur `rcds`, sans
+  sudo) : Godot Linux `~/godot/Godot_v4.7.2-stable_linux.x86_64`, modèles d'export 4.7.2 installés. Racine privée `~/xroot`
+  (Xvfb, Mesa, librsvg, Pillow : `source ~/xroot/xenv.sh`). `~/d404/d404.sh sync <copie> [source]` (copie privée
+  `~/d404/<copie>` + import), `test <copie> <scène>`, `suite <copie> [scènes]` (sans scène : la suite complète) ; il imprime
+  `code / problèmes / échecs / erreurs` (regarder aussi la colonne erreurs : `problèmes=0` peut cacher une erreur de script).
+  Captures : `~/d404/xrun.sh <n° d'écran> <commande>` (Xvfb dans des espaces de noms privés, l'écran de l'utilisateur caché).
+  Sources de ces outils : `C:\Users\33643\desk404-wt\outils\`. Depuis PowerShell, écrire la commande WSL dans un `.sh` et lancer
+  `wsl.exe -d Ubuntu -- bash /mnt/c/…/x.sh` (les guillemets et `$` passent mal). Un Godot Windows
+  (`desk404-wt\outils\godot-win\`) ne sert qu'aux lancements demandés par l'utilisateur (mesure de fluidité).
 - Importer (cache des `class_name`, obligatoire après avoir ajouté un fichier, un `.wav` ou une scène) : `godot --headless --path . --import`
 - Lancer en headless : `godot --headless --path . --quit-after 300`
 - Tests : `stdbuf -oL godot --headless --path . res://dev/<nom>.tscn > log` (sortie bufferisée sinon). Les scènes de dev ne
@@ -47,10 +55,22 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   `papillon_test`, `chat_test` (toilette, caresse),
   `minijeux_test` (formulaires, fiche égarée), `economie_test` (prime de la main, plus de murs, veilleur, âmes de nuit).
   Test du 10 déc. 2026 : `craie_test` (le tableau de la Bourse s'efface et se réécrit à la craie, le clic n'attend pas).
-  Tests des prototypes éteints (10 déc. 2026, voir §8) : `etages_marques_test`, `entree_test`, puis `stagiaires_test` et
-  `recus_test`, rangés dans `dev/`.
-  La suite complète compte 45 scènes, à lancer une par une sur une copie privée.
+  Tests des prototypes du 10 déc. 2026 : `etages_marques_test`, `entree_test` (la porte des âmes depuis le 11 déc.), puis
+  `stagiaires_test` et `recus_test`, rangés dans `dev/`.
+  Tests du 11 déc. 2026 : `directeur_test` (commandes du Directeur, chemise du prochain dossier ; bot `directeur_bot`),
+  `reparation_main_test` (prime de la réparation à la main, badge, objet brisé sur le bureau), `papier_test` (les trois
+  variantes de la colonne), `tapis_rythme_test` (10 min de jeu à vitesse max en ≈ 80 s : aucun à-coup de plus de 22 px/s
+  d'une image à l'autre) ; `capsule_test` réécrit, `economie_test` (paliers, banc), `pince_test` §8 bis (image très longue) et
+  §11 (étiqueteuse).
+  La suite complète compte 49 scènes, à lancer une par une sur une copie privée.
   `smoke`, `souls`, `shots` et les bancs `fps_*` ouvrent une fenêtre : sous écran virtuel uniquement, ou sur demande explicite.
+  Fluidité du bureau : `fps_bureau` (60 s, muet, se ferme seul ; `-- off=1` éteint marques, stagiaires et reçus,
+  `off=marques|stagiaires|recus` un seul ; `libre=1` sans plafond, `duree=N` ; résultat dans la console et dans
+  `user://fps_bureau.txt`), `frame_bench` (section « bureau au pire »), `perf_bench` scénario E ; pire cas commun :
+  `dev/bureau_pire_cas.gd`. `Performance.TIME_PROCESS` est le plus long traitement de la dernière seconde, pas le temps
+  d'une image (les lignes « Image complète » de `perf_bench` et « _process+_draw » de `fps_bench` le lisent pourtant
+  ainsi). En GLES3, chaque cercle, arc, polyligne ou polygone est un appel de dessin : regrouper les petits tracés
+  identiques (`draw_multiline`, `canvas_item_add_triangle_array`).
 - Tous les tests isolent leur sauvegarde (`SaveManager.save_path = user://test_save.json`) : ne JAMAIS toucher à `user://save.json`.
 - Audio : `py tools/make_audio.py [--all]` (Windows : `py`, pas `python`) régénère `audio/*.wav` ; `--all` inclut musiques et
   ambiance (plus de 4 min). Puis `--import`.
@@ -102,6 +122,26 @@ V3 de `sketch.gd` : trait propre, ombre violette douce. Ton des textes : humour 
   - **Variantes non retenues** : les autres places du bouton, les refontes du bras et les déco B et C sont archivées dans
     `dev/styles/explorations_2026-12-08/`. `decor_jeu.py` les garde derrière `DESK404_BOUTON`, `DESK404_BRAS` et `DESK404_DECO`
     (par défaut : poire, actuel, A).
+  Depuis le 11 déc. 2026 :
+  - **Porte des âmes** (décision de l'utilisateur) : à droite de l'âme, gonds à droite, l'affiche « Perdu ? » punaisée sur son
+    battant (×0,72, zone `DecorData.HOTSPOTS["poster"]` Rect2(553, 183, 65, 88.5)). Fermée, elle est peinte dans `fond_haut` ;
+    ouverte, `SoulDoor` (`scripts/ui/soul_door.gd`, posé par Background juste après le fond) montre la salle d'attente et
+    l'ombre de la file (six silhouettes). Dessin : `porte.py`, `export_porte.py` (appelé par `export_decor.py`) →
+    `art/decor/porte/`, `scripts/art/door_data.gd`. Porte Rect2(523.5, 149.4, 120, 249.4), zone peinte ouverte
+    Rect2(532, 158, 103, 230). Un nouvel export réécrit d'autres images du décor à quelques pixels près : `git checkout`
+    dessus. Tout ce qui sera peint dans `fond_haut` au-dessus du guichet entre x 532 et 635 passe dans `devant.png`.
+  - **Objets** : liseré crème des six objets sombres (`LISERE` d'`export_objets.py` : 59, 15, 20, 40, 46, 114 ; règle de
+    `contraste_tapis.py` : plus de 50 % de la surface plus sombre que la bande de jour). Nouvel objet : `contraste_tapis` →
+    `export_objets` → `points_de_prise` → `pince_test`. Étiqueteuse : un **ruban d'étiqueteuse** sarcelle sombre, lettres crème
+    en relief (`ItemView.label_tape`, constantes `TAPE_*`, lettres 14 px jamais réduites, deux bouts au plus), posé par
+    `Counter._apply_labels`. Dossiers scellés : chemises kraft fermées d'un cachet de cire prune (`chemise_scellee.py` →
+    `art/dossiers/chemise_0..2.png`, `DossiersView.FOLDER_*`). Contraste d'un texte sur image : mesuré sur les pixels.
+  - **Âmes** : celles de Fierté ont des yeux fiers ouverts (`kit.eye_fier`, `fantomes.fiers` ; clignement en « alt » ; seul
+    Octave, d103, garde les yeux clos pour sa blague du mal de mer). Tortue : carapace dans le dos (couche « back »,
+    plastron « mid »). Rosa (d108), Adèle (d109) et Tobias (d112) ne sont plus des cloches. Stagiaires : cinq tenues
+    distinctes (`squelettes.torse(S, ident)` ; relancer `export_squelettes.py` ET `export_bureau.py` après un changement).
+    Capture d'une âme précise : `counter.spirit.setup_soul(emo, dossier, graine, id)`, `fit_soul()`, `Background.forced_phase`.
+  - **Capsule** dessinée ×1,5 (`capsule.py` `SCALE` 1.5, cadre 84×51).
 - Performance du rendu : `Sketch.detail` (2 haute / 1 moyenne / 0 basse, Réglages). Redessiner seulement quand l'état change
   (cadences : comptoir dynamique 10 Hz au repos, ambiance 15 Hz, atelier 30 Hz). Objectif 60 FPS (`max_fps=60`).
 - Son : 3 musiques lo-fi en boucle aléatoire avec fondu enchaîné ; `Audio.duck(true)` quand un écran plein est ouvert ; bus
@@ -142,7 +182,8 @@ tourne. `SaveManager.away_seconds` ne sert qu'à la note de retour (`idle_return
 Bureau des Rêves Oubliés, Service des Amours Manquées, Bureau de la Direction. Chaque étage a un rôle propre :
 - Tri Magnétique : retire des intrus du tapis (1 + 1 tous les 10 niveaux, plafonné à 25 % des intrus).
 - Atelier : un stagiaire squelette par niveau (répare plus vite, plus de Poussière par réparation). Sans Atelier, un objet brisé est servi normalement.
-- Tubes : délai entre deux âmes ×0,5, et capsules de remerciement (une minute de production, à ouvrir d'un clic à temps).
+- Tubes : délai entre deux âmes ×0,5, et capsules de remerciement (une minute de production chacune) qui attendent qu'on les
+  ouvre, jusqu'à trois en rang au bout du guichet ; chacune apporte un mot de merci au Registre (§ « Ajouts du 11 déc. »).
 - Archives : +4 % de production par Dossier Prioritaire restauré, un peu plus à chaque niveau.
 - Rêves : la Bourse (chaque émotion a son cours, de ×0,5 à ×1,5) et la salle d'attente (deux âmes patientent, on choisit laquelle
   appeler, un dossier passe devant ; sans choix, la première passe). Tableau sur la façade : `BoardLettres` (§8).
@@ -157,15 +198,30 @@ d'avoir assez de Poussière).
 **Atelier** : un seul travail à la fois. L'objet brisé a 3 à 5 fragments à glisser à leur place (ou au clavier). Une fois assemblé, la colle
 agit : elle consomme de la Poussière de nostalgie (`repair_pn_rate`) ; si la Poussière manque, recollage au quart de vitesse sans
 consommation. À la fin : gain de Poussière, buff de production (×2 pendant 20 s, ×3 pendant 30 s avec Catharsis). Indicateur « À RÉPARER »
-sur le bouton Atelier tant qu'un objet attend.
+sur le bouton Atelier tant qu'un objet attend : un battement de 0,6 s toutes les 4 s, aucun en mouvements réduits. L'objet brisé
+attend aussi **sur le bureau** (`DeskBrokenItem`, une ItemView de 56 px posée sur la ligne de sol `SPOT` (376, 422), teintée à
+l'heure de la pièce) : un clic l'ouvre à l'Atelier ; réparé, il reparaît entier et sa prime s'envole (pas par-dessus un écran
+ouvert) ; annulé (prestige), il s'efface. Gestes : recoudre = **suivre la déchirure** (une déchirure irrégulière par objet,
+qui se referme derrière l'aiguille), défroisser = le fer ; l'or reste sur l'objet recollé. **Réparer à la main paie** : la
+prime du mini-jeu (`minigame_reward("reparation", q)`, §5), le stagiaire assembleur ne compte pas.
 
 **Dossiers Prioritaires** : 15 âmes spéciales (fragments de vie, émotion, bonus permanent). Le premier arrive 40 âmes après l'Atelier,
-puis un garanti toutes les 85 âmes (plus une petite chance par âme). Cinq restaurés débloquent la branche cachée de compétences ;
+puis un garanti toutes les 125 âmes (`Game.DOSSIER_PITY`, plus une petite chance par âme). La chemise du prochain dossier
+(`DossierFolder`, chemise kraft sur la pile de papiers du bureau, Rect2(414, 378, 108, 40)) le laisse voir venir sans rien
+dire de qui ni quand : elle se remplit avec les âmes servies (cinq états, de 20 % en 20 % du seuil garanti, puis nouée et
+cachetée), s'efface quand le dossier part au guichet et revient vide une fois qu'il est restauré (`art/directeur/
+chemise_0..4.png`, source `chemise_dossier.py`). Cinq restaurés débloquent la branche cachée de compétences ;
 les 15 restaurés ouvrent le coffre (fin). Après la fin : mode Directeur et cycles cosmiques.
 À sa première venue, le fantôme d'un dossier raconte son histoire avant qu'on cherche son objet : un « ? » rouge au-dessus de la tête
 (`SpiritView.story_mark`), état `Counter.State.STORY`, trois bulles (`telling`), un clic sur lui ou sur sa bulle par phrase. Tant qu'il
 n'a pas fini, rien ne s'use (patience, rythme, bonus de restauration : `Game.story_reading`) et l'automatisation ne le sert pas : il attend.
 Une histoire entendue n'est jamais rejouée (`Game.stories_heard`, sauvegardé, conservé au prestige).
+**Le banc** (11 déc. 2026, le guichet ne s'arrête plus en silence) : quand le guichet tourne seul (tapis, cornet, bras :
+`StoryBench.automation_ready`) et que personne n'écoute le fantôme du dossier pendant `Counter.STORY_ASIDE` (45 s), il dit
+qu'il patiente à côté (`StoryBench.LINES`, `LINES_BARNABE`) et se pousse sur le côté (`StoryBench`, pieds en (800, 386), ×0,5,
+son « ? » sur la tête) ; le guichet sert les autres. Une âme servie à la main ou un clic sur lui, et il repasse juste après
+(du côté, pas par la porte) ; son récit s'écoute toujours à la main. Aucun autre dossier tant qu'il patiente ; une
+réincarnation le renvoie ; rien n'est sauvegardé.
 
 **Prestige** (Bureau du Directeur, dès l'étage Direction acheté) : on perd Éclats d'Éther, étages et objet en cours de réparation ; on
 garde Poussière, compétences, améliorations du guichet, dossiers ; on gagne des Tampons Karmiques. Le prestige vide l'Atelier
@@ -187,23 +243,74 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   et le suit ; elle descend jusqu'à son point de prise, le serre, le soulève, et l'objet file dans les mains de l'âme, qui l'attend
   pour sauter de joie (`ItemFlight`). Le câble et la pince passent devant l'objet. Un point de prise par objet : `ItemFlight.GRIP`,
   produit par `dev/styles/v3_src/points_de_prise.py` (à relancer après tout nouvel export des objets ; `pince_test` le vérifie).
-  Le tapis ne ralentit que s'il file trop vite pour la course du chariot ; il ne s'arrête que si l'objet se brise dans la pince,
-  s'il glisse, ou en mouvements réduits (pas de course : la pince se montre un instant fermée sur l'objet). Ses ratés se voient
-  (elle se referme trop tôt au-dessus de l'objet, ou l'objet glisse et retombe à sa place). Un don à la main fait aussi voler l'objet.
+  Le tapis ne change jamais de vitesse d'un coup pour la pince (11 déc. 2026) : au plus comme un arrêt en douceur de sa vitesse
+  max en `Counter.ARM_EASE` (0,3 s). Il ne ralentit que s'il file trop vite pour la course du chariot (la pince part en
+  avance, `_arm_lead`, décision de l'utilisateur, puis ralentissement minimal) ; pour un objet qui va glisser ou se briser, il
+  freine en douceur avant le geste et la pince attend un instant. Un objet trop au fond de la zone repasse au tour suivant.
+  L'objet suivi ne dépasse jamais le bout de course du chariot, même après une image très longue. En mouvements réduits, pas
+  de course : la pince se montre un instant fermée sur l'objet. Ses ratés se voient (elle se referme trop tôt au-dessus de
+  l'objet, ou l'objet glisse et retombe à sa place). Un don à la main fait aussi voler l'objet. Étiqueteuse : l'objet du tapis
+  est tassé sous son ruban (`ItemView.room_k`), sa copie dans la pince aussi, et le point de prise suit (`ItemFlight.grip_in`).
 - **Jauge de la poire** : elle montre l'appui (joueur ou stagiaire), pas la vitesse ; le stagiaire appuie en continu.
 - **Nuit** (§2 pour l'image) : ≈ 4 min sur 12 (`DecorData.KEYS` 0,54–0,82), pièce bleutée, la lampe éclaire, reflet de lune,
   âmes qui luisent, grillons la nuit et oiseaux à l'aube (bus Ambience). Âmes de nuit (hibou, chauve-souris, raton, hérisson) trois
   fois plus fréquentes la nuit (`Game.soul_weight`). `Background.night_k` (0 jour … 1 nuit) et `dawn_k`.
 - **Mini-jeux** : réparer selon la matière à l'Atelier (`RepairData` : recoller, recoudre, polir, remonter, défroisser ; même
   déroulé et même gain) ; le papillon de nuit à raccompagner jusqu'à la fenêtre (`Moth`, un par nuit) ; la pile de formulaires à
-  tamponner en rythme (Direction, `FormsView`) et la fiche égarée dans les tiroirs alphabétiques (Archives, `ArchiveView`), dont le
-  signe apparaît sur la ligne d'étage toutes les 15 âmes servies. Gains : `Game.minigame_reward` (§5).
+  tamponner en rythme (Direction, `FormsView`) et la fiche égarée dans les tiroirs alphabétiques (Archives, `ArchiveView`). Leurs
+  signes arrivent **au guichet** (11 déc. 2026, `MinigameSigns` : fiche Rect2(382, 449, 56, 33), formulaires
+  Rect2(444, 449, 54, 33)) : un toutes les `SIGN_EVERY` (15) âmes servies, les sortes en alternance, jusqu'à `SIGN_MAX` (3) par
+  sorte (`Game.minigame_signs`, `take_sign`, signal `minigame_signs_changed`). Gains : `Game.minigame_reward` (§5), qui émet
+  `Game.minigame_played`.
 - **Chat de l'horloge** (`ClockCat`) : bouts de pattes arrière blancs ; le mot « chat » tapé lui fait ouvrir ses yeux jaunes et
   faire sa toilette (`Background.cat_groom`). Le petit chat brun qui traversait l'écran est retiré.
 - **Interface** : le menu et les Réglages s'ouvrent par-dessus l'écran en cours (l'Atelier reste ouvert dessous) ; cinq curseurs
   de son (Général, Musique, Ambiance, Effets, Voix des fantômes ; bus `Ambience` et `Voices` à eux) ; toutes les infobulles au style
   V3 par le thème (`Ui.install_tooltips`, variante « fiche ») ; légendes au survol des tampons Rythme, Restauré, Affinité
   (`FlavorData.STAMP_TIPS`).
+
+**Ajouts du 11 déc. 2026** (réponses de l'utilisateur aux dix points du 10 déc., codées par dix agents, publiées en v0.5.0) :
+- **Capsules qui attendent** : plus de départ ni de `capsule_missed` ; `Game.capsules_waiting` (0..3, sauvegardé), le compte à
+  rebours s'arrête à `CAPSULE_WAITING_MAX` (3) et repart à chaque ouverture. `CapsuleTray` (dans Counter) les pose en rang,
+  Rect2(651, 398, 174, 40) (`Counter.CAPSULE_REST`/`CAPSULE_ZONE`). Chacune apporte un **mot de merci** (`ThanksData`, 40 mots,
+  `next_word` ; `Game.thanks_words`) à lire dans le Registre, onglet « Mots de merci » (`RegistryView.TAB_WORDS`,
+  `words_unread()`). Carnet complet : `capsule_value` +0,5 (`THANKS_BONUS`), note `thanks_complete`. Capsules, mots et signes
+  sont gardés à la réincarnation.
+- **Commandes du Directeur** (`Game.orders`, `DirectorOrders` dans `scripts/core/director_orders.gd`, données `OrdersData`) :
+  une commande à la fois, sans limite de temps, épinglée au classeur de droite (`DirectorOrder`, Rect2(764, 296, 86, 92)) ; un
+  clic relit la note. Onze sortes (sans erreur, émotion, Rythme ×3, Affinité, cours > ×1, de nuit, papillon, capsules,
+  réparations, formulaires, fiche). Ne comptent que les actions à la main (âmes hors pince, réparations avec au moins un
+  fragment posé à la main, mini-jeux par `Game.minigame_played`, capsules). Arrivée : avec les Tubes, la première après 10
+  âmes, puis 45 âmes après chaque commande honorée. Sauvegarde : clé `"orders"` {active, done, souls_left, recent}.
+  `Narrator.post_note(from, text)` ; infos de service : `"perso"` ; en mode Directeur, la note est signée « Vous ».
+- **Paliers des étages** (§5) : la ligne d'étage annonce le prochain (« ×1,3 au niv. 20 », `FloorTier`) et un coup de tampon
+  « PALIER ×1,3 » l'accueille. Garder `class_name FloorTier` (la colonne papier le retrouve par son nom).
+- **Entrée par la porte** (§2) : `Counter.entry_style = Entry.DOOR` par défaut (LEFT, WINDOW, COUNTER, WALL restent dans le
+  code). La porte s'ouvre pendant que l'âme servie s'attarde ; la suivante paraît sur le seuil et prend corps pendant que
+  l'ombre de tête de la file s'efface, vient sous la lampe en grandissant, et la porte se referme aux trois quarts du chemin
+  (même durée qu'avant, 0,9 × délai) ; l'âme servie s'élève vers la gauche (`DOOR_AWAY`). Mouvements réduits : posée à sa place,
+  elle paraît en fondu, la porte ne bouge pas. Le fantôme rappelé du banc revient du côté, porte fermée (`bench.called`).
+  Dans un test qui met une âme en attente juste après `_spawn()` : `counter._tween.custom_step(60.0)` après `state = WAITING`.
+- **Colonne de droite « papier et tampons »** : trois variantes codées, **éteintes** en attendant le choix de l'utilisateur
+  (`A-DECIDER.txt`) : `Ui.papier` = "" (la colonne d'aujourd'hui), "a" (registre agrafé), "b" (fiches bristol dans une chemise
+  kraft), "c" (formulaire à cases) ; `DESK404_PAPIER=a|b|c` l'impose au lancement ; `Ui.tiroirs` passe avant. Communs : bouton
+  d'achat ocre, états dits par des tampons, onglets en bas (« Guichet » en premier), la colonne bleuit la nuit (`NIGHT_SHARE`
+  0,75). Fichiers : `papier.gd` (couleurs, `WORDS`, `tint()`, encres, `NAV_ROWS`), `papier_rows.gd`, `papier_fx.gd`,
+  `papier_column.gd`. Sur un aplat plus soutenu que la crème, écrire avec `Papier.ink()` / `btn_ink()`.
+- **Menu pause réordonné** : « Reprendre » en tête, plus grand ; Sauvegarder, Réglages, Statistiques groupés ; sous un
+  pointillé, « Menu principal » et « Quitter le jeu » côte à côte (`pause_menu.gd` : MAIN_*, GROUP_*, SEP_Y, EXIT_*,
+  `ARMED_NOTE` ; `menu_test` vérifie la hiérarchie).
+- **Bureau** (prototypes du 10 déc. allumés, §8) : les marques des étages (`FloorMarks`, `Background.decor_progress`) sont
+  posées par des stagiaires de 56 px (`OfficeCrew`) : une équipe à la fois, les marques gagnées font la queue ; rien pendant
+  un récit, un écran ouvert (mini-jeux compris), le papillon, le récapitulatif, l'introduction ou la fin (`quiet`, puis 6 s
+  de calme) ; aucune équipe en mouvements réduits (les marques se posent seules) ; pas de lampe quand le papillon est là,
+  pas de plante quand le banc est occupé, rien dans la chute des capsules (`capsule_clear`) ; leur plan « devant » vient
+  juste après `Counter._dyn_layer` ; redessin à 30 Hz au plus pendant une action, rien au repos. Sons `crew_*` (-24 à
+  -26 dB RMS, `make_audio.py --bureau`). Reçus (`ReceiptTray`) : éventail de tickets 38 × 12 sur le devant du plateau
+  (`PILE_POS` (603, 423), `PILE_STEP` (6, 0), zone Rect2(582, 415.5, 68, 15.5)) ; carte de pointage `CARD`
+  Rect2(662, 262, 60, 106), aimantée sur le classeur de gauche (dans Background, à l'index du fond + 1). Tampons d'état :
+  Rythme `COMBO_POS` (559, 466), Affinité `CHAIN_POS` (389, 546), Restauré `BUFF_POS` (711, 466), `STATUS_FS` 17. Tout
+  nouvel élément du bureau s'ajoute à `recus_test._layout()` (« rien ne se recouvre »).
 
 ## 4. Architecture
 Autoloads : `Game` (état, économie, sauvegarde), `Audio`, `Narrator` (jalons `Game.fire(clé)` → notes de service), `SaveManager`.
@@ -230,16 +337,18 @@ Notation : n = niveau, N = nombre de niveaux possédés d'un étage, TK = Tampon
 | Tubes | 36 000 | 1,18 | 250 |
 | Archives | 900 K | 1,19 | 2 200 |
 | Rêves | 25 M | 1,19 | 19 000 |
-| Amours | 780 M | 1,20 | 160 000 |
-| Direction | 25 G | 1,20 | 1,4 M |
+| Amours | 560 M | 1,20 | 160 000 |
+| Direction | 11 G | 1,20 | 1,4 M |
 
-- **Production d'un étage** : `base_prod × N × 2^floor(N/25)`. **Production totale** : somme des étages × `extra_mult`, avec
+- **Production d'un étage** : `base_prod × N × 1,3^floor(N/10)` (paliers visibles depuis le 11 déc. 2026, au lieu d'un doublement
+  caché tous les 25 niveaux : `FloorsData.TIER_SIZE` 10, `TIER_MULT` 1,3, `Game.tier_mult`). **Production totale** : somme des étages × `extra_mult`, avec
   `extra_mult = (1 + 0,03×TK) × prod_mult × buff de réparation × (1 + all_floors_bonus × (étages possédés − 1)) × (1 + bonus Archives)
   × (1 + Registre) × (1 + night_prod, la nuit)`. Bonus Archives = `dossiers restaurés × (0,04 + 0,0004 × (niveau Archives − 1))`.
   Registre = `returned_item_bonus × objets différents déjà rendus` (Registre des Objets Rendus : 0,005). La nuit = le moment « nuit » du
   décor (`Game.is_night`) ; Heures Supplémentaires : `night_prod` +0,2 par niveau (n ≤ 5).
-- **Capsule de remerciement** (étage Tubes) : une toutes les 2 à 4 min ÷ `capsule_rate` (Courrier Express ×1,15^n, n ≤ 5), 10 s pour
-  l'ouvrir d'un clic ; elle vaut `60 s de production × capsule_value` (Gratitude +0,5 par niveau, n ≤ 5). Dossier 112 : une sur quatre
+- **Capsule de remerciement** (étage Tubes) : une toutes les 2 à 4 min ÷ `capsule_rate` (Courrier Express ×1,15^n, n ≤ 5) ; elle
+  attend qu'on l'ouvre d'un clic, jusqu'à trois (`CAPSULE_WAITING_MAX`) ; elle vaut `60 s de production × capsule_value`
+  (Gratitude +0,5 par niveau, n ≤ 5 ; carnet des mots de merci complet : +0,5, `THANKS_BONUS`). Dossier 112 : une sur quatre
   contient aussi `20 × multiplicateur de Poussière` PN. Rien ne tombe pendant un récit, quand un écran couvre le guichet, en pause.
 - **Récompense d'une âme servie** : `(2 × (1 + 0,03×TK) + 0,5 × production) × reward_mult × marché × (1 + chain_step × chaîne) × combo
   × extra × 0,8^erreurs` ; ×0,5 si l'âme s'est impatientée ; dossier 106 : ×1,25 la nuit, pour toute âme (main, bras, stagiaires).
@@ -259,7 +368,16 @@ Notation : n = niveau, N = nombre de niveaux possédés d'un étage, TK = Tampon
   Délai entre âmes : cafetière ×0,94^n × 0,5 (étage Tubes), plancher 0,2 (`counter.gd`) ; la suivante est jouable ≈ 1,2·d s après
   le service. Patience : 30 s × `1 / Game.patience_rate()` (dossier 114 : 0 la nuit, 0,5 le jour, sinon 1).
 - **Mini-jeux** : `Game.minigame_reward(kind, q)` = `q × (2 × récompense de base + s × production)`, s = 30 (papillon), 45
-  (formulaires, fiche), 40 (réparation) ; q = qualité 0..1.
+  (formulaires, fiche), 40 (réparation) ; q = qualité 0..1. Réparation : versée par `_finish_repair`, q =
+  `Game.repair_quality(job)` = `hand / (fragments + slips)` (étapes posées à la main, faux pas ; le stagiaire assembleur ne
+  compte pas : seul, q = 0) ; résumé de `repair_finished`, clé `"ee"`. `job_piece_placed(by_hand)` (false = le stagiaire,
+  ce qui retire aussi le bonus Mains Douces). Sauvegarde : `current_job.hand`, `current_job.slips` (valeurs par défaut dans
+  `from_dict`).
+- **Commandes du Directeur** (`DirectorOrders.reward_for`) : objectif tiré dans `OrdersData.KINDS[…]["goal"]` (de 8 à 80
+  selon la sorte, plus haut à mesure que les commandes sont honorées) ; prime en Éclats = `secs × objectif` secondes de
+  production (hors coup de fouet « Restauré ») + `BASE_SOULS` récompenses de base, soit 3 à 6 min ; en Poussière (réparations,
+  fiche) = `pn_repairs × objectif` réparations moyennes ; formulaires (`tk_or_ee`) : 3 % des Tampons déjà gagnés (au moins 1)
+  après la première réincarnation, sinon des Éclats.
 - **Réparation** : gain de Poussière = `fragments × (4 ordinaire | 8 dossier) × multiplicateur de Poussière × (1 + 0,05 × niveau Atelier)`,
   ×(1 + 0,1 × Mains Douces) si tous les fragments ont été posés à la main sans faux pas. Multiplicateur de Poussière = `pn_gain_mult ×
   (1 + plant_pn × plant_mult)` (plante grasse +0,1 par niveau, ×2 avec le dossier 107). Coût de colle =
@@ -273,7 +391,8 @@ Notation : n = niveau, N = nombre de niveaux possédés d'un étage, TK = Tampon
   +10 % de Poussière (n ≤ 3), dossier 114 : +10 % la nuit (`night_prod`), patience figée la nuit et ×2 le jour. Les valeurs exactes sont dans les fichiers de données.
 - Réglages de difficulté : `FloorsData.COST_SCALE`, `cost_r` des étages, `Game.belt_count/belt_max_speed/similar_ratio`, `Counter.PATIENCE_TIME`
   (30 s), `Counter.WRONG_PENALTY` (0,12), `Game.MANUAL_PROD_SECONDS` (0,5), `Game.HAND_SECONDS` (7), `Game.DOSSIER_PITY` (125), `Game.FIRST_DOSSIER_PITY` (40), `Game.TK_BONUS` (0,03),
-  `Game.CAPSULE_MIN/CAPSULE_MAX` (120/240 s), `Game.CAPSULE_SECONDS` (60), `Game.ARCHIVES_PER_DOSSIER` (0,04).
+  `Game.CAPSULE_MIN/CAPSULE_MAX` (120/240 s), `Game.CAPSULE_SECONDS` (60), `Game.ARCHIVES_PER_DOSSIER` (0,04),
+  `FloorsData.TIER_SIZE/TIER_MULT` (10/1,3), `Game.SIGN_EVERY/SIGN_MAX` (15/3), `Counter.STORY_ASIDE` (45 s), `Counter.ARM_EASE` (0,3 s).
 
 ## 6. Rythme visé et calibrage
 Format : **histoire en 4-5 h** (petit jeu chill), puis mode Directeur et cycles cosmiques. Règles : freiner par objectifs, jamais par
@@ -301,6 +420,14 @@ D'un étage au suivant, le coût monte de ×25 à ×32 (avant : ×89 aux Archive
 Gain à la main ÷ gain en AFK, à progression égale : ×2,2 (0-15 min), ×2,3-2,6 (15-30 min), ×2,8-3,0 (30 min-1 h), ×4,2-4,9
 (1-3 h), ×3,6 (3-5 h), ×3,0-3,2 (5-8 h) ; avant, ×1,07 au début (« on en fait 3 4 et après il vaut mieux afk »). En 8 h :
 ≈ 4 200 âmes, ≈ 4 750 TK possibles (3 700 avant) : le mode Directeur va plus vite (question posée dans `A-DECIDER.txt`).
+
+**Remesuré le 11 déc. 2026** (paliers ×1,3, Amours et Direction moins chères ; 16 parties jouées à la main par le bot, avant
+les autres chantiers du jour) : Tri 12,0 ; Atelier 23,9 ; Tubes 30,5 ; Archives 41,6 ; Rêves 55,5 ; Amours 79,8 ;
+Direction 115,1 ; coffre 135,9 min (limité par le 15e dossier ; avant, même bot : Amours 97,9, Direction 142,5, coffre 144,3).
+Attente avant Amours 35,7 → 24,3 min, avant Direction 44,6 → 35,3. Jeu mixte (le joueur s'absente) : guichet arrêté en
+silence 58,5 → 3,1 min (20 min présent / 20 absent), 127,8 → 4,6 (15/30), grâce au banc. Avec les commandes du Directeur
+(`directeur_bot`, 8 graines) : coffre 137,6 → 137,2 min, attentes de plus de 10 min sans rien de neuf après les Tubes 3,9 → 0,
+la plus longue 6,4 → 4,3 min. Outils : variables `ECON_*` d'`econ_bot`, `dev/econ_runs.py`.
 
 ## 7. Narration
 Bible : `docs/NARRATION.md` (ton, personnages, motifs, révélation, fins). Le temps n'est jamais chiffré dans les textes ; l'horloge
@@ -360,42 +487,47 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
     (`DecorData.SOUL_SCALE`, jauge de patience à taille fixe) ; fiche d'âme en (18, 238), sous le chat noir.
   - Chat de bureau tigré retiré (« ça fait deux chats, j'aime pas trop ») : l'amélioration « chat » devient « Permis de caresser »
     (caresser le chat noir de l'horloge : ronron, il se tasse sans se réveiller, aucun texte). Textes sobres, en attente de son avis.
-- **Décisions du 11 déc. 2026** (réponses de l'utilisateur aux dix points du 10 déc. ; ce qui reste ouvert : `A-DECIDER.txt`) :
-  1. Marques des étages : choisies, elles **repartent de zéro** à la réincarnation (le code actuel). À allumer.
+- **Décisions du 11 déc. 2026** (réponses de l'utilisateur aux dix points du 10 déc.), **toutes codées le jour même par dix
+  agents et publiées en v0.5.0** (§2, §3 « Ajouts du 11 déc. 2026 », §5 ; ce qui reste ouvert : `A-DECIDER.txt`) :
+  1. Marques des étages : choisies, elles **repartent de zéro** à la réincarnation (le code actuel). Allumées.
   2. Colonne de droite : **pas Tiroirs** (« tiroir c'est sympa mais je préfère un truc plus style papier avec des tampons ») :
-     nouvelle direction papier et tampons, à maquetter avant de coder. Gardés : **onglets** en bas (« Guichet » en premier),
-     la colonne **bleuit la nuit** avec la pièce, bouton d'achat **ocre**, menu pause **réordonné**, infobulles **fiche**.
+     trois variantes papier et tampons codées, éteintes en attendant son choix (§3). Gardés : **onglets** en bas (« Guichet »
+     en premier), la colonne **bleuit la nuit** avec la pièce, bouton d'achat **ocre**, menu pause **réordonné**, infobulles
+     **fiche**.
   3. Entrée des âmes : **par une porte ajoutée au décor** (à défaut, par la droite) ; quand elle s'ouvre, on voit l'ombre de la
-     file d'attente. À maquetter : la porte touche la planche validée.
+     file d'attente. Faite, à droite de l'âme (§2, §3).
   4. Stagiaires du bureau : choisis, **56 px** (`size_k` 0.8), rythme **mesuré** (`pace` 1), pot de colle **posé par un
-     stagiaire**. À allumer après les restes (rien pendant un mini-jeu, une équipe à la fois, sons) et la fluidité.
+     stagiaire**. Allumés, avec les restes faits (une équipe à la fois, rien pendant un mini-jeu, sons ; §3 « Bureau »).
   5. Atelier : recoudre **B, suivre la déchirure** ; défroisser **A, le fer** (l'actuel) ; l'or **reste** sur l'objet recollé.
   6. Craie : le **ralenti** est gardé (`CHALK_SLOW` = 3). Rien à faire.
   7. Badge « À RÉPARER » : **un battement toutes les 4 s**.
   8. Murs : **a** (paliers visibles tous les 10 niveaux, Amours 560 M, Direction 11 G), **b** (le guichet ne s'arrête plus en
-     silence en ton absence) et **c** (commandes du Directeur à la main, prochain dossier visible ; à concevoir).
-  9. Mini-jeux : **a** (reçus et carte de pointage, à allumer), **b** (la capsule attend, jusqu'à trois, un mot à
+     silence en ton absence) et **c** (commandes du Directeur à la main, prochain dossier visible).
+  9. Mini-jeux : **a** (reçus et carte de pointage, allumés), **b** (la capsule attend, jusqu'à trois, un mot à
      collectionner), **c** (réparer à la main verse les 40 s de production, l'objet brisé attend sur le bureau), **d** (les
      signes des mini-jeux au guichet, en alternance, qui s'accumulent).
   10. Dessins : **tous** : c (capsule ×1,5), d (liseré clair des six objets sombres), e (dossiers scellés en chemises kraft
      cachetées), f (étiquettes du tapis : ruban ou kraft, à préciser), g (tortue carapace dans le dos), les âmes de Fierté
      yeux ouverts (14 sur 15 ont les yeux clos), les trois âmes de dossier en cloche, les cinq squelettes à distinguer.
-- **Prototypes du 10 déc. 2026, dans le dépôt mais éteints** (l'utilisateur : « tout ce qui est codé dans un commit même si
-  c'est pas sur le jeu »). Chacun s'allume par un seul réglage statique et attend son choix dans `A-DECIDER.txt` :
+- **Prototypes du 10 déc. 2026** (l'utilisateur : « tout ce qui est codé dans un commit même si c'est pas sur le jeu ») :
+  **allumés le 11 déc. 2026** selon ses choix, sauf « Tiroirs ». Chacun tient à un seul réglage statique :
   - marques des étages : `Background.decor_progress = true`. Elles repartent de zéro à la réincarnation ; « restent acquises »
     n'est pas codé. Test : `etages_marques_test` ;
-  - stagiaires du bureau : `OfficeCrew.enabled = true`, avec `size_k` (0.8 = 56 px) et `pace` (1 = rythme mesuré). Ils ont
-    besoin des marques. Test : `dev/stagiaires_test` ;
-  - entrée des âmes : `Counter.entry_style` vaut `Entry.COUNTER`, `WINDOW` ou `WALL` (`LEFT` par défaut). Test : `entree_test` ;
-  - interfaces « Tiroirs » : `Ui.tiroirs = true` ;
-  - reçus à tamponner et carte de pointage : `ReceiptTray.enabled = true`. Test : `dev/recus_test` ;
-  - Atelier : `RepairData.proto` vaut `"suivre"`, `"repriser"`, `"main"` ou `"presse"`, un seul à la fois (`""` par défaut).
-    `workshop_test` suppose les gestes actuels.
+  - stagiaires du bureau : `OfficeCrew.enabled = true`, `size_k` 0.8 (56 px), `pace` 1 (rythme mesuré). Ils ont besoin des
+    marques. Test : `stagiaires_test` ;
+  - reçus à tamponner et carte de pointage : `ReceiptTray.enabled = true`. Test : `recus_test` ;
+  - entrée des âmes : `Counter.entry_style = Entry.DOOR` (§3) ; `LEFT`, `COUNTER`, `WINDOW` et `WALL` restent dans le code.
+    Test : `entree_test` ;
+  - interfaces « Tiroirs » : `Ui.tiroirs = true`, **éteint** (refusé au profit du papier et des tampons, §3).
 
-  Les cinq gestes refaits de l'Atelier sont actifs, eux : cassures en zigzag remplies d'or qui restent visibles, déchirure
-  qui ondule. Les reçus et les marques allumés ensemble se recouvrent. La fluidité des marques et des stagiaires est à
-  vérifier sur le PC de l'utilisateur. Le travail sur le tapis qui saccade est sur la branche `en-cours/tapis-saccade`. Il
-  n'est pas fini : `pince_test` y échoue.
+  Les cinq gestes refaits de l'Atelier sont actifs : cassures en zigzag remplies d'or qui restent visibles, déchirure
+  qui ondule. Les prototypes de gestes (`RepairData.proto`) sont retirés (historique : 6e65639).
+- **Faits le 11 déc. 2026, publiés en v0.5.0** : les réponses de l'utilisateur aux dix points du 10 déc. (§2 et §3,
+  « Ajouts du 11 déc. 2026 » ; §5 ; §6), codées par dix agents sur des copies privées (branches `agent/*` : tapis, bureau,
+  atelier, economie, capsule, objets, ames, porte, papier, directeur), fusionnées et vérifiées sur les 49 scènes headless.
+  Corrigé à la fusion : le fantôme rappelé du banc n'ouvre plus la porte, l'objet pris par la pince sous l'étiqueteuse ne
+  grossit plus d'un coup, les gains passent sous un écran ouvert, le mot du menu pause ne chiffre plus le temps (« Pause
+  prévue. C'est écrit sur le formulaire. »), les signes des mini-jeux des lignes d'étage sont retirés (ils sont au guichet).
 - **Faits le 10 déc. 2026, publiés en v0.4.1** : choisis par l'utilisateur sur films, parmi les propositions de 18 agents.
   La pince « le câble suit », la craie de la Bourse au ralenti, la secousse amortie de l'âme, le coup de tampon RÉINCARNÉ et
   CYCLE ACCOMPLI, la vague des stagiaires à l'achat d'un étage, les infobulles compactes (variante A). Vérifiés sur 41 scènes
@@ -453,6 +585,18 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
     les notes de Tobias (d112) ; le mot de service cache l'affiche et le bord de la lampe quand il descend.
   - Curiosités proposées, non codées : un vrai jeudi, sept clics sur les tubes (le papillon de nuit est un mini-jeu depuis le 9 déc.).
   - Écouter les voix en vrai.
+  - Bureau (11 déc. 2026), chevauchements passagers laissés tels quels : le fantôme qui patiente sur le banc se tient devant
+    la commande du Directeur ; la bulle poussée vers le bas par un mot du tube couvre le haut de la carte de pointage ; le
+    petit bleu d'une capsule ouverte peut couvrir la carte et les reçus ; la fiche de commande passe en tombant ; une
+    capsule tombe devant les boîtes des Archives ; le stagiaire de la plaque passe devant le tampon Affinité.
+  - `export_bureau.py` regénère `art/bureau/balai.png`, `marteau.png` et `torse_nouveau.png` un peu autrement que les
+    images commitées.
+  - Fluidité du bureau, mesurée le 11 déc. 2026 sur le PC de l'utilisateur (i3-12100F, RTX 3060 Ti, écran 144 Hz, plafond
+    60, synchro verticale ; `fps_bureau -- duree=30`, pire cas) : 60,0 images/s en moyenne ; 1 % les plus lentes 54,7
+    (59,3 tout éteint) ; pire image 34,5 ms (17,1) ; scripts et dessins 3,46 ms par image (1,80), 30,3 ms au pire (7,1) ;
+    724 appels de dessin (641). Piste pour les à-coups : les images des stagiaires et des marques se chargent à leur
+    premier dessin (`OfficeCrew._texture`, `FloorMarks.tex`) ; autres pistes de l'agent bureau : un atlas des pièces des
+    stagiaires, l'éventail des reçus en un seul tableau de triangles, la carte cuite avec `Sketch.bake_static`.
 - Équilibrage des étages 4-8, des compétences et des cycles cosmiques à confirmer en jeu.
 - Animations propres par étage, version mobile, résolutions autres que 16:9.
 - Sons `coin` et `plop2` chargés mais jamais joués.

@@ -1,21 +1,86 @@
 DESK 404 : CE QUI ATTEND TA DÉCISION
-Mis à jour le 11 déc. 2026. Les dix points du 10 déc. sont tranchés (tes réponses du 11 déc. : CLAUDE.md §8, « Décisions
-du 11 déc. 2026 »). Il reste ce qui suit. ★ = ce que je recommande.
+Mis à jour le 11 déc. 2026, à la fin du chantier des dix agents (publié en v0.5.0). Tes trois dernières réponses sont
+appliquées : étiquettes en ruban d'étiqueteuse, départ anticipé de la pince gardé, fluidité mesurée sur ton PC (§ BUREAU).
+Tout ce qui suit est déjà dans le jeu tel que décrit ; une réponse ne fait que confirmer ou changer un réglage.
+★ = ce que je recommande. Images et films : la page « Desk 404 : les visuels à décider ».
 
 
-1. LES ÉTIQUETTES DU TAPIS (point 10 f du 10 déc.)
-   Tu les veux refaites. → Ruban d'étiqueteuse, ou kraft ?
+1. LA COLONNE DE DROITE « PAPIER ET TAMPONS » (trois variantes codées, éteintes : la colonne d'aujourd'hui reste)
+   Commun aux trois : bouton d'achat ocre, états dits par des tampons violets, onglets en bas avec « Guichet » en premier,
+   la colonne bleuit la nuit avec la pièce.
+   ★ A, le registre agrafé : une feuille réglée, la plus calme et la plus lisible, la plus proche d'aujourd'hui.
+     B, des fiches bristol dans une chemise kraft : le plus de charme, mais le kraft assombrit la colonne la nuit.
+     C, le formulaire à cases : le plus drôle, mais chargé ; ses onglets à cocher font croire qu'on en coche plusieurs.
+   → Laquelle ? Faut-il emprunter un détail aux autres (l'étiquette à œillet de B, la case « Niv. [27] » de C) ?
+   → Les mots des tampons de la variante retenue :
+     A : NOUVEAU / PAYÉ / SOLDÉ / NON OUVERT / SANS FONDS
+     B : NOUVEAU / ACCORDÉ / COMPLET / EN ATTENTE / PAS ENCORE
+     C : NOUVEAU / VISÉ / CLASSÉ / FERMÉ / INCOMPLET
+     (dans l'ordre : nouveau, acheté, au maximum, verrouillé, trop cher)
+   → L'infobulle de l'onglet « Guichet » : « Retour au guichet : les âmes t'attendent. » ?
+   → La nuit, la colonne prend 75 % du bleu de la pièce ; le soir, elle ne se réchauffe pas. On garde ?
 
-2. LE DÉPART ANTICIPÉ DE LA PINCE (tapis qui saccade à haute vitesse)
-   À vitesse max, la pince part jusqu'à 22 px avant la zone pour que le tapis n'ait pas à freiner. Cela change un peu le
-   geste « le câble suit » que tu as validé. Le GIF avant/après est à faire.
-   → On garde le départ anticipé, ou la pince attend la zone (le tapis ralentit alors en douceur) ?
+2. LA PORTE DES ÂMES (en jeu, l'entrée par défaut)
+   → L'affiche « Perdu ? » est punaisée sur le battant et tourne avec lui. Ça te va ?
+   → Quand l'âme parle, sa bulle cache le haut de la porte et les têtes de la file.
+     ★ On laisse (la bulle ne reste pas) / on déplace la bulle / on baisse la porte ?
+   → L'âme servie ne repasse pas par la porte : elle s'élève vers la gauche (deux âmes qui se croisent dans l'ouverture,
+     ce serait illisible). Ça te va ?
+   → L'âme qui entre est plus large que l'ouverture : translucide sur le seuil, elle prend corps en s'éloignant. Ça te va ?
 
-3. LA FLUIDITÉ DES MARQUES ET DES STAGIAIRES SUR TON PC
-   Ils sont choisis. Il reste à vérifier qu'ils tiennent 60 images par seconde chez toi.
-   → Tu lances le jeu toi-même, ou je le lance sur ton PC (une fenêtre s'ouvre) ?
+3. LES COMMANDES DU DIRECTEUR (en jeu, avec les Tubes)
+   Une commande à la fois, à faire à la main, sans limite de temps. Onze sortes : servir tant d'âmes sans erreur, d'une
+   émotion, en Rythme ×3, en Affinité, quand leur cours dépasse ×1 ou de nuit ; raccompagner le papillon, ouvrir trois
+   capsules, réparer des objets, tamponner deux piles de formulaires, retrouver deux fiches.
+   → Taille des objectifs : de 20 à 80 âmes (8 à 15 de nuit). Trop, pas assez ?
+   → Primes : 3 à 6 minutes de production, de la Poussière ; des Tampons seulement pour les formulaires, après la première
+     réincarnation. Ça te va ?
+   → On ne peut ni refuser ni retirer une commande. Faut-il un moyen ?
+   → Elles arrivent avec les Tubes. ★ On garde / dès l'Atelier ?
+   → En mode Directeur, la note est signée « Vous ». Ça te va ?
 
-À venir, avec maquettes (pas encore de question) :
-- le style « papier avec des tampons » de la colonne de droite ;
-- la porte d'où entrent les âmes, avec l'ombre de la file d'attente quand elle s'ouvre ;
-- les commandes du Directeur à faire à la main, et le prochain dossier visible.
+4. LES PALIERS DES ÉTAGES (en jeu : tous les 10 niveaux, production ×1,3)
+   ★ ×1,3 : 26 % d'attente en moins à la main, la durée de l'histoire bouge peu.
+     ×1,5 : deux fois moins d'attente, mais la Direction arriverait vers 1 h 30, ≈ 50 min avant que le coffre s'ouvre
+     (le coffre attend le 15e dossier).
+   → Le tampon « PALIER » : ★ violet (comme les autres tampons) ou rouge tampon ?
+   → Les sept répliques du fantôme qui patiente sur le côté sont à relire (`scripts/ui/story_bench.gd`, LINES).
+
+5. CAPSULES, MOTS DE MERCI ET SIGNES DES MINI-JEUX (en jeu)
+   → Les 40 mots de merci sont à relire (`scripts/data/thanks_data.gd`).
+   → Le carnet complet rend chaque capsule plus riche (+30 s de production). Assez ?
+   → Avec les Archives et la Direction, les signes alternent : chaque mini-jeu revient toutes les 30 âmes (avant : 15).
+     Ça te va ?
+   → Capsules, mots et signes sont gardés à la réincarnation. Ça te va ?
+
+6. DESSINS (en jeu)
+   → Le ruban d'étiqueteuse est sarcelle sombre, lettres crème. ★ On garde / prune, brique, ardoise ?
+   → Octave (dossier 103, le marin) garde les yeux clos pour sa blague du mal de mer. ★ On garde / on les ouvre ?
+   → Les trois âmes de dossier redessinées sont Rosa (108), Adèle (109) et Tobias (112). Les bonnes ?
+   → Le stagiaire zélé garde la main levée, sauf quand il travaille. Ça te va ?
+
+7. LE TAPIS ET LA PINCE (en jeu)
+   → Un objet déjà trop au fond de la zone n'est pas pris : il repasse au tour suivant (l'âme attend ≈ 5 s de plus,
+     0 à 2 fois toutes les 1 à 2 minutes à vitesse max). Ça te va ?
+   → Quand l'objet va glisser ou se briser, la pince attend un instant que le tapis freine. Le geste te paraît-il lent ?
+
+8. L'ATELIER (en jeu)
+   → Deux phrases à relire, quand la Poussière manque : « … Répare-le toi-même : la colle fera avec. » et
+     « … (4× plus lent). La réparation finie t'en rapportera. »
+   → Le stagiaire assembleur pose ses fragments même quand tu répares toi-même : au niveau 3 (un toutes les 3,5 s), il
+     te prend une bonne part de la prime de la main et du bonus Mains Douces.
+     ★ Il attend que tu fermes l'Atelier / on laisse comme ça ?
+
+9. LE BUREAU (en jeu : marques des étages, stagiaires qui les posent, reçus et carte de pointage)
+   Une seule équipe de stagiaires à la fois, jamais pendant un récit, un écran ouvert, le papillon ou un mini-jeu.
+   → Tant qu'un objet brisé attend sur le bureau, il cache la marque de l'Atelier (le pot de colle) ; seul le pinceau
+     dépasse. ★ On garde (l'objet attend devant le pot) / on déplace le pot / on déplace l'objet brisé ?
+   → Les reçus sont de petits tickets en éventail sur le devant du plateau (38 × 12 px ; zone de clic 68 × 15,5).
+     Assez gros ?
+   → La carte de pointage est aimantée sur le classeur de gauche : elle cache les étiquettes peintes de ses tiroirs.
+     Ça te va ?
+   → Les sons des stagiaires (petits coups, os qui s'entrechoquent, pinceau, arrosoir) sont-ils assez discrets ?
+   → Fluidité, mesurée sur ton PC dans le pire cas (toutes les marques, une équipe toujours au travail, un reçu
+     tamponné toutes les demi-secondes) : 60 images/s en moyenne, avec de rares à-coups (1 % des images sous
+     55 images/s, la pire à 34 ms ; tout éteint : 59 images/s et 17 ms). En jeu normal, c'est bien moins chargé.
+     ★ J'optimise (images du bureau préchargées, dessins regroupés), puis je remesure sur ton PC / on laisse ?
