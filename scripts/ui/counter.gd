@@ -186,18 +186,25 @@ var _tip_combo: Control            # légendes au survol des tampons Rythme, Aff
 var _tip_chain: Control
 var _tip_buff: Control
 var _tips_acc: float = 1.0
-# --- [entree] D'où vient l'âme : prototype du 10 déc. 2026, éteint par défaut ----------------------------------------
-## Une seule valeur à changer. LEFT : l'arrivée d'aujourd'hui (elle glisse depuis le bord gauche, par-dessus le mur) ;
-## WINDOW : elle entre par la fenêtre, à travers la vitre ; COUNTER : elle monte de derrière le guichet ; WALL : elle
-## sort du mur du fond. La durée ne change pas (0,9 × délai d'âme). Mouvements réduits : l'âme est posée à sa place,
-## comme aujourd'hui.
-enum Entry { LEFT, WINDOW, COUNTER, WALL }
-static var entry_style: int = Entry.LEFT
+# --- [entree] D'où vient l'âme : par la porte de la salle d'attente (11 déc. 2026) ; les essais du 10 déc. sont gardés --
+## Une seule valeur à changer. DOOR (par défaut) : elle entre par la porte de la salle d'attente, au mur du fond à droite
+## (SoulDoor : la porte s'ouvre sur l'ombre de la file d'attente, l'âme passe le seuil et vient sous la lampe, la porte se
+## referme) ; LEFT : l'arrivée d'avant (elle glisse depuis le bord gauche, par-dessus le mur) ; WINDOW : par la fenêtre, à
+## travers la vitre ; COUNTER : elle monte de derrière le guichet ; WALL : elle sort du mur du fond. La durée ne change
+## pas (0,9 × délai d'âme). Mouvements réduits : l'âme est posée à sa place (par la porte : elle y paraît en fondu, la
+## porte ne bouge pas).
+enum Entry { LEFT, WINDOW, COUNTER, WALL, DOOR }
+static var entry_style: int = Entry.DOOR
 const ENTRY_GLASS := Vector2(95.0, 150.0)    # milieu du haut de la vitre, que la fiche de l'âme ne recouvre jamais (y < 238)
 const ENTRY_SMALL := 0.4                      # taille de l'âme dans la vitre : elle vient de loin
 const ENTRY_BODY := 105.0                     # milieu du corps de l'âme, au-dessus de ses pieds (son pivot)
 const ENTRY_HIDE := 14.0                      # derrière le guichet : le haut de la tête part d'autant sous le plateau
+const DOOR_SHOW := 0.2                        # par la porte : l'âme paraît sur le seuil au cinquième du trajet…
+const DOOR_LIT := 0.5                         # … et y a pris corps à mi-trajet
+const DOOR_FADE := 0.35                       # mouvements réduits : elle paraît à sa place en 0,35 s
+const DOOR_AWAY := Vector2(-50.0, -150.0)     # l'âme servie s'élève, à l'écart de la porte (celle qui entre en vient)
 var _entry_tex: GradientTexture2D             # la trace pâle laissée sur la vitre ou le papier peint
+var _entry_fade: Tween                        # mouvements réduits, par la porte : le fondu de l'âme qui paraît
 # --- [entree] fin -----------------------------------------------------------------------------------------------------
 
 
@@ -1318,15 +1325,20 @@ func _spawn(resume: bool = false) -> void:
 		_refill_waiting()
 
 
-# --- [entree] D'où vient l'âme (prototype du 10 déc. 2026, réglage `entry_style`) -------------------------------------
+# --- [entree] D'où vient l'âme (réglage `entry_style` : par la porte depuis le 11 déc. 2026) --------------------------
 
-## Vrai si l'âme entre autrement que par le bord gauche. Jamais en mouvements réduits : elle est posée, comme aujourd'hui.
+## Vrai si l'âme entre autrement que par le bord gauche. Jamais en mouvements réduits : elle est posée à sa place.
 func _entry_on() -> bool:
 	return entry_style != Entry.LEFT and not Access.reduced_motion
 
 
 ## Le point de départ de l'âme qui entre (appelée par `_spawn`, juste après sa mise en place d'aujourd'hui).
 func _entry_place() -> void:
+	if _entry_fade:
+		_entry_fade.kill()
+	if entry_style == Entry.DOOR and Access.reduced_motion:
+		spirit.modulate.a = 0.0   # posée à sa place, elle y paraît en fondu (_entry_tween) ; la porte ne bouge pas
+		return
 	if not _entry_on():
 		return
 	match entry_style:
@@ -1339,6 +1351,8 @@ func _entry_place() -> void:
 			spirit.scale *= 0.84
 			spirit.position = SPIRIT_REST + Vector2(0.0, -6.0)
 			spirit.modulate.a = 0.0
+		Entry.DOOR:
+			_entry_door_step(0.0, spirit.scale.x)
 
 
 ## Derrière le guichet : de combien l'âme (à l'échelle `s`) descend pour disparaître. Le haut de sa tête ou de sa coiffe
@@ -1351,12 +1365,21 @@ func _entry_depth(s: float) -> float:
 
 
 ## Ce qui accompagne le trajet de l'âme, ajouté au tween de son entrée sur la même durée `t` : elle grandit, elle
-## devient opaque, et laisse une trace pâle là où elle traverse (vitre, papier peint).
+## devient opaque, et laisse une trace pâle là où elle traverse (vitre, papier peint) ; la porte s'ouvre et se referme.
 func _entry_tween(tw: Tween, t: float) -> void:
+	if entry_style == Entry.DOOR and Access.reduced_motion:
+		# à part du tween de l'entrée : l'âme est à sa place, jouable tout de suite, pendant qu'elle paraît
+		_entry_fade = spirit.create_tween()
+		_entry_fade.tween_property(spirit, "modulate:a", 1.0, DOOR_FADE)
+		return
 	if not _entry_on():
 		return
 	var s := float(DecorData.SOUL_SCALE.get(spirit.character_id, 1.0))
 	match entry_style:
+		Entry.DOOR:
+			# ajouté après le trajet d'aujourd'hui dans le même pas du tween : c'est cette courbe qui place l'âme
+			tw.parallel().tween_method(_entry_door_step.bind(s), 0.0, 1.0, t)
+			SoulDoor.let_in(t, DOOR_SHOW)
 		Entry.WINDOW:
 			# ajouté après le trajet d'aujourd'hui dans le même pas du tween : c'est cette courbe qui place l'âme
 			tw.parallel().tween_method(_entry_window_step.bind(s), 0.0, 1.0, t)
@@ -1382,6 +1405,17 @@ func _entry_window_step(u: float, s: float) -> void:
 	spirit.scale = Vector2(sc, sc)
 	spirit.position = c - SpiritView.FEET + Vector2(0.0, ENTRY_BODY * sc)
 	spirit.modulate.a = clampf(u / 0.18, 0.0, 1.0)
+
+
+## Par la porte de la salle d'attente, de `u` = 0 (sur le seuil, un peu plus petite : elle vient de la file) à 1 (à sa
+## place, à sa taille `s`) : elle paraît sur le seuil une fois la porte ouverte (DOOR_SHOW), y prend corps pendant que
+## l'ombre de tête de la file s'efface (DOOR_LIT), et vient sous la lampe en grandissant, départ et arrivée en douceur.
+func _entry_door_step(u: float, s: float) -> void:
+	var k := smoothstep(DOOR_SHOW, 1.0, u)
+	var sc := lerpf(DoorData.ENTRY_SCALE * s, s, k)
+	spirit.scale = Vector2(sc, sc)
+	spirit.position = DoorData.ENTRY_FEET.lerp(SPIRIT_REST + SpiritView.FEET, k) - SpiritView.FEET
+	spirit.modulate.a = clampf((u - DOOR_SHOW) / (DOOR_LIT - DOOR_SHOW), 0.0, 1.0)
 
 
 ## La trace : une tache de lumière pâle, derrière l'âme et devant le mur, qui s'élargit de `from` à `to` et s'efface
@@ -1879,6 +1913,8 @@ func _grind() -> void:
 func _leave(pause: float, read: float = 0.0) -> void:
 	var d := maxf(Game.spawn_delay_mult(), 0.2)
 	_parting_t = read
+	if entry_style == Entry.DOOR:   # [entree] la porte s'ouvre pendant que l'âme servie s'attarde
+		SoulDoor.open_door(minf(SoulDoor.OPEN_TIME, pause * d))
 	_tween = create_tween()
 	_tween.tween_interval(pause * d)
 	_tween.tween_callback(func() -> void:
@@ -1886,7 +1922,8 @@ func _leave(pause: float, read: float = 0.0) -> void:
 		_spawn())
 
 
-## Copie de l'âme qui part : elle monte vers la droite et s'efface, pendant que la vraie vue accueille l'âme suivante.
+## Copie de l'âme qui part : elle monte vers la droite et s'efface, pendant que la vraie vue accueille l'âme suivante
+## (quand les âmes entrent par la porte, à droite : elle s'élève à l'écart, DOOR_AWAY).
 func _part_ghost() -> void:
 	if spirit.character_id == "" or spirit.modulate.a < 0.05:
 		return
@@ -1909,7 +1946,8 @@ func _part_ghost() -> void:
 		# l'âme suivante entre quand même (rythme inchangé)
 		ghost._hop_t = SpiritView.HOP_END
 		tw.tween_interval(_arm_land_t)
-	tw.tween_property(ghost, "position", SPIRIT_REST + Vector2(170.0, -140.0), Access.dur(0.9 * d)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	var away := DOOR_AWAY if entry_style == Entry.DOOR else Vector2(170.0, -140.0)
+	tw.tween_property(ghost, "position", SPIRIT_REST + away, Access.dur(0.9 * d)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(ghost, "modulate:a", 0.0, Access.dur(0.9 * d))
 	tw.tween_callback(ghost.queue_free)
 

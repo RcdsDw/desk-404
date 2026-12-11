@@ -88,6 +88,10 @@ func _ready() -> void:
 	_fond.material = opaque_material()
 	_fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fond)
+	# [porte] la porte de la salle d'attente : peinte fermée dans le fond ; ouverte, la salle d'attente et l'ombre de sa
+	# file (SoulDoor), juste après le fond (la lumière de la nuit passe dessus comme sur le mur)
+	add_child(SoulDoor.new())
+	# [porte] fin
 	# [etages] prototype : les marques des étages au mur (tubes, étagère, mobile, portrait), derrière l'âme
 	if decor_progress:
 		add_child(FloorMarks.new("fond"))
