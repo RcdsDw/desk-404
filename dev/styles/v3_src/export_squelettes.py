@@ -16,9 +16,9 @@ rognées au plus juste sur des pixels pairs (le pivot de chaque pièce tombe don
     mini_crane.png                  le petit crâne des lignes d'étage
     note.png                        la note qui s'envole du casque de la mélomane (pivot : la tête de la note)
 Le grain de papier des planches est posé sur la couleur seulement, avec une graine fixe par image (son rang dans la liste :
-on ajoute toujours à la fin) : deux exports successifs donnent les mêmes fichiers, à quelques pixels près d'une machine à
-l'autre (librsvg). Pour ne pas toucher aux images déjà commitées, `git checkout` dessus après l'export : la table ne change
-pas (le grain ne touche pas l'alpha).
+on ajoute toujours à la fin) : deux exports successifs donnent les mêmes fichiers. Les images déjà commitées peuvent
+différer de quelques pixels d'un nouvel export (rendu librsvg) : pour ne pas y toucher, `git checkout` dessus après
+l'export ; la table, elle, ne change pas.
 """
 import math, os, random, sys
 

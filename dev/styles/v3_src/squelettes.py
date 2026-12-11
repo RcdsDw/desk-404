@@ -28,7 +28,7 @@ SOCK = mix(INK, SHADOW, 0.4)     # orbites et creux : brun violacé, jamais noir
 RED = "#c9574b"                  # le brassard de la déléguée : la brique, un cran plus rouge
 GLUE = "#aba9c9"                 # la colle (le jeu dessine ses gouttes en #a3a7c0)
 PANEL = "#d8d5c8"                # fond de l'Atelier dans le jeu (Sketch.PAPER_DARK)
-# Les cinq du 11 déc. 2026 (au soir) : chacun sa couleur, qu'aucun des cinq premiers ne porte.
+# Les cinq derniers (11 déc. 2026) : chacun sa couleur, qu'aucun des cinq premiers ne porte.
 ROSE = "#e59ba5"                 # la frileuse : bonnet et doudoune, rose framboise à peine pastel
 TWEED = "#9a8c7c"                # le doyen : la casquette plate, tweed gris-brun
 POIL = "#d6d0c6"                 # ses sourcils et sa moustache : gris clair, un cran sous l'os pour se lire
@@ -814,7 +814,7 @@ def s_binocle(S, pose="repos"):
     return perso("binocle", "Le binoclard", "tête en œuf, lunettes rondes, pull moutarde", corps, tete, echelle=0.93)
 
 
-# Les cinq derniers (11 déc. 2026 au soir : « rajoutes-en 5 autres qu'on en ait 10 différents »). Même règle que les cinq
+# Les cinq derniers (11 déc. 2026 : « rajoutes-en 5 autres qu'on en ait 10 différents »). Même règle que les cinq
 # premiers : une carrure, une posture, une couleur qu'aucun autre ne porte, une pièce sur la tête (elle reste au travail)
 # et une sur le corps (elle reste dans le bureau).
 #   la frileuse   petite et toute ronde ; bonnet à pompon et doudoune sans manches roses ; une tasse de thé, genoux serrés
@@ -960,7 +960,7 @@ def torse(S, ident):
 STAGIAIRES = [s_zele, s_deleguee, s_reveur, s_nouveau, s_binocle, s_frileuse, s_doyen, s_jardiniere, s_melomane, s_bricoleuse]
 # Qui occupe chaque place de la rangée (une par niveau de l'Atelier, dix au plus) : les dix, chacun une fois. Un ancien,
 # un nouveau, et ainsi de suite (dès le deuxième niveau, on en voit un nouveau) ; deux voisins n'ont jamais la même
-# couleur dominante ni la même taille.
+# couleur dominante.
 RANGEE = [0, 6, 1, 7, 2, 9, 3, 8, 4, 5]
 
 
