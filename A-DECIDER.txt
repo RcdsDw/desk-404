@@ -18,6 +18,8 @@ D'UN COUP D'ŒIL : LE BUREAU AVANT ET APRÈS (la v0.5.0 de cette nuit et le jeu 
      02-apres_jour.webp : Après, de jour
      03-avant_nuit.webp : Avant (v0.5.0), la nuit
      04-apres_nuit.webp : Après, la nuit
+     05-ou_est_la_commande.webp : Où est passée la commande du Directeur : avant, épinglée au classeur ; après, la
+       bande en tête du registre (agrandi)
 
 1. LA COLONNE : LE REGISTRE AGRAFÉ (en jeu, par défaut · ce que tu as choisi)
    Le registre agrafé est la colonne du jeu. Un cercle au stylo se trace autour de l'onglet et du lot où tu es. Plus
@@ -66,7 +68,12 @@ D'UN COUP D'ŒIL : LE BUREAU AVANT ET APRÈS (la v0.5.0 de cette nuit et le jeu 
      carte de pointage) / C. au pied du registre (serrée contre les onglets, l'œil la rate) / sur le classeur, comme
      avant ?
    → Le mot du tampon : ★ NICKEL / TRAITÉE / BOUCLÉE / SERVIE / EXAUCÉE ?
+   → En tête du registre, elle se remarque à peine : la bande a le papier du registre, et tu ne l'as pas trouvée sur
+     la vue d'ensemble. ★ Je la rends plus visible à cette place : une fiche d'une autre couleur agrafée en tête du
+     registre, « Commande du Directeur » en titre, une petite barre qui se remplit (pas encore fait : je te le montre
+     d'abord) / on la met ailleurs ?
    Images : A-DECIDER-visuels/03-commande/
+     00-ou_est_la_commande.webp : Avant, sur le classeur ; A ★, en tête du registre (agrandi)
      01-A_tete_du_registre.webp : A ★ : en tête du registre
      02-A_remplie_nickel.webp : A ★, remplie : le tampon NICKEL et la prime
      03-B_coin_de_la_piece.webp : B : l'étiquette au coin de la pièce (la carte retourne sur le classeur)
