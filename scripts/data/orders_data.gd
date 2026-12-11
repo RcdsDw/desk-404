@@ -68,7 +68,7 @@ const KINDS := [
 			"Les capsules de remerciement s'entassent au tri postal. Il est demandé d'en ouvrir {n}. Un merci qu'on n'ouvre pas finit par se vexer.",
 			"Commande : {n} capsules ouvertes. Les âmes y glissent des mercis. La Direction en reçoit peu. Elle se renseigne.",
 		]},
-	{"kind": "reparation", "goal": [6, 12], "unit": "propres", "label": "Réparations", "pay": "pn", "pn_repairs": 1.5,
+	{"kind": "reparation", "goal": [6, 12], "unit": "objets", "label": "Réparations", "pay": "pn", "pn_repairs": 1.5,
 		"rule": "réparer {n} objets proprement : chaque fragment posé à la main, sans faux pas",
 		"notes": [
 			"L'Atelier signale des recollages au petit bonheur. Il est demandé {n} réparations propres : chaque fragment posé à la main, sans faux pas.",

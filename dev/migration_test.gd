@@ -175,6 +175,8 @@ func _ready() -> void:
 			and _close(float(lr["pn"]), pn_owed) and int(lr["se"]) == se_owed)
 	_check("le reste de la partie est intact", Game.levels[Game.F_DIRECTION] == 1 and Game.dossiers_done.size() == 15
 			and Game.tk == 40 and Game.souls_served == 4100)
+	_check("commandes du Directeur absentes : aucune en cours, la première bientôt", not Game.orders.has_order()
+			and Game.orders.done == 0 and Game.orders.souls_left == DirectorOrders.FIRST_GAP)
 
 	# 2) la note de service, 8 s après l'entrée en partie
 	_t0 = _clock
