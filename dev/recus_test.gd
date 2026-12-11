@@ -165,6 +165,8 @@ func _ready() -> void:
 			await get_tree().process_frame
 		var after := _draws.duplicate()
 		_check(int(after["carte"]) >= 1 and int(after["interface"]) >= 1, "un reçu tamponné : la carte et les gains se redessinent (%s)" % after)
+		var cap := ceili(ReceiptTray.GAIN_TIME / ReceiptTray.GAIN_REDRAW) + 3
+		_check(int(after["interface"]) <= cap, "les gains montent à 30 redessins par seconde au plus (%d, %d au plus)" % [int(after["interface"]), cap])
 		for i in 30:
 			await get_tree().process_frame
 		_check(_draws == after, "puis tout se tait (%s)" % _draws)

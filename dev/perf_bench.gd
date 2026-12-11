@@ -3,6 +3,10 @@ extends Node
 ## nombre de commandes émises par Sketch (polygones / polylignes / multilignes / textes / formes), allocations (objets, octets).
 ## Les pixels ne se mesurent pas ici (rendu factice) : les commandes sont le meilleur indicateur du coût de rasterisation.
 ## Usage : stdbuf -oL godot --headless --path . res://dev/perf_bench.tscn [-- detail=2 bake=0 reps=12] > log
+## Scénario E : le bureau au pire (toutes les marques, une équipe de stagiaires au travail, des reçus sans cesse ; voir
+## `bureau_pire_cas.gd`) ; les nœuds du bureau sont toujours listés.
+
+const PireCas := preload("res://dev/bureau_pire_cas.gd")
 
 var _detail: int = 2
 var _reps: int = 12
@@ -98,9 +102,11 @@ func _scenario(name: String, state: Dictionary, open_key: String, fn: Callable =
 	print("|---|---:|---:|---:|---:|---:|---:|---:|")
 	var shown := 0
 	for r: Dictionary in rows:
-		if shown >= 9 or (r["us"] < 40.0 and shown >= 3):
-			break
-		shown += 1
+		var top: bool = shown < 9 and not (float(r["us"]) < 40.0 and shown >= 3)
+		if top:
+			shown += 1
+		elif not _bureau_row(String(r["label"])):
+			continue   # (les nœuds du bureau sont toujours listés, même hors des plus coûteux)
 		print("| %s | %.0f | %d | %d | %d | %d | %d | %d |" % [r["label"], r["us"], r["c"][4], r["c"][0], r["c"][1], r["c"][2], r["c"][3], r["objs"]])
 	var sum_us := 0.0
 	var sum_cmd := 0
@@ -109,6 +115,12 @@ func _scenario(name: String, state: Dictionary, open_key: String, fn: Callable =
 		sum_cmd += r["c"][0] + r["c"][1] + r["c"][2] + r["c"][3]
 	print("Somme des `_draw` de la scène : %.0f µs, %d commandes Sketch (une passe de tous les nœuds visibles)" % [sum_us, sum_cmd])
 	_bench_rows.append([name, _detail, frame_us, sum_us, sum_cmd, tot[4] / n, (tot[0] + tot[1] + tot[2] + tot[3]) / n])
+
+
+## Les nœuds du bureau : stagiaires, marques des étages, reçus (la pile et la carte sont des couches de ReceiptTray).
+static func _bureau_row(label: String) -> bool:
+	return label.begins_with("OfficeCrew") or label.begins_with("FloorMarks") or label.begins_with("ReceiptTray") \
+		or label == "DrawLayer:_draw_room" or label == "DrawLayer:_draw_wall"
 
 
 func _collect(n: Node, out: Array[CanvasItem]) -> void:
@@ -125,6 +137,8 @@ func _label(node: CanvasItem) -> String:
 		cls = s.resource_path.get_file()
 	if node is DrawLayer and (node as DrawLayer).painter.is_valid():
 		cls += ":" + String((node as DrawLayer).painter.get_method())
+	if node is OfficeCrew or node is FloorMarks:
+		cls += " (" + String(node.get("plane")) + ")"
 	var par := node.get_parent()
 	if par != null and par.get_script() != null and cls == "ItemView":
 		return cls
@@ -185,6 +199,9 @@ func _run() -> void:
 		sp.story_mark = true)
 	for key in ["Atelier", "Compétences", "Dossiers", "Registre", "Direction", "Coffre", "Cycles", "Équipement", "Réglages"]:
 		await _scenario("D. Écran « %s » ouvert" % key, rich, key)
+	# le bureau au pire : toutes les marques posées, une équipe de stagiaires toujours au travail, des reçus sans cesse
+	await _scenario("E. Le bureau au pire (marques, stagiaires, reçus)", PireCas.state(), "", func(m: Node) -> void:
+		m.add_child(PireCas.new()))
 	print("")
 	print("### Résumé (detail=%d)" % _detail)
 	print("| scénario | image µs | Σ _draw µs | Σ commandes | formes/image | commandes/image |")

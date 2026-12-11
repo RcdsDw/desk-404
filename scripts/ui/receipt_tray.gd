@@ -27,6 +27,7 @@ const FLY_TIME := 0.38
 const CARD_SHOW := 1.3                           # la carte pleine reste visible ce temps-là, puis laisse la place
 const STAMP_IN := 0.18                           # le tampon « Validé » s'abat sur la carte pleine
 const GAIN_TIME := 1.4
+const GAIN_REDRAW := 0.033                       # les gains montent lentement : 30 redessins par seconde suffisent
 
 ## Le seul réglage : allumé ou éteint. Éteint, la scène du jeu ne crée pas la pile de reçus.
 static var enabled: bool = true
@@ -48,6 +49,7 @@ var _room: DrawLayer        # la pile, le tampon et les reçus en vol : des obje
 var _wall: DrawLayer        # la carte de pointage : au mur (enfant de Background quand il est là), teintée comme lui
 var _tint := Color.WHITE
 var _acc_version: int = -1
+var _gain_acc: float = 0.0
 
 
 func _ready() -> void:
@@ -199,9 +201,9 @@ func _process(delta: float) -> void:
 	if _drop <= 0.0 and _fly.is_empty() and _gains.is_empty() and _full_t <= 0.0 and _arrive <= 0.0:
 		return
 	# PERF : chaque dessin ne se refait que pendant sa propre animation (la pile et les reçus en vol, la carte pendant que
-	# « Validé » s'abat, les gains qui montent) ; au repos, plus rien n'est redessiné
-	if _drop > 0.0 or _arrive > 0.0 or not _fly.is_empty():
-		_room.queue_redraw()
+	# « Validé » s'abat, les gains qui montent) ; au repos, plus rien n'est redessiné. Les reçus filent vite : la pile suit
+	# la cadence des vues animées (`Sketch.redraw_tick`, 30 Hz en rendu logiciel) ; les gains montent lentement : 30 Hz.
+	var room_was := _drop > 0.0 or _arrive > 0.0 or not _fly.is_empty()
 	_drop = move_toward(_drop, 0.0, delta * 3.2)
 	_arrive = move_toward(_arrive, 0.0, delta * 4.0)
 	if _full_t > 0.0:
@@ -218,6 +220,11 @@ func _process(delta: float) -> void:
 			_landed(int(f["box"]))
 		else:
 			i += 1
+	if room_was:
+		if _drop > 0.0 or _arrive > 0.0 or not _fly.is_empty():
+			Sketch.redraw_tick(_room, delta)
+		else:
+			_room.queue_redraw()   # l'animation finit : la pile au repos
 	if not _gains.is_empty():
 		var j := 0
 		while j < _gains.size():
@@ -227,7 +234,10 @@ func _process(delta: float) -> void:
 				_gains.remove_at(j)
 			else:
 				j += 1
-		queue_redraw()
+		_gain_acc += delta
+		if _gains.is_empty() or _gain_acc >= GAIN_REDRAW:
+			_gain_acc = 0.0
+			queue_redraw()
 
 
 ## La teinte de l'heure change lentement : la pile et la carte la prennent comme le bureau et le mur (modulate, sans
