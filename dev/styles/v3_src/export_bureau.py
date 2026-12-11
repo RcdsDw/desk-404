@@ -7,7 +7,7 @@ Usage :
     python3 export_bureau.py --check     n'écrit rien : liste ce qui serait exporté
 
 Les mêmes stagiaires que ceux de l'Atelier (squelettes.py), démontés pour marcher et travailler dans la pièce :
-    torse_<id>          bassin, côtes et ce qu'il porte (cravate, badge) ; pivot : le milieu des pieds
+    torse_<id>          bassin, côtes et ce qu'il porte (squelettes.torse) ; pivot : le milieu des pieds
     jambe_g, jambe_d    une jambe entière, raide ; pivot : la hanche
     bras_brassard       le bras au brassard rouge de la déléguée ; pivot : l'épaule
     avant_bras_nu       l'avant-bras et la main, sans pinceau ; pivot : le coude
@@ -43,10 +43,9 @@ def p_jambe(sg):
 
 
 def p_torse(ident):
-    """Le tronc d'un stagiaire : bassin, côtes, et ce qu'il porte sur lui."""
+    """Le tronc d'un stagiaire : bassin, côtes, et ce qu'il porte sur lui (squelettes.torse, comme dans l'Atelier)."""
     def build(S):
-        extra = {"zele": sq.cravate(), "nouveau": sq.badge()}.get(ident, "")
-        return sq.bassin(S) + sq.cage(S) + extra
+        return sq.torse(S, ident)
     return build
 
 

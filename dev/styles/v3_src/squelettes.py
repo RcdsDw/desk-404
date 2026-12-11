@@ -143,38 +143,55 @@ def crane(S, yeux="ronds", bouche="sourire", rx=9.5, ry=11.5, gap=29.0, mid="", 
 
 
 # ------------------------------------------------------------------ corps
-def jambes(ecart=1.0):
+def jambes(ecart=1.0, ep=1.0, genou=0.0, pied=0.0):
+    """Les deux jambes. ep : épaisseur des os ; genou : écart des genoux en plus (négatif : genoux rentrés) ;
+    pied : pointes des pieds tournées vers l'intérieur (degrés)."""
     o = Os()
     for sg in (-1, 1):
-        hip, knee, ankle = (sg * 7.4, -38.5), (sg * 8.6 * ecart, -24.5), (sg * 9.4 * ecart, -9.5)
-        o.shaft(hip, knee, 6.2).shaft(knee, ankle, 6.2).knob(knee, 4.3)
-        o.oval((sg * (12.6 * ecart + 0.6), -5.2), 8.8, 5.0, rot=sg * 4)
+        hip, knee, ankle = (sg * 7.4, -38.5), (sg * (8.6 * ecart + genou), -24.5), (sg * 9.4 * ecart, -9.5)
+        o.shaft(hip, knee, 6.2 * ep).shaft(knee, ankle, 6.2 * ep).knob(knee, 4.3 * ep)
+        o.oval((sg * (12.6 * ecart + 0.6 - pied * 0.1), -5.2), 8.8, 5.0, rot=sg * (4 - pied))
     return o.svg()
 
 
-def bassin(S):
+def bassin(S, large=1.0):
     R = [(0, -48.5), (8, -49), (12.5, -46.2), (14.2, -40.5), (11.2, -36), (5.4, -35.4), (0, -38.6)]
+    R = [(x * large, y) for x, y in R]
     d = blob(R + [(-x, y) for x, y in R[-2:0:-1]])
     return circle(0, -51.5, 4.2, fill=BONE, stroke=INK, sw=LW) + vol(S, d, BONE, sw=LW + 0.4, dx=3.5, dy=3, t=0.27)
 
 
-def cage(S, extra=""):
+def cage(S, extra="", large=1.0):
     R = [(0, -85), (11, -85), (18.5, -80), (20, -70), (17, -60), (10.5, -54.5), (0, -53.5)]
+    R = [(x * large, y) for x, y in R]
     d = blob(R + [(-x, y) for x, y in R[-2:0:-1]])
     ribs = ""
     for y, w in ((-74.5, 21.0), (-67.0, 21.0), (-60.0, 18.0)):
         for sg in (-1, 1):
-            ribs += path("M%s %s Q%s %s %s %s" % (N(sg * 4.6), N(y + 0.8), N(sg * 11), N(y + 1.6), N(sg * w), N(y - 2.2)),
+            ribs += path("M%s %s Q%s %s %s %s" % (N(sg * 4.6), N(y + 0.8), N(sg * 11 * large), N(y + 1.6), N(sg * w * large), N(y - 2.2)),
                          stroke=SOCK, sw=3.0, opacity=".82")
     return vol(S, d, BONE, sw=OW, dx=5, dy=4, t=0.27, extra=ribs + extra)
 
 
-def bras(shoulder, elbow, hand, o=None, main=True):
+def bras(shoulder, elbow, hand, o=None, main=True, ep=1.0):
     o = o or Os()
-    o.shaft(shoulder, elbow, 6.0).shaft(elbow, hand, 5.6).knob(shoulder, 4.9).knob(elbow, 4.0)
+    o.shaft(shoulder, elbow, 6.0 * ep).shaft(elbow, hand, 5.6 * ep).knob(shoulder, 4.9 * ep).knob(elbow, 4.0 * ep)
     if main:
-        o.knob(hand, 5.4)
+        o.knob(hand, 5.4 * ep)
     return o
+
+
+def main_levee(elbow, hand, ep=1.0):
+    """Une main ouverte au bout de l'avant-bras levé : la paume, trois doigts en éventail et le pouce (cerne plus fin,
+    pour que les doigts restent lisibles à 70 px)."""
+    ang = math.degrees(math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]))
+    o = Os(ow=2.4)
+    for da, ln in ((-26, 9.5), (0, 11.0), (26, 9.5), (-82, 7.0)):
+        a = math.radians(ang + da)
+        tip = (hand[0] + math.cos(a) * ln, hand[1] + math.sin(a) * ln)
+        o.shaft(hand, tip, 3.0 * ep).knob(tip, 2.0 * ep)
+    o.knob(hand, 5.2 * ep)
+    return o.svg()
 
 
 def brassard(shoulder, elbow):
@@ -187,17 +204,89 @@ def brassard(shoulder, elbow):
     return at(g, mx, my, rot=ang)
 
 
-def cravate():
-    """Une cravate beaucoup trop courte, nouée de travers, et les deux pointes d'un col."""
+def cravate(col=BRICK):
+    """Une cravate beaucoup trop courte, nouée de travers, et les deux pointes d'un col. (Le zélé la porte bleue et plus
+    large depuis le 11 déc. 2026 : la déléguée garde seule le rouge.)"""
     g = ""
     for sg in (-1, 1):
         g += path(poly([(sg * 12.5, -86.5), (sg * 1.5, -80), (sg * 8.5, -72.5)]), fill=WHITE, stroke=INK, sw=2.8)
-    blade = "M-3.4 -74 L3.4 -74 L6.2 -62 L0 -56.5 L-6.2 -62 Z"
-    t = path(blade, fill=shade(BRICK, 0.24), stroke=INK, sw=2.8)
-    t += path("M-3.4 -74 L1.2 -74 L3 -62.6 L-0.6 -58.6 L-6.2 -62 Z", fill=BRICK)
-    t += path("M-4.6 -66.5 L4.8 -69.5", stroke=tint(BRICK, 0.55), sw=2.2, opacity=".85")
-    t += path("M-4.6 -81.5 L4.6 -81.5 L3.6 -73.6 L-3.6 -73.6 Z", fill=BRICK, stroke=INK, sw=2.8)
+    blade = "M-4.4 -74 L4.4 -74 L8 -61 L0 -54.5 L-8 -61 Z"
+    t = path(blade, fill=shade(col, 0.24), stroke=INK, sw=2.8)
+    t += path("M-4.4 -74 L1.4 -74 L3.6 -61.6 L-0.8 -57 L-8 -61 Z", fill=col)
+    t += path("M-6 -66.5 L6.2 -69.8 M-7 -60.6 L5.4 -64", stroke=tint(col, 0.55), sw=2.2, opacity=".85")
+    t += path("M-5.2 -82 L5.2 -82 L4.2 -73.4 L-4.2 -73.4 Z", fill=col, stroke=INK, sw=2.8)
     return g + rot(t, 7, 0, -80)
+
+
+def visiere():
+    """La visière verte de comptable du zélé (dans le repère du cou) : un bord translucide au-dessus des orbites, tenu par
+    un élastique ; la lumière y passe en vert."""
+    vc = mix(GREEN, TEAL, 0.4)
+    g = ellipse(0, -33, 31, 8.5, fill=vc, opacity=".2")                                           # la lumière verte sur les orbites
+    g += path("M-37.5 -46 Q0 -53.5 37.5 -46", stroke=shade(vc, 0.35), sw=3.4)                      # l'élastique
+    brim = "M-35 -46.5 Q0 -55 35 -46.5 Q38.5 -42 33 -37 Q0 -44 -33 -37 Q-38.5 -42 -35 -46.5 Z"
+    g += path(brim, fill=vc, fill_opacity=".66", stroke=INK, sw=2.8)
+    g += path("M-31 -39.4 Q0 -46 31 -39.4", stroke=shade(vc, 0.4), sw=2, opacity=".8")
+    g += path("M-26 -46.2 Q0 -51.6 26 -46.2", stroke=WHITE, sw=1.8, opacity=".7")
+    return g
+
+
+def beret(col=RED):
+    """Le béret de la déléguée, mou, posé de travers sur le crâne (dans le repère du cou), et sa petite queue."""
+    d = blob([(-31, -48.5), (-28, -55.5), (-14, -60.5), (4, -62), (22, -60.5), (36, -55.5), (44, -50), (41, -45.5), (30, -47),
+              (14, -49.5), (-4, -49.5), (-20, -48)])
+    g = path("M2 -60.5 Q3 -65 6.5 -65.5", stroke=INK, sw=6.2) + path("M2 -60.5 Q3 -65 6.5 -65.5", stroke=col, sw=3.2)
+    return g + path(d, fill=shade(col, 0.22), stroke=INK, sw=3.2) + path(blob([(-27, -50.5), (-24, -56), (-11, -59.6), (5, -60.6),
+                                                                              (20, -58.8), (31, -54.6), (26, -52), (10, -52.6), (-10, -51.6)]), fill=col) \
+        + path("M-16 -57 Q0 -60.4 16 -58.2", stroke=tint(col, 0.45), sw=2, opacity=".8")
+
+
+def echarpe_dos():
+    """Le bout d'écharpe du rêveur jeté par-dessus l'épaule : il pend dans le dos, derrière le bras droit de l'image."""
+    d = "M14 -84 Q26 -84 29 -76 Q33 -64 32 -50 L25 -50 Q25 -64 22 -74 Z"
+    g = path(d, fill=shade(LILAC, 0.16), stroke=INK, sw=2.8)
+    for y in (-72, -64, -56):
+        g += path("M%s %s L%s %s" % (N(22.5 + (y + 74) * 0.12), N(y), N(30.5 + (y + 74) * 0.05), N(y - 1)), stroke=CREAM, sw=2.6, opacity=".85")
+    g += "".join(line(x, -50, x - 0.4, -45.5, stroke=INK, sw=1.6) for x in (26, 28.5, 31))
+    return g
+
+
+def echarpe(S):
+    """L'écharpe du rêveur, enroulée lâche sur les épaules, un long bout qui pend devant (rayures crème, franges)."""
+    wrap = "M-23 -82 Q0 -74 23 -82 Q25 -76.5 21.5 -72.5 Q0 -65.5 -21.5 -72.5 Q-25 -76.5 -23 -82 Z"
+    stripes = "".join(path("M%s -82 Q%s -74 %s -68" % (N(x), N(x + 1.5), N(x + 0.8)), stroke=CREAM, sw=2.6, opacity=".85") for x in (-14, -4, 6, 16))
+    g = vol(S, wrap, LILAC, sw=2.8, dx=2.5, dy=2, t=0.2, extra=stripes)
+    end = "M-14 -74 Q-11 -60 -15 -46 Q-16.5 -41 -14 -38 L-4.5 -38 Q-6 -42 -5 -47 Q-2 -60 -4 -72 Z"
+    bands = "".join(path("M-17 %s L-2 %s" % (N(y), N(y - 0.8)), stroke=CREAM, sw=2.6, opacity=".85") for y in (-64, -55, -46))
+    g += vol(S, end, LILAC, sw=2.8, dx=2.5, dy=2, t=0.2, extra=bands)
+    g += "".join(line(x, -38, x + 0.3, -33.5, stroke=INK, sw=1.6) for x in (-12.5, -9.5, -6.5))
+    return g
+
+
+def besace(S):
+    """La besace neuve du petit nouveau, en bandoulière : la courroie barre les côtes, le sac pend sur la hanche droite de
+    l'image (loin du pot de colle, qu'il tient de l'autre main au travail)."""
+    col = WOOD
+    strap = "M-17 -85 Q2 -74 20 -58"
+    g = path(strap, stroke=INK, sw=9.6) + path(strap, stroke=shade(col, 0.1), sw=4.4)
+    g += path("M-12 -82.4 Q3 -73.4 17 -61", stroke=tint(col, 0.35), sw=1.4, opacity=".8", stroke_dasharray="2.6 2.2")
+    g += vol(S, rr_d(8, -62, 27, 21, 4.5), col, sw=3.2, dx=3, dy=2.5, t=0.22,
+             extra=path("M11 -57.5 L32 -57.5", stroke=tint(col, 0.35), sw=1.4, opacity=".8", stroke_dasharray="2.6 2.2"))
+    g += path("M8 -62 L35 -62 L35 -52 Q21.5 -47 8 -52 Z", fill=shade(col, 0.14), stroke=INK, sw=2.8)          # le rabat
+    g += rect(18.6, -53.6, 6, 5.4, r=1.2, fill=OCRE, stroke=INK, sw=1.8)                                   # la boucle
+    return g
+
+
+def gilet(S, col=OCRE):
+    """Le pull sans manches du binoclard, sur les côtes : col en V, côtes de tricot en bas, losanges à peine marqués."""
+    d = blob([(-11, -85.5), (-19.5, -81), (-21, -71), (-19.5, -60), (-17.5, -52.5), (0, -51), (17.5, -52.5), (19.5, -60), (21, -71),
+              (19.5, -81), (11, -85.5), (0, -66)])
+    knit = "".join(line(x, -56.5, x, -51.5, stroke=shade(col, 0.3), sw=1.4, opacity=".8") for x in range(-15, 17, 3))
+    knit += path("M-18.5 -56.5 Q0 -55 18.5 -56.5", stroke=shade(col, 0.3), sw=1.6, opacity=".8")
+    for cx, cy in ((-11, -70), (11, -70), (0, -60)):
+        knit += path("M%s %s L%s %s L%s %s L%s %s Z" % (N(cx), N(cy - 6), N(cx + 4.5), N(cy), N(cx), N(cy + 6), N(cx - 4.5), N(cy)),
+                     stroke=tint(col, 0.5), sw=1.6, opacity=".9")
+    return vol(S, d, col, sw=OW - 0.6, dx=3.5, dy=3, t=0.24, extra=knit)
 
 
 def badge():
@@ -310,88 +399,112 @@ def perso(ident, name, detail, corps, tete, tilt=0.0, echelle=1.0, ennui=False, 
     return dict(id=ident, name=name, detail=detail, corps=corps, tete=tete, tilt=tilt, echelle=echelle, ennui=ennui, cou=cou)
 
 
-def bras_pot(o):
+def bras_pot(o, ep=1.0):
     """Le bras gauche de l'image, au travail : la main à plat sous le pot de colle."""
-    return bras((-20, -77), (-27.5, -63.5), (-18.0, -47.0), o)
+    return bras((-20, -77), (-27.5, -63.5), (-18.0, -47.0), o, ep=ep)
 
 
 def pot_en_main(S):
     return at(p_pot(S), POT[0], POT[1])
 
 
+# Les cinq se distinguent d'un coup d'œil (11 déc. 2026 ; avant, le même pantin aux détails près) : chacun sa carrure, sa
+# posture, sa couleur et une pièce qui se lit à 70 px, sur la tête (elle reste au travail) et sur le corps.
+#   le zélé      grand et sec, pieds joints ; visière verte de comptable, cravate bleue ; au repos il lève la main
+#   la déléguée  trapue, os épais, campée jambes écartées ; béret rouge, brassard rouge, poing sur la hanche, tract
+#   le rêveur    avachi, bras ballants, genoux rentrés, tête penchée ; longue écharpe lilas, crayon scotché à la tempe
+#   le nouveau   tout petit, grosse tête ronde, pieds en dedans, mains jointes ; besace brune en bandoulière, badge
+#   le binoclard tête en œuf, lunettes rondes, mains dans le dos ; pull sans manches moutarde
 def s_zele(S, pose="repos"):
-    """Le zélé : col de chemise et cravate trop courte. Au garde-à-vous, il attend qu'on lui confie quelque chose."""
+    """Le zélé : grand et sec, visière verte de comptable, cravate bleue trop courte. Au repos, il lève la main : on ne
+    lui a encore rien confié, mais il est volontaire."""
     o = Os()
-    pot = ""
+    pot = hand = ""
     if pose == "travail":
-        bras_pot(o)
+        bras_pot(o, 0.9)
         pot = pot_en_main(S)
     else:
-        bras((-20, -77), (-25, -62.5), (-24, -47.5), o)
-        bras((20, -77), (25, -62.5), (24, -47.5), o)
-    corps = jambes() + bassin(S) + cage(S) + cravate() + o.svg() + pot
-    return perso("zele", "Le zélé", "cravate trop courte", corps, crane(S, "ronds", "sourire"))
+        bras((-20, -77), (-23.5, -62.5), (-22.5, -47.5), o, ep=0.9)                  # au garde-à-vous
+        bras((20, -77), (35, -87), (44, -104), o, main=False, ep=0.9)                # « moi ! »
+        hand = main_levee((35, -87), (44, -104), 0.9)
+    corps = jambes(0.84, ep=0.9) + bassin(S, 0.95) + cage(S, large=0.96) + cravate(BLUE) + o.svg() + hand + pot
+    return perso("zele", "Le zélé", "visière verte, cravate bleue, la main levée", corps, crane(S, "ronds", "sourire", front=visiere()))
 
 
 def s_deleguee(S, pose="repos"):
-    """La déléguée syndicale : le brassard rouge sur l'humérus, un poing sur la hanche, un tract à la main."""
+    """La déléguée syndicale : trapue, campée jambes écartées ; béret et brassard rouges, un poing sur la hanche, un tract
+    à la main."""
     o = Os()
     if pose == "travail":
-        bras_pot(o)
+        bras_pot(o, 1.15)
         front = brassard((-20, -77), (-27.5, -63.5)) + pot_en_main(S)
     else:
-        bras((-20, -77), (-31.5, -66), (-17.5, -52.5), o)
-        bras((20, -77), (27.5, -64), (32, -77.5), o)
-        front = brassard((-20, -77), (-31.5, -66)) + at(tract(), 37.5, -88, rot=12)
-    corps = jambes() + bassin(S) + cage(S) + o.svg() + front
-    return perso("deleguee", "La déléguée", "brassard rouge, tract", corps, crane(S, "decides", "dents"), echelle=0.97)
+        bras((-20, -77), (-33, -66), (-19.5, -52.5), o, ep=1.15)
+        bras((20, -77), (28.5, -64), (33, -77.5), o, ep=1.15)
+        front = brassard((-20, -77), (-33, -66)) + at(tract(), 38.5, -88, rot=12)
+    corps = jambes(1.24, ep=1.15) + bassin(S, 1.14) + cage(S, large=1.1) + o.svg() + front
+    tete = at(crane(S, "decides", "dents", front=beret()), 0, 0, 0.95)        # (béret compris, elle tient sous les textes de l'Atelier)
+    return perso("deleguee", "La déléguée", "béret et brassard rouges, tract", corps, tete, echelle=0.97)
 
 
 def s_reveur(S, pose="repos"):
-    """Le rêveur : le crayon scotché à la tempe, les orbites mi-closes. C'est lui qui s'ennuie, et qui bâille."""
+    """Le rêveur : avachi, les bras ballants, une longue écharpe lilas, le crayon scotché à la tempe, les orbites
+    mi-closes. C'est lui qui s'ennuie, et qui bâille."""
     o = Os()
     pot = ""
     if pose == "travail":
         bras_pot(o)
         pot = pot_en_main(S)
     else:
-        bras((-20, -77), (-23.5, -61), (-25, -45), o)
-        bras((20, -77), (23.5, -61), (25, -45), o)
-    corps = jambes(1.06) + bassin(S) + cage(S) + o.svg() + pot
+        bras((-20, -77), (-24.5, -60), (-26, -41.5), o)
+        bras((20, -77), (24.5, -60), (26.5, -41.5), o)
+    corps = echarpe_dos() + jambes(1.1, genou=-2.2) + bassin(S) + cage(S) + echarpe(S) + o.svg() + pot
     tete = crane(S, "mi-clos", "o", front=at(crayon(), 33.5, -40, rot=24))
-    return perso("reveur", "Le rêveur", "crayon scotché à la tempe", corps, tete, tilt=9.0, echelle=0.95, ennui=True)
+    return perso("reveur", "Le rêveur", "écharpe lilas, crayon scotché à la tempe", corps, tete, tilt=9.0, echelle=0.95, ennui=True)
 
 
 def s_nouveau(S, pose="repos"):
-    """Le petit nouveau : son badge autour du cou, les mains jointes, des orbites comme des soucoupes."""
+    """Le petit nouveau : une grosse tête ronde, sa besace neuve en bandoulière, son badge autour du cou, les pieds en
+    dedans et les mains jointes, des orbites comme des soucoupes."""
     o = Os()
     if pose == "travail":
         bras_pot(o)
-        devant = badge() + o.svg() + pot_en_main(S)
+        devant = besace(S) + badge() + o.svg() + pot_en_main(S)
     else:
         bras((-20, -77), (-22, -62), (-5.5, -52.5), o)
         bras((20, -77), (22, -62), (5.5, -52.5), o)
-        devant = badge() + o.svg()
-    corps = jambes(0.9) + bassin(S) + cage(S) + devant
-    return perso("nouveau", "Le petit nouveau", "badge, mains jointes", corps, crane(S, "etoiles", "petit", rx=10.2, ry=12.2),
-                 tilt=-5.0, echelle=0.88)
+        devant = besace(S) + badge() + o.svg()
+    corps = jambes(0.9, genou=-1.2, pied=12) + bassin(S) + cage(S) + devant
+    tete = at(crane(S, "etoiles", "petit", rx=10.2, ry=12.2), 0, 0, 1.13)
+    return perso("nouveau", "Le petit nouveau", "besace neuve, badge, mains jointes", corps, tete, tilt=-5.0, echelle=0.88)
 
 
 def s_binocle(S, pose="repos"):
-    """Le binoclard : de grandes lunettes rondes, les mains dans le dos, l'air de celui qui a lu la notice."""
+    """Le binoclard : une tête en œuf, de grandes lunettes rondes, un pull sans manches moutarde, les mains dans le dos,
+    l'air de celui qui a lu la notice."""
     o = Os()
     back = pot = ""
     if pose == "travail":
-        bras_pot(o)
+        bras_pot(o, 0.92)
         pot = pot_en_main(S)
     else:
         b = Os()
-        bras((-20, -77), (-24.5, -62), (-12, -52), b, main=False)
-        bras((20, -77), (24.5, -62), (12, -52), b, main=False)
+        bras((-20, -77), (-24.5, -62), (-12, -52), b, main=False, ep=0.92)
+        bras((20, -77), (24.5, -62), (12, -52), b, main=False, ep=0.92)
         back = b.svg()
-    corps = jambes() + bassin(S) + back + cage(S) + o.svg() + pot
-    tete = crane(S, "ronds", "sourire", rx=7.6, ry=9.2, gap=30.0, front=lunettes(30.0))
-    return perso("binocle", "Le binoclard", "lunettes rondes, mains dans le dos", corps, tete, echelle=0.93)
+    corps = jambes(0.88, ep=0.92) + bassin(S) + back + cage(S) + gilet(S) + o.svg() + pot
+    tete = group(crane(S, "ronds", "sourire", rx=7.6, ry=9.2, gap=30.0, front=lunettes(30.0)), transform="scale(0.93 1.12)")
+    return perso("binocle", "Le binoclard", "tête en œuf, lunettes rondes, pull moutarde", corps, tete, echelle=0.93)
+
+
+def torse(S, ident):
+    """Le tronc d'un stagiaire et ce qu'il porte, sans bras ni jambes : pour les stagiaires du bureau (export_bureau.py),
+    qui marchent avec des bras et des jambes communs. Mêmes pièces, mêmes proportions que dans l'Atelier."""
+    return {"zele": lambda: bassin(S, 0.95) + cage(S, large=0.96) + cravate(BLUE),
+            "deleguee": lambda: bassin(S, 1.14) + cage(S, large=1.1),
+            "reveur": lambda: echarpe_dos() + bassin(S) + cage(S) + echarpe(S),
+            "nouveau": lambda: bassin(S) + cage(S) + besace(S) + badge(),
+            "binocle": lambda: bassin(S) + cage(S) + gilet(S)}[ident]()
 
 
 STAGIAIRES = [s_zele, s_deleguee, s_reveur, s_nouveau, s_binocle]
