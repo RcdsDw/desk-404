@@ -300,4 +300,88 @@ func _ui_checks() -> void:
 	if cosmic_bottom > Ui.VIEW_RECT.size.y - 8.0:
 		bad += 1
 		print("DÉBORD rangées de règles: bas à y=", cosmic_bottom)
+	# 10) colonne « papier et tampons » (Ui.papier, les trois variantes, allumées ou non)
+	bad += _papier_checks()
 	print("contrôles UI: ", "tous OK" if bad == 0 else "%d problème(s)" % bad)
+
+
+## Colonne « papier » : pour chaque variante, les textes du bouton d'achat (pires nombres, sans réduction), les tampons
+## (trop cher, achat, maximum, états d'un étage) dans leur place, la production devant le bouton, les onglets du bas
+## (libellé dans l'onglet, cible ≥ 32 px, dans la colonne, sans chevauchement, « Guichet » en premier).
+func _papier_checks() -> int:
+	var bad := 0
+	var body := Ui.body
+	var row := Rect2(Vector2.ZERO, FloorRow.ROW_SIZE)
+	for vv: String in ["a", "b", "c"]:
+		var fb := PapierRows.text_box(vv, FloorRow.BTN)
+		var ub := PapierRows.text_box(vv, UpgradeRow.BTN)
+		for worst in ["{ee} 888Qa", "{ee} 8.88e45", "{ee} 888Dc"]:
+			if CurrencyIcons.fit_size(worst, 17, fb.size.x - 6.0) < 17 or CurrencyIcons.fit_size(worst, 18, ub.size.x - 6.0) < 18:
+				bad += 1
+				print("DÉBORD papier %s : coût réduit dans le bouton : %s" % [vv, worst])
+		for lab in ["Acheter ×100", "Max ×888"]:
+			if Sketch.fit_size(body, lab, 17, fb.size.x - 6.0) < 17:
+				bad += 1
+				print("DÉBORD papier %s : « %s » réduit dans le bouton d'étage" % [vv, lab])
+		var checks := {
+			"tampon « trop cher »": [Papier.stamp_rect(Papier.word("poor", vv), fb.get_center(), PapierRows.STAMP_FS), fb],
+			"tampon « trop cher » (amélioration)": [Papier.stamp_rect(Papier.word("poor", vv), ub.get_center(), PapierRows.STAMP_FS), ub],
+			"coup de tampon d'achat": [Papier.stamp_rect(Papier.word("paid", vv), FloorRow.BTN.get_center(), PapierFx.FS), FloorRow.BTN.grow(2.0)],
+			"tampon du maximum": [Papier.stamp_rect(Papier.word("max", vv), UpgradeRow.BTN.get_center(), 20), UpgradeRow.BTN.grow(2.0)],
+			"coup de tampon du palier": [Papier.stamp_rect("%s ×256" % Papier.word("tier", vv), PapierRows.TIER_BLOW, 20), row],
+		}
+		# NOUVEAU d'une amélioration : entre la description (x ≤ 206) et le niveau écrit à droite (pire : 0 / 8), au-dessus du bouton
+		var lvl_left := UpgradeRow.BTN.end.x - body.get_string_size(PapierRows.up_level_text(vv, 0, 8), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x - 2.0
+		checks["NOUVEAU d'une amélioration"] = [Papier.stamp_rect(Papier.word("new", vv), PapierRows.up_new_center(vv), PapierRows.STAMP_FS), Rect2(207.0, 0.0, lvl_left - 207.0, UpgradeRow.BTN.position.y + 1.0)]
+		if vv == "c":
+			for st: String in ["new", "locked"]:
+				checks["%s (cadre de visa)" % Papier.word(st, vv)] = [Papier.stamp_rect(Papier.word(st, vv), PapierRows.VISA.get_center(), PapierRows.STAMP_FS), PapierRows.VISA.grow(4.0)]
+			checks["PALIER ×64 (cadre de visa)"] = [Papier.stamp_rect("%s ×64" % Papier.word("tier", vv), PapierRows.VISA.get_center(), PapierRows.STAMP_FS), PapierRows.VISA.grow(4.0)]
+		else:
+			checks["NOUVEAU d'un étage"] = [Papier.stamp_rect(Papier.word("new", vv), PapierRows.NEW_AT, 15), Rect2(FloorRow.SIGN_RECT.end.x, 0.0, row.end.x - FloorRow.SIGN_RECT.end.x, 40.0)]
+			checks["étage verrouillé"] = [Papier.stamp_rect(Papier.word("locked", vv), PapierRows.LOCK_AT, 18), Rect2(200.0, 0.0, 164.0, 56.0)]
+		for k: String in checks:
+			var pair: Array = checks[k]
+			if not (pair[1] as Rect2).encloses(pair[0] as Rect2):
+				bad += 1
+				print("DÉBORD papier %s : %s %s hors de %s" % [vv, k, pair[0], pair[1]])
+		# la production (pire nombre) s'arrête avant le bouton ; le niveau avant la production (ou dans sa case)
+		var px := PapierRows.PROD_X_C if vv == "c" else PapierRows.PROD_X
+		if px + CurrencyIcons.width("{ee} 8.88e45/s", 17) > FloorRow.BTN.position.x - 4.0:
+			bad += 1
+			print("DÉBORD papier %s : la production touche le bouton" % vv)
+		if vv == "c":
+			if body.get_string_size("888", HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x > PapierRows.LVL_BOX.size.x - 6.0:
+				bad += 1
+				print("DÉBORD papier c : le niveau sort de sa case")
+		elif PapierRows.NAME_X + body.get_string_size("Niv. 888", HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x > PapierRows.PROD_X - 6.0:
+			bad += 1
+			print("DÉBORD papier %s : « Niv. 888 » touche la production" % vv)
+		# onglets du bas
+		var rects := Papier.nav_rects(vv)
+		var fs := Papier.nav_font(vv)
+		var zone := Rect2(Papier.X0, 598.0, 1280.0 - Papier.X0, 122.0)
+		var guichet: Rect2 = rects["Guichet"]
+		for k: String in rects:
+			var r: Rect2 = rects[k]
+			var tw := body.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var room := r.size.x - (32.0 if vv == "c" else 8.0)
+			if tw > room or r.size.x < 32.0 or r.size.y < 32.0 or not zone.encloses(r):
+				bad += 1
+				print("DÉBORD papier %s : onglet « %s » %s (libellé %.0f px pour %.0f)" % [vv, k, r, tw, room])
+			if r.position.y < guichet.position.y or (is_equal_approx(r.position.y, guichet.position.y) and r.position.x < guichet.position.x):
+				bad += 1
+				print("ORDRE papier %s : « %s » passe avant « Guichet »" % [vv, k])
+			for k2: String in rects:
+				if k2 < k and r.intersects(rects[k2] as Rect2):
+					bad += 1
+					print("CHEVAUCHEMENT papier %s : onglets « %s » et « %s »" % [vv, k, k2])
+		# lot d'achat : libellé à côté de sa case à cocher (c), cases dans la colonne et avant le bouton Menu
+		var lots := ["×1", "×10", "×100", "Max"]
+		for k in 4:
+			var ar := Papier.amount_rect(k, vv)
+			var lw := body.get_string_size(String(lots[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			if ar.end.x > 1206.0 or ar.size.y < 32.0 or lw > ar.size.x - (30.0 if vv == "c" else 8.0):
+				bad += 1
+				print("DÉBORD papier %s : case de lot « %s » %s" % [vv, lots[k], ar])
+	return bad

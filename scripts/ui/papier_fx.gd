@@ -1,14 +1,14 @@
 class_name PapierFx
 extends Control
 ## Les coups de tampon de la colonne « papier » (Ui.papier), posés sur une rangée : à l'achat, le tampon de la variante
-## s'abat sur le bouton (PAYÉ, ACCORDÉ, ENREGISTRÉ ; SOLDÉ, COMPLET, CLASSÉ pour la dernière amélioration) ; quand un
+## s'abat sur le bouton (PAYÉ, ACCORDÉ, VISÉ ; SOLDÉ, COMPLET, CLASSÉ pour la dernière amélioration) ; quand un
 ## étage passe un palier, « PALIER ×2 » s'abat sur la ligne. C'est le geste du tampon CLASSÉ de la fiche d'âme
 ## (Sketch.stamp_blow) : mouvements réduits, il est posé d'un coup. Calque à part (la rangée d'étage, elle, est cuite en
 ## texture) : il ne se redessine que pendant un coup.
 
 const PAID_T := 0.9     # durée d'un coup d'achat (s)
 const TIER_T := 1.6     # durée du coup de palier (s)
-const FS := 18
+const FS := 24          # coup d'achat : un grand tampon (24 px, grand texte au sens WCAG : il se lit sur l'ocre, même la nuit)
 
 var _row: Control
 var _is_floor: bool = true

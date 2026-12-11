@@ -333,7 +333,7 @@ func _build_building() -> void:
 	var intro_lines: PackedStringArray = CurrencyIcons.wrap_lines(intro_text, 16, 344.0)
 	var intro := DrawLayer.new(func(ci: CanvasItem) -> void:
 		for k in intro_lines.size():
-			CurrencyIcons.text(ci, intro_lines[k], Vector2(8.0, 17.0 + 20.0 * k), 16, Access.ink_col))
+			CurrencyIcons.text(ci, intro_lines[k], Vector2(8.0, 17.0 + 20.0 * k), 16, Papier.ink() if Ui.papier != "" else Access.ink_col))
 	intro.custom_minimum_size = Vector2(364.0, 8.0 + 20.0 * intro_lines.size())
 	ubox.add_child(intro)
 	_upgrade_intro = intro

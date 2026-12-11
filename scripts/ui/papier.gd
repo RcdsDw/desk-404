@@ -22,7 +22,7 @@ const SHEET := Rect2(888.0, 46.0, 378.0, 550.0)   # la feuille du registre (a), 
 const OCHRE := Color("#e5c384")         # GOLD éclairci de 30 % vers CREAM : le bouton d'achat abordable
 const DULL := Color("#e6dece")          # PAPER_DARK éclairci de 30 % vers CREAM : le bouton quand c'est trop cher
 const KRAFT := Color("#ddcebb")         # la chemise kraft (b)
-const KRAFT_DARK := Color("#cdb99f")    # onglet fermé de la chemise (b)
+const KRAFT_DARK := Color("#d6c6b0")    # onglet fermé de la chemise (b)
 ## Part de la teinte de nuit de la pièce que prend la colonne : assez pour qu'elle bleuisse avec le décor, pas plus
 ## (les contrastes de nuit sont mesurés par dev/a11y_test, teinte pleine).
 const NIGHT_SHARE := 0.75
@@ -37,7 +37,7 @@ const GUICHET_TIP := "Retour au guichet : les âmes t'attendent."
 const WORDS := {
 	"a": {"new": "NOUVEAU", "paid": "PAYÉ", "max": "SOLDÉ", "locked": "NON OUVERT", "poor": "SANS FONDS", "tier": "PALIER"},
 	"b": {"new": "NOUVEAU", "paid": "ACCORDÉ", "max": "COMPLET", "locked": "EN ATTENTE", "poor": "PAS ENCORE", "tier": "PALIER"},
-	"c": {"new": "NOUVEAU", "paid": "ENREGISTRÉ", "max": "CLASSÉ", "locked": "FERMÉ", "poor": "INCOMPLET", "tier": "PALIER"},
+	"c": {"new": "NOUVEAU", "paid": "VISÉ", "max": "CLASSÉ", "locked": "FERMÉ", "poor": "INCOMPLET", "tier": "PALIER"},
 }
 ## (b) les onglets du bas sont des intercalaires de couleur, à peine teintés (mêlés à 66 % de crème)
 const B_TABS := {
@@ -69,13 +69,27 @@ static func tint(k: float = -1.0) -> Color:
 	return Color.WHITE.lerp(night, clampf(kk, 0.0, 1.0) * NIGHT_SHARE)
 
 
-## Encre des tampons d'état (violet) et du tampon « trop cher » (brun).
+## Encres de la colonne. La nuit, la teinte assombrit le papier autant que l'encre : les textes posés sur un aplat plus
+## soutenu que la crème (onglets kraft ou teintés, chemise kraft, bouton ocre) prennent une encre un peu plus foncée que
+## INK, de jour comme de nuit, pour garder 4,5:1 sous la teinte pleine et le voile d'écran (mesuré par dev/a11y_test).
+## Onglets, lot d'achat, explication des améliorations :
+static func ink() -> Color:
+	return Access.ink_col.darkened(0.2)
+
+
+## Libellé et prix du bouton d'achat ocre (l'aplat le plus soutenu de la colonne) :
+static func btn_ink() -> Color:
+	return Access.ink_col.darkened(0.4)
+
+
+## Tampons d'état : un violet d'encre à tampon (ACCENT assombri, puis encore un peu : il reste lisible la nuit).
 static func stamp_ink() -> Color:
-	return Access.accent_col
+	return Access.accent_col.darkened(0.25)
 
 
+## Tampon « trop cher » : brun foncé, sans brique (ce n'est pas une alerte).
 static func poor_ink() -> Color:
-	return Access.soft_col
+	return Access.ink_col.darkened(0.3)
 
 
 ## Fond du bouton d'achat : ocre (abordable, s'éclaircit au survol `hover`) ou papier terne.
@@ -93,6 +107,34 @@ static func paper() -> Color:
 ## Couleur d'un intercalaire (b).
 static func b_tab_col(key: String) -> Color:
 	return Access.paper((B_TABS.get(key, Sketch.CREAM) as Color).lerp(Sketch.CREAM, B_TAB_MIX))
+
+
+## Aplat sous le libellé d'un onglet, du haut (`top` : Immeuble, Améliorations) ou du bas (`key` : l'écran), ouvert ou
+## non, survolé (`lit`) ou non. Sert au dessin des onglets et aux mesures de contraste (dev/a11y_test).
+static func tab_fill(variant: String, top: bool, key: String, open: bool, lit: bool) -> Color:
+	if variant == "c":
+		# (c) le libellé est écrit sur le formulaire ; seul le coupon du bas s'éclaircit au survol
+		return Ui.hover_fill(paper(), 0.8) if lit and not top else paper()
+	var base: Color
+	if top:
+		if open:
+			base = paper() if variant == "a" else Access.paper(KRAFT)
+		else:
+			base = Access.paper(Sketch.PAPER_DARK if variant == "a" else KRAFT_DARK)
+		return Ui.hover_fill(base, 0.7) if lit and not open else base
+	if variant == "a":
+		base = paper() if open else Access.paper(Sketch.PAPER)
+	else:
+		base = b_tab_col(key)
+	return Ui.hover_fill(base, 0.7) if lit else base
+
+
+## Aplat sous le libellé d'une case du lot d'achat : la feuille (a), le ticket (b), le formulaire (c).
+static func lot_fill(variant: String, chosen: bool, lit: bool) -> Color:
+	if variant != "b":
+		return paper()
+	var fill := paper() if chosen else Access.paper(Sketch.PAPER)
+	return Ui.hover_fill(fill, 0.7) if lit else fill
 
 
 # --- Tampons ---------------------------------------------------------------------------------------------------------
@@ -199,7 +241,7 @@ static func tab_style(b: Button, on_tab: bool, top: bool, alert: bool, key: Stri
 		var box: StyleBox = TopTab.new(v(), on_tab, lit, alert) if top else BottomTab.new(v(), key, on_tab, lit, alert)
 		b.add_theme_stylebox_override(names[i], box)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(c, Access.ink_col)
+		b.add_theme_color_override(c, ink())
 
 
 ## Lot d'achat (×1 ×10 ×100 Max) : place et habillage de la case `k` (0..3). Appelé par main.gd (`_amount_button`).
@@ -211,11 +253,13 @@ static func style_amount(b: Button, k: int) -> void:
 	b.add_theme_stylebox_override("hover", LotCell.new(v(), false, true))
 	b.add_theme_stylebox_override("pressed", LotCell.new(v(), true, false))
 	b.add_theme_stylebox_override("hover_pressed", LotCell.new(v(), true, true))
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(c, ink())
 
 
 ## Place de la case `k` du lot d'achat (la case à cocher de « c » demande plus de largeur).
-static func amount_rect(k: int) -> Rect2:
-	if v() == "c":
+static func amount_rect(k: int, variant: String = "") -> Rect2:
+	if (variant if variant != "" else v()) == "c":
 		return Rect2(902.0 + 72.0 * k, 54.0, 68.0, 32.0)
 	return Rect2(902.0 + 64.0 * k, 54.0, 58.0, 32.0)
 
@@ -358,11 +402,7 @@ class TopTab extends StyleBox:
 		var x0 := rect.position.x + w * 0.5
 		var x1 := rect.end.x - w * 0.5
 		var top := rect.position.y + (w * 0.5 if open else 6.0)
-		var base := Papier.paper() if vv == "a" else Access.paper(Papier.KRAFT)
-		if not open:
-			base = Sketch.PAPER_DARK if vv == "a" else Access.paper(Papier.KRAFT_DARK)
-		if lit and not open:
-			base = Ui.hover_fill(base, 0.7)
+		var base := Papier.tab_fill(vv, true, "", open, lit)
 		var r := Rect2(x0, top, x1 - x0, edge - top)
 		var pts: PackedVector2Array
 		if vv == "a":
@@ -410,9 +450,7 @@ class BottomTab extends StyleBox:
 		var w := Access.line_w(2.2 if open else 1.5)
 		if vv == "c":
 			var r := rect.grow(-1.5)
-			var fill := Papier.paper()
-			if lit:
-				fill = Ui.hover_fill(fill, 0.8)
+			var fill := Papier.tab_fill(vv, false, key, open, lit)
 			Sketch.paint(rid, Sketch.rrect_pts(r, 2.0, 1), fill, Sketch.CLEAR, 0.0, true, false)
 			if open:
 				RenderingServer.canvas_item_add_polyline(rid, _closed(Sketch.rrect_pts(r, 2.0, 1)), PackedColorArray([Sketch.INK]), w, true)
@@ -428,16 +466,12 @@ class BottomTab extends StyleBox:
 		var bottom := rect.end.y
 		var top := rect.position.y + (w * 0.5 if open else 6.0)
 		var r2 := Rect2(x0, top, x1 - x0, bottom - top)
-		var base: Color
+		var base := Papier.tab_fill(vv, false, key, open, lit)
 		var pts: PackedVector2Array
 		if vv == "a":
-			base = Papier.paper() if open else Access.paper(Sketch.PAPER)
 			pts = Ui.tab_pts(r2, 7.0, bottom)
 		else:
-			base = Papier.b_tab_col(key)
 			pts = PackedVector2Array([Vector2(x0, bottom), Vector2(x0 + 8.0, top), Vector2(x1 - 8.0, top), Vector2(x1, bottom)])
-		if lit:
-			base = Ui.hover_fill(base, 0.7)
 		Sketch.paint(rid, pts, base, Sketch.CLEAR, 0.0, true, false)
 		RenderingServer.canvas_item_add_polyline(rid, pts, PackedColorArray([Sketch.INK]), w, true)
 		if open:
@@ -480,9 +514,7 @@ class LotCell extends StyleBox:
 					Papier.circled(rid, c, rect.size.x * 0.5 - 3.0, rect.size.y * 0.5 - 2.0, Color(Sketch.INK, 0.3), 1.4)
 			"b":
 				var r := rect.grow(-2.0)
-				var fill := Papier.paper() if on else Access.paper(Sketch.PAPER)
-				if lit:
-					fill = Ui.hover_fill(fill, 0.7)
+				var fill := Papier.lot_fill(vv, on, lit)
 				Sketch.paint(rid, Sketch.rrect_pts(r, 5.0, 2), fill, Sketch.INK, Access.line_w(2.2 if on else 1.2), true, false)
 				if on:
 					RenderingServer.canvas_item_add_line(rid, Vector2(r.position.x + 9.0, r.end.y - 5.0), Vector2(r.end.x - 9.0, r.end.y - 5.0), Sketch.ACCENT, 2.5, true)

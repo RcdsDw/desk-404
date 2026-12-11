@@ -23,8 +23,20 @@ const SKULL_X := 262.0      # (a, b) premier stagiaire (le sceau du palier est �
 const SKULL_X_C := 168.0    # (c) stagiaires à gauche du cadre de visa
 const VISA := Rect2(262.0, 6.0, 96.0, 25.0)     # (c) cadre de visa d'un étage
 const TIER_BLOW := Vector2(150.0, 58.0)         # coup de tampon « PALIER ×2 » (PapierFx)
-const UP_NEW_AT := Vector2(252.0, 13.0)         # tampon NOUVEAU d'une amélioration (au-dessus du bouton)
+const UP_NEW_LEFT := 209.0  # tampon NOUVEAU d'une amélioration : au-dessus du bouton, calé à gauche (à droite : le niveau)
+const UP_NEW_Y := 13.0
 const STAMP_FS := 14        # tampons d'état d'une rangée (jamais sous 14 px)
+
+
+## Centre du tampon NOUVEAU d'une amélioration.
+static func up_new_center(variant: String) -> Vector2:
+	var w := Papier.stamp_rect(Papier.word("new", variant), Vector2.ZERO, STAMP_FS).size.x
+	return Vector2(UP_NEW_LEFT + w * 0.5, UP_NEW_Y)
+
+
+## Texte du niveau d'une amélioration, au-dessus du bouton, aligné à droite.
+static func up_level_text(variant: String, lvl: int, max_lvl: int) -> String:
+	return ("Niv. %d / %d" if variant == "b" else "%d / %d") % [lvl, max_lvl]
 
 
 ## Zone de texte du bouton d'achat (le reste : perforation du bon, œillet de l'étiquette).
@@ -99,7 +111,7 @@ static func _floor_paper(ci: CanvasItem, vv: String, i: int, unlocked: bool) -> 
 		"a":
 			ci.draw_line(Vector2(0.0, sz.y - 1.5), Vector2(sz.x, sz.y - 1.5), Color(Sketch.INK, 0.32), 1.2, true)
 		"b":
-			var fill := Papier.paper() if unlocked else Access.paper(Sketch.PAPER_DARK)
+			var fill := Papier.paper() if unlocked else Access.paper(Sketch.PAPER)   # verrouillé : une fiche grise
 			_card(ci, Rect2(4.0, 3.0, sz.x - 8.0, sz.y - 8.0), 40.0 + i, fill, i)
 			if unlocked:
 				# la fiche bristol : son filet lilas d'en-tête, ses lignes bleu pâle sous le texte
@@ -206,10 +218,10 @@ static func buy_text(ci: CanvasItem, vv: String, btn: Rect2, label: String, pric
 	var cx := box.get_center().x
 	var mw := box.size.x - 6.0
 	if afford:
-		Sketch.text_fit(ci, label, cx, btn.position.y + base_label, fs_label, mw, Access.ink_col)
+		Sketch.text_fit(ci, label, cx, btn.position.y + base_label, fs_label, mw, Papier.btn_ink())
 	else:
 		Sketch.stamp(ci, Papier.word("poor", vv), Vector2(cx, btn.position.y + base_label - 5.0), STAMP_FS, Papier.poor_ink(), -0.04)
-	CurrencyIcons.text_fit(ci, price, cx, btn.position.y + base_price, fs_price, mw, Access.ink_col if afford else Access.alert_col, null, hits)
+	CurrencyIcons.text_fit(ci, price, cx, btn.position.y + base_price, fs_price, mw, Papier.btn_ink() if afford else Access.alert_col, null, hits)
 
 
 # --- Améliorations -----------------------------------------------------------------------------------------------------
@@ -247,10 +259,9 @@ static func paint_upgrade(row: UpgradeRow) -> void:
 		y += UpgradeRow.LINE
 
 	# le niveau, au-dessus du bouton : « 2 / 8 » écrit, et des bâtons (a) ou des cases cochées (c)
-	var lvl_txt := ("Niv. %d / %d" if vv == "b" else "%d / %d") % [lvl, max_lvl]
-	Sketch.text(row, lvl_txt, Vector2(btn.end.x - 70.0, 22.0), 15, soft, HORIZONTAL_ALIGNMENT_RIGHT, 70.0)
+	Sketch.text(row, up_level_text(vv, lvl, max_lvl), Vector2(btn.end.x - 70.0, 22.0), 15, soft, HORIZONTAL_ALIGNMENT_RIGHT, 70.0)
 	if lvl == 0:
-		Sketch.stamp(row, Papier.word("new", vv), UP_NEW_AT, STAMP_FS, Papier.stamp_ink(), 0.07 if vv == "b" else -0.06)
+		Sketch.stamp(row, Papier.word("new", vv), up_new_center(vv), STAMP_FS, Papier.stamp_ink(), 0.07 if vv == "b" else -0.06)
 	elif vv == "a":
 		_tallies(row, Vector2(btn.position.x + 4.0, 9.0), lvl, max_lvl)
 	elif vv == "c":
