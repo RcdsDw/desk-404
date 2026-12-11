@@ -609,7 +609,7 @@ func _apply_labels() -> void:
 	var on_hover := Game.stat("labels_always") <= 0.0
 	for v in belt_items:
 		v.set("label_on_hover", on_hover)
-		v.set("label_tape", not on_hover)   # un bout de ruban d'étiqueteuse sous chaque objet
+		v.set("label_tape", not on_hover)   # le nom de chaque objet écrit sous lui (ItemView.etiquette : kraft par défaut)
 
 
 ## Caresse du chat noir de l'horloge (chat acheté) : il ronronne sans se réveiller (Background.pet). La première fois,
