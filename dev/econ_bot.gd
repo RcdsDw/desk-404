@@ -403,6 +403,8 @@ func _ready() -> void:
 		_ee_floors += Game.total_prod().to_float()
 		# le récit gèle le rythme, le bonus et les capsules, du salut à la dernière phrase (Counter._begin_story)
 		Game.story_reading = _story_wait >= 0 or _story_left > 0.0
+		# présent, il répare à la main, l'Atelier ouvert : le stagiaire assembleur attend qu'il le referme (A-DECIDER 8 b)
+		Game.assemble_hold = _present() and Game.has_job()
 		Game._process(1.0)
 		_t += 1.0
 		Background.phase = fposmod(Background.phase + 1.0 / DecorData.CYCLE_SECONDS, 1.0)   # le cycle jour et nuit

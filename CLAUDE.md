@@ -196,7 +196,7 @@ Bureau des Rêves Oubliés, Service des Amours Manquées, Bureau de la Direction
 (écoute auto des indices, 2 niveaux), bras de saisie (attrape l'objet attendu, fiabilité croissante), formulaire de réclamation (la
 première erreur de chaque âme est classée sans suite), tampon double face, encrier, cafetière, plante grasse (Poussière), tasse fumante
 (production), chat, et la catégorie Atelier : colle à prise rapide, colle diluée, stagiaire assembleur (pose seul les fragments, attend
-d'avoir assez de Poussière).
+d'avoir assez de Poussière, et que tu refermes l'Atelier : il ne te prend ni la prime de la main ni le bonus Mains Douces).
 
 **Atelier** : un seul travail à la fois. L'objet brisé a 3 à 5 fragments à glisser à leur place (ou au clavier). Une fois assemblé, la colle
 agit : elle consomme de la Poussière de nostalgie (`repair_pn_rate`) ; si la Poussière manque, recollage au quart de vitesse sans
@@ -393,7 +393,8 @@ Notation : n = niveau, N = nombre de niveaux possédés d'un étage, TK = Tampon
   (1 + plant_pn × plant_mult)` (plante grasse +0,1 par niveau, ×2 avec le dossier 107). Coût de colle =
   `min(fragments × (1 | 2) × repair_cost_mult, 50 % du gain)` (le gain est toujours ≥ 2× le coût). Durée =
   `max(3, 4 × fragments / ((1 + 0,35 × √niveau Atelier) × repair_speed_mult))` secondes. Fragments : 3 à 5. Net initial ≈ +12 Poussière
-  par réparation ordinaire. Stagiaire assembleur : un fragment toutes les 12 / 7 / 3,5 s ; il ne démarre que si la Poussière couvre le coût total.
+  par réparation ordinaire. Stagiaire assembleur : un fragment toutes les 12 / 7 / 3,5 s ; il ne démarre que si la Poussière couvre le coût total,
+  et l'Atelier ouvert il attend (`Game.assemble_hold`, posé par WorkshopView ; son compte reprend où il en était à la fermeture).
 - **Coût d'une compétence** : `cost_base × cost_r^niveau` (Poussière).
 - **Prestige** : `TK gagnés = floor((Éclats de la run / 1e6)^0,35 × tk_gain_mult)`. Cycle cosmique : `SE = floor(√(TK du cycle / 20))`.
 - **Amélioration typique** (par niveau) : moteur ×1,25 vitesse (n ≤ 4), tampon double ×1,06, cafetière ×0,94 délai, colle rapide −20 % de

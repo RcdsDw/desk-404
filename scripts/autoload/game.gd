@@ -138,6 +138,7 @@ var _capsule_tip: float = 0.0            # part de « pourboire » accumulée (d
 var _sign_last: String = ""              # sorte du dernier signe de mini-jeu arrivé : le suivant alterne
 var _stats: Dictionary = {}
 var _auto_t: float = 0.0                 # chrono du stagiaire assembleur
+var assemble_hold: bool = false          # l'Atelier est ouvert (WorkshopView) : tu répares toi-même, le stagiaire assembleur attend
 var _stats_dirty: bool = true
 var _prod_cache: BigNum = BigNum.zero()
 var _prod_frame: int = -1
@@ -670,9 +671,12 @@ func auto_assemble_blocked() -> bool:
 		and pn.to_float() < repair_pn_cost(current_job).to_float()
 
 
+## Le stagiaire assembleur pose un fragment toutes les `auto_assemble_delay()` s. Il attend que la Poussière couvre la
+## réparation (`auto_assemble_blocked`) et, l'Atelier ouvert, que tu le refermes : c'est toi qui répares, il ne te prend
+## ni la prime de la main ni le bonus Mains Douces (A-DECIDER 8 b, 11 déc. 2026). Son compte reprend où il en était.
 func _tick_auto_assemble(delta: float) -> void:
 	var delay := auto_assemble_delay()
-	if delay < 0.0 or auto_assemble_blocked():
+	if delay < 0.0 or auto_assemble_blocked() or assemble_hold:
 		return
 	_auto_t += delta
 	if _auto_t >= delay:
@@ -1280,6 +1284,7 @@ func from_dict(d: Dictionary) -> void:
 	_capsule_tip = 0.0
 	current_job = {}
 	_auto_t = 0.0
+	assemble_hold = false   # (la vue de l'Atelier le repose à l'image suivante si elle est ouverte)
 	var job: Dictionary = d.get("current_job", {})
 	if not job.is_empty():
 		current_job = {

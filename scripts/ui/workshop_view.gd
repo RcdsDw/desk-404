@@ -167,6 +167,10 @@ func _on_piece_auto(_job: Dictionary) -> void:
 		Audio.sfx("piece")
 
 
+func _exit_tree() -> void:
+	Game.assemble_hold = false   # la vue s'en va (fin de partie, retour au titre) : le stagiaire assembleur n'attend plus
+
+
 ## La souris quitte l'établi : l'outil du geste retourne à sa place.
 func _on_mouse_left() -> void:
 	if _gesture != null and is_instance_valid(_gesture):
@@ -912,6 +916,7 @@ func _process(delta: float) -> void:
 	# PERF : l'icône agrandie ne change pas, on la fige une fois dessinée (voir `_on_frame_drawn`). À chaque réouverture de la
 	# vue, on la redessine : les réglages d'affichage ont pu changer entre-temps.
 	var shown := is_visible_in_tree()
+	Game.assemble_hold = shown   # l'Atelier ouvert, c'est toi qui répares : le stagiaire assembleur attend que tu le refermes
 	if shown and not _was_shown and _sv != null and is_instance_valid(_sv):
 		_sv_age = 0
 		_sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS

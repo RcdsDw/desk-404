@@ -113,7 +113,7 @@ Un effet = `{"stat": clé, "mode": "add"|"mul", "per_level": float}` (compétenc
 | `reveal_chance` | 0 | chance (0..1) que l'objet de l'âme soit révélé d'office (Scanner d'Aura) |
 | `repair_cost_mult` | 1 | multiplicateur du coût en PN des réparations |
 | `repair_speed_mult` | 1 | multiplicateur de vitesse de réparation |
-| `auto_assemble` | 0 | niveau du stagiaire assembleur (équipement) : pose seul un fragment toutes les 12 / 7 / 3,5 s si les PN couvrent la réparation |
+| `auto_assemble` | 0 | niveau du stagiaire assembleur (équipement) : pose seul un fragment toutes les 12 / 7 / 3,5 s si les PN couvrent la réparation, et seulement l'Atelier fermé (`Game.assemble_hold`, posé par WorkshopView) |
 | `combo_max` | 1 | plafond du combo « Rythme du Tampon » (1 = pas de combo ; max prévu 5) |
 | `rare_soul_chance` | 0.06 | chance qu'une âme soit un Dossier Prioritaire (dès que l'Atelier est acheté) |
 | `grind_unclaimed` | 0 | >0 : Flux Tendu, une âme non servie après 10 s est broyée en PN |
