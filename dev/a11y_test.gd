@@ -462,6 +462,17 @@ func overlaps() -> void:
 		# (l'affiche est à sa place de la planche A, derrière la bulle de l'âme quand elle parle : voulu ; les bulles des
 		# curiosités, elles, ne la couvrent jamais, EasterEggs.PROTECTED)
 		hit("bulle (%d lignes)" % n, br, "lampe", lamp)
+		# le récit replié laisse voir ce que la bulle cachait : l'affiche, la porte des âmes (StoryFold)
+		var old_style := StoryFold.style
+		for st: int in [StoryFold.Style.CORNER, StoryFold.Style.TAB]:
+			StoryFold.style = st
+			var shut := StoryFold.folded_rect(br)
+			var tag := "récit replié %s (%d lignes)" % [["au coin", "à la languette"][st], n]
+			hit(tag, shut, "affiche", poster)
+			hit(tag, shut, "porte des âmes", DoorData.FRAME)
+			hit(tag, shut, "lampe", lamp)
+			hit(tag, StoryFold.grip_for(br, false), "lampe", lamp)
+		StoryFold.style = old_style
 	# les âmes trop larges sont affichées plus petites (DecorData.SOUL_SCALE) : mesuré pour la mise en place d'aujourd'hui
 	var fit: Dictionary = DecorData.SOUL_FIT_LAYOUT
 	var fit_ok: bool = fit["rest"] == Counter.SPIRIT_REST and fit["feet"] == SpiritView.FEET and fit["box"] == SpiritView.BOX \
@@ -717,6 +728,15 @@ func sizes() -> void:
 		"Fermer": Vector2(128, 42), "bouton d'étage": Vector2(134, 54), "bouton d'amélioration": UpgradeRow.BTN.size,
 		"chat noir (caresse)": (DecorData.HOTSPOTS["ghost_cat"] as Rect2).size,
 	}
+	# le récit qui se replie (StoryFold) : sa prise dépliée (coin corné, languette) et repliée (billet, rouleau), sur une
+	# bulle de récit d'une ligne (la plus courte)
+	var tale := Rect2(Counter.BUBBLE_X, Counter.BUBBLE_Y, Counter.BUBBLE_W, 26.0 + 22.0 + 12.0)
+	var old_style := StoryFold.style
+	for st: int in [StoryFold.Style.CORNER, StoryFold.Style.TAB]:
+		StoryFold.style = st
+		for shut: bool in [false, true]:
+			targets["récit %s (%s)" % [["au coin corné", "à languette"][st], "replié" if shut else "déplié"]] = StoryFold.grip_for(tale, shut).size
+	StoryFold.style = old_style
 	for id: String in DecorData.HOTSPOTS:
 		targets["curiosité « %s »" % id] = (DecorData.HOTSPOTS[id] as Rect2).size
 	for id: String in DecorData.DESK_HOTSPOTS:
