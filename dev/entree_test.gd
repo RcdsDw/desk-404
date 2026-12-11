@@ -124,9 +124,10 @@ func _parting_case(tag: String, equip: Dictionary, tubes: int, by_arm: bool, wan
 	add_child(main)
 	var counter: Counter = main._counter
 	tag = "dernier mot, " + tag
+	# relevé avant toute attente : au rythme maximal, la pince prend l'objet pendant que la porte se referme
+	var grabs := Game.arm_grabs
 	_check(tag + " : une âme au guichet", await _await_state(counter, Counter.State.WAITING))
 	await _wait(1.6)   # la porte, ouverte pour la première âme, s'est refermée
-	var grabs := Game.arm_grabs
 	if by_arm:
 		var t0 := Time.get_ticks_msec()
 		while counter.state != Counter.State.LEAVING and Time.get_ticks_msec() - t0 < 30000:

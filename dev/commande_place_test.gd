@@ -127,7 +127,13 @@ func _geometry(p: String) -> void:
 	var plane := String((DirectorOrder.PLACES[p] as Dictionary)["plane"])
 	if p == "classeur":
 		return   # la place d'aujourd'hui (ses chevauchements connus sont décrits dans CLAUDE.md, « Restes connus »)
+	# la commande au coin du guichet prend le coin de la carte de pointage (sa place depuis le 11 déc.) : les deux ne vont
+	# pas ensemble (rapport « mise en page ») ; choisir la commande au coin, c'est remettre la carte sur le classeur
+	var was_carte := ReceiptTray.place_carte
+	if p == "coin":
+		ReceiptTray.place_carte = "classeur"
 	var zones := _column_zones() if plane == "colonne" else _room_zones()
+	ReceiptTray.place_carte = was_carte
 	if plane == "colonne":
 		_check(r.position.x >= Papier.X0, "« %s » : entièrement dans la colonne (x ≥ %.0f)" % [p, Papier.X0])
 		var list := DirectorOrder.list_rect_with(p)
