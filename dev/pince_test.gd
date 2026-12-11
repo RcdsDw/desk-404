@@ -480,8 +480,8 @@ func _ready() -> void:
 	_check(_flights() == 0, "mouvements réduits, don à la main : envol court")
 	Access.reduced_motion = false
 
-	# 11. Étiqueteuse : l'objet du tapis est tassé sous son ruban ; sa copie dans la pince garde la même taille (elle ne
-	# grossit pas d'un coup) et la pince le serre toujours en son milieu
+	# 11. Étiqueteuse : l'objet du tapis est tassé au-dessus de son étiquette ; sa copie dans la pince garde la même taille
+	# (elle ne grossit pas d'un coup) et la pince le serre toujours en son milieu
 	Game.equipment["etiqueteuse"] = 1
 	Game.invalidate()
 	counter._apply_labels()

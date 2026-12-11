@@ -21,6 +21,11 @@ const SCREEN_A := 1.0 - (1.0 - Sketch.PAPER_VEIL) * (1.0 - VIGNETTE_MAX)
 ## Mur du décor : image du fond (au double de la taille du jeu, posée en DecorData.PIECES["fond_haut"]), teintée par l'heure.
 const DECOR_WALL := "res://art/decor/fond_haut.png"
 const WALL := Color("#dedcd3")   # repli si l'image manque
+## Bande du tapis, sous les noms écrits à la craie : image du fond (DecorData.PIECES["fond_bas"], au double de la taille du
+## jeu), joints par-dessus (DecorData.BELT_SEAM_BANDS), teintée par l'heure ; les objets du tapis, eux, ne le sont pas.
+const DECOR_BELT := "res://art/decor/fond_bas.png"
+const BELT_BAND := Color("#7b788e")   # repli si l'image manque
+const BELT_ITEM_Y := -4.0             # les objets sont posés à y = -4 dans la case du tapis (Counter)
 
 var fails := 0
 var phase2 := 0
@@ -82,6 +87,79 @@ func wall(pos: Vector2) -> Array:
 	return out
 
 
+var _belt_img: Image = null
+var _belt_tried := false
+
+
+## Bande du tapis là où s'écrivent les noms (sous chaque objet, de ItemView.ETIQ_TOP à ItemView.LABEL_BOTTOM, sur toute la
+## largeur) : pixels sombre et clair de l'image (2 % extrêmes écartés), et le clair sous chaque joint qui passe là, sous
+## chaque teinte de l'heure. Le voile d'écran est ajouté par pair().
+func belt() -> Array:
+	if not _belt_tried:
+		_belt_tried = true
+		if FileAccess.file_exists(DECOR_BELT):
+			var img := Image.new()
+			if img.load_png_from_buffer(FileAccess.get_file_as_bytes(DECOR_BELT)) == OK:
+				_belt_img = img
+	var clip := DecorData.BELT_CLIP
+	var y0 := clip.position.y + BELT_ITEM_Y + ItemView.ETIQ_TOP
+	var y1 := clip.position.y + BELT_ITEM_Y + ItemView.LABEL_BOTTOM
+	var dark := BELT_BAND
+	var light := BELT_BAND
+	if _belt_img != null:
+		var piece: Rect2 = DecorData.PIECES["fond_bas"]["rect"]
+		var k := Vector2(_belt_img.get_width(), _belt_img.get_height()) / piece.size
+		var px: Array = []
+		for y in range(int(y0), int(y1), 2):
+			for x in range(int(clip.position.x), int(clip.end.x), 2):
+				var p := Vector2i((Vector2(x, y) - piece.position) * k)
+				if p.x >= 0 and p.y >= 0 and p.x < _belt_img.get_width() and p.y < _belt_img.get_height():
+					var c := _belt_img.get_pixelv(p)
+					px.append([Access.luminance(c), c])
+		px.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+		dark = px[int(px.size() * 0.02)][1]
+		light = px[mini(px.size() - 1, int(px.size() * 0.98))][1]
+	var out: Array = []
+	for m: String in DecorData.MOMENTS:
+		var tint: Color = DecorData.MOMENTS[m]["room"]
+		out.append(Color(dark.r * tint.r, dark.g * tint.g, dark.b * tint.b))
+		var lit := Color(light.r * tint.r, light.g * tint.g, light.b * tint.b)
+		out.append(lit)
+		for band: Array in DecorData.BELT_SEAM_BANDS:
+			if float(band[1]) > y0 and float(band[0]) < y1:
+				out.append(Access.over((band[2] as Color) * tint, lit))
+	return out
+
+
+## Papier d'une étiquette sous ses lettres : le bout des jambages descend à `gap` px de son bord bas, dans l'ombre douce de
+## ce bord (SHADE_OFFSET.y × SHADE_SPREAD px au plus, SHADE_ALPHA au bord, rien au bout) : on mesure à cette profondeur.
+func paper_under_ink(fill: Color, gap: float) -> Array:
+	var band := Sketch.SHADE_OFFSET.y * Sketch.SHADE_SPREAD
+	return shaded(fill, 1.0 - SHADE_BAND * clampf(gap / band, 0.0, 1.0))
+
+
+## Ce qu'il y a sous les lettres de l'étiqueteuse dans le style `style` (couleurs `cols` d'ItemView.etiquette_colors),
+## vu par le daltonisme `kind` ("" : sans) : le papier jusqu'au bout des jambages (kraft, pense-bête), le liseré posé sur la
+## bande du tapis (craie), la bande au bord ombré (ruban).
+func etiquette_under(style: String, cols: Dictionary, kind: String = "") -> Array:
+	var descent := Ui.body.get_descent(ItemView.LABEL_FS)
+	var out: Array = []
+	match style:
+		"kraft":
+			out = paper_under_ink(cols["paper"], ItemView.KRAFT_H - ItemView.KRAFT_BASE - descent)
+		"pensebete":
+			out = paper_under_ink(cols["paper"], ItemView.NOTE_H - ItemView.NOTE_BASE - descent)
+		"craie":
+			for b: Color in belt():
+				out.append(Access.over(cols["halo"], b))
+		_:
+			out = shaded(cols["paper"], 0.95)
+	if kind != "":
+		for i in out.size():
+			out[i] = Access.simulate(out[i], kind)
+	return out
+
+
 ## Chemise kraft d'un dossier scellé (DossiersView.folder_tex) sous le texte `s` (police `font`, `fs` px, ligne de base
 ## `base` dans la fiche, centré comme dans DossiersView._draw_card) : pixels sombre et clair de l'image (les 2 % extrêmes
 ## écartés, comme pour le mur). Tableau vide si l'image manque.
@@ -139,18 +217,21 @@ func contrast() -> void:
 	# --- noms d'objets sur le tapis
 	pair("avant", "Nom d'objet (13 px INK sur STONE.darkened(0.12), tapis)", ink, shaded(Sketch.STONE.darkened(0.12), 0.6), 13, false, "item_view.gd")
 	pair("après", "Nom d'objet (14 px INK sur plaquette crème)", ink, cream_plain, 14)
-	# --- ruban d'étiqueteuse (ItemView.label_tape) : lettres claires sur la bande, bord ombré compris ; flash d'erreur à
-	#     moitié et en plein ; contraste élevé ; lettres et bande vues par les trois daltonismes
+	# --- étiqueteuse (ItemView.label_tape), dans chacun de ses styles (ItemView.ETIQUETTES) : lettres sur ce qu'il y a
+	#     dessous (etiquette_under : papier jusqu'au bout des jambages, liseré de la craie sur la bande du tapis de jour comme
+	#     de nuit, bande du ruban) ; flash d'erreur à moitié et en plein ; contraste élevé ; les trois daltonismes
 	for hc: bool in [false, true]:
 		Access.high_contrast = hc
 		var mode := " (contraste élevé)" if hc else ""
-		for red: float in [0.0, 0.5, 1.0]:
-			var tape := ItemView.tape_colors(red)
-			var what := "" if red == 0.0 else ", flash d'erreur %d %%" % int(red * 100.0)
-			pair("après", "Ruban d'étiqueteuse : lettres %d px sur la bande%s%s" % [ItemView.LABEL_FS, what, mode], tape[1], shaded(tape[0], 0.95), ItemView.LABEL_FS)
-		var plain := ItemView.tape_colors()
-		for kind: String in ["protan", "deutan", "tritan"]:
-			pair("après", "Ruban d'étiqueteuse : lettres sur la bande, %s%s" % [kind, mode], Access.simulate(plain[1], kind), shaded(Access.simulate(plain[0], kind), 0.95), ItemView.LABEL_FS)
+		for style: String in ItemView.ETIQUETTES:
+			var fs := ItemView.etiquette_fs(style)
+			for red: float in [0.0, 0.5, 1.0]:
+				var cols := ItemView.etiquette_colors(style, red)
+				var what := "" if red == 0.0 else ", flash d'erreur %d %%" % int(red * 100.0)
+				pair("après", "Étiqueteuse « %s » : lettres %d px%s%s" % [style, fs, what, mode], cols["ink"], etiquette_under(style, cols), fs)
+			var plain := ItemView.etiquette_colors(style)
+			for kind: String in ["protan", "deutan", "tritan"]:
+				pair("après", "Étiqueteuse « %s » : lettres, %s%s" % [style, kind, mode], Access.simulate(plain["ink"], kind), etiquette_under(style, plain, kind), fs)
 	Access.high_contrast = false
 	# --- libellés du guichet (plus de consigne ni d'étiquette « Avancer » : retirées à la demande de l'utilisateur)
 	pair("avant", "Tampon Rythme (ACCENT 90 % sur bois)", Color(Sketch.ACCENT, 0.9), shaded(Sketch.WOOD, 0.4), 20, false, "counter.gd")
@@ -596,37 +677,49 @@ func overlaps() -> void:
 			print("  étiquette trop haute/large: ", ItemsData.ITEMS[id]["name"], " ", r, " lignes ", lines)
 	overlap_problems += lab_over
 	print("  étiquettes de tapis : %d objets, ≤ %d ligne(s), plaquette h max %.0f (haut à y=%.0f), espacement mini 132 px pour 120 de large : voisins séparés de ≥ 4 px (132 - largeur max 128)" % [ItemsData.ITEMS.size(), lab_lines, worst_lab_h, ItemView.LABEL_BOTTOM - worst_lab_h])
-	# rubans d'étiqueteuse (60 objets et 15 objets de dossier), tels que dessinés (bouts tournés, ombre portée comprise) :
-	# 2 bouts au plus, sous l'objet (haut ≥ 82), au-dessus de la découpe du tapis (bas ≤ LABEL_BOTTOM), dans LABEL_MAX_W
-	# autour du milieu de l'objet (voisins séparés de ≥ 4 px), deux bouts empilés sans se toucher, lettres sur le ruban
-	var tape_names := {}
+	# étiqueteuse (60 objets et 15 objets de dossier), dans chacun de ses styles, telle que dessinée (tournée, ombre portée
+	# et liseré compris ; la ficelle de l'étiquette kraft passe sous l'objet) : 2 lignes au plus, sous l'objet (haut ≥ 82),
+	# au-dessus de la découpe du tapis (bas ≤ 125), dans les 128 px autour du milieu de l'objet (voisins séparés de ≥ 4 px)
+	var etiq_names := {}
 	for id in ItemsData.ITEMS.size():
-		tape_names[id] = String(ItemsData.ITEMS[id]["name"])
+		etiq_names[id] = String(ItemsData.ITEMS[id]["name"])
 	for d: Dictionary in DossiersData.DOSSIERS:
-		tape_names[int(d["id"])] = Typewriter.strip_marks(String(d["item_name"]))
-	var tape_bad := 0
-	var tape_top := 999.0
-	var tape_w := 0.0
-	var two := 0
-	var half := ItemView.LABEL_MAX_W * 0.5
-	for id: int in tape_names:
-		var strips := ItemView.tape_strips(ItemView.tape_lines(tape_names[id]), 120.0, id)
-		var r := ItemView.tape_rect(strips)
-		tape_top = minf(tape_top, r.position.y)
-		tape_w = maxf(tape_w, r.size.x)
-		var bad := strips.size() > 2 or r.position.y < 82.0 or r.end.y > ItemView.LABEL_BOTTOM + 0.01
-		bad = bad or r.position.x < 60.0 - half - 0.01 or r.end.x > 60.0 + half + 0.01
-		if strips.size() == 2:
-			two += 1
-			bad = bad or not Geometry2D.intersect_polygons(strips[0]["poly"], strips[1]["poly"]).is_empty()
-		if bad:
-			tape_bad += 1
-			print("  ruban d'étiqueteuse débordant : ", tape_names[id], " ", r, " bouts ", strips.size())
-	if ItemView.TAPE_CUT >= ItemView.TAPE_PAD or ItemView.TAPE_BASE + Ui.body.get_descent(ItemView.LABEL_FS) > ItemView.TAPE_H + 0.5:
-		tape_bad += 1
-		print("  lettres hors du ruban : coupe %.1f / marge %.1f, bas des jambages à %.1f pour un ruban de %.0f" % [ItemView.TAPE_CUT, ItemView.TAPE_PAD, ItemView.TAPE_BASE + Ui.body.get_descent(ItemView.LABEL_FS), ItemView.TAPE_H])
-	overlap_problems += tape_bad
-	print("  rubans d'étiqueteuse : %d noms (%d sur deux bouts), haut ≥ y=%.1f, largeur max %.1f (≤ %.0f), bas ≤ %.0f, jambages à %.1f pour un ruban de %.0f → %d problème(s)" % [tape_names.size(), two, tape_top, tape_w, ItemView.LABEL_MAX_W, ItemView.LABEL_BOTTOM, ItemView.TAPE_BASE + Ui.body.get_descent(ItemView.LABEL_FS), ItemView.TAPE_H, tape_bad])
+		etiq_names[int(d["id"])] = Typewriter.strip_marks(String(d["item_name"]))
+	var descent := Ui.body.get_descent(ItemView.LABEL_FS)
+	for style: String in ItemView.ETIQUETTES:
+		var etiq_bad := 0
+		var etiq_top := 999.0
+		var etiq_w := 0.0
+		var two := 0
+		for id: int in etiq_names:
+			var lines := ItemView.etiquette_lines(style, etiq_names[id])
+			var r := ItemView.etiquette_rect(style, etiq_names[id], 120.0, id)
+			etiq_top = minf(etiq_top, r.position.y)
+			etiq_w = maxf(etiq_w, r.size.x)
+			var bad := lines.size() > 2 or r.position.y < 82.0 or r.end.y > 125.01 or r.position.x < -4.01 or r.end.x > 124.01
+			if lines.size() == 2:
+				two += 1
+				if style == "ruban":   # deux bouts de ruban empilés sans se toucher
+					var strips := ItemView.tape_strips(ItemView.tape_lines(etiq_names[id]), 120.0, id)
+					bad = bad or not Geometry2D.intersect_polygons(strips[0]["poly"], strips[1]["poly"]).is_empty()
+			if bad:
+				etiq_bad += 1
+				print("  étiqueteuse « %s » débordante : %s %s, %d ligne(s)" % [style, etiq_names[id], r, lines.size()])
+		# les lettres sur leur papier : jambages au-dessus du bord bas, rien sous le coin coupé (ruban), l'œillet (kraft) ou
+		# le coin qui rebique (pense-bête)
+		var inside := true
+		match style:
+			"kraft":
+				inside = ItemView.KRAFT_BASE + descent <= ItemView.KRAFT_H and ItemView.KRAFT_EYE.x + ItemView.KRAFT_EYE_R < ItemView.KRAFT_LEFT
+			"pensebete":
+				inside = ItemView.NOTE_BASE + descent <= ItemView.NOTE_H and ItemView.NOTE_CURL < ItemView.NOTE_PAD
+			"ruban":
+				inside = ItemView.TAPE_CUT < ItemView.TAPE_PAD and ItemView.TAPE_BASE + descent <= ItemView.TAPE_H + 0.5
+		if not inside:
+			etiq_bad += 1
+			print("  étiqueteuse « %s » : lettres hors de leur papier" % style)
+		overlap_problems += etiq_bad
+		print("  étiqueteuse « %s » : %d noms (%d sur deux lignes), haut ≥ y=%.1f, largeur max %.1f (≤ 128), bas ≤ 125 → %d problème(s)" % [style, etiq_names.size(), two, etiq_top, etiq_w, etiq_bad])
 
 	# tampons d'état et Bourse sur la face du bureau
 	var face := Rect2(40.0, 446.0, 800.0, 121.0)   # jusqu'au haut du tapis (y 567)
@@ -680,7 +773,10 @@ func sizes() -> void:
 	print("\n=== 3. TAILLES DE TEXTE / INTERLIGNAGE ===")
 	var small := [
 		["item_view.gd", "étiquette d'objet", 14, "corrigé (était 13)"],
-		["item_view.gd", "ruban d'étiqueteuse", ItemView.LABEL_FS, "lettres embossées, jamais réduites"],
+		["item_view.gd", "étiqueteuse « kraft »", ItemView.etiquette_fs("kraft"), "encre sur le kraft, jamais réduite"],
+		["item_view.gd", "étiqueteuse « craie »", ItemView.etiquette_fs("craie"), "Caveat : hauteur d'x de Patrick Hand 14 px"],
+		["item_view.gd", "étiqueteuse « pensebete »", ItemView.etiquette_fs("pensebete"), "stylo sur le papier, jamais réduit"],
+		["item_view.gd", "étiqueteuse « ruban »", ItemView.etiquette_fs("ruban"), "lettres embossées, jamais réduites"],
 		["soul_card.gd", "en-tête de fiche", 14, "corrigé (était 12)"],
 		["soul_card.gd", "texte de la fiche (min)", SoulCard.MIN_FS, "corrigé (était 12)"],
 		["memo_slip.gd", "expéditeur", 14, "corrigé (était 13)"],
@@ -713,7 +809,10 @@ func sizes() -> void:
 		["fiche, remarque Caveat 20 px (×%.2f)" % SoulCard.HAND_LH, Ui.hand.get_height(20) * SoulCard.HAND_LH / 20.0],
 		["amélioration (14 px / pas 18)", UpgradeRow.LINE / UpgradeRow.DESC_FS],
 		["étiquette d'objet (14 px / pas 17)", 17.0 / 14.0],
-		["ruban d'étiqueteuse (14 px / bouts de %.0f px)" % ItemView.TAPE_H, (ItemView.TAPE_H + ItemView.TAPE_GAP) / float(ItemView.LABEL_FS)],
+		["étiqueteuse « kraft », « pensebete » (14 px / pas %.0f)" % ItemView.ETIQ_LINE, ItemView.ETIQ_LINE / float(ItemView.LABEL_FS)],
+		# Caveat 18 px a la hauteur d'x de Patrick Hand 14 px (7 px, mesurée sur les deux polices) : on rapporte son pas à 14
+		["étiqueteuse « craie » (Caveat 18 px ≈ 14 px / pas %.0f)" % ItemView.CRAIE_LINE, ItemView.CRAIE_LINE / 14.0],
+		["étiqueteuse « ruban » (14 px / bouts de %.0f px)" % ItemView.TAPE_H, (ItemView.TAPE_H + ItemView.TAPE_GAP) / float(ItemView.LABEL_FS)],
 	]
 	for l: Array in ls:
 		print("  interligne %-40s %.2f %s" % [l[0], l[1], "ok" if l[1] >= 1.2 else "TROP SERRÉ"])
