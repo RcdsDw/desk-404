@@ -26,13 +26,14 @@ const BENCH_RECT := Rect2(24.0, 80.0, 784.0, 396.0)
 const SCATTER_RECT := Rect2(8.0, 80.0, 816.0, 390.0)
 const BAR_RECT := Rect2(150.0, 484.0, 532.0, 24.0)
 # Messages de l'établi. Les montants de Poussière portent l'icône ({pn}) ; la phrase sans montant garde le nom, suivi de l'icône.
-const WAIT_TEXT := "Le stagiaire assembleur attend : il lui faut {pn} %s pour la colle (tu as {pn} %s). Pose les fragments toi-même ou sers d'autres âmes."
+# Pendant une réparation, le guichet attend avec l'âme (aucune autre à servir) : la Poussière vient des réparations finies.
+const WAIT_TEXT := "Le stagiaire assembleur attend : il lui faut {pn} %s pour la colle (tu as {pn} %s). Répare-le toi-même : la colle fera avec."
 const GLUE_TEXT := "Réparation en cours : la colle consomme {pn} −%s /s. À la fin : {pn} +%s."
 ## En-tête quand la Poussière manque (même règle que `Game._repair_funded`) : la colle ne consomme plus rien et recolle
 ## DRY_SLOWDOWN fois moins vite. SLOW_TEXT, sous la barre, dit pourquoi et comment en sortir.
 const DRY_TEXT := "Colle à sec : elle ne te coûte plus rien, mais elle prend son temps. À la fin : {pn} +%s."
 const DRY_SLOWDOWN := 4.0   # Game._tick_repair : recollage au quart de vitesse sans Poussière
-const SLOW_TEXT :="Pas assez de Poussière de nostalgie {pn} : la colle sèche, recollage au ralenti (4× plus lent). Sers des âmes pour en gagner."
+const SLOW_TEXT :="Pas assez de Poussière de nostalgie {pn} : la colle sèche, recollage au ralenti (4× plus lent). La réparation finie t'en rapportera."
 const GLUE := Color("#a3a7c0")
 const MASK_R := 104.0          # rayon de la zone occupée par l'objet dans le carré (px)
 const MIN_AREA_FRAC := 0.5     # aire minimale d'un fragment, en fraction de la part moyenne (SQ² / n)
