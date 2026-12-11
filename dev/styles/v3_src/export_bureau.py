@@ -55,11 +55,14 @@ def p_bras_brassard(S):
 
 
 def collect():
+    """Les cinq premiers torses, puis les accessoires, puis les cinq derniers torses : chaque image garde son rang (donc
+    la graine de son grain) d'un export à l'autre ; on ajoute toujours à la fin."""
     parts = [("jambe_g", p_jambe(-1)), ("jambe_d", p_jambe(1)), ("bras_brassard", p_bras_brassard)]
+    torses = []
     for f in sq.STAGIAIRES:
         ident = f(Svg(10, 10), "repos")["id"]
-        parts.append(("torse_" + ident, p_torse(ident)))
-    return parts + list(ab.ACCESSOIRES)
+        torses.append(("torse_" + ident, p_torse(ident)))
+    return parts + torses[:5] + list(ab.ACCESSOIRES) + torses[5:]
 
 
 def write_data(table):

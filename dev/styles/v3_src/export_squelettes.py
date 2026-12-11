@@ -14,8 +14,11 @@ rognées au plus juste sur des pixels pairs (le pivot de chaque pièce tombe don
     <id>_tete.png                   la tête (pivot : le cou)
     <id>_repos.png, <id>_travail.png   le corps dans ses deux poses (pivot : le milieu des pieds)
     mini_crane.png                  le petit crâne des lignes d'étage
-Le grain de papier des planches est posé sur la couleur seulement, avec une graine fixe par image : deux exports
-successifs donnent les mêmes fichiers.
+    note.png                        la note qui s'envole du casque de la mélomane (pivot : la tête de la note)
+Le grain de papier des planches est posé sur la couleur seulement, avec une graine fixe par image (son rang dans la liste :
+on ajoute toujours à la fin) : deux exports successifs donnent les mêmes fichiers, à quelques pixels près d'une machine à
+l'autre (librsvg). Pour ne pas toucher aux images déjà commitées, `git checkout` dessus après l'export : la table ne change
+pas (le grain ne touche pas l'alpha).
 """
 import math, os, random, sys
 
@@ -141,7 +144,9 @@ def collect():
         parts.append((ident + "_travail", lambda S, f=f: f(S, "travail")["corps"], 1.0, True))
         if p["cou"] != sq.COU:
             sys.exit("export_squelettes : %s déplace le cou ; la table du jeu suppose un cou commun (COU)." % ident)
-        persos.append(dict(id=ident, label=p["name"], scale=p["echelle"], tilt=p["tilt"], bored=p["ennui"], height=hauteur(f)))
+        persos.append(dict(id=ident, label=p["name"], scale=p["echelle"], tilt=p["tilt"], bored=p["ennui"], height=hauteur(f),
+                           manie=p.get("manie", "")))
+    parts.append(("note", lambda S: sq.p_note(S), 1.0, True))   # à la fin : les autres pièces gardent leur graine
     return parts, persos
 
 
@@ -169,8 +174,10 @@ def write_roster(table, persos):
            '## PARTS : par image, sa taille, la position de son pivot dans l\'image (pieds, cou, épaule ou coude selon la pièce)',
            '## et `hull`, un polygone convexe qui contient tout ce qui s\'y voit (depuis le pivot ; sert aux tests de mise en page).',
            '## INTERNS : par personnage (images `<id>_tete`, `<id>_repos`, `<id>_travail`), son échelle, l\'inclinaison de sa tête',
-           '## au repos (degrés), sa hauteur des pieds au sommet du crâne (à l\'échelle 1), et `bored` pour celui qui s\'ennuie.',
-           '## ROW : qui occupe chaque place de la rangée (la déléguée n\'y est qu\'une fois).',
+           '## au repos (degrés), sa hauteur des pieds au sommet du crâne (à l\'échelle 1), `bored` pour celui qui s\'ennuie, et',
+           '## `quirk`, son petit geste en attendant (« musique » : la tête bat la mesure, une note s\'envole ; "" : aucun).',
+           '## Les cinq premiers d\'abord, puis les cinq suivants (on ajoute toujours à la fin).',
+           '## ROW : qui occupe chaque place de la rangée, une par niveau de l\'Atelier : les dix, chacun une fois.',
            '## Angles du bras en degrés : 0 = pendant vers le bas, positif = sens horaire à l\'écran.',
            '',
            'const DIR := "res://art/atelier/"',
@@ -189,8 +196,9 @@ def write_roster(table, persos):
         out.append('\t\t"hull": [%s]},' % ", ".join("Vector2(%s, %s)" % (num(round(x, 1)), num(round(y, 1))) for x, y in hull))
     out += ['}', '', 'const INTERNS := [']
     for p in persos:
-        out.append('\t{"id": "%s", "label": "%s", "scale": %s, "tilt": %s, "height": %s, "bored": %s},' % (
-            p["id"], p["label"], flt(p["scale"]), flt(p["tilt"]), flt(p["height"]), "true" if p["bored"] else "false"))
+        out.append('\t{"id": "%s", "label": "%s", "scale": %s, "tilt": %s, "height": %s, "bored": %s, "quirk": "%s"},' % (
+            p["id"], p["label"], flt(p["scale"]), flt(p["tilt"]), flt(p["height"]), "true" if p["bored"] else "false",
+            p["manie"]))
     out += [']', '', 'const ROW := [%s]' % ", ".join("%d" % i for i in sq.RANGEE), '']
     with open(ROSTER_GD, "w", encoding="utf-8") as fh:
         fh.write("\n".join(out))
@@ -203,11 +211,24 @@ def check_row(persos):
         sys.exit("export_squelettes : la déléguée doit occuper exactement une place de la rangée.")
     if any(a == b for a, b in zip(row, row[1:])) or any(i < 0 or i >= len(persos) for i in row):
         sys.exit("export_squelettes : la rangée contient deux voisins identiques ou un personnage inconnu.")
+    if sorted(row) != list(range(len(persos))):
+        sys.exit("export_squelettes : chaque stagiaire doit avoir sa place dans la rangée, une seule.")
+
+
+PLUS_GRAND = 72.5   # le zélé, le plus grand des cinq premiers (px, à son échelle) : au recollage, personne ne monte plus haut
+
+
+def check_heights(persos):
+    for p in persos:
+        if p["height"] * p["scale"] > PLUS_GRAND + 0.05:
+            sys.exit("export_squelettes : %s mesure %.1f px à son échelle, plus que le zélé (%.1f) : au recollage, sa tête "
+                     "monterait jusqu'aux textes de la barre. Baisse son échelle." % (p["id"], p["height"] * p["scale"], PLUS_GRAND))
 
 
 def export(write=True):
     parts, persos = collect()
     check_row(persos)
+    check_heights(persos)
     if write:
         os.makedirs(OUT, exist_ok=True)
     table = {}

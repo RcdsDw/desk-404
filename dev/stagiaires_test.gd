@@ -9,7 +9,8 @@ extends Node
 ## la marque attend, son garde-fou est retenu) ; les sons des actions, et aucun pendant un mini-jeu ; pas de lampe à
 ## astiquer quand le papillon est là ; rien dans la chute des capsules quand une capsule va tomber (la marque des Tubes
 ## attend son passage), l'équipe remonte si une capsule tombe quand même ; pas de plante quand le fantôme d'un dossier
-## patiente dessous.
+## patiente dessous ; les dix stagiaires : chacun a son torse, on les voit tous avant d'en revoir un, jamais deux fois le
+## même dans une équipe, la mélomane bat la mesure sur la nacelle.
 
 ## Niveaux des huit étages du joueur virtuel (dev/econ_bot, 9 déc. 2026) : [moment, niveaux].
 const GAME := [
@@ -86,10 +87,17 @@ func _gone(s: Dictionary) -> bool:
 	return true
 
 
-## La boîte d'un stagiaire dont les pieds sont en `feet` (son crâne, le plus large, et son corps ; sans l'outil).
-func _box(feet: Vector2) -> Rect2:
+## La boîte du stagiaire `who` dont les pieds sont en `feet` (son crâne, le plus large, et son corps ; sans l'outil) : au
+## moins celle des cinq premiers (41 × 74 px à la taille de l'Atelier), plus large pour un chapeau, plus haute pour un pompon.
+func _box(feet: Vector2, who: int) -> Rect2:
+	var me: Dictionary = InternRoster.INTERNS[who]
+	var half := 0.0
+	for v: Vector2 in InternRoster.PARTS[String(me["id"]) + "_tete"]["hull"]:
+		half = maxf(half, absf(v.x))
 	var k := OfficeCrew.size_k
-	return Rect2(feet.x - 20.5 * k, feet.y - 74.0 * k, 41.0 * k, 74.0 * k)
+	var w := maxf(20.5, half * float(me["scale"])) * k
+	var h := maxf(74.0, float(me["height"]) * float(me["scale"])) * k
+	return Rect2(feet.x - w, feet.y - h, 2.0 * w, h)
 
 
 ## Vrai si l'action en cours ne passe jamais dans le champ du guichet (échantillonnée toutes les 0,1 s).
@@ -112,7 +120,7 @@ func _clear_of_field(name: String) -> bool:
 				if t >= float(g[0]) and t < float(g[1]):
 					var feet: Vector2 = base + (g[2] as Vector2).lerp(g[3], (t - float(g[0])) / (float(g[1]) - float(g[0])))
 					for zone: String in FIELD:
-						if _box(feet).intersects(FIELD[zone]):
+						if _box(feet, int(a["who"])).intersects(FIELD[zone]):
 							if ok:
 								print("      ", name, " touche ", zone, " à t = %.1f s, pieds en " % t, feet)
 							ok = false
@@ -500,6 +508,61 @@ func _ready() -> void:
 	_check(names_b.size() >= 5 and not names_b.has("plante"), "fantôme sur le banc : %d actions en dix minutes, aucune à la plante" % names_b.size())
 	_reset_crew()
 	OfficeCrew._next_in = 24.0
+
+	# 14. les dix stagiaires : chacun a son torse ; on les voit tous avant d'en revoir un (un sac qu'on vide, puis qu'on
+	# remplit) ; jamais deux fois le même dans une équipe ; la mélomane bat la mesure quand elle attend sur la nacelle
+	var torsos: Array = []
+	for me: Dictionary in InternRoster.INTERNS:
+		var part := "torse_" + String(me["id"])
+		if not OfficeCrewData.PARTS.has(part) or OfficeCrew._texture(part) == null:
+			torsos.append(part)
+	_check(InternRoster.INTERNS.size() == 10 and torsos.is_empty(), "les dix stagiaires ont leur torse dans le bureau (%s)" % [torsos])
+	OfficeCrew._bag.clear()
+	var firsts := {}
+	for i in 10:
+		var s14 := OfficeCrew._ambient_show(String(OfficeCrew.AMBIENT[i % 3][0]))
+		firsts[int((s14["actors"] as Array)[0]["who"])] = true
+	_check(firsts.size() == 10, "dix petites actions de suite : dix stagiaires différents (%d)" % firsts.size())
+	var seen14 := {}
+	var twins14 := 0
+	for i in 60:
+		var team := OfficeCrew._pick(1 + i % 3)
+		var uniq := {}
+		for w: int in team:
+			uniq[w] = true
+			seen14[w] = int(seen14.get(w, 0)) + 1
+		if uniq.size() != team.size():
+			twins14 += 1
+	var lo14 := 1000
+	var hi14 := 0
+	for w in InternRoster.INTERNS.size():
+		lo14 = mini(lo14, int(seen14.get(w, 0)))
+		hi14 = maxi(hi14, int(seen14.get(w, 0)))
+	_check(twins14 == 0 and hi14 - lo14 <= 2, "soixante équipes : jamais deux fois le même, chacun vient autant que les autres (de %d à %d fois)" % [lo14, hi14])
+	var music14 := -1
+	for w in InternRoster.INTERNS.size():
+		if String(InternRoster.INTERNS[w].get("quirk", "")) == "musique":
+			music14 = w
+	var bob := 0.0
+	var bob_other := 0.0
+	var bob_work := 0.0
+	for j in 40:
+		var u := j * 0.05
+		bob = maxf(bob, absf(OfficeCrew.quirk_tilt(InternRoster.INTERNS[maxi(music14, 0)], "ride", u)))
+		bob_other = maxf(bob_other, absf(OfficeCrew.quirk_tilt(InternRoster.INTERNS[0], "ride", u)))
+		bob_work = maxf(bob_work, absf(OfficeCrew.quirk_tilt(InternRoster.INTERNS[maxi(music14, 0)], "hammer", u)))
+	_check(music14 >= 0 and bob > 0.03 and is_zero_approx(bob_other) and is_zero_approx(bob_work),
+		"sur la nacelle, la mélomane bat la mesure (pas le zélé ; pas en clouant)")
+	# chaque petite action, avec chacun des dix (le chapeau de paille et le casque audio sont plus larges qu'un crâne)
+	var touch14: Array = []
+	for a: Array in OfficeCrew.AMBIENT:
+		for w in InternRoster.INTERNS.size():
+			_reset_crew()
+			OfficeCrew._bag = [w]
+			if not OfficeCrew.play(String(a[0])) or not _clear_of_field("%s avec %s" % [a[0], InternRoster.INTERNS[w]["id"]]):
+				touch14.append("%s/%s" % [a[0], InternRoster.INTERNS[w]["id"]])
+	_check(touch14.is_empty(), "chaque petite action, avec chacun des dix : rien dans le champ du guichet (%s)" % [touch14])
+	_reset_crew()
 
 	print("PROBLÈMES: ", _bad)
 	SaveManager.delete_save()
