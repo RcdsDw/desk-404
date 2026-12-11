@@ -17,6 +17,7 @@ signal waiting_changed                     # la salle d'attente a changé (âme 
 signal capsule_dropped                     # une capsule de remerciement tombe sur le guichet (étage Tubes)
 signal capsule_opened(ee: BigNum, pn: BigNum)
 signal minigame_signs_changed              # un signe de mini-jeu est arrivé au guichet, ou a été joué
+signal minigame_played(kind: String, quality: float)   # un mini-jeu vient d'être payé (minigame_reward) : commandes du Directeur
 
 # Indices des étages (voir FloorsData.FLOORS)
 const F_COUNTER := 0
@@ -113,6 +114,7 @@ var cat_pets: int = 0
 var tickles: int = 0
 var arm_grabs: int = 0
 var belt_distance: float = 0.0     # pixels parcourus par le tapis
+var orders := DirectorOrders.new()   # commandes du Directeur (à remplir à la main), sauvegardées sous « orders »
 
 # --- État de session (non sauvegardé) ----------------------------------------
 var combo: int = 0
@@ -144,6 +146,7 @@ var _prod_frame: int = -1
 func _ready() -> void:
 	levels.resize(FloorsData.FLOORS.size())
 	soul_served.connect(_count_sign)   # mini-jeux : un signe au guichet toutes les SIGN_EVERY âmes servies
+	orders.attach()
 
 
 func _process(delta: float) -> void:
@@ -385,6 +388,7 @@ func minigame_reward(kind: String, quality: float = 1.0) -> Dictionary:
 	var secs: float = float({"papillon": 30.0, "formulaires": 45.0, "fiche": 45.0, "reparation": 40.0, "recu": 3.0, "carte": 30.0}.get(kind, 30.0))
 	var ee := base_soul_reward().mul_f(2.0 * q).add(total_prod().mul_f(secs * q))
 	add_ee(ee)
+	minigame_played.emit(kind, q)
 	return {"ee": ee, "pn": BigNum.zero()}
 
 
@@ -1163,6 +1167,7 @@ func to_dict() -> Dictionary:
 		"souls_served": souls_served, "jobs_done": jobs_done, "souls_since_dossier": souls_since_dossier,
 		"playtime": playtime, "mistakes_total": mistakes_total, "best_combo": best_combo, "cat_pets": cat_pets,
 		"tickles": tickles, "arm_grabs": arm_grabs, "belt_distance": belt_distance, "buy_amount": buy_amount,
+		"orders": orders.to_dict(),
 	}
 
 
@@ -1274,4 +1279,5 @@ func from_dict(d: Dictionary) -> void:
 			current_job["lore_seed"] = int(job["lore_seed"])
 	var amount := int(d.get("buy_amount", 1))
 	buy_amount = amount if amount in [0, 1, 10, 100] else 1
+	orders.from_dict(d.get("orders", {}))   # absent des anciennes sauvegardes : aucune commande, la première arrive bientôt
 	invalidate()

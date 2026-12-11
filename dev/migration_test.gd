@@ -177,6 +177,8 @@ func _ready() -> void:
 			and Game.tk == 40 and Game.souls_served == 4100)
 	_check("d'avant les mots de merci : carnet vide, aucune capsule ni aucun signe au guichet", Game.thanks_words.is_empty()
 			and Game.capsules_waiting == 0 and Game.minigame_signs.is_empty() and Game.sign_toward == 0 and not Game.thanks_complete())
+	_check("commandes du Directeur absentes : aucune en cours, la première bientôt", not Game.orders.has_order()
+			and Game.orders.done == 0 and Game.orders.souls_left == DirectorOrders.FIRST_GAP)
 
 	# 2) la note de service, 8 s après l'entrée en partie
 	_t0 = _clock
