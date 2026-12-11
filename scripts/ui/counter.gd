@@ -350,6 +350,7 @@ func _ready() -> void:
 		_cat_zone.visible = Game.equip_level("chat") >= 1
 		_apply_labels())
 	_apply_labels()
+	add_child(ItemPrefetch.new())   # PERF : les images des objets, chargées en arrière-plan avant leur premier passage
 	_spawn(Game.has_job())
 
 
