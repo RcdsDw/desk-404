@@ -3,7 +3,9 @@ extends Node
 ## - réparer à la main paie : à la fin, la prime du mini-jeu, Game.minigame_reward("reparation", q), soit 40 s de
 ##   production (et deux gains d'âme) pour q = 1 ; q = étapes faites à la main / (étapes + faux pas) ; ce que pose le
 ##   stagiaire assembleur n'y compte pas (seul, il ne touche rien) ; une ancienne sauvegarde garde un compte juste ;
-## - le tampon « À RÉPARER » bat une fois toutes les 4 s, dès qu'il paraît, et jamais en mouvements réduits.
+## - le tampon « À RÉPARER » bat une fois toutes les 4 s, dès qu'il paraît, et jamais en mouvements réduits ;
+## - l'objet brisé attend sur le bureau (DeskBrokenItem) sans rien cacher ; un clic dessus ouvre l'Atelier ; il s'en va
+##   quand la réparation est faite (la prime s'envole de lui si elle a été faite à la main) ou annulée.
 ## Lancer : godot --headless --path . res://dev/reparation_main_test.tscn
 
 var _fails: int = 0
@@ -63,6 +65,110 @@ func _watch_badge(badge: Control, dur: float) -> Dictionary:
 		if not starts.is_empty() and t - starts[-1] > 0.75 and t - starts[-1] < 3.85:
 			calm = maxf(calm, s)
 	return {"starts": starts, "top": top, "calm": calm}
+
+
+## Gains qui s'envolent de l'objet du bureau (textes posés par le guichet juste au-dessus de lui).
+static func _desk_floats(counter: Counter) -> int:
+	var n := 0
+	for c in counter.get_children():
+		if c is Control and (c as Control).z_index == 10 and absf((c as Control).position.y - (DeskBrokenItem.SPOT.y - 76.0)) < 1.0:
+			n += 1
+	return n
+
+
+## L'objet brisé sur le bureau : sa place, son clic, son départ (réparé à la main, par le stagiaire, annulé), une partie
+## chargée avec un objet en cours.
+func _desk_checks(main: Node, counter: Counter, desk: DeskBrokenItem) -> void:
+	var job_item := int(Game.current_job.get("item_id", -1))
+	_check("un objet attend : il est posé sur le bureau, brisé", desk.visible and desk.item_id == job_item
+			and desk._tex != null and desk._tex.resource_path.ends_with("%03d_b.png" % job_item), str(desk.item_id))
+	_check("posé sur sa ligne de sol", desk.position.is_equal_approx(desk._rest()), str(desk.position))
+	# ce qu'il ne doit pas cacher (relevé sur les captures du guichet, 11 déc. 2026)
+	var zone := desk.get_global_rect()
+	var keep := {
+		"la fiche de l'âme": DecorData.SOUL_FIT_LAYOUT["card"], "la bulle": DecorData.SOUL_FIT_LAYOUT["bubble"],
+		"les papiers": Rect2(420.0, 386.0, 92.0, 36.0), "la loupe": Rect2(512.0, 404.0, 60.0, 28.0),
+		"la sonnette": Rect2(560.0, 384.0, 52.0, 32.0), "le pot à crayons": Rect2(624.0, 356.0, 30.0, 60.0),
+		"le tampon": DecorData.HOTSPOTS["stamp"], "la tasse": DecorData.DESK_HOTSPOTS["desk_mug"][1],
+		"la plante": DecorData.DESK_HOTSPOTS["desk_plant"][1], "l'écriteau": DecorData.HOTSPOTS["sign"],
+		"la capsule": Rect2(Counter.CAPSULE_REST - Counter.CAPSULE_ZONE * 0.5, Counter.CAPSULE_ZONE),
+		"la poire": Rect2(DecorData.BUTTON_CENTER - Vector2.ONE * DecorData.BUTTON_RADIUS, Vector2.ONE * DecorData.BUTTON_RADIUS * 2.0),
+	}
+	var hidden := ""
+	for k: String in keep:
+		if zone.intersects(keep[k] as Rect2):
+			hidden += " " + k
+	_check("il ne cache rien du bureau", hidden == "", "%s :%s" % [zone, hidden])
+	var feet: Vector2 = DecorData.SOUL_FIT_LAYOUT["rest"] + DecorData.SOUL_FIT_LAYOUT["feet"]
+	_check("ni l'âme : il est sous ses pieds, sur le plateau", zone.position.y > feet.y and zone.end.y <= 431.0, str(zone))
+	_check("teinté à l'heure de la pièce", desk.self_modulate.is_equal_approx(Background.room_tint))
+	desk.mouse_entered.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check("au survol, il s'éclaircit et dit son nom et ce qu'il lui faut",
+			desk.self_modulate.get_luminance() > Background.room_tint.get_luminance() + 0.02
+			and desk.tooltip_text.contains(RepairData.item_name(job_item)) and desk.tooltip_text.contains("à "), desk.tooltip_text)
+	desk.mouse_exited.emit()
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	ev.position = desk.size * 0.5
+	desk._gui_input(ev)
+	await _wait(0.3)
+	var atelier: Overlay = main._overlays["Atelier"]
+	_check("un clic dessus ouvre l'Atelier", atelier.visible)
+	atelier.close()
+	await _wait(0.4)
+
+	# réparé à la main : il reparaît entier, la prime s'envole de lui, puis il s'en va
+	Access.reduced_motion = true   # le gain reste à sa place : on le retrouve
+	for k in 4:
+		Game.job_piece_placed()
+	var n0 := _desk_floats(counter)
+	Game._finish_repair()
+	_check("réparé à la main : la prime s'envole de l'objet", _desk_floats(counter) == n0 + 1)
+	_check("réparé : il reparaît entier le temps de s'effacer", desk._tex != null
+			and desk._tex.resource_path.ends_with("%03d.png" % job_item) and desk._leaving)
+	await _wait(1.3)
+	_check("puis il s'en va", not desk.visible and desk.item_id == -1)
+
+	# le stagiaire seul : il s'en va sans prime
+	Game.start_job(8, 4, 0, -1)
+	_check("mouvements réduits : il est posé d'un coup, sans tomber", desk.visible and desk.item_id == 8
+			and desk.position.is_equal_approx(desk._rest()) and is_equal_approx(desk.modulate.a, 1.0))
+	await _wait(1.3)   # le gain précédent s'est effacé
+	n0 = _desk_floats(counter)
+	for k in 4:
+		Game.job_piece_placed(false)
+	Game._finish_repair()
+	_check("réparé par le stagiaire seul : rien ne s'envole", _desk_floats(counter) == n0)
+	await _wait(1.3)
+	_check("et il s'en va aussi", not desk.visible)
+
+	# un objet qui arrive tombe sur le plateau ; un prestige l'emporte
+	Access.reduced_motion = false
+	Game.start_job(16, 4, 0, -1)
+	# vérifié sans attendre d'image : la vue de l'Atelier prépare l'objet, l'image suivante peut durer toute la chute
+	_check("un objet qui arrive tombe sur le plateau", desk.visible and desk.position.y < desk._rest().y - 4.0
+			and desk.modulate.a < 0.5, str(desk.position))
+	await _wait(0.5)
+	_check("et s'y pose", desk.position.is_equal_approx(desk._rest()), str(desk.position))
+	var saved := Game.current_job.duplicate()
+	Game.current_job = {}
+	Game.job_cancelled.emit()
+	await _wait(0.6)
+	_check("annulé (prestige) : il s'en va", not desk.visible and desk.item_id == -1)
+
+	# une partie chargée avec un objet en cours : il est déjà là, posé
+	Game.current_job = saved
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check("partie chargée avec un objet en cours : il est sur le bureau, posé", desk.visible and desk.item_id == 16
+			and desk.position.is_equal_approx(desk._rest()))
+	Game.current_job = {}
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check("travail effacé sans signal : il s'en va quand même", desk._leaving or not desk.visible)
 
 
 ## Attend que le tampon paraisse (au plus 1 s).
@@ -175,6 +281,17 @@ func _ready() -> void:
 	Access.reduced_motion = false
 	w = await _watch_badge(badge, 4.2)
 	_check("mouvements réduits décochés en cours de partie : il rebat", float(w["top"]) > 1.05, "max %.3f" % float(w["top"]))
+
+	# 4) l'objet brisé attend sur le bureau
+	var counter: Counter = main._counter
+	var desk: DeskBrokenItem = null
+	for c in counter.get_children():
+		if c is DeskBrokenItem:
+			desk = c
+	_check("l'objet du bureau est un enfant du guichet, devant l'âme, la fiche et le plateau", desk != null
+			and desk.get_index() > counter.card.get_index() and desk.get_index() > counter.spirit.get_index())
+	if desk != null:
+		await _desk_checks(main, counter, desk)
 	Access.reduced_motion = rm
 
 	Game.current_job = {}

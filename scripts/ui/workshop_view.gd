@@ -1083,9 +1083,7 @@ func _pieces_loose() -> bool:
 
 ## Nom de l'objet en cours (objets ordinaires et objets de dossier).
 func _item_name() -> String:
-	if _item_id >= 0 and _item_id < ItemsData.ITEMS.size():
-		return String(ItemsData.ITEMS[_item_id]["name"])
-	return Typewriter.strip_marks(str(DossiersData.by_id(_item_id).get("item_name", "")))   # jamais de crochets à l'écran
+	return RepairData.item_name(_item_id)
 
 
 ## Les étapes du geste, en pastilles : dorées quand elles sont faites.

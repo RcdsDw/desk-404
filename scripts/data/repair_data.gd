@@ -143,6 +143,13 @@ static func variant(item_id: int) -> String:
 	return String(MATTER.get(item_id, RECOLLER))
 
 
+## Nom de l'objet à l'écran : objet ordinaire ou objet de dossier (jamais les crochets de ses mots clés).
+static func item_name(item_id: int) -> String:
+	if item_id >= 0 and item_id < ItemsData.ITEMS.size():
+		return String(ItemsData.ITEMS[item_id]["name"])
+	return Typewriter.strip_marks(str(DossiersData.by_id(item_id).get("item_name", "")))
+
+
 ## Le geste qui répare l'objet ; null pour recoller (la vue garde ses fragments). Choisis par l'utilisateur le 11 déc.
 ## 2026 : recoudre en suivant la déchirure, défroisser au fer.
 static func make_gesture(v: String) -> RepairGesture:

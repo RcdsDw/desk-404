@@ -76,6 +76,10 @@ func _ready() -> void:
 	_counter = Counter.new()
 	_counter.size = Vector2(880.0, 720.0)
 	add_child(_counter)
+	# l'objet brisé qui attend sur le bureau : un clic dessus ouvre l'Atelier (décision du 11 déc. 2026)
+	var desk_item := DeskBrokenItem.new()
+	desk_item.pressed.connect(func() -> void: _open("Atelier"))
+	_counter.add_child(desk_item)
 	# PROTOTYPE minijeux (10 déc. 2026, éteint par défaut : `ReceiptTray.enabled`) : reçus à tamponner et carte de
 	# pointage, posés sur le bureau
 	if ReceiptTray.enabled:
