@@ -239,11 +239,12 @@ un objet est 1 quad, en logiciel comme sur GPU.
   agrandie, 16 Ko pour le halo. Les images posées restent en cache toute la session dès qu'elles ont été vues (26 Mo au
   plus pour les 75) ; les brisées et les agrandies ne restent que tant qu'un objet les montre. Sur disque : 13,5 Mo de
   PNG (225 fichiers), 15,8 Mo une fois importés.
-- **À surveiller** : ce premier chargement est synchrone. Sans à-coup visible au comptoir sous llvmpipe, mais si le journal
-  montre un saut à l'arrivée d'une âme, précharger en arrière-plan les images posées de la distribution suivante
-  (`ResourceLoader.load_threaded_request`, comme `SpiritView`), en gardant le chargement direct en headless (le rendu
-  factice refuse les textures créées par un autre fil). Une image absente est signalée une fois (`push_error`) ; brisée
-  ou agrandie absente, l'image posée la remplace.
+- **À surveiller** : ce premier chargement était synchrone. Depuis le 11 déc., `ItemPrefetch` (enfant du guichet) charge
+  en arrière-plan, une à une, les 75 images posées dès la création du guichet (`ResourceLoader.load_threaded_request`,
+  comme `SpiritView`) et les garde ; rien en headless (le rendu factice refuse les textures créées par un autre fil) : les
+  objets s'y chargent à leur premier dessin. Les images brisées et agrandies restent chargées au moment où l'objet se
+  brise (voir « Bureau au pire » plus bas). Une image absente est signalée une fois (`push_error`) ; brisée ou agrandie
+  absente, l'image posée la remplace.
 
 ## Décor (le sous-sol V3 et son cycle jour/nuit), mesures du 7 déc.
 Le décor est fait d'images : 32 PNG dans `art/decor/`, au double de la taille du jeu, produites par
@@ -275,3 +276,30 @@ des âmes trop larges au guichet). `Background`, `Counter` (sa partie décor) et
   écran rasterisé de plus en logiciel) ; ne pas redessiner `fond_haut`/`fond_bas` (une teinte qui change passe par
   `modulate`). Si la vitre ou le dessus devaient s'animer plus vite, garder la cadence : 20 Hz suffisent à des mouvements de
   quelques pixels par seconde.
+
+## Bureau au pire : les à-coups, mesures du 11 déc.
+Sur le PC du joueur (`fps_bureau -- duree=30`), le bureau au pire tenait 60 images/s en moyenne mais avec des à-coups :
+1 % les plus lentes 54,7 images/s, pire image 34,5 ms, scripts et dessins 30,3 ms au pire (7,1 ms tout éteint). Le
+traceur `dev/pics_bureau` (pour chaque image : `_process` par nœud, `_draw` par nœud, caches d'images qui grandissent)
+en a donné les causes, toutes côté processeur :
+
+- **Des images chargées pendant le jeu**, à leur premier dessin : les pièces d'un stagiaire ou d'un accessoire pas encore
+  vu (une image de 12 à 23 ms en headless, 4,4 ms sous Xvfb), le ciel du moment suivant (la nuit : 17 à 20 ms), un palier
+  neuf d'une marque d'étage, le battant de la porte des âmes, le tableau de la Bourse. Tout est maintenant chargé dans les
+  `_ready`, pendant la création de la scène qui fige déjà l'écran (≈ 0,8 s) : ≈ 30 ms de plus.
+- **Le rhabillage des onglets du bas** à chaque alerte (une note de service allume le Registre) : dix onglets × neuf
+  surcharges de thème, le bouton refaisant son thème et son texte à chacune (une image de 10 à 13 ms). `Papier.tab_style`
+  groupe ses surcharges (`begin_bulk_theme_override`) : un seul changement par onglet.
+
+Mesure de référence pour le PC : `fps_bureau` **en headless** suit le chemin d'une vraie carte (qualité 2, sans cuisson,
+redessins à chaque image), à 60 images/s ; sous Xvfb, le rendu logiciel (25 à 32 ms par image) cache tout. Avant → après,
+mêmes conditions (i5-10310U, deux lancements chacun) : 1 % les plus lentes 57,3 et 58,0 → 59,1 et 58,8 images/s ; pire
+image 22,7 et 20,9 → 17,3 et 18,8 ms ; scripts et dessins au pire 22,7 et 20,7 → 16,7 et 14,4 ms ; en moyenne ≈ 4,9 ms
+avant comme après. `fluidite_test` garde ces acquis (rien ne se charge pendant vingt secondes au pire ; un onglet rhabillé
+en un seul changement de thème).
+
+Restent, en servant des âmes à la chaîne (`pics_bureau servir=2.5`, sous Xvfb) : l'objet qui se brise (son image brisée
+et sa grande image ne sont pas gardées, la vue de l'Atelier est refaite à chaque travail : 9 à 12 ms), la fiche d'âme et
+le calque des tampons à l'arrivée d'une âme (2 à 7 ms), la note de service (≈ 5,5 ms en headless). Pour la moyenne : la
+bulle de l'âme redessinée à chaque image tant qu'elle est là (≈ 0,7 ms en headless), le tableau de la Bourse pendant la
+craie (≈ 0,6 ms).

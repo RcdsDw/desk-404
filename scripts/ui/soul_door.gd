@@ -57,6 +57,7 @@ func _ready() -> void:
 	add_child(_leaf)
 	if DoorData.PIECES.has("devant"):
 		_piece("devant")
+	_tex("battant")   # chargé d'avance : la première porte qui s'ouvre ne charge rien pendant le jeu (≈ 3 ms)
 
 
 func _enter_tree() -> void:

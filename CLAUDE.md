@@ -68,7 +68,11 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   Test de la bande-annonce (11 déc. 2026) : `trailer_test` (elle passe avant une nouvelle partie et jamais au chargement, se
   termine seule en 10 à 15 s, se passe d'un clic, d'une touche ou de « Passer », et ne laisse rien : même état du jeu qu'une
   nouvelle partie sans elle, aucun fichier écrit, décor inchangé).
-  La suite complète compte 51 scènes, à lancer une par une sur une copie privée.
+  Test de la fluidité (11 déc. 2026) : `fluidite_test` (à la création de la scène du jeu, toutes les images que le bureau
+  dessinera sont chargées : stagiaires, paliers des marques, décor, battant de la porte, tableau de la Bourse ; vingt
+  secondes au pire, de jour puis de nuit, sans rien charger ; un onglet rhabillé en un seul changement de thème ; le
+  préchargement des objets éteint en headless).
+  La suite complète compte 52 scènes, à lancer une par une sur une copie privée.
   Banc `porte_mesure` (headless, ≈ 2 min 30 par réglage) : départ de l'âme servie, entrée de la suivante et âmes par minute,
   à la main et en automatique, pour chaque réglage de `Counter.parting`.
   `smoke`, `souls`, `shots` et les bancs `fps_*` ouvrent une fenêtre : sous écran virtuel uniquement, ou sur demande explicite.
@@ -80,6 +84,17 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   d'une image (les lignes « Image complète » de `perf_bench` et « _process+_draw » de `fps_bench` le lisent pourtant
   ainsi). En GLES3, chaque cercle, arc, polyligne ou polygone est un appel de dessin : regrouper les petits tracés
   identiques (`draw_multiline`, `canvas_item_add_triangle_array`).
+  Les pics, nœud par nœud : `pics_bureau` (headless, ou sous écran virtuel ; le pire cas de `fps_bureau`, de jour puis de
+  nuit ; `-- duree=40 top=25 marqueurs=1` : pour chaque image, la part des `_process` (repères avant chaque enfant de main,
+  du guichet et chaque autoload) et de chaque `_draw` (dessins par image, µs par dessin), les caches d'images qui
+  grandissent et les images les plus longues avec leurs causes ; `gpu=1` : sous rendu logiciel, le chemin d'une vraie
+  carte ; `servir=S` : une âme servie toutes les S secondes, réparée d'un coup si l'objet se brise). En headless, le jeu
+  suit le chemin d'une vraie carte graphique (qualité 2, sans cuisson, redessins à chaque image) : c'est la mesure la plus
+  proche du PC du joueur, à cadence de 60 images/s. Captures au pixel près pour un avant/après :
+  `dev/captures/fluidite_shots` (bureau au pire de jour et de nuit, colonne, note de service, accueil ; ouvre une fenêtre,
+  sous écran virtuel avec `--fixed-fps 60`). Une image du bureau ne doit jamais se charger en jeu : les caches
+  (`OfficeCrew.warm`, paliers de `FloorMarks`, pièces de `Background`, battant de `SoulDoor`, `BoardLettres`) se remplissent
+  à la création de la scène, et les images des objets en arrière-plan (`ItemPrefetch`, hors headless).
 - Tous les tests isolent leur sauvegarde (`SaveManager.save_path = user://test_save.json`) : ne JAMAIS toucher à `user://save.json`.
 - Audio : `py tools/make_audio.py [--all]` (Windows : `py`, pas `python`) régénère `audio/*.wav` ; `--all` inclut musiques et
   ambiance (plus de 4 min). Puis `--import`.
@@ -667,8 +682,11 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
   - La bulle de l'âme (x 532..756) couvre l'affiche « Perdu ? » quand l'âme parle ; les rangées 2 et 3 du HUD (y 78..126) passent
     devant le haut de la fenêtre et, avec l'état de la colle, devant la tête du chat ; la plante de bureau achetée (84, 427) est sous
     la fiche pendant les visites. `PERF.md` (section Décor) et `DESCRIPTIFS_V3.md` parlent encore du soupirail et du chat de bureau.
-  - Première apparition d'un objet : image chargée d'un coup (+24 à 31 ms sur quelques images en rendu logiciel) ; préchargement en
-    arrière-plan à envisager (images « posé » ≈ 26 Mo).
+  - Première apparition d'un objet : les images « posé » (≈ 26 Mo) se chargent en arrière-plan dès la création du guichet
+    (`ItemPrefetch`, 11 déc. 2026 ; pas en headless). Restent chargées au moment voulu, en jeu : l'image brisée et la grande
+    image de l'objet qui se brise (non gardées : 6 à 12 ms sous écran virtuel, avec la vue de l'Atelier refaite à chaque
+    travail), et la fiche d'âme ou le calque des tampons à l'arrivée d'une âme (2 à 7 ms) : mesurés avec `pics_bureau
+    servir=2.5`.
   - Rythme des âmes revu le 9 déc. 2026 : la suivante entre pendant que la précédente repart, et son merci reste lisible.
   - Une bulle de 4 lignes ou plus passe devant le bas de certaines âmes (queue du renard), comme avant ; la queue de la bulle touche
     les notes de Tobias (d112) ; le mot de service cache l'affiche et le bord de la lampe quand il descend.
@@ -684,9 +702,18 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
   - Fluidité du bureau, mesurée le 11 déc. 2026 sur le PC de l'utilisateur (i3-12100F, RTX 3060 Ti, écran 144 Hz, plafond
     60, synchro verticale ; `fps_bureau -- duree=30`, pire cas) : 60,0 images/s en moyenne ; 1 % les plus lentes 54,7
     (59,3 tout éteint) ; pire image 34,5 ms (17,1) ; scripts et dessins 3,46 ms par image (1,80), 30,3 ms au pire (7,1) ;
-    724 appels de dessin (641). Piste pour les à-coups : les images des stagiaires et des marques se chargent à leur
-    premier dessin (`OfficeCrew._texture`, `FloorMarks.tex`) ; autres pistes de l'agent bureau : un atlas des pièces des
-    stagiaires, l'éventail des reçus en un seul tableau de triangles, la carte cuite avec `Sketch.bake_static`.
+    724 appels de dessin (641). Cause des à-coups (agent fluidité, 11 déc. 2026, `pics_bureau`) : les images des
+    stagiaires se chargeaient au premier dessin de chaque équipe (une image de 12 à 23 ms en headless), celles du décor au
+    changement de moment (le ciel de la nuit : 17 à 20 ms) ; à chaque note de service, les dix onglets du bas étaient
+    rhabillés en 90 changements de thème (10 à 13 ms). Tout est chargé à la création de la scène (≈ 30 ms de plus sur
+    ≈ 0,8 s) et un onglet se rhabille en un seul changement de thème. Même mesure en headless sur la machine des agents
+    (i5-10310U, chemin d'une vraie carte, 60 images/s), avant → après : 1 % les plus lentes 57,3 et 58,0 → 59,1 et 58,8
+    images/s ; pire image 22,7 et 20,9 → 17,3 et 18,8 ms ; scripts et dessins au pire 22,7 et 20,7 → 16,7 et 14,4 ms
+    (moyenne ≈ 4,9 → ≈ 5,0 ms) ; `pics_bureau` : pire image 22 à 28 → 16,7 ms, aucun cache qui grandit pendant la mesure.
+    À remesurer sur le PC. Pistes restantes pour la moyenne : la bulle de l'âme (`Counter._draw`, redessinée à chaque
+    image tant qu'elle est là, ≈ 0,7 ms en headless) et le tableau de la Bourse (≈ 0,6 ms par image pendant la craie) ;
+    un atlas des pièces des stagiaires, l'éventail des reçus en un seul tableau de triangles, la carte cuite avec
+    `Sketch.bake_static`.
 - Équilibrage des étages 4-8, des compétences et des cycles cosmiques à confirmer en jeu.
 - Animations propres par étage, version mobile, résolutions autres que 16:9.
 - Sons `coin` et `plop2` chargés mais jamais joués.
