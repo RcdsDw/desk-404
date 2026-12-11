@@ -800,3 +800,23 @@ def sourcil_fache(x, y, sg, s=1.0, up=0.0, col=INK, sw=None, cut=0.5):
 def joues_fache(cx, cy, gap, s=1.0):
     """Les joues un peu plus roses de l'âme qui boude (les mêmes que kit.fache)."""
     return cheeks(cx, cy, gap, s, col=mix(BLUSH, BRICK, 0.22), op=0.72)
+
+
+# --- agent ames (11 déc. 2026) : l'œil ouvert et fier des âmes de Fierté (avant : yeux clos, on lisait « endormie ») ---
+def eye_fier(x, y, sg, s=1.0, col=INK, lid=0.2, look=(0.0, 0.0), sw=None, lid_col=None):
+    """Œil ouvert et fier : le point d'encre ovale des autres âmes, dont la paupière du haut, à peine baissée, coupe le
+    dessus d'un trait droit qui déborde vers la tempe (l'air content de soi, pas endormi), un gros reflet sous la
+    paupière et un petit en bas. lid = part de l'œil couverte (0 : rond ; 0,3 : très satisfait). sg = -1 œil gauche,
+    1 œil droit ; look décale les reflets (le regard). lid_col : couleur du trait de paupière (INK par défaut)."""
+    rx, ry = 5.3 * s, 6.7 * s
+    yc = y - ry + 2 * ry * lid
+    xi, xo = x - sg * (rx + 1.2), x + sg * (rx + 1.2)
+    poly = _clip_below(arc_pts(x, y, rx, ry, 0, 348.75, 31), (xi, yc), (xo, yc))
+    g = path("M" + " L".join(pt(p) for p in poly) + " Z", fill=col)
+    sw = sw or 2.7 * min(1.2, max(0.8, s))
+    a, b = (xi - sg * 0.4, yc + 0.4), (xo + sg * 2.4, yc - 1.0 * s)
+    c = ((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0 - 1.4 * s)
+    g += path("M%s Q%s %s" % (pt(a), pt(c), pt(b)), stroke=lid_col or col, sw=sw, stroke_linecap="round")
+    g += circle(x - rx * 0.28 + look[0], yc + ry * 0.36 + 0.6 + look[1], rx * 0.36, fill=WHITE, opacity=".95")
+    g += circle(x + rx * 0.36 + look[0] * 0.5, y + ry * 0.42, rx * 0.17, fill=WHITE, opacity=".85")
+    return g

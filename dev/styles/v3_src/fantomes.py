@@ -21,6 +21,11 @@ def ouverts(cx, cy, gap, s=1.0, col=INK, look=(0, -0.5)):
     """Deux yeux ouverts, pour une âme qui les garde clos en souriant."""
     return eyes("dot", cx, cy, gap, s, col=col, look=look)
 
+def fiers(cx, cy, gap, s=1.0, lid=0.2, look=(0.0, 0.0), col=INK):
+    """Deux yeux ouverts et fiers (kit.eye_fier) : les âmes de Fierté (11 déc. 2026, avant : yeux clos, « endormies »).
+    Leur état alt est le clignement (clos)."""
+    return "".join(eye_fier(cx + sg * gap / 2.0, cy, sg, s, col, lid=lid, look=look) for sg in (-1, 1))
+
 def clos_rond(x, y, r, col, sw=2.6):
     """Œil rond à paupière (hibou, grenouille, poisson) : la paupière recouvre tout le globe."""
     return circle(x, y, r, fill=col, stroke=INK, sw=sw) + path(
@@ -156,7 +161,7 @@ def g_renard(S, yeux="base"):
     tip = path(blob([(60, 96), (76, 86), (96, 90), (116, 96), (112, 50), (70, 44)]), fill=cream)
     back += vol(S, tail, col, sw=3.2, extra=tip)
     mid = path(blob([(-74, 86), (-44, 68), (-12, 80), (0, 74), (12, 80), (44, 68), (74, 86), (52, 108), (22, 114), (0, 104), (-22, 114), (-52, 108)]), fill=cream)
-    face = brows("firm", 0, 51, 44, 0.95) + yx(yeux, eyes("calm", 0, 64, 44, 1.0), ouverts(0, 65, 44, 0.95, look=(0.6, 0)))
+    face = brows("firm", 0, 51, 44, 0.95) + yx(yeux, fiers(0, 65, 44, 0.95, lid=0.24, look=(0.8, 0)), clos(0, 64, 44, 1.0))
     face += ellipse(0, 81, 7, 5, fill=INK) + circle(-2.2, 79.6, 1.5, fill=WHITE, opacity=".8")
     face += mouth("smirk", 1, 90, 0.8, sw=2.6)
     if yeux == "fache":       # il boude : sourcils froncés, moue sous la truffe (âmes fâchées, lot 2)
@@ -216,7 +221,7 @@ def g_pingouin(S, yeux="base"):
     for sg in (-1, 1):
         back += vol(S, blob([(sg * 56, 84), (sg * 80, 100), (sg * 90, 130), (sg * 76, 138), (sg * 60, 118)]), col, sw=3.2)
     mid = path(blob([(0, 44), (16, 34), (36, 44), (44, 70), (50, 110), (46, 170), (-46, 170), (-50, 110), (-44, 70), (-36, 44), (-16, 34)]), fill=belly)
-    face = brows("up", 0, 50, 40, 0.9) + yx(yeux, eyes("calm", 0, 62, 40, 0.95), ouverts(0, 62, 40, 0.9))
+    face = brows("up", 0, 50, 40, 0.9) + yx(yeux, fiers(0, 62, 40, 0.9, lid=0.16, look=(0, -0.6)), clos(0, 61, 40, 0.95))
     face += path("M-9 70 Q0 66 9 70 Q5 82 0 85 Q-5 82 -9 70 Z", fill=OCRE, stroke=INK, sw=2.4)
     face += cheeks(0, 74, 62, 0.9)
     sc = scarf(S, b, 100, 15, BRICK, sag=5, tail=(24, 34, 15, -12),
@@ -284,18 +289,37 @@ def g_herisson(S, yeux="base"):
     return P("Hérisson", "regret", svg, b, top=24, flo=30)
 
 def g_tortue(S, yeux="base"):
+    # La carapace est dans son dos (11 déc. 2026 ; avant, un grand disque brun sur le ventre) : elle dépasse des épaules
+    # et des flancs, avec son rebord d'écailles ; devant, le plastron crème et ses plaques.
     b = Body(wh=44, hh=46, H=162, keys=[(72, 40), (112, 56), (162, 60)], k=2.2, hem=[(1, 11), (1, 13), (1, 11), (1, 13)])
     col, shell, plast = "#a8c69b", "#b98f5e", "#f2e3b4"
-    plates = path("M0 70 L0 140 M-46 94 Q0 104 46 94 M-47 116 Q0 126 47 116", stroke=shade(plast, 0.35), sw=2.2, opacity=".8")
-    sh = vol(S, ell_d(0, 104, 72, 42), shell, sw=3.2, dx=6, dy=5)
-    sh += vol(S, ell_d(0, 106, 50, 30), plast, sw=2.6, dx=3, dy=3, extra=plates)
-    for a in (200, 235, 305, 340, 20, 160, 90, 55, 125):
-        sh += circle(math.cos(math.radians(a)) * 61, 104 + math.sin(math.radians(a)) * 36, 3.2, fill=tint(shell, 0.4), opacity=".8")
-    face = brows("up", 0, 44, 34, 0.8) + yx(yeux, eyes("calm", 0, 54, 34, 0.9), ouverts(0, 54, 34, 0.85)) + mouth("smile", 0, 65, 0.75, sw=2.6) + cheeks(0, 64, 56, 0.8)
+    cy, rx, rim, pd = 100, 78, 11, 28        # centre et demi-largeur de la carapace, largeur du rebord, profondeur des plaques
+    def dome(a, d=0.0):       # point du bord de la carapace (un œuf large aux épaules, effilé vers le bas), rentré de d
+        c, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
+        ry = 56 if s_ < 0 else 66
+        return (math.copysign(abs(c) ** 0.75, c) * (rx - d), cy + math.copysign(abs(s_) ** 0.75, s_) * (ry - d * 0.9))
+    def ring(a0, a1, d0, d1, n=5):      # morceau de couronne, entre les angles a0, a1 et les retraits d0, d1
+        return blob([dome(a0 + (a1 - a0) * j / n, d0) for j in range(n + 1)] + [dome(a1 - (a1 - a0) * j / n, d1) for j in range(n + 1)])
+    dk, lt = shade(shell, 0.34), tint(shell, 0.3)
+    sc = ""
+    for k_ in range(12):      # les grandes plaques du dos, plus claires, séparées par un sillon
+        a0 = -180 + k_ * 30
+        sc += path(ring(a0 + 2.5, a0 + 27.5, rim + 2.5, rim + pd), fill=lt, opacity=".65")
+    sc += path(blob([dome(i * 360.0 / 36, rim) for i in range(36)]), stroke=dk, sw=2.6, opacity=".9")
+    for i in range(12):       # le rebord et ses taches claires (celles de la planche validée)
+        sc += circle(*dome(i * 30.0 + 15.0, rim * 0.5), r=3.0, fill=tint(shell, 0.4), opacity=".8")
+    shp = blob([dome(i * 360.0 / 36) for i in range(36)])
+    back = vol(S, shp, shell, sw=3.2, dx=6, dy=5, extra=sc)
+    back += group(path(b.outline(), fill=SHADOW, opacity=".3", transform="translate(5 4)", filter="url(#soft3)"),
+                  clip_path="url(#%s)" % S.clip(shp))     # l'ombre du corps sur la carapace
+    pl = blob([(0, 89), (22, 91), (34, 101), (38, 118), (35, 138), (24, 153), (0, 159), (-24, 153), (-35, 138), (-38, 118), (-34, 101), (-22, 91)])
+    plates = path("M0 91 L0 158 M-37 109 Q0 117 37 109 M-37 129 Q0 137 37 129 M-30 147 Q0 153 30 147", stroke=shade(plast, 0.35), sw=2.2, opacity=".8")
+    face = brows("up", 0, 44, 34, 0.8) + yx(yeux, fiers(0, 54, 34, 0.85, lid=0.14, look=(0, -0.5)), clos(0, 53, 34, 0.9)) + mouth("smile", 0, 65, 0.75, sw=2.6) + cheeks(0, 64, 56, 0.8)
     mid = path("M-30 84 Q0 92 30 84", stroke=shade(col, 0.3), sw=2, opacity=".6")
+    mid += vol(S, pl, plast, sw=2.6, dx=3, dy=3, extra=plates)
     if yeux == "fache":       # elle boude : sourcils froncés, moue (âmes fâchées, lot 2)
         face = fache(0, 54, 34, 63, 0.86, ms=0.64, cheek=(63, 56, 0.8))
-    svg = ghost(S, b, col, mid=mid + contact(ell_d(0, 104, 72, 42), 7, 0.22), front=sh + face)
+    svg = ghost(S, b, col, back=back, mid=mid, front=face)
     return P("Tortue", "fierté", svg, b, top=0, flo=22)
 
 def g_canard(S, yeux="base"):
@@ -389,8 +413,10 @@ def g_raton(S, yeux="base"):
     for sg in (-1, 1):
         mid += path(blob([(sg * 3, 60), (sg * 20, 46), (sg * 46, 46), (sg * 72, 58), (sg * 66, 78), (sg * 32, 82), (sg * 10, 74)]), fill=dark)
     mid += ellipse(0, 88, 24, 19, fill=cream)
-    opened = "".join(ellipse(sg * 25, 62, 6.4, 7.4, fill=cream) + circle(sg * 25 + 0.5, 63, 3.7, fill=INK) + circle(sg * 25 - 1, 61.3, 1.3, fill=WHITE) for sg in (-1, 1))
-    face = yx(yeux, eyes("calm", 0, 62, 50, 0.95, col=cream), opened) + ellipse(0, 79, 7, 5, fill=INK) + circle(-2.2, 77.6, 1.5, fill=WHITE, opacity=".8")
+    # yeux ouverts et fiers (11 déc. 2026) : le blanc crème sur le masque, la pupille en coin, la paupière du masque un peu baissée
+    proud = "".join(ellipse(sg * 25, 62, 6.4, 7.4, fill=cream) + circle(sg * 25 + 1.7, 63.6, 3.7, fill=INK) + circle(sg * 25 + 0.5, 62.6, 1.3, fill=WHITE)
+                    + lid(sg * 25, 62, 7.4, dark, sg, inner=-3.4, outer=-3.0, sw=2.2) for sg in (-1, 1))
+    face = yx(yeux, proud, clos(0, 61, 50, 0.95, col=cream)) + ellipse(0, 79, 7, 5, fill=INK) + circle(-2.2, 77.6, 1.5, fill=WHITE, opacity=".8")
     face += mouth("smirk", 1, 88, 0.8, sw=2.6) + whiskers(0, 88, 34, 0.9, sw=1.5, n=2, ln=18)
     if yeux == "fache":       # il boude : yeux et sourcils froncés en crème sur le masque, moue sous la truffe (lot 2)
         face = fache(0, 62, 50, 0, 0.95, col=cream, mouth_=False, cheek=(86, 58, 0.8))
@@ -458,7 +484,7 @@ def g_vieille_dame(S, yeux="base"):
             fr += line(x0, y0 - 3, x0 + sg * 1.5, y0 + 8, stroke=shade(shawl, 0.12), sw=2.6)
     dots = "".join(circle(mx + dx_, 118 + dy_, 2.4, fill=tint(shawl, 0.6)) for dx_, dy_ in ((-34, -8), (-18, 6), (18, 6), (34, -8), (0, 20), (-44, 6), (44, 6)))
     shawl_ = fr + vol(S, sh, shawl, sw=2.8, dx=4, dy=3, extra=dots) + circle(mx, 110, 6.5, fill=OCRE, stroke=INK, sw=2.4) + circle(mx - 2, 108, 1.8, fill=WHITE, opacity=".8")
-    face = brows("up", 0, 49, 34, 0.8) + yx(yeux, eyes("calm", 0, 61, 34, 0.85), ouverts(0, 61, 34, 0.75)) + glasses(0, 61, 34, 11.5, sw=2.4) + mouth("smile", 0, 76, 0.7, sw=2.6) + cheeks(0, 74, 62, 0.85)
+    face = brows("up", 0, 49, 34, 0.8) + yx(yeux, fiers(0, 61, 34, 0.8, lid=0.16, look=(0, -0.4)), clos(0, 60, 34, 0.85)) + glasses(0, 61, 34, 11.5, sw=2.4) + mouth("smile", 0, 76, 0.7, sw=2.6) + cheeks(0, 74, 62, 0.85)
     if yeux == "fache":       # elle boude derrière ses lunettes : sourcils froncés au-dessus des montures, moue (agent fache3)
         face = "".join(eye_fache_seul(sg * 17, 61, sg, 0.85) for sg in (-1, 1)) + glasses(0, 61, 34, 11.5, sw=2.4)
         face += "".join(sourcil_fache(sg * 17, 61, sg, 0.85, up=9) for sg in (-1, 1)) + joues_fache(0, 74, 62, 0.85) + pout(0, 77, 0.65)
@@ -491,7 +517,7 @@ def g_cuisinier(S, yeux="base"):
     creases = "".join(path("M%s %s Q%s %s %s %s" % (x, y - 28, N(x * 1.25), y - 44, N(x * 1.1), y - 58), stroke=shade(white, 0.3), sw=2, opacity=".7") for x in (-30, -8, 16, 36))
     pleat = "".join(line(x, y - 32, x, y + 12, stroke=shade(white, 0.28), sw=1.8, opacity=".6") for x in (-36, -18, 0, 18, 36))
     toque = rot(vol(S, puff, white, sw=3, dx=6, dy=5, t=0.2, extra=creases) + vol(S, band_d, white, sw=3, dx=4, dy=3, t=0.2, extra=pleat), 6, 0, y)
-    face = brows("up", 0, 59, 46, 0.95) + yx(yeux, eyes("calm", 0, 71, 46, 1.0), ouverts(0, 71, 46, 0.95)) + cheeks(0, 86, 86, 1.05)
+    face = brows("up", 0, 59, 46, 0.95) + yx(yeux, fiers(0, 71, 46, 0.95, lid=0.2, look=(0, -0.5)), clos(0, 70, 46, 1.0)) + cheeks(0, 86, 86, 1.05)
     face += mouth("soft", 0, 98, 0.9, sw=2.6)
     for sg in (-1, 1):
         face += path(blob([(0, 86), (sg * 10, 80), (sg * 23, 84), (sg * 33, 79), (sg * 31, 89), (sg * 19, 94), (sg * 6, 92)]), fill=mou, stroke=INK, sw=2.4)
@@ -652,7 +678,7 @@ def g_magicien(S, yeux="base"):
     for sg in (-1, 1):
         face += path(blob([(0, 81), (sg * 12, 75), (sg * 27, 80), (sg * 15, 89)]), fill=white, stroke=INK, sw=2.4)
         face += path(blob([(sg * 8, 55), (sg * 18, 49), (sg * 30, 53), (sg * 33, 59), (sg * 20, 55), (sg * 10, 59)]), fill=white, stroke=INK, sw=2.2)
-    face += yx(yeux, eyes("calm", 0, 67, 38, 0.95), ouverts(0, 67, 38, 0.9))
+    face += yx(yeux, fiers(0, 67, 38, 0.9, lid=0.24, look=(0.6, 0)), clos(0, 66, 38, 0.95))
     if yeux == "fache":       # il boude dans sa barbe : sourcils broussailleux froncés, moue sous la moustache (agent fache3)
         face = joues_fache(0, 74, 66, 0.9) + vol(S, beard, white, sw=3, dx=5, dy=4, t=0.18, extra=strands)
         for sg in (-1, 1):
@@ -787,7 +813,7 @@ def g_chevalier(S, yeux="base"):
     pl = blob([(-6, 0), (-12, -22), (-4, -44), (16, -56), (40, -54), (58, -40), (64, -22), (54, -27), (46, -20), (38, -30), (28, -22), (22, -32), (14, -18), (12, 0)])
     barbs = path("M2 -4 Q-2 -34 22 -46 Q42 -52 58 -32 M8 -24 Q12 -38 26 -42 M30 -34 Q40 -40 50 -34", stroke=shade(BRICK, 0.4), sw=2, opacity=".65")
     plume = vol(S, pl, BRICK, sw=3, dx=4, dy=3, extra=barbs)
-    face = yx(yeux, eyes("calm", 0, 49, 36, 0.9), ouverts(0, 49, 36, 0.85)) + brows("firm", 0, 40, 36, 0.75, sw=2.4) + mouth("smirk", 1, 70, 0.75, sw=2.6) + cheeks(0, 64, 46, 0.7, op=0.45)
+    face = yx(yeux, fiers(0, 49, 36, 0.85, lid=0.22, look=(0, -0.4)), clos(0, 48, 36, 0.9)) + brows("firm", 0, 40, 36, 0.75, sw=2.4) + mouth("smirk", 1, 70, 0.75, sw=2.6) + cheeks(0, 64, 46, 0.7, op=0.45)
     mid = contact(d, 6, 0.22)
     mid += path("M-31 106 L31 106 L31 250 L-31 250 Z", fill=CREAM, stroke=INK, sw=2.4)
     mid += path("M0 148 C-16 132 -26 148 0 166 C26 148 16 132 0 148 Z", fill=BRICK, stroke=INK, sw=2.2)
@@ -827,7 +853,7 @@ def g_peintre(S, yeux="base"):
     dabs = [(-30, 120, OCRE, 9, 6, 20), (22, 132, TEAL, 8, 5.5, -15), (-8, 150, BRICK, 9, 6, 8), (38, 158, BLUE, 7, 5, 30), (-40, 168, tint(TEAL, 0.3), 7, 5, -20), (8, 110, BLUSH, 6, 4, 0)]
     mid = contact(ber, 7, 0.22, tr="rotate(-7 0 %s)" % y)
     mid += "".join(ellipse(x, yy, rx, ry, rot=r_, fill=c, opacity=".9") for x, yy, c, rx, ry, r_ in dabs)
-    face = brows("up", 0, 58, 44, 0.9) + yx(yeux, eyes("calm", 0, 70, 44, 0.95), ouverts(0, 70, 44, 0.9)) + ellipse(33, 84, 7, 4, rot=-20, fill=TEAL, opacity=".85")
+    face = brows("up", 0, 58, 44, 0.9) + yx(yeux, fiers(0, 70, 44, 0.9, lid=0.18, look=(-0.6, -0.4)), clos(0, 69, 44, 0.95)) + ellipse(33, 84, 7, 4, rot=-20, fill=TEAL, opacity=".85")
     face += path("M0 86 Q-9 80 -18 85 Q-25 89 -28 83 M0 86 Q9 80 18 85 Q25 89 28 83", stroke=INK, sw=3) + mouth("soft", 0, 93, 0.8, sw=2.6) + cheeks(-2, 82, 76, 0.85, op=0.4)
     if yeux == "fache":       # il boude : sourcils froncés, moustache qui tombe, moue dessous (agent fache3)
         face = fache(0, 70, 44, 96, 0.95, ms=0.75, cheek=(82, 76, 0.85)) + ellipse(33, 84, 7, 4, rot=-20, fill=TEAL, opacity=".85")
