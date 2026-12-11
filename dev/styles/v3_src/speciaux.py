@@ -9,12 +9,20 @@ Entre les deux états, seuls les yeux changent.
 
 ÉTAT : les quinze sont dessinées (g_d110 à g_d114 ajoutées en décembre : clown d'hôpital, photographe, musicien de rue,
 jeune marié, veilleur de nuit). Le veilleur (114) est le joueur avant la révélation : son dessin ne doit rien en dire
-(ni « 404 », ni insigne, ni lampe, ni seconde tasse)."""
+(ni « 404 », ni insigne, ni lampe, ni seconde tasse).
+
+PAS DE BRAS (décision de l'utilisateur, 11 déc. 2026 : « pour les âmes spéciales, je n'aime pas l'idée de rajouter des
+bras ») : une âme de dossier se reconnaît à sa silhouette, sa tête, sa couleur et un accessoire porté sans mains.
+Seul Barnabé (102), un chien, pose une patte sur son ventre, comme depuis la planche V3 du 7 déc. 2026."""
+import os
 from kit import *
 from fantomes import P, yx, clos, ouverts, clos_rond, fiers
 from fantomes_b import cils, boudin, arc_sag, perles
 
 FADE = (0.64, 0.30)        # l'ourlet se dissout un peu plus bas : ces âmes portent des détails sur le ventre
+# Rosa (108) : « casque » (le casque d'entraînement, choix recommandé) ou « bandeau » (sa tête d'avant, bandeau et
+# serviette au cou) ; les deux sur la planche du 11 déc. 2026. Relancer export_fantomes.py d108 après un changement.
+ROSA = os.environ.get("DESK404_ROSA", "casque")
 
 
 def D(name, job, emo, svg, body, top=0, flo=22):
@@ -330,58 +338,130 @@ def g_d107(S, yeux="base"):
 
 
 # ------------------------------------------------------------------ 108 · Rosa « Marteau » Lenoir, boxeuse
+def bande(pts, w):
+    """Bande de largeur constante le long d'une ligne de points (serviette, ruban), bouts coupés droit : chemin fermé."""
+    Lp, Rp = [], []
+    for i, p in enumerate(pts):
+        a, c = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
+        dx, dy = c[0] - a[0], c[1] - a[1]
+        l = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy / l * w / 2.0, dx / l * w / 2.0
+        Lp.append((p[0] + nx, p[1] + ny))
+        Rp.append((p[0] - nx, p[1] - ny))
+    return spline(Lp) + " L" + pt(Rp[-1]) + " " + spline_seg(Rp[::-1]) + " Z"
+
+
 def g_d108(S, yeux="base"):
-    # Elle vient chercher son gant gauche (le droit attend au vestiaire) : elle n'en porte aucun. Elle arrive « en garde »,
-    # les poings bandés levés sous le menton, carrée d'épaules dans son peignoir de ring ; la queue de cheval, le bandeau, le
-    # pansement : elle se relevait toujours avant huit. (11 déc. 2026 : avant, une cloche coiffée d'un chignon.)
-    b = Body(wh=49, hh=50, H=164, keys=[(80, 47), (108, 78), (140, 63), (164, 68)], k=2.5, lean=-5, hem=[(1, 13), (1, 15), (1, 13), (1, 15)])
-    col, hair, robe, wrap = "#e2b294", "#4a4258", "#5f8fb5", "#f4ecdc"
-    d, edge, L, R = skullcap(b, 42, 42, grow=3, lift=4, front=[(-48, 40), (-40, 27), (-22, 23), (-6, 29), (10, 22), (28, 26), (41, 27), (48, 40)])
-    tail = taper([(-72, 30), (-80, 46), (-78, 58)], 8, 4, hair, INK, 2.6)                                  # la queue de cheval, qui rebondit
-    tail += taper([(-34, 14), (-54, 9), (-70, 17), (-79, 34), (-80, 50)], 18, 9, hair, INK, 2.8)
-    tail += path("M-56 12 Q-66 15 -71 26 M-62 22 Q-70 30 -72 42", stroke=tint(hair, 0.35), sw=2, opacity=".6")
-    tail += at(rect(-4, -8, 8, 16, r=3, fill=BRICK, stroke=INK, sw=2), -42, 12, rot=-8)
-    hairs = vol(S, d, hair, sw=3, dx=4, dy=3) + path("M-30 6 Q-14 -2 2 -1 M12 4 Q24 6 32 14", stroke=tint(hair, 0.3), sw=2, opacity=".55")
-    hairs += tube("M%s 30 Q0 42 %s 30" % (N(b.xl(30) - 1), N(b.xr(30) + 1)), 10, BRICK, INK, 2.6)             # le bandeau
-    hairs += path("M%s 28 Q0 40 %s 28" % (N(b.xl(30) + 5), N(b.xr(30) - 5)), stroke=tint(BRICK, 0.45), sw=2, opacity=".7")
-    mid = contact(d, 5, 0.2) + manteau(104, robe, 14)                                                         # le peignoir de ring
-    mid += path("M-18 96 L1 140 L20 96 Z", fill=WHITE)
-    for x0 in (-18, 20):
-        mid += line(x0, 96, 1, 140, stroke=INK, sw=12.5) + line(x0, 96, 1, 140, stroke=OCRE, sw=7.5)
-    mid += path("M-70 120 Q-72 160 -66 214 M70 120 Q72 160 66 214", stroke=tint(robe, 0.45), sw=7, opacity=".4")
-    ham = at(rect(-1.8, -4, 3.6, 17, r=1.2, fill=WOOD, stroke=INK, sw=1.5) + rect(-8.5, -11.5, 17, 9, r=2.2, fill="#d3cfc8", stroke=INK, sw=1.7), -40, 163, s=1.15, rot=-22)   # « Marteau »
-    belt = scarf(S, b, 142, 12, OCRE, sag=4, grow=2) + vol(S, "M5 145 L-3 166 L9 162 Z", OCRE, sw=2.2, dx=2, dy=2) + vol(S, "M11 145 L20 164 L10 162 Z", OCRE, sw=2.2, dx=2, dy=2)
-    belt += vol(S, ell_d(8, 147, 8, 6.5), OCRE, sw=2.4, dx=2, dy=2)
-    def fist(x, y, s, sg):    # poing bandé, vu de face : les jointures en haut, le pouce replié devant, la bande croisée
-        g = tube("M%s %s L%s %s" % (N(x + sg * 3 * s), N(y + 6 * s), N(x + sg * 13 * s), N(y + 21 * s)), 23 * s, robe, INK, 2.6)   # la manche
-        bands = line(x - 13 * s, y + 2 * s, x + 4 * s, y + 11 * s, stroke=shade(wrap, 0.2), sw=1.6) + line(x - 4 * s, y - 11 * s, x + 13 * s, y - 1 * s, stroke=shade(wrap, 0.2), sw=1.6)
-        bands += "".join(line(x + k * 6.4 * s, y - 10.5 * s, x + k * 6.4 * s, y - 4.5 * s, stroke=INK, sw=1.6) for k in (-1, 0, 1))
-        g += vol(S, rr_d(x - 13.5 * s, y - 11.5 * s, 27 * s, 23 * s, 9.5 * s), wrap, sw=2.6, dx=3, dy=3, t=0.14, extra=bands)
-        g += path("M%s %s Q%s %s %s %s" % (N(x - 10 * s), N(y + 3 * s), N(x - 1 * s), N(y + 8 * s), N(x + 8 * s), N(y + 2.5 * s)), stroke=INK, sw=2.2)
-        return g
-    guard = fist(-29, 93, 1.2, -1) + fist(29, 99, 1.28, 1)                                                     # en garde
-    face = brows("firm", 0, 53, 44, 0.95) + yx(yeux, eyes("dot", 0, 65, 44, 1.0, look=(0, -0.8)), clos(0, 65, 44, 1.0))
-    face += at(rect(-8.5, -3.6, 17, 7.2, r=3.4, fill="#f6e3c8", stroke=INK, sw=1.6) + rect(-2.6, -3.6, 5.2, 7.2, fill="#e9c9a0", opacity=".9"), 26, 50, rot=-18)
-    face += mouth("smirk", 1, 80, 0.9, sw=2.8) + cheeks(0, 77, 74, 0.85, op=0.4)
-    if yeux == "fache":       # elle boude (lot 1 des âmes fâchées, 9 déc. 2026)
-        face = fache(0, 65, 44, 81, 1.0, ms=0.85, cheek=(77, 74, 0.85))
-        face += at(rect(-8.5, -3.6, 17, 7.2, r=3.4, fill="#f6e3c8", stroke=INK, sw=1.6) + rect(-2.6, -3.6, 5.2, 7.2, fill="#e9c9a0", opacity=".9"), 26, 50, rot=-18)
-    svg = ghost(S, b, col, back=tail, mid=mid, front=hairs + face + ham + belt + guard, fade=FADE)
+    # Elle vient chercher son gant gauche (le droit attendait au vestiaire) : elle n'en porte aucun, et pas de bras
+    # (11 déc. 2026). La boxeuse se lit à son casque d'entraînement rouge (elle s'entraînait à cinq heures), aux
+    # oreillettes rembourrées, à la queue de cheval qui en sort, aux épaules carrées dans le peignoir de ring satiné, au
+    # pansement sur la pommette (elle se relevait toujours avant huit) et au marteau brodé. Variante ROSA = « bandeau » :
+    # sa tête d'avant (bandeau, pansement au front) et une serviette autour du cou.
+    b = Body(wh=49, hh=50, H=164, keys=[(82, 50), (106, 72), (140, 62), (164, 68)], k=2.5, lean=-5, hem=[(1, 13), (1, 15), (1, 13), (1, 15)])
+    col, hair, robe, towel = "#e2b294", "#4a4258", "#5f8fb5", "#fffaf0"
+    sash = shade(robe, 0.18)
+    mid = manteau(98, robe, 14)                                                                               # le peignoir de ring, satiné
+    mid += path("M-24 89 Q-6 122 1 150 Q8 122 26 89 Z", fill=WHITE) + path("M-24 92 Q-6 122 1 150 Q8 122 26 92", stroke=INK, sw=2.2)   # le débardeur (bord haut sous la ligne du peignoir)
+    for sg in (-1, 1):                                                                                       # le col châle, plus clair
+        mid += path(blob([(sg * 22, 90), (sg * 36, 94), (sg * 26, 126), (sg * 6, 152), (sg * 1, 150), (sg * 12, 124)]), fill=tint(robe, 0.55), stroke=INK, sw=2.2)
+    mid += path("M-64 118 Q-68 160 -62 214 M60 122 Q64 160 58 214", stroke=tint(robe, 0.55), sw=7, opacity=".45")
+    mid += path("M-50 124 Q-54 150 -50 178 M44 128 Q47 150 44 176", stroke=WHITE, sw=2.6, opacity=".38")      # reflets du satin
+    belt = scarf(S, b, 142, 12, sash, sag=4, grow=2)
+    belt += vol(S, "M10 146 L2 170 L14 166 Z", sash, sw=2.2, dx=2, dy=2) + vol(S, "M16 146 L26 168 L15 166 Z", sash, sw=2.2, dx=2, dy=2)
+    belt += vol(S, ell_d(13, 147, 8, 6.5), sash, sw=2.4, dx=2, dy=2)
+    belt += at(rect(-1.8, -4, 3.6, 17, r=1.2, fill=OCRE, stroke=INK, sw=1.5) + rect(-8.5, -11.5, 17, 9, r=2.2, fill=OCRE, stroke=INK, sw=1.7), -42, 124, rot=-20)   # « Marteau », brodé
+    plaster = rect(-7, -3, 14, 6, r=2.8, fill="#f6e3c8", stroke=INK, sw=1.5) + rect(-2.2, -3, 4.4, 6, fill="#e9c9a0", opacity=".9")
+    if ROSA == "bandeau":
+        d, edge, L, R = skullcap(b, 42, 42, grow=3, lift=4, front=[(-48, 40), (-40, 27), (-22, 23), (-6, 29), (10, 22), (28, 26), (41, 27), (48, 40)])
+        tail = taper([(-72, 30), (-80, 46), (-78, 58)], 8, 4, hair, INK, 2.6)                                  # la queue de cheval, qui rebondit
+        tail += taper([(-34, 14), (-54, 9), (-70, 17), (-79, 34), (-80, 50)], 18, 9, hair, INK, 2.8)
+        tail += path("M-56 12 Q-66 15 -71 26 M-62 22 Q-70 30 -72 42", stroke=tint(hair, 0.35), sw=2, opacity=".6")
+        tail += at(rect(-4, -8, 8, 16, r=3, fill=BRICK, stroke=INK, sw=2), -42, 12, rot=-8)
+        head = vol(S, d, hair, sw=3, dx=4, dy=3) + path("M-30 6 Q-14 -2 2 -1 M12 4 Q24 6 32 14", stroke=tint(hair, 0.3), sw=2, opacity=".55")
+        head += tube("M%s 30 Q0 42 %s 30" % (N(b.xl(30) - 1), N(b.xr(30) + 1)), 10, BRICK, INK, 2.6)              # le bandeau
+        head += path("M%s 28 Q0 40 %s 28" % (N(b.xl(30) + 5), N(b.xr(30) - 5)), stroke=tint(BRICK, 0.45), sw=2, opacity=".7")
+        neck = "M-40 92 Q0 104 40 92"                                                                        # la serviette autour du cou
+        tw = path(neck, stroke=INK, sw=15) + path(neck, stroke=towel, sw=10)
+        for sg, ln in ((-1, 150), (1, 140)):
+            stripes = path("M%s %s L%s %s" % (N(sg * 18), N(ln - 12), N(sg * 44), N(ln - 12)), stroke=robe, sw=4)
+            stripes += path("M%s %s L%s %s" % (N(sg * 18), N(ln - 5.5), N(sg * 44), N(ln - 5.5)), stroke=robe, sw=2.2)
+            tw += vol(S, bande([(sg * 36, 90), (sg * 33, 104), (sg * 31, 124), (sg * 30, ln)], 17), towel, sw=2.4, dx=3, dy=2, t=0.16, extra=stripes)
+            tw += "".join(line(sg * 30 - 6 + k * 4, ln + 1, sg * 30 - 6.5 + k * 4, ln + 6, stroke=INK, sw=1.3) for k in range(4))
+        face = brows("firm", 0, 53, 44, 0.95) + yx(yeux, eyes("dot", 0, 65, 44, 1.0, look=(0, -0.8)), clos(0, 65, 44, 1.0))
+        face += mouth("smirk", 1, 80, 0.9, sw=2.8) + cheeks(0, 77, 74, 0.85, op=0.4)
+        if yeux == "fache":       # elle boude (lot 1 des âmes fâchées, 9 déc. 2026)
+            face = fache(0, 65, 44, 81, 1.0, ms=0.85, cheek=(77, 74, 0.85))
+        face += at(plaster, 26, 50, s=1.2, rot=-18)
+        front = head + face + belt + tw
+    else:
+        gear = BRICK
+        tail = taper([(-72, 34), (-80, 50), (-78, 62)], 8, 4, hair, INK, 2.6)                                  # la queue de cheval sort du casque
+        tail += taper([(-40, 20), (-58, 14), (-72, 22), (-80, 38), (-80, 54)], 18, 9, hair, INK, 2.8)
+        tail += path("M-60 18 Q-68 21 -72 30 M-64 28 Q-71 36 -73 46", stroke=tint(hair, 0.35), sw=2, opacity=".6")
+        d, edge, L, R = skullcap(b, 94, 94, grow=6, lift=7,                                                    # le casque, ouvert sur le visage
+                                 front=[(-50, 96), (-40, 92), (-35, 72), (-34, 54), (-22, 47), (0, 45), (22, 47), (34, 54), (35, 72), (40, 92), (50, 96)])
+        pads = path("M-36 54 Q0 30 36 54", stroke=shade(gear, 0.35), sw=2.2, opacity=".8")                   # le front rembourré
+        pads += path("M-30 6 Q0 -6 30 6", stroke=tint(gear, 0.4), sw=3, opacity=".55")
+        pads += path("M-44 60 Q-50 76 -44 90 M44 60 Q50 76 44 90", stroke=shade(gear, 0.3), sw=2, opacity=".7")   # les joues
+        pads += path("M0 -6 Q2 14 0 34", stroke=shade(gear, 0.3), sw=2, opacity=".8")                         # la couture du dessus
+        pads += path("M-3 -4 Q-1 14 -3 32", stroke=tint(gear, 0.45), sw=1.4, opacity=".7", stroke_dasharray="2.5 3")
+        head = vol(S, d, gear, sw=3, dx=5, dy=4, extra=pads)
+        for sg in (-1, 1):                                                                                   # les oreillettes
+            head += vol(S, ell_d(sg * 52, 70, 10, 13), shade(gear, 0.08), sw=2.6, dx=2, dy=2) + circle(sg * 52, 70, 3.2, fill=shade(gear, 0.35))
+        strap = "M-40 94 Q0 112 40 94"                                                                       # la jugulaire
+        head += path(strap, stroke=INK, sw=7) + path(strap, stroke=shade(gear, 0.2), sw=3.4)
+        face = brows("firm", 0, 60, 40, 0.9) + yx(yeux, eyes("dot", 0, 70, 40, 0.95, look=(0, -0.8)), clos(0, 70, 40, 0.95))
+        face += mouth("smirk", 1, 85, 0.85, sw=2.6) + cheeks(0, 82, 62, 0.75, op=0.4)
+        if yeux == "fache":       # elle boude (lot 1 des âmes fâchées, 9 déc. 2026)
+            face = fache(0, 70, 40, 86, 0.95, ms=0.8, cheek=(82, 62, 0.75))
+        face += at(plaster, 22, 78, rot=-22)
+        front = head + face + belt
+    svg = ghost(S, b, col, back=tail, mid=contact(d, 5, 0.2) + mid, front=front, fade=FADE)
     return D("Rosa « Marteau » Lenoir", "Boxeuse", "fierté", svg, b, top=24, flo=22)
 
 
 # ------------------------------------------------------------------ 109 · Adèle Fontanel, couturière
+def tomate(S, x, y, s=1.0):
+    """La pelote à épingles en tomate, piquée d'épingles à tête de couleur."""
+    g = vol(S, ell_d(0, 0, 11, 9), mix(BRICK, "#e07a6a", 0.4), sw=2.2, dx=2, dy=2,
+            extra=path("M-5 -8 Q-7 0 -5 8 M5 -8 Q7 0 5 8", stroke=shade(BRICK, 0.3), sw=1.4, opacity=".7"))
+    g += path("M-6 -8 L0 -5 L6 -8 L3 -11 L0 -9 L-3 -11 Z", fill=GREEN, stroke=INK, sw=1.4)
+    for x0, y0, x1, y1, c in ((-6, -3, -12, -13, TEAL), (2, -4, 4, -16, OCRE), (7, -1, 15, -9, BLUE)):
+        g += line(x0, y0, x1, y1, stroke=INK, sw=1.4) + circle(x1, y1, 2.4, fill=c, stroke=INK, sw=1.1)
+    return at(g, x, y, s)
+
+
+def dentelle(S, b, y, col, n=7, drop=17.0, grow=7.0):
+    """Col de dentelle arrondi, plus large que les épaules : bord festonné, jours brodés."""
+    xl_, xr_ = b.xl(y) - grow, b.xr(y) + grow
+    w = (xr_ - xl_) / float(n)
+    def dip(x):
+        t = (x - xl_) / (xr_ - xl_)
+        return drop * (0.55 + 0.45 * 4 * t * (1 - t))
+    d = "M%s %s Q0 %s %s %s" % (N(xl_ + 4), N(y - 6), N(y + 6), N(xr_ - 4), N(y - 6))
+    d += " Q%s %s %s %s" % (N(xr_ + 3), N(y + 2), N(xr_), N(y + drop * 0.55))
+    cur = xr_
+    for i in range(n):
+        nx = xr_ - (i + 1) * w
+        d += " Q%s %s %s %s" % (N((cur + nx) / 2.0), N(y + dip(nx) + 9), N(nx), N(y + dip(nx)))
+        cur = nx
+    d += " Q%s %s %s %s Z" % (N(xl_ - 3), N(y + 2), N(xl_ + 4), N(y - 6))
+    holes = "".join(circle(xl_ + (i + 0.5) * w, y + dip(xl_ + (i + 0.5) * w) - 4, 1.9, stroke=shade(col, 0.3), sw=1.1) for i in range(n))
+    return vol(S, d, col, sw=2.2, dx=2, dy=2, t=0.12, extra=holes)
+
+
 def g_d109(S, yeux="base"):
-    # Elle vient chercher son dé à coudre : elle n'en porte pas. Elle lève, fière, l'aiguille qu'elle vient d'enfiler du
-    # premier coup, sans lunettes (elles sont remontées sur ses cheveux) ; chignon de côté piqué d'épingles, mètre ruban au
-    # cou, robe de chambre repassée au pli net. (11 déc. 2026 : avant, une cloche coiffée d'un chignon.)
-    b = Body(wh=45, hh=46, H=126, keys=[(78, 46), (102, 57), (126, 63)], k=2.2, lean=-5, hem=[(1, 12), (1, 13), (1, 12), (1, 13)])
+    # Elle vient chercher son dé à coudre : elle n'en porte pas. Pas de bras (11 déc. 2026) : la couturière se lit au mètre
+    # ruban autour du cou, au col de dentelle cousu main, à la pelote en tomate épinglée au col, où trône, fière, l'aiguille
+    # enfilée du premier coup (le fil retombe en boucle), au chignon de côté piqué d'épingles ; sans lunettes (ses
+    # demi-lunes sont remontées sur ses cheveux), robe de chambre repassée au pli net. Petite, des rides de rire.
+    b = Body(wh=45, hh=46, H=146, keys=[(76, 45), (98, 53), (124, 55), (146, 59)], k=2.2, lean=-4, hem=[(1, 12), (1, 13), (1, 12), (1, 13)])
     col, hair, tape, gown, steel = "#e9c4c4", "#f6f2ea", "#f0cf73", "#b9a3c9", "#b9bcc9"
     d, edge, L, R = skullcap(b, 40, 40, grow=3, lift=4, front=[(-40, 34), (-30, 20), (-16, 24), (-4, 17), (9, 23), (22, 17), (33, 22), (40, 34)])
     curls = path("M-30 8 q6 -6 12 0 M-10 2 q6 -6 12 0 M10 3 q6 -6 12 0 M-38 24 q5 -6 10 -1 M28 12 q6 -5 11 1", stroke=shade(hair, 0.3), sw=2, opacity=".75")
-    bun = vol(S, ell_d(-40, 16, 16, 15), hair, sw=3, dx=3, dy=3, t=0.2,                                       # le chignon, de côté
-              extra=path("M-50 12 Q-42 6 -32 12 M-48 21 Q-40 16 -32 21", stroke=shade(hair, 0.35), sw=2))
-    pins = line(-46, 6, -55, -6, stroke=INK, sw=1.8) + pastille(-56, -7.5, 3.4, TEAL, 1.5) + line(-38, 4, -40, -10, stroke=INK, sw=1.8) + pastille(-40, -11.5, 3.4, OCRE, 1.5)
+    bun = vol(S, ell_d(-40, 15, 17, 16), hair, sw=3, dx=3, dy=3, t=0.2,                                       # le chignon, de côté
+              extra=path("M-51 11 Q-42 5 -32 11 M-49 20 Q-41 15 -32 20", stroke=shade(hair, 0.35), sw=2))
+    pins = line(-47, 4, -55, -7, stroke=INK, sw=1.8) + pastille(-56, -8.5, 3.4, TEAL, 1.5) + line(-38, 1, -39, -12, stroke=INK, sw=1.8) + pastille(-39, -13.5, 3.4, OCRE, 1.5)
     hairs = vol(S, d, hair, sw=3, dx=4, dy=3, t=0.2, extra=curls)
     specs = path("M-26 9 L-38 13 M30 9 L41 13", stroke=INK, sw=2)                          # les demi-lunes, remontées sur les cheveux
     for sg in (-1, 1):
@@ -390,17 +470,17 @@ def g_d109(S, yeux="base"):
         specs += path("M%s 6.5 L%s 6.5" % (N(x - 5), N(x + 2)), stroke=WHITE, sw=1.6, opacity=".85")
     specs += path("M-2.5 5 Q2 2 6.5 5", stroke=INK, sw=2)
     specs = rot(specs, -6, 2, 10)
-    mid = contact(d, 5, 0.2) + manteau(106, gown, 10)                                                          # la robe de chambre, repassée
-    mid += path(poly([(26, 98), (14, 96), (-6, 128), (3, 138)]), fill=tint(gown, 0.35), stroke=INK, sw=2.2)
-    mid += path(poly([(-26, 98), (-14, 96), (10, 140), (-1, 146)]), fill=tint(gown, 0.35), stroke=INK, sw=2.2)
-    mid += path("M-34 150 L-36 214 M38 146 L41 214", stroke=tint(gown, 0.5), sw=3) + path("M-31 150 L-33 214 M41 146 L44 214", stroke=shade(gown, 0.2), sw=1.6, opacity=".8")   # les plis repassés
-    mid += pastille(7, 152, 5.2, OCRE) + pastille(9, 168, 4, TEAL)
-    # le bras levé : l'aiguille, enfilée du premier coup, tenue haut ; le fil retombe en boucle
-    arm = tube("M36 102 Q56 92 58 54", 17, gown, INK, 2.6) + tube("M57.7 58 L58.1 52", 18, tint(gown, 0.35), INK, 2.4)
-    needle = line(56, 42, 61, 10, stroke=INK, sw=4.4) + line(56, 42, 61, 10, stroke=steel, sw=2) + ellipse(60.6, 13, 1.1, 2.6, rot=9, fill=INK)
-    thread = path("M60.6 13 Q74 6 77 20 Q80 36 69 44 Q61 50 68 60", stroke=BRICK, sw=1.9)
-    hand = vol(S, ell_d(58, 45, 9, 8.5), col, sw=2.6, dx=2, dy=2) + path("M53 42 Q58 39 63 42", stroke=INK, sw=1.6)
-    arm += needle + thread + hand + sparkle(70, 4, 6)
+    mid = contact(d, 5, 0.2) + manteau(100, gown, 8)                                                           # la robe de chambre, repassée
+    mid += path("M-36 150 L-38 214 M36 146 L39 214", stroke=tint(gown, 0.5), sw=3) + path("M-33 150 L-35 214 M39 146 L42 214", stroke=shade(gown, 0.2), sw=1.6, opacity=".8")   # les plis repassés
+    mid += path("M2 104 L4 214", stroke=INK, sw=2) + pastille(-8, 134, 4.4, OCRE) + pastille(-7, 152, 4, TEAL)
+    collar = dentelle(S, b, 98, WHITE)                                                                        # le col de dentelle, cousu main
+    # la pelote en tomate, épinglée au col : l'aiguille enfilée du premier coup y trône, le fil retombe en boucle
+    px, py = 38, 122
+    needle = line(px + 1, py - 3, px + 17, py - 40, stroke=INK, sw=4.4) + line(px + 1, py - 3, px + 17, py - 40, stroke=steel, sw=2)
+    needle += ellipse(px + 15.8, py - 37, 1.1, 2.8, rot=23, fill=INK)
+    thread = path("M%s %s Q%s %s %s %s Q%s %s %s %s Q%s %s %s %s" % (N(px + 15.8), N(py - 37), N(px + 32), N(py - 40), N(px + 31), N(py - 22),
+                                                                      N(px + 30), N(py - 8), N(px + 20), N(py - 4), N(px + 12), N(py), N(px + 16), N(py + 9)), stroke=BRICK, sw=2)
+    pelote = needle + thread + tomate(S, px, py, 1.05) + sparkle(px + 26, py - 50, 5.5)
     def metre(x0, y0, x1, y1, w=9.5):
         dx, dy = x1 - x0, y1 - y0
         l = math.hypot(dx, dy)
@@ -413,21 +493,22 @@ def g_d109(S, yeux="base"):
             ticks += line(x0 + ux * t + nx, y0 + uy * t + ny, x0 + ux * t + nx * (1 - 2 * f), y0 + uy * t + ny * (1 - 2 * f), stroke=INK, sw=1.1)
             k, t = k + 1, t + 4.6
         return vol(S, dd, tape, sw=2.2, dx=2, dy=2, t=0.16, extra=ticks) + rect(x1 - 5.5, y1 - 1, 11, 5, r=1, fill=steel, stroke=INK, sw=1.5)
-    xa, xb = b.xl(98) - 2, b.xr(98) + 2
+    xa, xb = b.xl(97) - 2, b.xr(97) + 2
     tk = ""
     for i, x in enumerate(range(int(xa) + 4, int(xb), 5)):
         t = (x - xa) / (xb - xa)
-        yt = 93.5 + 28 * t * (1 - t)
+        yt = 92.5 + 26 * t * (1 - t)
         tk += line(x, yt - 2, x, yt + (7 if i % 5 == 4 else 3.6), stroke=INK, sw=1.1)
-    tapes = metre(-23, 101, -29, 140) + metre(22, 101, 27, 131) + scarf(S, b, 98, 9.5, tape, sag=7, grow=2, extra=tk)    # le mètre ruban autour du cou
+    tapes = scarf(S, b, 97, 9.5, tape, sag=6.5, grow=2, extra=tk) + metre(-24, 103, -28, 146) + metre(23, 103, 26, 128)    # le mètre ruban autour du cou
     lines = path("M-28 60 l-5 -2 M-28 64 l-5 1 M28 60 l5 -2 M28 64 l5 1", stroke=shade(col, 0.35), sw=1.6)      # pattes-d'oie
     lines += path("M-15 76 Q-18 82 -14 87 M15 76 Q18 82 14 87", stroke=shade(col, 0.3), sw=1.6, opacity=".8")
     nose = path("M-3 72 Q0 75 3 72", stroke=shade(col, 0.45), sw=2)
     face = brows("up", 0, 51, 34, 0.8, sw=2.4) + yx(yeux, fiers(0, 62, 34, 0.85, lid=0.16, look=(1.0, -0.8)), clos(0, 61, 34, 0.88))
-    face += lines + nose + mouth("smile", 0, 82, 0.68, sw=2.6) + cheeks(0, 78, 64, 0.85)
+    face += lines + nose + mouth("smile", 0, 81, 0.68, sw=2.6) + cheeks(0, 77, 64, 0.85)
     if yeux == "fache":       # elle boude (lot 1 des âmes fâchées, 9 déc. 2026)
-        face = fache(0, 62, 34, 83, 0.88, ms=0.62, cheek=(78, 64, 0.85)) + nose
-    svg = ghost(S, b, col, back=pins + bun, mid=mid, front=hairs + specs + face + tapes + arm, fade=FADE)
+        face = fache(0, 62, 34, 82, 0.88, ms=0.62, cheek=(77, 64, 0.85)) + nose
+    # robe plus longue et fondu plus bas que les autres dossiers : sans bras, la robe de chambre doit se voir
+    svg = ghost(S, b, col, back=pins + bun, mid=mid, front=hairs + specs + face + collar + tapes + pelote, fade=(0.74, 0.32))
     return D("Adèle Fontanel", "Couturière", "fierté", svg, b, top=44, flo=24)
 
 
@@ -522,17 +603,22 @@ def g_d111(S, yeux="base"):
 
 # ------------------------------------------------------------------ 112 · Tobias « Biscotte » Marek, musicien de rue
 def g_d112(S, yeux="base"):
-    # Il vient chercher son harmonica : en attendant, il siffle, claque des doigts et ondule en mesure (« par politesse
-    # envers le tempo »). Pas de casquette (elle est restée retournée devant le métro) : une tignasse en bataille qui
-    # grisonne aux tempes, le bandana, la veste en velours, et une biscotte dans la poche de poitrine.
-    # (11 déc. 2026 : avant, une cloche coiffée à plat.)
-    b = Body(wh=47, hh=50, H=176, keys=[(84, 45), (112, 57), (150, 54), (176, 61)], k=2.3, lean=12, hem=[(1, 12), (1, 14), (1, 12), (1, 14)])
+    # Il vient chercher son harmonica : en attendant, il siffle et ondule en mesure (« par politesse envers le tempo »).
+    # Pas de casquette (elle est restée retournée devant le métro) : une tignasse en bataille qui grisonne aux tempes, le
+    # bandana imprimé de notes, la veste en velours, et une biscotte dans la poche de poitrine.
+    # (11 déc. 2026 : avant, une cloche coiffée à plat. Pas de bras, décision du même jour : plus de main qui claque des
+    # doigts ; il ondule, deux traits de mouvement de chaque côté. Pas de porte-harmonica vide non plus : à hauteur de
+    # bouche, il se lirait comme l'harmonica qu'il vient justement chercher.)
+    b = Body(wh=47, hh=50, H=176, keys=[(84, 45), (112, 55), (150, 54), (176, 61)], k=2.3, lean=12, hem=[(1, 12), (1, 14), (1, 12), (1, 14)])
     col, hair, grey, jacket, shirt, wool = "#d5e0ef", "#5b4636", "#c9c0b8", "#b0684c", "#f6f2ea", "#e3b04b"
     mop = [(-49, 58), (-56, 49), (-54, 39), (-60, 28), (-52, 17), (-54, 4), (-43, -4), (-37, -13), (-25, -11), (-15, -19), (-2, -13),
            (10, -20), (20, -12), (32, -15), (40, -4), (51, 0), (52, 12), (59, 22), (54, 32), (57, 43), (50, 55)]
     tign = path("M-56 47 Q-58 36 -53 29 M-55 21 Q-53 12 -47 6 M56 42 Q58 32 53 26 M55 18 Q51 8 45 4", stroke=grey, sw=3, opacity=".95")   # les tempes grisonnent
     tign += path("M-36 -8 Q-28 -12 -20 -10 M14 -14 Q24 -12 32 -10", stroke=tint(hair, 0.3), sw=2, opacity=".6")
     back = vol(S, blob(mop), hair, sw=3, dx=4, dy=3, extra=tign)                                # la tignasse, qui déborde du crâne
+    # il ondule en mesure : deux traits de mouvement de chaque côté, au plus près du corps (la place du guichet est comptée)
+    back += path("M-64 118 Q-71 132 -65 146 M-74 110 Q-83 132 -76 154", stroke=mix(INK, PAPER, 0.45), sw=2.4)
+    back += path("M74 128 Q81 141 76 155 M84 120 Q94 141 87 162", stroke=mix(INK, PAPER, 0.45), sw=2.4)
     d, edge, L, R = skullcap(b, 44, 44, grow=3, lift=5,
                              front=[(-46, 42), (-40, 32), (-30, 36), (-21, 28), (-10, 34), (0, 27), (12, 33), (22, 27), (32, 34), (40, 30), (46, 42)])
     tufts = taper([(-6, 0), (-13, -12), (-5, -24)], 10, 4, hair, INK, 2.6) + taper([(8, 0), (17, -11), (30, -14)], 9, 4, hair, INK, 2.6)
@@ -549,14 +635,10 @@ def g_d112(S, yeux="base"):
               + "".join(circle(x, y_, 0.9, fill=shade("#e7b866", 0.3)) for x, y_ in ((-5, -2), (0, 1), (5, -2), (-3, 2.5), (3.5, 2.5))), -28, 137, rot=-14)
     pocket = path("M-44 141 L-13 141 L-14 161 L-43 161 Z", fill=tint(jacket, 0.1), stroke=INK, sw=2.2) + path("M-44 146 L-13 146", stroke=shade(jacket, 0.25), sw=1.8)
     mid += rusk + pocket
-    dots = "".join(circle(x, y_, 2.3, fill=tint(BRICK, 0.15)) for x, y_ in ((-14, 111), (-1, 114), (12, 113), (23, 109), (-7, 123), (6, 124), (2, 133), (-21, 107)))
-    neck = scarf(S, b, 100, 10, wool, sag=6, grow=2)                                           # le bandana noué au cou
-    neck += vol(S, "M-28 101 Q2 115 32 101 Q20 121 3 140 Q-14 121 -28 101 Z", wool, sw=2.6, dx=3, dy=3, extra=dots)
+    nts = "".join(note(x, y_, s, shade(BRICK, 0.05)) for x, y_, s in ((-13, 118, 0.45), (9, 120, 0.45), (-2, 134, 0.42), (20, 110, 0.4)))
+    neck = scarf(S, b, 100, 10, wool, sag=6, grow=2)                                           # le bandana noué au cou, imprimé de notes
+    neck += vol(S, "M-28 101 Q2 115 32 101 Q20 121 3 140 Q-14 121 -28 101 Z", wool, sw=2.6, dx=3, dy=3, extra=nts)
     neck += path("M-11 109 Q0 117 15 110", stroke=shade(wool, 0.3), sw=1.8, opacity=".7")
-    # la main qui claque des doigts, en mesure (l'autre est dans la poche)
-    snap = tube("M-42 116 Q-60 108 -62 88", 16, jacket, INK, 2.6) + tube("M-62 91 L-62.4 85", 17, tint(jacket, 0.2), INK, 2.4)
-    snap += vol(S, ell_d(-63, 77, 9, 9.5, 10), col, sw=2.6, dx=2, dy=2) + path("M-70 74 Q-64 70 -57 73 M-59 69 Q-55 64 -57 60", stroke=INK, sw=1.8)
-    snap += path("M-73 66 l-6 -5 M-76 76 l-7 0 M-66 61 l-2 -7", stroke=INK, sw=2.2)
     face = brows("up", 0, 51, 42, 1.0) + yx(yeux, eyes("happy", 0, 64, 42, 1.0), ouverts(0, 64, 42, 0.95))
     face += ellipse(3, 83, 5.8, 6.6, fill=tint(BRICK, 0.5), stroke=INK, sw=2.4) + ellipse(3, 83.6, 2.5, 3.1, fill=mix(BRICK, INK, 0.55))   # il siffle
     face += cheeks(0, 78, 70, 1.15, op=0.72)
@@ -564,7 +646,7 @@ def g_d112(S, yeux="base"):
     notes = note(67, 76, 0.8, INK) + note(71, 46, 0.95, shade(TEAL, 0.3)) + rot(note(62, 12, 1.05, mix(BRICK, INK, 0.2)), 14, 62, 12)
     if yeux == "fache":       # il boude (lot 1 des âmes fâchées, 9 déc. 2026)
         face = fache(0, 64, 42, 84, 1.0, ms=0.85, cheek=(78, 70, 1.15))
-    svg = ghost(S, b, col, back=back, mid=mid, front=hairs + face + neck + snap + notes, fade=FADE)
+    svg = ghost(S, b, col, back=back, mid=mid, front=hairs + face + neck + notes, fade=FADE)
     return D("Tobias « Biscotte » Marek", "Musicien de rue", "joie", svg, b, top=26, flo=24)
 
 
