@@ -1,4 +1,13 @@
 DESK 404 : CE QUI ATTEND TA DÉCISION
+
+TES RÉPONSES DU 11 DÉC. 2026 (15 H 30) : TOUT CE QUI SUIT EST TRANCHÉ
+   Choix 1 et 12 : la commande du Directeur au coin du guichet, avec la carte de pointage (les deux ensemble). Choix 2 :
+   EXAUCÉE (en jeu depuis la v0.6.0). Choix 3 : la languette avec le repli automatique, languette redessinée. Choix 13 :
+   Rosa au bandeau. Tout le reste comme recommandé (★) ; un seul rouge ; les colonnes non choisies retirées ; l'objet
+   brisé de l'Atelier décalé un peu à droite. En plus : des sons sur les interfaces qui n'en ont pas, des confettis
+   quand on trouve un easter egg, des décos dans le coin découvert par le registre replié et d'autres par étage. Ces
+   chantiers sont en cours pour la version suivante ; la suite de ce fichier garde les images qui ont servi à choisir.
+
 Mis à jour le 11 déc. 2026, après les douze chantiers lancés sur tes réponses du jour. Il ne reste ici que les
 points encore ouverts. Sauf le point 4 (des maquettes), tout ce qui suit est déjà dans le jeu tel que décrit ;
 une réponse ne fait que confirmer ou changer un réglage.

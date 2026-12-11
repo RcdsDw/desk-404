@@ -6,7 +6,7 @@ extends Control
 ## (`Game.orders`).
 ##
 ## Elle arrive quand la commande arrive (du bord droit dans le registre, du plafond dans la pièce ; la note de service
-## passe par le Narrateur et la fiche de note), se tamponne « NICKEL » (`stamp_word`) quand elle est remplie (la prime
+## passe par le Narrateur et la fiche de note), se tamponne « EXAUCÉE » (`stamp_word`) quand elle est remplie (la prime
 ## s'envole au-dessus), puis repart. Survol : la consigne entière, la prime en toutes lettres ; clic, ou Entrée quand
 ## elle a le focus : la note de service se relit.
 ## C'est aussi elle qui fait arriver les commandes (`Game.orders.try_issue`, à chaque image, guichet visible), et seulement
@@ -74,7 +74,7 @@ static var force_live: bool = false
 ## Le mot du tampon d'une commande remplie, au rouge des tampons (11 déc. 2026 : « HONORÉE » ne convenait pas). Les
 ## propositions, montrées sur captures : STAMP_WORDS ; la première est celle du jeu.
 const STAMP_WORDS: Array[String] = ["NICKEL", "TRAITÉE", "BOUCLÉE", "SERVIE", "EXAUCÉE"]
-static var stamp_word: String = STAMP_WORDS[0]
+static var stamp_word: String = "EXAUCÉE"   # choisi par l'utilisateur le 11 déc. 2026
 ## Où est la fiche (voir l'en-tête) : "tete" (défaut depuis le 11 déc.), "classeur" (la place d'avant), "coin", "pied".
 static var place: String = "tete"
 

@@ -626,6 +626,15 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
 
   Les cinq gestes refaits de l'Atelier sont actifs : cassures en zigzag remplies d'or qui restent visibles, déchirure
   qui ondule. Les prototypes de gestes (`RepairData.proto`) sont retirés (historique : 6e65639).
+- **Faits le 11 déc. 2026 (après-midi), publiés en v0.6.0** : douze chantiers sur les visuels de la v0.5.0 (registre
+  agrafé, infobulles « le bonus d'abord », commandes du Directeur espacées de 5 min de jeu au moins, panier à capsules,
+  récit repliable, étiquettes kraft, porte des âmes, dix stagiaires, décos du bureau redessinées, écran d'accueil animé,
+  reçus devant le tampon et carte au coin du guichet), la bande-annonce d'une nouvelle partie, la fluidité (aucune image
+  chargée en jeu) et le tampon EXAUCÉE ; vérifiés sur 52 scènes headless. Réponses de l'utilisateur du 11 déc. vers
+  15 h 30, en cours pour la version suivante (`A-DECIDER.txt`, en tête) : la commande au coin du guichet avec la carte de
+  pointage, le registre qui se replie tout seul avec une languette redessinée, des décos dans le coin découvert et par
+  étage, Rosa au bandeau, un seul rouge, les colonnes non choisies retirées, l'objet brisé de l'Atelier décalé à droite,
+  des sons sur les interfaces qui n'en ont pas, des confettis aux easter eggs.
 - **Faits le 11 déc. 2026, publiés en v0.5.0** : les réponses de l'utilisateur aux dix points du 10 déc. (§2 et §3,
   « Ajouts du 11 déc. 2026 » ; §5 ; §6), codées par dix agents sur des copies privées (branches `agent/*` : tapis, bureau,
   atelier, economie, capsule, objets, ames, porte, papier, directeur), fusionnées et vérifiées sur les 49 scènes headless.
