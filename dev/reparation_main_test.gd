@@ -163,8 +163,15 @@ func _desk_checks(main: Node, counter: Counter, desk: DeskBrokenItem) -> void:
 		Game.job_piece_placed()
 	Game._finish_repair()
 	_check("réparé l'Atelier ouvert : rien ne s'envole du bureau par-dessus l'écran", _desk_floats(counter) == n0)
+	# un gain du guichet pendant ce temps (une âme servie par la pince) passe sous l'écran, pas par-dessus
+	counter._float_text("{ee} +1", Vector2(300.0, 300.0))
+	var tag := counter.get_child(counter.get_child_count() - 1) as CanvasItem
+	_check("l'Atelier ouvert : un gain du guichet passe sous l'écran", tag.z_index == 0, str(tag.z_index))
 	atelier.close()
 	await _wait(1.3)
+	counter._float_text("{ee} +1", Vector2(300.0, 300.0))
+	tag = counter.get_child(counter.get_child_count() - 1) as CanvasItem
+	_check("l'écran fermé : le gain passe devant le guichet, comme avant", tag.z_index == 10, str(tag.z_index))
 
 	# un objet qui arrive tombe sur le plateau ; un prestige l'emporte
 	Access.reduced_motion = false

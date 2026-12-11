@@ -625,7 +625,7 @@ func _tick_automation(delta: float) -> void:
 			if not v.visible or v.item_id != target_item:
 				continue
 			# c'est le milieu de l'objet (son point de prise), pas celui de sa case, qui entre dans la zone
-			var cx := belt_clip.position.x + v.position.x + ItemFlight.grip_of(v.item_id).x
+			var cx := belt_clip.position.x + v.position.x + ItemFlight.grip_in(v).x
 			if cx < ZONE_X - 140.0 or cx > ZONE_X + 140.0:
 				_arm_tried = false
 				_arm_luck = -1.0
@@ -721,9 +721,10 @@ func _arm_lead(delta: float) -> float:
 	return clampf(need - (ZONE_HALF - ARM_REACH_L), 0.0, ARM_REACH_R - ZONE_HALF + _belt_v * ItemFlight.ARM_IN * k)
 
 
-## La cible de la pince : le point de prise de l'objet `v` du tapis (ItemFlight.GRIP), dans le repère du guichet.
+## La cible de la pince : le point de prise de l'objet `v` du tapis (ItemFlight.GRIP, tassé sous une étiquette), dans le
+## repère du guichet.
 func _arm_aim_at(v: ItemView) -> void:
-	var g := ItemFlight.grip_of(v.item_id)
+	var g := ItemFlight.grip_in(v)
 	var at := belt_clip.position + v.position
 	_arm_ride_gx = g.x
 	_arm_aim = Vector3(at.x + g.x, at.y + g.y, at.y + g.z)
@@ -1991,7 +1992,7 @@ func _float_text(s: String, pos: Vector2, z: int = 10) -> void:
 		label.add_theme_constant_override("outline_size", FLOAT_OUTLINE)
 		tag = label
 	tag.position = pos
-	tag.z_index = z
+	tag.z_index = 0 if screen_open else z   # un écran couvre le guichet (l'Atelier…) : le texte passe dessous, pas par-dessus
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tag)
 	var tw := create_tween()

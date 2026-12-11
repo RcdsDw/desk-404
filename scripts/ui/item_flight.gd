@@ -49,6 +49,14 @@ static func grip_of(id: int) -> Vector3:
 	return Vector3(g)
 
 
+## Point de prise de l'objet `v` tel qu'il est dessiné : tassé vers le haut de sa case sous une étiquette toujours affichée
+## (étiqueteuse, `ItemView.room_k`), son milieu et son point de serrage le sont aussi.
+static func grip_in(v: ItemView) -> Vector3:
+	var g := grip_of(v.item_id)
+	var mid := v.room_point(Vector2(g.x, g.y))
+	return Vector3(mid.x, mid.y, v.room_point(Vector2(g.x, g.z)).y)
+
+
 ## Une pièce du bras (tige ou pince) posée AU PREMIER PLAN du guichet, devant les objets du tapis : pendant une prise,
 ## le câble et la pince passent devant l'objet (dessinés par le guichet, ils passeraient derrière lui).
 static func arm_piece(host: Control, piece: String, tint: Color) -> TextureRect:
@@ -71,6 +79,7 @@ static func make_copy(host: Control, v: ItemView) -> ItemView:
 	c.item_id = v.item_id
 	c.broken = v.broken
 	c.show_label = false   # même rendu que l'objet du tapis (nom au survol seulement), sans étiquette
+	c.room_override = v.room_k()   # étiqueteuse : l'objet du tapis est tassé, sa copie aussi (elle ne grossit pas d'un coup)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.pivot_offset = Vector2(60.0, 58.0)
 	c.add_to_group(GROUP)

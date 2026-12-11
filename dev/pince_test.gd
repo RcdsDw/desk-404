@@ -188,7 +188,14 @@ func _play(v: ItemView, kind: String = "prise", stall_ms: int = 0) -> Dictionary
 			var claw_x := DecorData.ARM_X + counter._arm_dx
 			if gripped:
 				seen["carried"] = true
-				seen["m"] = _measure_at(id, counter._arm_grip + Vector2(0.0, ItemFlight.JAW))
+				var l := counter._arm_grip + Vector2(0.0, ItemFlight.JAW)
+				var carry := counter._arm_carry
+				if carry != null and is_instance_valid(carry):
+					# étiqueteuse : la copie est tassée comme l'objet du tapis (room_k < 1) ; relevé ramené à pleine taille
+					seen["room"] = carry.room_k()
+					var top := Vector2(carry.size.x * 0.5, ItemView._ROOM_TOP)
+					l = top + (l - top) / carry.room_k()
+				seen["m"] = _measure_at(id, l)
 				seen["moved"] = x0 - (counter._arm_carry_x0 + ItemFlight.grip_of(id).x)   # (la copie est dans le repère du guichet)
 			else:
 				# dans le vide : où se trouve le point de serrage par rapport à l'objet resté sur le tapis
@@ -472,6 +479,21 @@ func _ready() -> void:
 	await _wait(0.25)
 	_check(_flights() == 0, "mouvements réduits, don à la main : envol court")
 	Access.reduced_motion = false
+
+	# 11. Étiqueteuse : l'objet du tapis est tassé sous son ruban ; sa copie dans la pince garde la même taille (elle ne
+	# grossit pas d'un coup) et la pince le serre toujours en son milieu
+	Game.equipment["etiqueteuse"] = 1
+	Game.invalidate()
+	counter._apply_labels()
+	v = _fresh_soul(edge, 40)
+	var rk := v.room_k()
+	seen = await _play(v)
+	_check(rk < 1.0 and is_equal_approx(float(seen.get("room", -1.0)), rk),
+			"étiqueteuse : la copie dans la pince garde le tassement de l'objet du tapis (%.2f / %.2f)" % [float(seen.get("room", -1.0)), rk])
+	_good(seen, "étiqueteuse")
+	Game.equipment.erase("etiqueteuse")
+	Game.invalidate()
+	counter._apply_labels()
 	_key(false)
 
 	print("PROBLÈMES: ", problems)

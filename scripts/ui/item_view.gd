@@ -46,6 +46,9 @@ var label_on_hover: bool = false:
 			return   # rien ne change : pas de redessin
 		label_on_hover = value
 		queue_redraw()
+## Tassement imposé (> 0) : la copie d'un objet du tapis qui s'envole (ItemFlight.make_copy) garde celui de l'objet, sans
+## son étiquette ; sinon il suit l'étiquette (`room_k`).
+var room_override: float = -1.0
 ## Étiqueteuse : le nom est un bout de ruban d'étiqueteuse collé sous l'objet (voir `_draw_tape`), au lieu du nom écrit.
 ## Réglé par le tapis (`Counter._apply_labels`).
 var label_tape: bool = false:
@@ -211,10 +214,23 @@ func _halo(c: Vector2, r: Vector2, col: Color) -> void:
 	draw_texture_rect(_glow(), Rect2(c - r, r * 2.0), false, col)
 
 
+## De combien l'objet se tasse vers le haut de sa case : 1 (pas du tout), LABEL_ROOM sous une étiquette toujours affichée.
+func room_k() -> float:
+	if room_override > 0.0:
+		return room_override
+	return LABEL_ROOM if show_label and not label_on_hover and _art_kind != ART_LARGE else 1.0
+
+
+## Où tombe le point `p` du dessin à pleine taille (repère de l'ItemView) une fois l'objet tassé (`room_k`).
+func room_point(p: Vector2) -> Vector2:
+	var top := Vector2(size.x * 0.5, _ROOM_TOP)
+	return top + (p - top) * room_k()
+
+
 ## L'objet en image : un quad, plus un halo derrière lui quand il est survolé, refusé (flash) ou mis en valeur (dossier).
 func _draw_sprite(tex: Texture2D) -> void:
 	# étiquette toujours affichée : l'objet se tasse vers le haut (voir LABEL_ROOM) ; au survol seul, rien ne bouge
-	var k: float = LABEL_ROOM if show_label and not label_on_hover and _art_kind != ART_LARGE else 1.0
+	var k := room_k()
 	var top := Vector2(size.x * 0.5, _ROOM_TOP)
 	var c := top + (Vector2(size.x * 0.5, 58.0) - top) * k
 	# le halo entoure l'objet : au centre de la case dans l'Atelier, un peu plus bas quand l'objet est posé sur son ombre

@@ -197,10 +197,16 @@ func _float_prime(paid: Dictionary) -> void:
 	if int(paid["tk"]) > 0:
 		parts.append("{tk} +%d" % int(paid["tk"]))
 	var y := -6.0
+	# un écran plein (l'Atelier, où se finit une réparation…) couvre la fiche : la prime passe dessous, pas par-dessus
+	var covered := false
+	if get_parent() != null:
+		for n in get_parent().get_children():
+			if n is Overlay and (n as Overlay).visible:
+				covered = true
 	for s: String in parts:
 		var tag := Control.new()
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tag.z_index = 10
+		tag.z_index = 0 if covered else 10
 		var base := Ui.body.get_ascent(FLOAT_FS)
 		var w := CurrencyIcons.width(s, FLOAT_FS)
 		tag.draw.connect(func() -> void:
