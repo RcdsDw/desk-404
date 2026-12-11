@@ -45,7 +45,7 @@ const NOTES := [
 	"Le temps s'est arrêté. Ça lui arrive.",
 	"Le tampon refroidit. Il l'a bien mérité.",
 	"La file n'avance plus. Elle ne se plaint pas.",
-	"Cinq minutes. C'est écrit sur le formulaire.",
+	"Pause prévue. C'est écrit sur le formulaire.",
 ]
 const SAVED_NOTE := "Sauvegardé. C'est tamponné."
 
