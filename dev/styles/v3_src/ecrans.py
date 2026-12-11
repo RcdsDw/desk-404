@@ -2,14 +2,22 @@
 """Desk 404 · style V3 — images des écrans d'accueil et de pause, exportées dans `art/ecrans/`.
 
     python3 ecrans.py            tout
-    python3 ecrans.py accueil    seulement le fond de l'écran d'accueil
+    python3 ecrans.py accueil    seulement l'écran d'accueil (le fond et les images de sa vie)
     python3 ecrans.py pause      seulement les vignettes du menu pause
     python3 ecrans.py test       fond d'accueil avec le titre, le menu et des âmes posés dessus (contrôle, hors dépôt)
 
 L'écran d'accueil est la salle d'attente du sous-sol, devant la porte du guichet. Le jeu pose par-dessus : le titre tapé
-à la machine sur les deux plaques suspendues (laissées vides ici), la file des âmes, et les boutons du menu sur la bande
-de tickets qui sort du distributeur. Les rectangles ci-dessous sont recopiés dans `scripts/title_screen.gd` : changer
-l'un oblige à changer l'autre.
+à la machine sur la plaque suspendue (laissée vide ici), la file des âmes, et les boutons du menu sur la bande de tickets
+qui sort du distributeur. Les rectangles ci-dessous sont recopiés dans `scripts/title_screen.gd` : changer l'un oblige à
+changer l'autre. La petite plaque du sous-titre (« Le Bureau des Objets Trouvés de l'Au-Delà ») est retirée le
+11 déc. 2026 (« on répète deux fois "objets trouvés" ») : reste la plaque « OBJETS TROUVÉS » au-dessus de la porte.
+
+La vie de la salle (11 déc. 2026, `scripts/ui/title_life.gd`) a ses images à part, posées par le jeu sur le fond :
+la lampe (`lampe.png`, absente du fond : le jeu la balance autour de son point d'accroche au plafond), les ombres qui
+passent derrière la vitre dépolie de la porte (`ombre_vitre_1..4.png`, déjà floues), et pour la porte qui s'ouvre quand
+la file avance, son battant tel qu'il est peint dans le fond (`porte_battant.png`) et ce qu'on voit derrière
+(`porte_couloir.png`). Leurs repères (`LAMPE_BOX`, `lampe_pivot()`, `vitre_rect()`, `battant_rect()`, `CAM`, `PORTE`)
+sont recopiés dans `title_life.gd` : `python3 ecrans.py accueil` les imprime.
 
 Même méthode que `decor.py` : chaque élément est posé en centimètres dans un repère 3D puis projeté par une caméra à un
 point de fuite. Rendu en mémoire par librsvg, aucune fenêtre."""
@@ -24,8 +32,7 @@ TMP = os.environ.get("DESK404_TMP") or tempfile.gettempdir()
 SCALE = 2                       # pixels par unité logique (1 unité = 1 px du jeu en 1280 × 720)
 
 # ------------------------------------------------------------------ repères partagés avec title_screen.gd
-PLATE = (48, 34, 524, 120)      # grande plaque suspendue : « DESK 404 » y est tapé par le jeu
-SUBPLATE = (58, 166, 504, 40)   # petite plaque accrochée dessous : le sous-titre
+PLATE = (48, 34, 524, 120)      # la plaque suspendue : « DESK 404 » y est tapé par le jeu
 BTN_X, BTN_W = 932, 300         # colonne des boutons (tickets)
 BTN_Y = (208, 292, 358, 424, 490)
 BTN_H = (76, 58, 58, 58, 58)
@@ -36,6 +43,10 @@ QUEUE = ((150, 593, 1.00), (312, 560, 0.90), (454, 530, 0.81), (580, 503, 0.73),
 
 CAM = Cam(430, 262, 600, 195)   # horizon à hauteur de regard : on est debout dans la salle
 ZB, XL, XR, YC = 600.0, -340.0, 640.0, 330.0
+LAMPE = (150.0, 470.0, 252.0)   # la suspension : X, Z, et Y du bas de l'abat-jour (repère du décor, cm)
+PORTE = (245.0, 90.0, 205.0)    # la porte du guichet, dans le mur du fond (Z = ZB) : X du bord gauche, largeur, hauteur
+LAMPE_BOX = (575, 85, 94, 114)  # l'image de la lampe à l'écran (x, y, l, h : entiers, alignée sur les pixels du fond)
+OMBRE_VITRE = (76, 124)         # toile d'une ombre derrière la vitre (pixels du jeu) ; le haut de la tête vers y = 12 à 30
 WALLP = "#c7d7cf"               # le papier peint du sous-sol (décor A)
 PLASTER = mix(WALL, CREAM, 0.42)
 METAL = "#5d5870"
@@ -207,15 +218,23 @@ def plaque(S, x, y, w, h, label, size, vis=True, col=CREAM, line_c=BRICK):
     return g
 
 
-def suspension(S, X=150.0, Z=470.0, yb=252.0):
-    """Suspension en tôle brique (celle du décor A), plus loin dans la salle, et sa flaque de lumière au sol."""
+def lampe_pivot():
+    """Le point d'accroche de la suspension au plafond, à l'écran : le jeu balance la lampe autour de lui."""
+    X, Z, yb = LAMPE
+    return P(X, YC, Z)
+
+
+def suspension(S, X=LAMPE[0], Z=LAMPE[1], yb=LAMPE[2]):
+    """Suspension en tôle brique (celle du décor A), plus loin dans la salle, et sa flaque de lumière au sol.
+    Renvoie (lueur, lampe, flaque) : la lueur et la flaque restent peintes dans le fond ; la lampe (fil, abat-jour,
+    ampoule) est une image à part (`lampe.png`), que le jeu balance."""
     k = CAM.s(Z)
     lx, ly = P(X, yb, Z)
     top = P(X, YC, Z)[1]
-    glow = S.rad(lx, ly + 3, 150 * k / 2.0, [(0, "#ffe9b0", 0.5), (0.5, "#ffe9b0", 0.14), (1, "#ffe9b0", 0)])
-    g = circle(lx, ly + 3, 150 * k / 2.0, fill="url(#%s)" % glow)
+    glow_id = S.rad(lx, ly + 3, 150 * k / 2.0, [(0, "#ffe9b0", 0.5), (0.5, "#ffe9b0", 0.14), (1, "#ffe9b0", 0)])
+    glow = circle(lx, ly + 3, 150 * k / 2.0, fill="url(#%s)" % glow_id)
     sh = lambda v: v * k / 2.0
-    g += line(lx, top, lx, ly - sh(52), stroke=INK, sw=2.4)
+    g = line(lx, top, lx, ly - sh(52), stroke=INK, sw=2.4)
     g += vol(S, rr_d(lx - sh(9), ly - sh(60), sh(18), sh(14), 3), METAL, sw=2, dx=2, dy=2)
     shade_d = "M%s %s Q%s %s %s %s L%s %s Q%s %s %s %s Z" % (N(lx - sh(15)), N(ly - sh(48)), N(lx - sh(50)), N(ly - sh(40)), N(lx - sh(58)), N(ly),
                                                          N(lx + sh(58)), N(ly), N(lx + sh(50)), N(ly - sh(40)), N(lx + sh(15)), N(ly - sh(48)))
@@ -225,32 +244,27 @@ def suspension(S, X=150.0, Z=470.0, yb=252.0):
     fx, fy = P(X, 0, Z)
     pl = S.rad(0.5, 0.5, 0.5, [(0, "#fff0c0", 0.5), (1, "#fff0c0", 0)], units="objectBoundingBox")
     pool = '<ellipse cx="%s" cy="%s" rx="%s" ry="%s" fill="url(#%s)"/>' % (N(fx), N(fy), N(150 * k), N(30 * k), pl)
-    return g, pool
+    return glow, g, pool
 
 
 # ------------------------------------------------------------------ l'enseigne suspendue (le titre s'y tape)
 def enseigne(S):
+    """La plaque du titre, pendue au plafond par deux chaînes. (La petite plaque du sous-titre qui pendait dessous est
+    retirée le 11 déc. 2026, avec ses chaînes et ses œillets du bas : le mur et le tuyau se voient à sa place.)"""
     x, y, w, h = PLATE
-    sx, sy, sw_, sh = SUBPLATE
     g = ""
     # crochets au plafond et chaînes
     for cx_ in (x + 62, x + w - 62):
         g += rect(cx_ - 9, 8, 18, 7, r=2, fill=METAL, stroke=INK, sw=1.8)
         g += chaine(cx_, 14, y + 4)
-        g += chaine(cx_, y + h - 3, sy + 5, n=2)
     d = rr_d(x, y, w, h, 10)
     g += soft_shadow(d, 8, 12, 0.2, "soft6")
     g += vol(S, d, CREAM, sw=3, dx=5, dy=4, t=0.16)
     g += rect(x + 8, y + 8, w - 16, h - 16, r=5, stroke=BRICK, sw=2.4)
     g += path("M%s %s q4 -22 30 -26" % (N(x + 20), N(y + 46)), stroke=WHITE, sw=3, opacity=".7")
-    d2 = rr_d(sx, sy, sw_, sh, 7)
-    g += soft_shadow(d2, 7, 10, 0.18, "soft6")
-    g += vol(S, d2, CREAM, sw=2.6, dx=4, dy=3, t=0.16)
-    g += rect(sx + 5.5, sy + 5.5, sw_ - 11, sh - 11, r=3, stroke=BRICK, sw=1.6)
-    # œillets
+    # œillets (ceux du haut : les chaînes y tiennent)
     for cx_ in (x + 62, x + w - 62):
-        for cy_ in (y + 9, y + h - 9, sy + 8):
-            g += circle(cx_, cy_, 4.2, fill=OCRE, stroke=INK, sw=1.6) + circle(cx_, cy_, 1.5, fill=shade(WALLP, 0.5))
+        g += circle(cx_, y + 9, 4.2, fill=OCRE, stroke=INK, sw=1.6) + circle(cx_, y + 9, 1.5, fill=shade(WALLP, 0.5))
     return g
 
 
@@ -344,21 +358,126 @@ def bande(S):
 
 
 # ------------------------------------------------------------------ assemblage de l'accueil
-def accueil(S):
+def accueil(S, lampe=True):
+    """Le fond de l'écran d'accueil. `lampe` : False pour le fond du jeu, où la lampe est une image à part qui se
+    balance (sa lueur et sa flaque de lumière restent peintes)."""
     g = salle(S)
     g += sol(S)
-    lamp, pool = suspension(S)
+    glow, lamp, pool = suspension(S)
     g += pool
     g += chaises(S)
     ax, ay = P(-52, 188, ZB)
     g += at(poster_perdu(S), ax, ay, 0.86, rot=-2)
     g += porte(S)
-    g += lamp
+    g += glow
+    if lampe:
+        g += lamp
     g += pilier(S)
     g += enseigne(S)
     g += distributeur(S)
     g += bande(S)
     return g
+
+
+# ------------------------------------------------------------------ la vie de la salle : images posées par le jeu
+def battant_rect():
+    """Le battant de la porte à l'écran (x, y, l, h), tel que `porte()` le peint : (675, 252, 90, 205)."""
+    x0, larg, haut = PORTE
+    return CAM.fr(x0, x0 + larg, 0, haut, ZB)
+
+
+def vitre_rect():
+    """La vitre dépolie du battant, à l'écran (x, y, l, h), telle que `porte()` la peint : (689, 268, 62, 85)."""
+    x0, larg, haut = PORTE
+    return CAM.fr(x0 + 14, x0 + larg - 14, 104, haut - 16, ZB)
+
+
+def ombres_vitre():
+    """Les passants derrière la vitre dépolie de la porte : quatre âmes en ombre chinoise (chapeau mou, oreilles de
+    lapin, bonnet à pompon, une pile de dossiers dans les bras), en aplat d'ombre sur une toile de OMBRE_VITRE. Le flou
+    du verre est ajouté au rendu (`build_vie`) ; le jeu les fait glisser derrière la vitre, à peine opaques."""
+    W, H = OMBRE_VITRE
+    cx = W / 2.0
+
+    def corps(top, half=22.0, bottom=110.0, n=4):
+        """Dôme, flancs à peine évasés, ourlet en festons."""
+        d = "M%s %s" % (N(cx - half), N(top + half))
+        d += " A%s %s 0 0 1 %s %s" % (N(half), N(half), N(cx + half), N(top + half))
+        d += " L%s %s" % (N(cx + half + 3), N(bottom))
+        w = (2 * half + 6) / float(n)
+        for i in range(n):
+            xa = cx + half + 3 - i * w
+            d += " Q%s %s %s %s" % (N(xa - w / 2), N(bottom + 9), N(xa - w), N(bottom))
+        d += " L%s %s Z" % (N(cx - half), N(top + half))
+        return path(d, fill=SHADOW)
+
+    chapeau = corps(30) + ellipse(cx + 1, 31, 30, 5.5, fill=SHADOW) + path(rr_d(cx - 14, 13, 30, 20, 7), fill=SHADOW)
+    lapin = corps(34, half=21) + ellipse(cx - 9, 20, 6, 16, rot=-12, fill=SHADOW) + ellipse(cx + 10, 18, 6, 16, rot=10, fill=SHADOW)
+    pompon = corps(26, half=20) + circle(cx, 19, 7.5, fill=SHADOW)
+    pile = (path(rr_d(cx - 27, 62, 54, 9, 2), fill=SHADOW) + path(rr_d(cx - 25, 70, 52, 9, 2), fill=SHADOW, transform="rotate(-4 %s 74)" % N(cx))
+            + path(rr_d(cx - 28, 78, 56, 10, 2), fill=SHADOW))
+    dossiers = corps(28, half=21) + pile
+    return [chapeau, lapin, pompon, dossiers]
+
+
+def couloir(S):
+    """Ce qu'on voit par la porte ouverte : le bureau du guichet, éclairé. Un pan de son mur du fond, un classeur, le sol
+    carrelé qui fuit, plus chaud que la salle d'attente (c'est sa lumière qui passe par la vitre). Opaque, à la place
+    exacte du battant fermé : le jeu la pose dans l'ouverture, sous le battant qui tourne."""
+    bx, by, bw, bh = battant_rect()
+    zw = 1000.0                                    # le mur du fond du bureau
+    warm = "#ffe9b0"
+    g = rect(bx, by, bw, bh, fill=mix("#f3e2bd", WALLP, 0.15))
+    # le mur : rayé comme la salle, en plus chaud ; une lampe hors champ l'éclaire par le haut
+    X = -464.0
+    while X < 700:
+        x, y, w, h = CAM.fr(X, X + 16, 9, 400, zw)
+        g += rect(x, y, w, h, fill=WHITE, opacity=".22")
+        X += 46
+    lg = S.rad(bx + bw * 0.6, by + 18, 110, [(0, "#fff8e4", 0.95), (0.6, "#fff3d6", 0.35), (1, "#fff3d6", 0)])
+    g += rect(bx, by, bw, bh, fill="url(#%s)" % lg)
+    # le sol carrelé, de la porte au mur du fond
+    t1, t2 = mix("#f0e8d6", warm, 0.3), mix("#bccbd8", warm, 0.35)
+    da, db = "", ""
+    i = 0
+    X = XL - 124
+    while X < 900:
+        j = 0
+        Z = ZB
+        while Z < zw:
+            q = CAM.quad([(X, 0, Z), (X + 62, 0, Z), (X + 62, 0, min(Z + 62, zw)), (X, 0, min(Z + 62, zw))])
+            if (i + j) % 2:
+                da += q + " "
+            else:
+                db += q + " "
+            Z += 62
+            j += 1
+        X += 62
+        i += 1
+    yw = P(0, 0, zw)[1]
+    g += path(db, fill=t1) + path(da, fill=t2)
+    fl = S.lin(0, yw, 0, by + bh, [(0, SHADOW, 0.16), (1, warm, 0.2)])
+    g += rect(bx, yw, bw, by + bh - yw, fill="url(#%s)" % fl)
+    # la plinthe du mur du fond
+    x, y, w, h = CAM.fr(-500, 900, 0, 9, zw)
+    g += rect(x, y, w, h, fill=mix(WOOD_D, warm, 0.2)) + line(x, y, x + w, y, stroke=INK, sw=1.2, opacity=".5")
+    # un classeur contre le mur, son ombre douce à droite
+    cx0, cx1, ch = 466.0, 528.0, 128.0
+    x, y, w, h = CAM.fr(cx0, cx1, 0, ch, zw - 12)
+    g += rect(x + 4, y + 3, w, h, fill=SHADOW, opacity=".18", filter="url(#soft3)")
+    cab = mix(TEAL, CREAM, 0.38)
+    g += vol(S, rr_d(x, y, w, h, 2), cab, sw=1.8, dx=2, dy=2, t=0.18)
+    for k in range(3):
+        yy = y + 5 + k * (h - 8) / 3.0
+        g += rect(x + 4, yy, w - 8, (h - 8) / 3.0 - 4, r=1.5, stroke=shade(cab, 0.35), sw=1.2)
+        g += rect(x + w / 2 - 5, yy + 5, 10, 3, r=1.5, fill=mix(OCRE, INK, 0.2))
+    # l'embrasure : un peu d'ombre sur les bords, et sous le linteau
+    eg = S.lin(bx, 0, bx + bw, 0, [(0, SHADOW, 0.3), (0.12, SHADOW, 0), (0.9, SHADOW, 0), (1, SHADOW, 0.22)])
+    g += rect(bx, by, bw, bh, fill="url(#%s)" % eg)
+    tg = S.lin(0, by, 0, by + 26, [(0, SHADOW, 0.28), (1, SHADOW, 0)])
+    g += rect(bx, by, bw, 26, fill="url(#%s)" % tg)
+    cid = S.clip("M%s %s h%s v%s h%s Z" % (N(bx), N(by), N(bw), N(bh), N(-bw)))
+    return group(g, clip_path="url(#%s)" % cid)
 
 
 # ------------------------------------------------------------------ vignettes du menu pause et du choix d'emplacement
@@ -448,11 +567,62 @@ def rasterize(svg_str):
 
 def build_accueil():
     S = Svg(1280, 720, bg=WALLP)
-    S.add(accueil(S))
+    S.add(accueil(S, lampe=False))
     os.makedirs(OUT, exist_ok=True)
     out = os.path.join(OUT, "accueil.png")
     im = render(S.tostring(SCALE), out, grain=True)
     print("accueil.png", im.size, "%.1f Mo" % (os.path.getsize(out) / 1e6))
+    build_vie(im)
+
+
+def grain_rgba(im):
+    """Le grain de papier du fond sur une image transparente (la transparence est gardée telle quelle)."""
+    out = paper_grain(im.convert("RGB")).convert("RGBA")
+    out.putalpha(im.getchannel("A"))
+    return out
+
+
+def build_vie(fond):
+    """Les images de la vie de la salle, posées par le jeu sur le fond `fond` (image du fond déjà rendue)."""
+    from PIL import Image, ImageFilter
+    # la lampe seule, sur une toile transparente alignée sur les pixels du fond
+    lx0, ly0, lw, lh = LAMPE_BOX
+    S = Svg(lw, lh, bg="none")
+    glow, lamp, pool = suspension(S)
+    S.add(at(lamp, -lx0, -ly0))
+    im = grain_rgba(rasterize(S.tostring(SCALE)))
+    a = im.getchannel("A")
+    edge = max(a.crop((0, 0, 1, im.height)).getextrema()[1], a.crop((im.width - 1, 0, im.width, im.height)).getextrema()[1],
+               a.crop((0, 0, im.width, 1)).getextrema()[1], a.crop((0, im.height - 1, im.width, im.height)).getextrema()[1])
+    if edge > 0:
+        sys.exit("ecrans.py : la lampe touche le bord de sa toile LAMPE_BOX.")
+    im.save(os.path.join(OUT, "lampe.png"))
+    # le battant de la porte, découpé dans le fond tel qu'il y est peint (le jeu le fait tourner sur ses gonds)
+    bx, by, bw, bh = battant_rect()
+    box = tuple(int(round(v * SCALE)) for v in (bx, by, bx + bw, by + bh))
+    fond.convert("RGB").crop(box).convert("RGBA").save(os.path.join(OUT, "porte_battant.png"))
+    # ce qu'on voit par la porte ouverte, à la même place
+    S = Svg(int(bw), int(bh), bg="none")
+    S.add(at(couloir(S), -bx, -by))
+    grain_rgba(rasterize(S.tostring(SCALE))).save(os.path.join(OUT, "porte_couloir.png"))
+    # les passants derrière la vitre, floutés par le verre dépoli
+    W, H = OMBRE_VITRE
+    for i, sil in enumerate(ombres_vitre()):
+        S = Svg(W, H, bg="none")
+        S.add(sil)
+        alpha = rasterize(S.tostring(SCALE)).getchannel("A").filter(ImageFilter.GaussianBlur(2.6 * SCALE))
+        sh = Image.new("RGBA", alpha.size, hex2rgb(SHADOW) + (255,))
+        sh.putalpha(alpha)
+        sh.save(os.path.join(OUT, "ombre_vitre_%d.png" % (i + 1)))
+    px, py = lampe_pivot()
+    vx, vy, vw, vh = vitre_rect()
+    print("vie de la salle : lampe.png, porte_battant.png, porte_couloir.png, ombre_vitre_1..%d.png" % len(ombres_vitre()))
+    print("  repères pour scripts/ui/title_life.gd :")
+    print("  LAMP_RECT := Rect2(%s, %s, %s, %s) ; LAMP_PIVOT := Vector2(%.2f, %.2f)" % (lx0, ly0, lw, lh, px, py))
+    print("  LEAF := Rect2(%s, %s, %s, %s) ; GLASS := Rect2(%s, %s, %s, %s)" % (N(bx), N(by), N(bw), N(bh), N(vx), N(vy), N(vw), N(vh)))
+    print("  caméra : VX %s, VY %s, F %s, EYE %s ; porte : X %s à %s, haut %s, mur Z %s" % (N(CAM.vx), N(CAM.vy), N(CAM.f), N(CAM.cy),
+          N(PORTE[0]), N(PORTE[0] + PORTE[1]), N(PORTE[2]), N(ZB)))
+    print("  ombre de la vitre : toile %d × %d" % OMBRE_VITRE)
 
 
 VIGNETTES = (("tasse", TASSE, tasse), ("pancarte", PANCARTE, pancarte), ("pince", PINCE, pince))
@@ -489,8 +659,6 @@ def build_test():
     S.add(accueil(S))
     x, y, w, h = PLATE
     S.add(text(x + w / 2.0, y + 95, "DESK 404", 96, "Special Elite", anchor="middle"))
-    sx, sy, sw_, sh = SUBPLATE
-    S.add(text(sx + sw_ / 2.0, sy + 28, "Le Bureau des Objets Trouvés de l'Au-Delà", 22, "Special Elite", anchor="middle"))
     labels = ("Continuer", "Nouvelle partie", "Charger une partie", "Réglages", "Quitter")
     for i, lab in enumerate(labels):
         bx, by, bw, bh = BTN_X + 3, BTN_Y[i] + 3, BTN_W - 6, BTN_H[i] - 8

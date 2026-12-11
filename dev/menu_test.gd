@@ -2,6 +2,7 @@ extends Node
 ## Teste les emplacements de sauvegarde, l'écran titre, le menu pause et le récapitulatif (headless, fichiers isolés).
 
 var _main: Node
+var _problems: int = 0   # vérifications `_check` en échec (imprimé en fin de test : « PROBLÈMES : n »)
 
 
 func _esc() -> void:
@@ -38,6 +39,8 @@ func _click(pos: Vector2) -> void:
 
 func _check(name: String, cond: bool, detail: String = "") -> void:
 	print(("ok    " if cond else "ÉCHEC ") + name + ((" : " + detail) if detail != "" else ""))
+	if not cond:
+		_problems += 1
 
 
 ## Menu pause réordonné (maquette « hiérarchie », 11 déc. 2026) : Reprendre seul et plus grand, puis Sauvegarder,
@@ -98,6 +101,193 @@ func _pause_layout(p: PauseMenu) -> void:
 	_check("pause : voisins clavier (bas, droite, haut)", nav_ok)
 
 
+# --------------------------------------------------------------------------- écran titre (demandes du 11 déc. 2026)
+## Les places de la file d'attente de la composition validée (bas de l'ourlet au sol, échelle), de la plus proche à la
+## plus lointaine (devant la porte), et la vitre dépolie de la porte, telles que `dev/styles/v3_src/ecrans.py` les peint.
+const QUEUE_PLACES := [[Vector2(150.0, 593.0), 1.0], [Vector2(312.0, 560.0), 0.9], [Vector2(454.0, 530.0), 0.81],
+	[Vector2(580.0, 503.0), 0.73], [Vector2(676.0, 480.0), 0.66]]
+const GLASS := Rect2(689.0, 268.0, 62.0, 85.0)
+const STEP := 1.0 / 30.0
+
+
+## Avance l'écran titre de `secs` secondes de jeu, à la main (sa file et la vie de la salle), sans attendre les images.
+func _run_title(title: Node, secs: float) -> void:
+	var life: Node = title.get("_life")
+	for i in roundi(secs / STEP):
+		title._process(STEP)
+		if life != null:
+			life._process(STEP)
+
+
+func _queue_ids(title: Node) -> Array[String]:
+	var ids: Array[String] = []
+	for g: SpiritView in title._ghosts:
+		ids.append(g.character_id)
+	return ids
+
+
+## « On répète deux fois "objets trouvés" : enlève la banderole » : la petite plaque du sous-titre n'est plus peinte (le
+## mur à sa place) et la couche du titre n'écrit plus que « DESK 404 » et la version. Reste la plaque de la porte.
+func _title_banner(title: Node) -> void:
+	var img := Image.new()
+	img.load_png_from_buffer(FileAccess.get_file_as_bytes("res://art/ecrans/accueil.png"))
+	var k := float(img.get_width()) / 1280.0
+	var cream := Color("#f6f0e2")
+	var n := 0
+	var hits := 0
+	for y in range(172, 202, 3):
+		for x in range(70, 552, 4):
+			var c := img.get_pixel(int(x * k), int(y * k))
+			n += 1
+			if absf(c.r - cream.r) < 0.06 and absf(c.g - cream.g) < 0.06 and absf(c.b - cream.b) < 0.06:
+				hits += 1
+	_check("écran titre : plus de banderole sous le titre (le mur à sa place, dans l'image)", n > 0 and hits * 20 < n,
+		"%d %% de crème là où pendait la petite plaque" % (100 * hits / maxi(n, 1)))
+	Sketch.stats_on = true
+	Sketch.stats_reset()
+	title._title_layer.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var counts: PackedInt32Array = Sketch.stat_nodes.get(title._title_layer.get_instance_id(), PackedInt32Array([0, 0, 0, 0, 0]))
+	Sketch.stats_on = false
+	_check("écran titre : sur les plaques, seulement le titre (et le numéro de version)", counts[3] == 2, "%d textes" % counts[3])
+
+
+## « Il n'y a pas d'animations » : la salle vit (`TitleLife`, posée sur le fond, sous la file). La lampe se balance à
+## peine (plus fort quand on la touche), la poussière danse dans sa lumière, une ombre passe derrière la vitre de la
+## porte, et quand la suivante est appelée, le voyant s'allume, la porte s'ouvre et la file avance d'une place.
+## En mouvements réduits, rien ne bouge.
+func _title_life(title: Node) -> void:
+	var life: Node = title.get("_life")
+	var under := life != null
+	for g: SpiritView in title._ghosts:
+		under = under and g.get_index() > life.get_index()
+	_check("écran titre : la salle a sa vie, posée sur le fond et sous la file", under and life.get_index() > 0)
+	if life == null:
+		return
+	# la lampe : un balancement à peine visible
+	var lo := INF
+	var hi := -INF
+	for i in 150:
+		life._process(STEP)
+		lo = minf(lo, life.lamp_angle())
+		hi = maxf(hi, life.lamp_angle())
+	_check("écran titre : la lampe se balance, à peine", hi - lo > 1.0 and maxf(absf(lo), absf(hi)) < 3.0, "de %.2f° à %.2f°" % [lo, hi])
+	# un clic sur la lampe la balance plus fort, puis elle se calme
+	_click(Vector2(621.0, 180.0))
+	await _wait(0.05)
+	var wide := 0.0
+	for i in 30:
+		life._process(STEP)
+		wide = maxf(wide, absf(life.lamp_angle()))
+	for i in 30 * 12:   # (la salle seule : l'horloge de la file, elle, n'avance pas)
+		life._process(STEP)
+	var calm := 0.0
+	for i in 150:
+		life._process(STEP)
+		calm = maxf(calm, absf(life.lamp_angle()))
+	_check("écran titre : touchée, la lampe se balance plus fort, puis se calme", wide > 4.0 and calm < 3.0, "%.1f°, puis %.1f°" % [wide, calm])
+	# la poussière : des grains qui bougent, dans la lumière de la lampe (sous l'abat-jour, au-dessus de la file)
+	var p0: PackedVector2Array = life.dust_points()
+	for i in 30:
+		life._process(STEP)
+	var p1: PackedVector2Array = life.dust_points()
+	var moved := 0
+	var lit := true
+	for i in mini(p0.size(), p1.size()):
+		if p0[i].distance_to(p1[i]) > 0.5:
+			moved += 1
+	for p in p1:
+		lit = lit and Rect2(420.0, 180.0, 400.0, 345.0).has_point(p)
+	_check("écran titre : la poussière danse dans la lumière de la lampe", p1.size() >= 8 and moved * 2 >= p1.size() and lit,
+		"%d grains, %d ont bougé en 1 s" % [p1.size(), moved])
+	# une ombre derrière la vitre dépolie de la porte : elle passe, rognée à la vitre
+	var started: bool = life.pass_shadow()
+	var seen := 0
+	var clip_ok := true
+	for i in 30 * 12:
+		life._process(STEP)
+		if life.shadow_shown():
+			seen += 1
+			clip_ok = clip_ok and GLASS.grow(0.5).encloses(life.shadow_clip())
+		elif seen > 0:
+			break
+	_check("écran titre : une ombre passe derrière la vitre de la porte, sans en déborder", started and seen > 30 and clip_ok
+		and not life.shadow_shown(), "%.1f s" % (seen * STEP))
+	# la suivante est appelée : le voyant, la porte, la file qui avance d'une place
+	var before := _queue_ids(title)
+	var head: SpiritView = title._ghosts[4]
+	var called: bool = title.call_next()
+	var max_ajar := 0.0
+	var max_lit := 0.0
+	for i in 30 * 8:
+		title._process(STEP)
+		life._process(STEP)
+		max_ajar = maxf(max_ajar, life.door_ajar())
+		max_lit = maxf(max_lit, life.bulb_level())
+	var after := _queue_ids(title)
+	_check("écran titre : la file avance d'une place (la première entre, une nouvelle arrive au bout)", called and after.size() == 5
+		and after.slice(1) == before.slice(0, 4) and not before.has(after[0]), "%s → %s" % [", ".join(before), ", ".join(after)])
+	var placed := after.size() == 5
+	for i in mini(after.size(), 5):
+		var g: SpiritView = title._ghosts[i]
+		placed = placed and (g.position + g.pivot_offset).distance_to(QUEUE_PLACES[i][0]) < 0.5 \
+			and absf(g.scale.x - float(QUEUE_PLACES[i][1])) < 0.001 and g.modulate.a > 0.999
+	_check("écran titre : l'appel fini, chaque âme est à sa place de la file, entière", placed)
+	_check("écran titre : le voyant s'allume, la porte s'ouvre puis se referme", max_lit > 0.8 and max_ajar > 0.5 and life.door_ajar() == 0.0,
+		"voyant %.2f, porte %.2f puis %.2f" % [max_lit, max_ajar, life.door_ajar()])
+	_check("écran titre : l'âme appelée a passé la porte", not is_instance_valid(head) or head.is_queued_for_deletion())
+	var g0: SpiritView = title._ghosts[0]
+	g0.ensure_loaded()
+	var t0: int = title._tickles
+	_click(g0.get_global_transform() * g0.click_rect().get_center())
+	await _wait(0.05)
+	_check("écran titre : la nouvelle venue se chatouille aussi", title._tickles == t0 + 1)
+	# mouvements réduits : la lampe pend droite, ni poussière, ni ombre, la file ne bouge pas
+	Access.reduced_motion = true
+	Access._notify()
+	var still := true
+	for i in 90:
+		title._process(STEP)
+		life._process(STEP)
+		still = still and is_zero_approx(life.lamp_angle()) and life.dust_points().is_empty() and not life.shadow_shown()
+	var ids := _queue_ids(title)
+	var refused: bool = not life.pass_shadow() and not title.call_next()
+	_run_title(title, 5.0)
+	_check("écran titre : mouvements réduits, rien ne bouge (lampe droite, ni poussière, ni ombre, file immobile)",
+		still and refused and _queue_ids(title) == ids and life.door_ajar() == 0.0)
+	Access.reduced_motion = false
+	Access._notify()
+
+
+## Les trois variantes (`TitleLife.style` ; DESK404_ACCUEIL au lancement), deux minutes de jeu chacune : « sobre », la
+## lampe et la poussière ; « douce », en plus, des ombres derrière la vitre et, de loin en loin, la file qui avance ;
+## « vivante », la file avance plus souvent.
+func _title_styles() -> void:
+	var path := "res://scripts/ui/title_life.gd"
+	var scr: Script = load(path) if ResourceLoader.exists(path) else null
+	if scr == null:
+		_check("écran titre : trois variantes de la vie de la salle", false, "TitleLife absente")
+		return
+	var old := String(scr.get("style"))
+	var got := {}
+	for st: String in ["sobre", "douce", "vivante"]:
+		scr.set("style", st)
+		var t: Node = load("res://scenes/title.tscn").instantiate()
+		add_child(t)
+		await get_tree().process_frame
+		_run_title(t, 120.0)
+		var life: Node = t.get("_life")
+		got[st] = [int(life.shadows_passed), int(t.calls_done), life.dust_points().size()]
+		t.queue_free()
+		await get_tree().process_frame
+	scr.set("style", old)
+	print("écran titre : en deux minutes [ombres derrière la vitre, appels de la file, grains de poussière] = ", got, " ; par défaut « ", old, " »")
+	_check("écran titre : « sobre », la lampe et la poussière seulement", got["sobre"][0] == 0 and got["sobre"][1] == 0 and got["sobre"][2] > 0)
+	_check("écran titre : « douce », des ombres passent, la file avance de loin en loin", got["douce"][0] >= 4 and got["douce"][1] >= 1)
+	_check("écran titre : « vivante », la file avance plus souvent", got["vivante"][1] > got["douce"][1] and got["vivante"][0] >= 4)
+
+
 func _ready() -> void:
 	SaveSlots.prefix = "test_save"
 	SaveManager.save_path = "user://test_save_0.json"
@@ -147,7 +337,7 @@ func _ready() -> void:
 	add_child(title)
 	# ce que la couche du titre a réellement dessiné en dernier (la dernière lettre doit avoir son image)
 	var drawn := [""]
-	title._title_layer.draw.connect(func() -> void: drawn[0] = title._sub_typer.shown_text())
+	title._title_layer.draw.connect(func() -> void: drawn[0] = title._title_typer.shown_text())
 	await _wait(0.4)
 	print("écran titre: bouton Continuer actif=", not title._continue.disabled, " (dernier emplacement=", SaveSlots.last_slot(), ")")
 	# les tickets tiennent dans la bande (300 px), « Supprimer » et « Retour » sur la feuille de la planchette
@@ -168,8 +358,11 @@ func _ready() -> void:
 	await _wait(0.05)
 	print("écran titre: clic sur une âme de la file → chatouillée=", title._tickles == 1)
 	await _wait(3.0)
-	print("écran titre: sous-titre tapé jusqu'au bout et dessiné=", title._sub_typer.done and drawn[0] == title.SUB_TEXT, " (« ", drawn[0].right(12), " »)")
+	_check("écran titre : titre tapé jusqu'au bout et dessiné", title._title_typer.done and drawn[0] == title.TITLE_TEXT, "« %s »" % drawn[0])
+	await _title_banner(title)
+	await _title_life(title)
 	title.queue_free()
+	await _title_styles()
 
 	# --- menu pause dans la partie
 	SaveManager.start_slot(2, false)
@@ -248,4 +441,5 @@ func _ready() -> void:
 	SaveManager.autosave_enabled = false
 	for n in range(1, 4):
 		SaveSlots.delete(n)
+	print("PROBLÈMES : %d (vérifications « ok / ÉCHEC » de ce test)" % _problems)
 	get_tree().quit()
