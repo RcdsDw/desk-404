@@ -43,6 +43,7 @@ func setup(i: int) -> void:
 	_art = DrawLayer.new(_paint_row, true)
 	_art.size = ROW_SIZE
 	add_child(_art)
+	add_child(FloorTier.new(i))   # paliers (11 déc. 2026) : le prochain, ce qu'il donne, et son coup de tampon
 	visibility_changed.connect(func() -> void: _hover_btn = false)   # pas de survol « collé » quand la ligne se cache
 	if minigame_kind() != "":
 		_sign = _Sign.new()
