@@ -4,7 +4,8 @@ extends Node
 ## niveau et elle change à chacun de ses paliers (`"tiers"` de `FloorMarksData.MARKS`) ; un étage perdu (réincarnation,
 ## les marques repartent de zéro) la retire ; mouvements
 ## réduits : elle est posée d'un coup ; aucune marque n'empiète sur le tapis, la poire, la place de la capsule ni la
-## case de l'âme. La note de service s'écarte de la marque qui arrive.
+## case de l'âme ; sur le guichet, rien ne déborde (le plateau, la façade). La note de service s'écarte de la marque qui
+## arrive.
 ## Le point d'accroche des poseurs : sans poseur, un achat qui franchit un palier montre la marque tout de suite ; avec
 ## un poseur (`FloorMarks.placer`), il est prévenu (marque, étage, palier, place à l'écran) et le nouveau dessin
 ## n'apparaît qu'à `FloorMarks.placed` ; un poseur muet ne laisse jamais une marque invisible.
@@ -86,6 +87,19 @@ func _ready() -> void:
 				clash.append("%s %d" % [name, t + 1])
 	_check("une image par étage et par palier (7 × %d)" % nt, missing == 0 and FloorMarksData.MARKS.size() == 7, "%d manquantes" % missing)
 	_check("aucune marque sur le tapis, la poire ni la capsule ; aucune devant l'âme", clash.is_empty(), ", ".join(clash))
+	# sur le guichet, rien ne déborde (11 déc. : « les pots que le stagiaire pose dépassent vers le bas du bureau ») : ce
+	# qui est posé sur le plateau reste au-dessus de son bord avant, ce qui est accroché à la façade reste dedans
+	var spill: Array[String] = []
+	for name: String in FloorMarksData.MARKS:
+		var e: Dictionary = FloorMarksData.MARKS[name]
+		if String(e["plane"]) != "devant":
+			continue
+		for r: Rect2 in e["rects"]:
+			var on_top := r.position.y < DecorData.CUT   # sur le plateau : le stagiaire monte de derrière le guichet
+			if (on_top and r.end.y > FloorMarksData.DESK_EDGE) or (not on_top and not FloorMarksData.FACADE.encloses(r)):
+				spill.append("%s %s" % [name, r])
+	_check("sur le guichet, rien ne déborde : le plateau garde ses objets au-dessus de son bord, la façade les siens",
+		spill.is_empty(), ", ".join(spill))
 
 	# allumé par défaut ; éteint : rien dans la scène
 	_check("les marques sont allumées par défaut", Background.decor_progress)
