@@ -22,6 +22,10 @@ const DUST_BLUE := Color("#7397c0")    # bleu poussière : la nuit, le regret
 const TEAL := Color("#6a9c9a")         # sarcelle : métal peint, tapis roulant
 const ACCENT := Color("#7f7698")       # lilas soutenu : sélection, focus, boutons actifs
 const STAMP := Color("#c47062")        # brique : tampons et alertes, avec parcimonie
+## Rouge d'encre de tampon (11 déc. 2026, « les tampons et le cercle au stylo, en rouge ») : TOUS les tampons du jeu et
+## le cercle au stylo de la colonne. Un rouge brique profond de la famille de STAMP, assez foncé pour se lire en
+## 14 px sur la crème, la nuit comprise (dev/a11y_test). Pour un texte, passer par Access.stamp_col (contraste élevé).
+const STAMP_INK := Color("#8e3329")
 const SLATE := Color("#4b4862")        # ardoise : l'aplat le plus sombre (le « noir » du chat)
 const SHADOW := Color("#4b3f58")       # ombre violette : toute ombre est la couleur de la forme mêlée à cette teinte
 const CLEAR := Color(0, 0, 0, 0)
@@ -81,6 +85,8 @@ const PAPER_VEIL := 0.04       # opacité maximale du voile de papier plein écr
 static var stats_on: bool = false
 static var stat_total := PackedInt32Array([0, 0, 0, 0, 0])
 static var stat_nodes: Dictionary = {}   # instance_id -> PackedInt32Array (mêmes types)
+## Tampons dessinés pendant que `stats_on` est vrai (tests) : [instance_id du nœud, mot, couleur], dans l'ordre.
+static var stamp_log: Array = []
 
 static var _grain: ImageTexture
 static var _paper: ImageTexture
@@ -194,6 +200,7 @@ static func bake_detail() -> int:
 static func stats_reset() -> void:
 	stat_total = PackedInt32Array([0, 0, 0, 0, 0])
 	stat_nodes.clear()
+	stamp_log.clear()
 
 
 static func _cnt(ci: CanvasItem, kind: int, n: int = 1) -> void:
@@ -483,16 +490,19 @@ static func text_fit(ci: CanvasItem, s: String, cx: float, base: float, font_siz
 	ci.draw_string(f, Vector2(cx - w * 0.5, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, col)
 
 
-## Tampon : cadre aux coins ronds, légèrement incliné, et texte machine à écrire, à l'encre de la couleur donnée (brique
-## par défaut). Trait propre, sans aplat : le papier se voit au travers. `alpha` : pour l'effacer en fondu.
-static func stamp(ci: CanvasItem, s: String, center: Vector2, font_size: int, col: Color = STAMP, angle: float = -0.05, zoom: float = 1.0, alpha: float = 1.0) -> void:
+## Tampon : cadre aux coins ronds, légèrement incliné, et texte machine à écrire, à l'encre de la couleur donnée (le rouge
+## des tampons par défaut ; dans le jeu : Access.stamp_col). Trait propre, sans aplat : le papier se voit au travers ; le
+## texte à l'encre pleine (il se lit en 12 à 14 px, la nuit comprise). `alpha` : pour l'effacer en fondu.
+static func stamp(ci: CanvasItem, s: String, center: Vector2, font_size: int, col: Color = STAMP_INK, angle: float = -0.05, zoom: float = 1.0, alpha: float = 1.0) -> void:
+	if stats_on:
+		stamp_log.append([ci.get_instance_id(), s, col])
 	var w := Ui.title.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 18.0
 	var h := font_size + 12.0
 	ci.draw_set_transform(center, angle, Vector2(zoom, zoom))
 	rrect(ci, Rect2(-w * 0.5, -h * 0.5, w, h), 4.0, CLEAR, Color(col, 0.85 * alpha), 2.4, 61.0)
 	if stats_on:
 		_cnt(ci, 3)
-	ci.draw_string(Ui.title, Vector2(-w * 0.5, font_size * 0.36), s, HORIZONTAL_ALIGNMENT_CENTER, w, font_size, Color(col, 0.9 * alpha))
+	ci.draw_string(Ui.title, Vector2(-w * 0.5, font_size * 0.36), s, HORIZONTAL_ALIGNMENT_CENTER, w, font_size, Color(col, alpha))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

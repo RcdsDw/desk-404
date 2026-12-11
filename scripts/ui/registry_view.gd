@@ -271,8 +271,7 @@ func _draw_words(y: float) -> float:
 	var total := ThanksData.count()
 	Sketch.text(self, words_head(), Vector2(0.0, y + 26.0), 19, Access.soft_col)
 	if Game.thanks_complete():
-		var red: Color = Access.alert_col if Access.high_contrast else Sketch.STAMP
-		Sketch.stamp(self, WORDS_STAMP, Vector2(size.x - 124.0, y + 21.0), 18, red, -0.06)
+		Sketch.stamp(self, WORDS_STAMP, Vector2(size.x - 124.0, y + 21.0), 18, Access.stamp_col, -0.06)
 	elif not have.is_empty():
 		draw_string(Ui.hand, Vector2(size.x - 214.0, y + 28.0), "%d sur %d" % [have.size(), total], HORIZONTAL_ALIGNMENT_RIGHT, 200.0, 24, Access.soft_col)
 	for i in total:

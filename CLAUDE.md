@@ -58,8 +58,9 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   Tests des prototypes du 10 déc. 2026 : `etages_marques_test`, `entree_test` (la porte des âmes depuis le 11 déc.), puis
   `stagiaires_test` et `recus_test`, rangés dans `dev/`.
   Tests du 11 déc. 2026 : `directeur_test` (commandes du Directeur, chemise du prochain dossier ; bot `directeur_bot`),
-  `reparation_main_test` (prime de la réparation à la main, badge, objet brisé sur le bureau), `papier_test` (les trois
-  variantes de la colonne), `tapis_rythme_test` (10 min de jeu à vitesse max en ≈ 80 s : aucun à-coup de plus de 22 px/s
+  `reparation_main_test` (prime de la réparation à la main, badge, objet brisé sur le bureau), `papier_test` (la colonne
+  registre agrafé et ses deux voisines éteintes : aucun tampon d'état, CLASSÉ, le cercle qui se trace ; tous les tampons du
+  jeu au rouge des tampons), `tapis_rythme_test` (10 min de jeu à vitesse max en ≈ 80 s : aucun à-coup de plus de 22 px/s
   d'une image à l'autre) ; `capsule_test` réécrit, `economie_test` (paliers, banc), `pince_test` §8 bis (image très longue) et
   §11 (étiqueteuse).
   La suite complète compte 49 scènes, à lancer une par une sur une copie privée.
@@ -91,9 +92,11 @@ gouache : sources Python dans `dev/styles/v3_src/` (règles et palette : `dev/st
 l'import. Après un export : `--import`, sinon les nouvelles images sont invisibles. L'interface est dessinée par code avec la palette
 V3 de `sketch.gd` : trait propre, ombre violette douce. Ton des textes : humour et une touche de chaleur, jamais triste (§7).
 - Palette (constantes de `sketch.gd`) : INK, INK_SOFT, PAPER, PAPER_DARK, CREAM, WOOD*, GOLD, STONE, SAGE, DUST_BLUE, ACCENT, STAMP.
-  Couleurs à peine pastel, **aucune couleur vive en dur**. ACCENT (violet) = sélection, boutons actifs, tampons, focus.
-  STAMP (rouge passé) = alertes et tampon uniquement, avec parcimonie. Auras d'émotion : `ItemsData.EMOTIONS`. Texte : couleurs
-  `Access.ink_col / soft_col / alert_col / accent_col` (contraste élevé compris).
+  Couleurs à peine pastel, **aucune couleur vive en dur**. ACCENT (violet) = sélection, boutons actifs, focus.
+  STAMP (rouge passé) = alertes, avec parcimonie. **STAMP_INK** (#8e3329, « le rouge des tampons », en texte
+  `Access.stamp_col`) = TOUS les tampons du jeu, le cercle au stylo de la colonne et les bonus écrits en rouge (11 déc. 2026).
+  Auras d'émotion : `ItemsData.EMOTIONS`. Texte : couleurs `Access.ink_col / soft_col / alert_col / accent_col / stamp_col`
+  (contraste élevé compris).
 - Polices : Special Elite (titres, tampons, étiquettes ; s'écrivent avec `Typewriter`), Patrick Hand (texte, nombres), Caveat
   (annotations). Texte via `Sketch.text/title/stamp`, jamais `ThemeDB.fallback_font`. Texte qui doit tenir dans un cadre :
   `Sketch.fit_size` / `Sketch.text_fit` (centre et réduit si trop large). Espaces insécables à l'affichage via `Typewriter.nbsp`
@@ -281,7 +284,9 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   clic relit la note. Onze sortes (sans erreur, émotion, Rythme ×3, Affinité, cours > ×1, de nuit, papillon, capsules,
   réparations, formulaires, fiche). Ne comptent que les actions à la main (âmes hors pince, réparations avec au moins un
   fragment posé à la main, mini-jeux par `Game.minigame_played`, capsules). Arrivée : avec les Tubes, la première après 10
-  âmes, puis 45 âmes après chaque commande honorée. Sauvegarde : clé `"orders"` {active, done, souls_left, recent}.
+  âmes, puis 45 âmes après chaque commande honorée. Remplie, la fiche est tamponnée « NICKEL » (`DirectorOrder.stamp_word` ;
+  plus « HONORÉE », refusé le 11 déc. ; autres propositions : `STAMP_WORDS`). Sauvegarde : clé `"orders"` {active, done,
+  souls_left, recent}.
   `Narrator.post_note(from, text)` ; infos de service : `"perso"` ; en mode Directeur, la note est signée « Vous ».
 - **Paliers des étages** (§5) : la ligne d'étage annonce le prochain (« ×1,3 au niv. 20 », `FloorTier`) et un coup de tampon
   « PALIER ×1,3 » l'accueille. Garder `class_name FloorTier` (la colonne papier le retrouve par son nom).
@@ -291,12 +296,15 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   (même durée qu'avant, 0,9 × délai) ; l'âme servie s'élève vers la gauche (`DOOR_AWAY`). Mouvements réduits : posée à sa place,
   elle paraît en fondu, la porte ne bouge pas. Le fantôme rappelé du banc revient du côté, porte fermée (`bench.called`).
   Dans un test qui met une âme en attente juste après `_spawn()` : `counter._tween.custom_step(60.0)` après `state = WAITING`.
-- **Colonne de droite « papier et tampons »** : trois variantes codées, **éteintes** en attendant le choix de l'utilisateur
-  (`A-DECIDER.txt`) : `Ui.papier` = "" (la colonne d'aujourd'hui), "a" (registre agrafé), "b" (fiches bristol dans une chemise
-  kraft), "c" (formulaire à cases) ; `DESK404_PAPIER=a|b|c` l'impose au lancement ; `Ui.tiroirs` passe avant. Communs : bouton
-  d'achat ocre, états dits par des tampons, onglets en bas (« Guichet » en premier), la colonne bleuit la nuit (`NIGHT_SHARE`
-  0,75). Fichiers : `papier.gd` (couleurs, `WORDS`, `tint()`, encres, `NAV_ROWS`), `papier_rows.gd`, `papier_fx.gd`,
-  `papier_column.gd`. Sur un aplat plus soutenu que la crème, écrire avec `Papier.ink()` / `btn_ink()`.
+- **Colonne de droite « papier et tampons »** : le **registre agrafé** est la colonne du jeu (`Ui.papier` = "a", choisi le
+  11 déc. 2026) ; "b" (fiches bristol) et "c" (formulaire à cases) restent codées, éteintes ; "" = la colonne d'avant.
+  `DESK404_PAPIER=a|b|c|0` l'impose au lancement ; `Ui.tiroirs` passe avant. Bouton d'achat ocre (trop cher : papier terne,
+  encre délavée), onglets en bas (« Guichet » en premier), l'onglet ouvert et le lot choisi entourés au stylo rouge, d'un
+  cercle qui se trace à chaque changement (`Papier.pen_k_for`, `lot_k_for` ; d'un coup en mouvements réduits), la colonne
+  bleuit la nuit (`NIGHT_SHARE` 0,75). **Aucun tampon d'état** : un seul tampon aux Améliorations, CLASSÉ, au maximum ; à
+  l'Immeuble, seul le coup de tampon du palier (FloorTier). Fichiers : `papier.gd` (couleurs, `WORDS`, `tint()`, encres,
+  `NAV_ROWS`, stylo), `papier_rows.gd`, `papier_fx.gd`, `papier_column.gd`. Sur un aplat plus soutenu que la crème, écrire
+  avec `Papier.ink()` / `btn_ink()`.
 - **Menu pause réordonné** : « Reprendre » en tête, plus grand ; Sauvegarder, Réglages, Statistiques groupés ; sous un
   pointillé, « Menu principal » et « Quitter le jeu » côte à côte (`pause_menu.gd` : MAIN_*, GROUP_*, SEP_Y, EXIT_*,
   `ARMED_NOTE` ; `menu_test` vérifie la hiérarchie).

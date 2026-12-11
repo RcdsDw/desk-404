@@ -560,7 +560,7 @@ func _make_atelier_badge(b: Button) -> void:
 		badge.draw_set_transform(c, -0.03, Vector2.ONE)
 		Sketch.rrect(badge, Rect2(-w * 0.5, -12.0, w, 24.0), 4.0, Access.paper(Sketch.CREAM), Sketch.CLEAR, 0.0, 60.0, false)
 		badge.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		Sketch.stamp(badge, txt, c, 12, Access.alert_col, -0.03))
+		Sketch.stamp(badge, txt, c, 12, Access.stamp_col, -0.03))
 	b.add_child(badge)
 	_atelier_badge = badge
 	# un battement toutes les 4 s (décision du 11 déc. 2026), le premier dès qu'il paraît ; aucun en mouvements réduits,

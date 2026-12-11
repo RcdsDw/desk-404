@@ -196,7 +196,7 @@ func _draw() -> void:
 	Sketch.rrect(self, Rect2(TARGET_X - 14.0, base_y - 96.0, 28.0, 64.0), 8.0, Sketch.WOOD, ink, Access.line_w(2.2), 310.0)
 	Sketch.circle(self, Vector2(TARGET_X, base_y - 104.0), 22.0, Sketch.WOOD_DARK, ink, Access.line_w(2.2), 311.0)
 	Sketch.rrect(self, Rect2(TARGET_X - 58.0, base_y - 34.0, 116.0, 26.0), 6.0, Sketch.SLATE, ink, Access.line_w(2.2), 312.0)
-	draw_rect(Rect2(TARGET_X - 52.0, base_y - 10.0, 104.0, 5.0), Color(Sketch.STAMP, 0.85))
+	draw_rect(Rect2(TARGET_X - 52.0, base_y - 10.0, 104.0, 5.0), Color(Access.stamp_col, 0.85))
 	if has_focus() and _kb and playing:
 		Ui.focus_ring(self, Rect2(TARGET_X - 66.0, base_y - 130.0, 132.0, 128.0), 12.0)
 	if finished:
@@ -217,7 +217,7 @@ func _paint_form(c: Vector2, f: Dictionary, i: int) -> void:
 	if float(f["q"]) >= 0.0:
 		var off := float(f["off"])
 		var angle := -0.06 - off * 0.004
-		Sketch.stamp(self, "Vu", Vector2(c.x - off, c.y + 18.0), 22, Sketch.STAMP, angle)
+		Sketch.stamp(self, "Vu", Vector2(c.x - off, c.y + 18.0), 22, Access.stamp_col, angle)
 
 
 ## Montant d'une récompense de mini-jeu, avec les icônes de monnaie : l'Éther, et la Pâte si elle n'est pas nulle.
@@ -233,7 +233,7 @@ func _paint_result() -> void:
 	var box := RESULT
 	Sketch.rrect(self, box, 10.0, Access.paper(Sketch.CREAM), Sketch.INK, Access.line_w(2.4), 360.0)
 	CurrencyIcons.text_fit(self, reward_text(reward), box.position.x + 150.0, box.position.y + 44.0, 30, 260.0, Access.ink_col)
-	Sketch.stamp(self, _grade(), Vector2(box.end.x - 92.0, box.position.y + 34.0), 20, Sketch.STAMP, -0.12)
+	Sketch.stamp(self, _grade(), Vector2(box.end.x - 92.0, box.position.y + 34.0), 20, Access.stamp_col, -0.12)
 	draw_multiline_string(Ui.body, Vector2(box.position.x + 18.0, box.position.y + 76.0), outcome_line(), HORIZONTAL_ALIGNMENT_CENTER, box.size.x - 36.0, 18, 2, Access.soft_col)
 
 

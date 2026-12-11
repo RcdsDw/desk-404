@@ -366,10 +366,11 @@ func _ui_checks() -> void:
 	print("contrôles UI: ", "tous OK" if bad == 0 else "%d problème(s)" % bad)
 
 
-## Colonne « papier » : pour chaque variante, les textes du bouton d'achat (pires nombres, sans réduction), les tampons
-## (trop cher, achat, maximum, palier, états d'un étage) dans leur place, la place de l'annotation du prochain palier
-## laissée libre, la production devant le bouton, les onglets du bas (libellé dans l'onglet, cible ≥ 32 px, dans la
-## colonne, sans chevauchement, « Guichet » en premier) et le lot d'achat.
+## Colonne « papier » : pour chaque variante, les textes du bouton d'achat (pires nombres, sans réduction), les deux
+## tampons de la colonne (CLASSÉ au maximum, le palier franchi) dans leur place, la place de l'annotation du prochain
+## palier laissée libre, la production devant le bouton, les onglets du bas (libellé dans l'onglet, cible ≥ 32 px, dans
+## la colonne, sans chevauchement, « Guichet » en premier) et le lot d'achat. Puis le mot du tampon de la commande du
+## Directeur, et chacune des autres propositions, dans la largeur de la fiche.
 func _papier_checks() -> int:
 	var bad := 0
 	var body := Ui.body
@@ -395,25 +396,10 @@ func _papier_checks() -> int:
 				bad += 1
 				print("DÉBORD papier %s : « %s » réduit dans le bouton d'étage" % [vv, lab])
 		var checks := {
-			"tampon « trop cher »": [Papier.stamp_rect(Papier.word("poor", vv), fb.get_center(), PapierRows.STAMP_FS), fb],
-			"tampon « trop cher » (amélioration)": [Papier.stamp_rect(Papier.word("poor", vv), ub.get_center(), PapierRows.STAMP_FS), ub],
-			"coup de tampon d'achat": [Papier.stamp_rect(Papier.word("paid", vv), FloorRow.BTN.get_center(), PapierFx.FS), FloorRow.BTN.grow(2.0)],
-			"tampon du maximum": [Papier.stamp_rect(Papier.word("max", vv), UpgradeRow.BTN.get_center(), 20), UpgradeRow.BTN.grow(2.0)],
-			"coup de tampon du palier": [Papier.stamp_rect(Papier.tier_word(1, vv), PapierRows.TIER_BLOW, 20), row],
-			"coup de tampon de plusieurs paliers": [Papier.stamp_rect(Papier.tier_word(88, vv), PapierRows.TIER_BLOW, 20), row],
+			"tampon CLASSÉ (au maximum)": [Papier.stamp_rect(Papier.word("max"), UpgradeRow.BTN.get_center(), PapierRows.MAX_FS), UpgradeRow.BTN.grow(2.0)],
+			"coup de tampon du palier": [Papier.stamp_rect(Papier.tier_word(1), PapierRows.TIER_BLOW, 20), row],
+			"coup de tampon de plusieurs paliers": [Papier.stamp_rect(Papier.tier_word(88), PapierRows.TIER_BLOW, 20), row],
 		}
-		# NOUVEAU d'une amélioration : entre la description (x ≤ 206) et le niveau écrit à droite (pire : 0 / 8), au-dessus du bouton
-		var lvl_left := UpgradeRow.BTN.end.x - body.get_string_size(PapierRows.up_level_text(vv, 0, 8), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x - 2.0
-		checks["NOUVEAU d'une amélioration"] = [Papier.stamp_rect(Papier.word("new", vv), PapierRows.up_new_center(vv), PapierRows.STAMP_FS), Rect2(207.0, 0.0, lvl_left - 207.0, UpgradeRow.BTN.position.y + 1.0)]
-		# tampons d'un étage pas encore ouvert : à droite de l'annotation du palier
-		var after_note := PapierRows.TIER_NOTE.end.x + 4.0
-		if vv == "c":
-			for st: String in ["new", "locked"]:
-				checks["%s (cadre de visa)" % Papier.word(st, vv)] = [Papier.stamp_rect(Papier.word(st, vv), PapierRows.VISA.get_center(), PapierRows.STAMP_FS), PapierRows.VISA.grow(4.0)]
-			checks["cadre de visa"] = [PapierRows.VISA, Rect2(after_note, 0.0, row.end.x - after_note, 40.0)]
-		else:
-			checks["NOUVEAU d'un étage"] = [Papier.stamp_rect(Papier.word("new", vv), PapierRows.NEW_AT, 15), Rect2(after_note, 0.0, row.end.x - after_note, 40.0)]
-			checks["étage verrouillé"] = [Papier.stamp_rect(Papier.word("locked", vv), PapierRows.LOCK_AT, 18), Rect2(200.0, 0.0, 164.0, 56.0)]
 		for k: String in checks:
 			var pair: Array = checks[k]
 			if not (pair[1] as Rect2).encloses(pair[0] as Rect2):
@@ -458,4 +444,15 @@ func _papier_checks() -> int:
 			if ar.end.x > 1206.0 or ar.size.y < 32.0 or lw > ar.size.x - (30.0 if vv == "c" else 8.0):
 				bad += 1
 				print("DÉBORD papier %s : case de lot « %s » %s" % [vv, lots[k], ar])
+	# le tampon d'une commande remplie (15 px), le mot du jeu et les autres propositions : dans la largeur de la fiche
+	var slip := Rect2(0.0, 0.0, DirectorOrder.W, DirectorOrder.H)
+	var at := Vector2(DirectorOrder.W * 0.5, 0.0) + DirectorOrder.STAMP_AT
+	var widths: Array[String] = []
+	for w: String in DirectorOrder.STAMP_WORDS:
+		var r := Papier.stamp_rect(w, at, 15)
+		widths.append("%s %.0f" % [w, r.size.x])
+		if not slip.encloses(r):
+			bad += 1
+			print("DÉBORD commande : le tampon « %s » %s sort de la fiche %s" % [w, r, slip])
+	print("tampons de la commande (largeur en px, fiche de %.0f) : %s" % [DirectorOrder.W, ", ".join(widths)])
 	return bad

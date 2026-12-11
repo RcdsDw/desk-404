@@ -338,12 +338,12 @@ func _draw_wall(ci: CanvasItem) -> void:
 		for i in shown:
 			stamped.append_array(_stamp_pts[i])
 			dots.append_array(_dot_pts[i])
-		ci.draw_multiline(stamped, Color(Sketch.STAMP, 0.9), 2.2)
-		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array(), dots, PackedColorArray([Color(Sketch.STAMP, 0.9)]))
+		ci.draw_multiline(stamped, Color(Access.stamp_col, 0.9), 2.2)
+		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array(), dots, PackedColorArray([Color(Access.stamp_col, 0.9)]))
 	if _full_t > 0.0:
 		var k := clampf((CARD_SHOW - _full_t) / STAMP_IN, 0.0, 1.0)
 		var zoom := 1.0 if Access.reduced_motion else lerpf(1.35, 1.0, ease(k, 0.4))
-		Sketch.stamp(ci, "Validé", CARD.get_center() + Vector2(0.0, 6.0), 15, Sketch.STAMP, -1.2, zoom)
+		Sketch.stamp(ci, "Validé", CARD.get_center() + Vector2(0.0, 6.0), 15, Access.stamp_col, -1.2, zoom)
 
 
 ## La pièce : la pile, le tampon qui tombe et les reçus qui filent vers la carte.
@@ -371,7 +371,7 @@ func _draw_room(ci: CanvasItem) -> void:
 		ci.draw_circle(Vector2(x, by - 23.0), 5.6, Color(Sketch.WOOD_DARK, al))
 		ci.draw_arc(Vector2(x, by - 23.0), 5.6, 0.0, TAU, 14, Color(ink, al), 1.6)
 		Sketch.rrect(ci, Rect2(x - 12.5, by - 7.0, 25.0, 7.0), 2.5, Color(Sketch.SLATE, al), Color(ink, al), 1.6, 651.0, false)
-		ci.draw_rect(Rect2(x - 10.5, by, 21.0, 2.0), Color(Sketch.STAMP, 0.85 * al))
+		ci.draw_rect(Rect2(x - 10.5, by, 21.0, 2.0), Color(Access.stamp_col, 0.85 * al))
 	# reçus en vol vers leur case de la carte
 	for f: Dictionary in _fly:
 		var t := ease(float(f["t"]), 0.45)
@@ -380,4 +380,4 @@ func _draw_room(ci: CanvasItem) -> void:
 		var p := a.lerp(b, t) + Vector2(0.0, -46.0 * sin(t * PI))
 		var s := SHEET.lerp(Vector2(16.0, 11.0), t)
 		Sketch.rrect(ci, Rect2(p - s * 0.5, s), 3.0, paper, Color(ink, 0.8), 1.6, 640.0, false)
-		ci.draw_circle(p, lerpf(6.0, 2.6, t), Color(Sketch.STAMP, 0.9))
+		ci.draw_circle(p, lerpf(6.0, 2.6, t), Color(Access.stamp_col, 0.9))

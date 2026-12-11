@@ -155,9 +155,9 @@ func contrast() -> void:
 	# --- libellés du guichet (plus de consigne ni d'étiquette « Avancer » : retirées à la demande de l'utilisateur)
 	pair("avant", "Tampon Rythme (ACCENT 90 % sur bois)", Color(Sketch.ACCENT, 0.9), shaded(Sketch.WOOD, 0.4), 20, false, "counter.gd")
 	pair("avant", "Tampon Affinité (STAMP 90 % sur bois)", Color(Sketch.STAMP, 0.9), shaded(Sketch.WOOD, 0.4), 20, false, "counter.gd")
-	pair("après", "Tampon Rythme (accent_col, liseré crème)", Color(Access.accent_col, 0.9), cream_plain, 20)
-	pair("après", "Tampon Affinité (alert_col, liseré crème)", Color(Access.alert_col, 0.9), cream_plain, 20)
-	pair("après", "Tampon Restauré (18 px accent_col)", Color(Access.accent_col, 0.9), cream_plain, 18)
+	# les tampons du bureau, au rouge des tampons (Access.stamp_col, texte à l'encre pleine), sur leur liseré crème
+	for k: String in ["Rythme", "Affinité", "Restauré"]:
+		pair("après", "Tampon %s (%d px, rouge des tampons, liseré crème)" % [k, Counter.STATUS_FS], Access.stamp_col, cream_plain, Counter.STATUS_FS)
 	pair("avant", "Bourse (15 px INK_SOFT sur bois)", Sketch.INK_SOFT, shaded(Sketch.WOOD, 0.4), 15, false, "counter.gd")
 	pair("après", "Bourse + initiales (INK sur plaquette)", ink, cream_plain, 15)
 	pair("après", "Bulle de l'âme (18 px INK sur crème)", ink, cream_card, 18)
@@ -171,7 +171,7 @@ func contrast() -> void:
 	pair("après", "Fiche : âge/métier et objet SOFT", SOFT, cream_card, 16)
 	pair("après", "Fiche : nom et décès INK", ink, cream_card, 16)
 	pair("après", "Fiche : remarque ACCENT -40 % (20 px)", Sketch.ACCENT.darkened(0.4), cream_card, 20)
-	pair("après", "Tampon CLASSÉ 18 px STAMP -55 % 90 %", Color(Sketch.STAMP.darkened(0.55), 0.9), cream_card, 18)
+	pair("après", "Tampon CLASSÉ %d px, rouge des tampons" % SoulCard.STAMP_FS, Access.stamp_col, cream_card, SoulCard.STAMP_FS)
 	# --- mot de service
 	pair("avant", "Mot de service : expéditeur 13 px ACCENT", Sketch.ACCENT, cream_card, 13, false, "memo_slip.gd")
 	pair("après", "Mot de service : expéditeur 14 px ACCENT -40 %", Sketch.ACCENT.darkened(0.4), cream_plain, 14)
@@ -248,7 +248,18 @@ func contrast() -> void:
 	pair("après", "Compétences : rangée verrouillée SOFT sur PAPER_DARK", soft, shaded(Sketch.PAPER_DARK, 0.6, false), 15)
 	pair("après", "Registre : onglet inactif SOFT sur PAPER_DARK", soft, shaded(Sketch.PAPER_DARK, 0.6, false), 15)
 	pair("après", "Registre : « Dossier prioritaire » 14 px ACCENT -40 %", Sketch.ACCENT.darkened(0.4), flat(Sketch.CREAM), 14)
-	pair("après", "Dossiers : tampon RESTAURÉ 14 px ALERT", Color(alert, 0.9), cream_plain, 14)
+	pair("après", "Dossiers : tampon RESTAURÉ 14 px, rouge des tampons", Access.stamp_col, cream_plain, 14)
+	# les autres tampons du jeu, au même rouge : « À RÉPARER » (12 px, sur son papier crème), « Trouvée » (Archives,
+	# sur fiche blanche), « Vu » et la note des formulaires (crème), SCELLÉ et COMPLET (Compétences, sur PAPER),
+	# la commande remplie (sur sa fiche crème, de jour et sous la teinte de la nuit pleine, que le tampon prend avec le
+	# papier)
+	pair("après", "Onglet Atelier : « À RÉPARER » 12 px, rouge des tampons", Access.stamp_col, flat(Access.paper(Sketch.CREAM)), 12)
+	pair("après", "Archives : « Trouvée » 15 px, rouge des tampons", Access.stamp_col, flat(Sketch.WHITE), 15)
+	pair("après", "Compétences : « COMPLET » 14 px, rouge des tampons", Access.stamp_col, flat(Sketch.PAPER), 14)
+	var night_room: Color = (DecorData.MOMENTS["nuit"] as Dictionary)["room"]
+	for moment: String in ["jour", "nuit"]:
+		var light := Color(night_room, 1.0) if moment == "nuit" else Color.WHITE
+		pair("après", "Commande remplie : « %s » 15 px (%s)" % [DirectorOrder.stamp_word, moment], Access.stamp_col * light, flat(Access.paper(Sketch.CREAM) * light), 15)
 	# dossiers scellés : numéro tapé et note au crayon sur les pixels mêmes des trois chemises kraft, normal et contraste élevé
 	for hc: bool in [false, true]:
 		Access.high_contrast = hc
@@ -287,12 +298,13 @@ func contrast() -> void:
 	print("Couples d'origine : %d, insuffisants : %d | couples corrigés ÉCHEC : %d | PHASE 2 insuffisants : %d" % [before_total, before_fails, fails, phase2])
 
 
-## Colonne « papier et tampons » (Ui.papier, trois variantes à choisir ; mesurée allumée ou non) : chaque texte de la
-## colonne sur le papier où il est écrit, de jour et sous la teinte de nuit pleine (Papier.tint(1) : la `modulate` de la
-## colonne multiplie le texte et son fond ; le voile d'écran, lui, passe par-dessus sans teinte, comme partout).
+## Colonne « papier et tampons » (Ui.papier : "a", le registre agrafé, est la colonne du jeu ; "b" et "c" restent
+## mesurées) : chaque texte de la colonne sur le papier où il est écrit, de jour et sous la teinte de nuit pleine
+## (Papier.tint(1) : la `modulate` de la colonne multiplie le texte et son fond ; le voile d'écran, lui, passe par-dessus
+## sans teinte, comme partout). Les tampons et le cercle au stylo sont au rouge des tampons (Access.stamp_col).
 func papier_contrast() -> void:
 	var moments := {"jour": Papier.tint(0.0), "nuit": Papier.tint(1.0)}
-	var stamp := Color(Papier.stamp_ink(), 0.9)
+	var stamp := Access.stamp_col   # texte des tampons à l'encre pleine (Sketch.stamp)
 	for vv: String in ["a", "b", "c"]:
 		for moment: String in moments:
 			var t: Color = moments[moment]
@@ -305,22 +317,22 @@ func papier_contrast() -> void:
 			pair("après", p + "nom court, niveau, effet (SOFT)", _tint(Access.soft_col, t), sheet, 14)
 			pair("après", p + "« Acheter » 15 px sur l'ocre (et survol)", _tint(Papier.btn_ink(), t), ochre, 15)
 			pair("après", p + "prix abordable sur l'ocre, bas du bouton", _tint(Papier.btn_ink(), t), ochre_low, 17)
-			pair("après", p + "prix trop cher (ALERT sur papier terne)", _tint(Access.alert_col, t), dull, 17)
-			pair("après", p + "tampon « %s » (sur papier terne)" % Papier.word("poor", vv), _tint(Color(Papier.poor_ink(), 0.9), t), dull, PapierRows.STAMP_FS)
-			pair("après", p + "tampons d'état (NOUVEAU, palier, maximum, verrouillé)", _tint(stamp, t), sheet, PapierRows.STAMP_FS)
-			pair("après", p + "coup de tampon « %s » sur le bouton" % Papier.word("paid", vv), _tint(stamp, t), ochre + dull, PapierFx.FS)
+			# trop cher : « Acheter » (15 px aux améliorations) et le prix, à l'encre délavée sur le papier terne
+			pair("après", p + "trop cher : « Acheter » et prix (encre délavée sur papier terne)", _tint(PapierRows.btn_text_ink(false), t), dull, 15)
+			pair("après", p + "tampon CLASSÉ (amélioration au maximum)", _tint(stamp, t), sheet, PapierRows.MAX_FS)
 			pair("après", p + "titre de famille d'améliorations", _tint(Access.accent_col if vv == "a" else Access.ink_col, t), sheet, 15)
-			# l'annotation du prochain palier (FloorTier sur main : accent_col, à la main, 13 à 18 px) et son coup de tampon ;
-			# la colonne les fonce jusqu'à l'encre des tampons (Papier.tier_note_mod, en self_modulate)
-			var mod := Papier.tier_note_mod()
-			pair("après", p + "annotation du prochain palier", _tint(_tint(Access.accent_col, mod), t), sheet, 13)
-			pair("après", p + "coup de tampon du palier (90 %, sur le nom)", _tint(_tint(Color(Access.accent_col, 0.9), mod), t), sheet, 19)
+			# l'annotation du prochain palier (FloorTier sur main : accent_col, à la main, 13 à 18 px) et son coup de tampon,
+			# au rouge des tampons
+			pair("après", p + "annotation du prochain palier", _tint(Access.accent_col, t), sheet, 13)
+			pair("après", p + "coup de tampon du palier (sur le nom)", _tint(stamp, t), sheet, FloorTier.STAMP_FS)
+			# le cercle au stylo autour de l'onglet ouvert et du lot choisi : un trait, pas un texte (3:1 contre le papier)
+			if vv == "a":
+				pair("après", p + "cercle au stylo (trait, 3:1)", _tint(stamp, t), sheet, 24)
 			# l'explication de l'onglet Améliorations est écrite sur la chemise kraft (b), sur la feuille sinon
 			pair("après", p + "explication des améliorations (Papier.ink)", _tint(Papier.ink(), t), _tinted(flat(Access.paper(Papier.KRAFT)), t) if vv == "b" else sheet, 16)
 			if vv == "b":   # l'étage verrouillé est une fiche grise
 				var grey := _tinted(flat(Access.paper(Sketch.PAPER)), t)
 				pair("après", p + "étage verrouillé (SOFT sur fiche grise)", _tint(Access.soft_col, t), grey, 17)
-				pair("après", p + "tampon « %s » sur fiche grise" % Papier.word("locked", vv), _tint(stamp, t), grey, 18)
 			# onglets du haut et du bas, lot d'achat : chaque aplat, ouvert ou non, survolé ou non
 			var top_bgs: Array = []
 			var nav_bgs: Array = []

@@ -1,33 +1,34 @@
 class_name Papier
 extends RefCounted
-## Direction « papier et tampons » de la colonne de droite (11 déc. 2026 ; trois variantes, à choisir sur captures).
-## `Ui.papier` : "a" registre agrafé, "b" fiches bristol dans une chemise kraft, "c" formulaire à cases ; "" (défaut) :
-## la colonne d'aujourd'hui, rien ne change. Ce fichier : couleurs, mots des tampons, teinte de nuit, onglets du haut et
-## du bas, lot d'achat, fond de la colonne, titres de famille des améliorations. Les rangées : PapierRows ; le montage
-## de la colonne et sa nuit : PapierColumn ; les coups de tampon : PapierFx.
+## Direction « papier et tampons » de la colonne de droite. `Ui.papier` : "a" registre agrafé, la colonne du jeu
+## (retenue le 11 déc. 2026) ; "b" fiches bristol dans une chemise kraft et "c" formulaire à cases, les deux autres
+## propositions, gardées éteintes ; "" : la colonne d'avant. Ce fichier : couleurs, mots des tampons, teinte de nuit,
+## onglets du haut et du bas, lot d'achat, cercle au stylo, fond de la colonne, titres de famille des améliorations. Les
+## rangées : PapierRows ; le montage de la colonne et sa nuit : PapierColumn ; les coups de tampon : PapierFx.
 ##
-## Langage commun aux trois variantes :
+## Langage de la colonne (décisions du 11 déc. 2026) :
 ##  - papier crème grainé, encre brune, ombre violette ; le bouton d'achat est ocre quand on peut payer, papier terne
-##    sinon (le prix y est écrit en brique sombre, comme aujourd'hui) ;
-##  - les états sont des tampons à l'encre violette (l'encre des tampons de l'administration ; ACCENT assombri) :
-##    nouveau, acheté (coup de tampon à l'achat), palier atteint (coup de tampon au franchissement : celui de FloorTier
-##    sur main), au maximum, verrouillé. « Trop cher » est un petit tampon brun à la place de « Acheter » : ni alerte ni
-##    brique, ce n'est pas une faute ;
+##    sinon (son libellé et son prix s'y écrivent à l'encre délavée : ce n'est pas une faute) ;
+##  - aucun tampon d'état (nouveau, payé, verrouillé, trop cher) : un seul tampon aux Améliorations, CLASSÉ, sur celle qui
+##    est au maximum ; à l'Immeuble, le seul coup de tampon est celui du palier franchi (FloorTier, sur main) ;
+##  - tous les tampons du jeu et le cercle au stylo sont au rouge des tampons (Sketch.STAMP_INK, Access.stamp_col) ;
 ##  - en bas, les onglets des écrans, « Guichet » en premier (il referme l'écran ouvert) ; l'onglet de l'écran ouvert est
-##    marqué, une pastille brique signale ce qui attend (Atelier, Registre, Coffre) ;
+##    entouré au stylo, et le cercle se trace à chaque changement (`pen_k_for`) ; une pastille brique signale ce qui
+##    attend (Atelier, Registre, Coffre) ;
 ##  - la nuit, toute la colonne bleuit avec la pièce (teinte multipliée, comme le décor : voir `tint`).
 
 const X0 := 885.0                       # bord gauche de la colonne (le trait de séparation du décor est à x 884)
 const SHEET_TOP := 46.0                 # haut de la feuille (a) et de la chemise (b) : les onglets du haut s'y fondent
 const SHEET := Rect2(888.0, 46.0, 378.0, 550.0)   # la feuille du registre (a), la chemise kraft (b)
 const OCHRE := Color("#e5c384")         # GOLD éclairci de 30 % vers CREAM : le bouton d'achat abordable
-const DULL := Color("#e6dece")          # PAPER_DARK éclairci de 30 % vers CREAM : le bouton quand c'est trop cher
+## Le bouton quand c'est trop cher : PAPER_DARK éclairci de 65 % vers CREAM, un papier à peine terne où l'encre délavée
+## (Access.soft_col) garde 4,5:1 sous la teinte de nuit de la colonne (dev/a11y_test).
+const DULL := Color("#eee7d8")
 const KRAFT := Color("#ddcebb")         # la chemise kraft (b)
 const KRAFT_DARK := Color("#d6c6b0")    # onglet fermé de la chemise (b)
 ## Part de la teinte de nuit de la pièce que prend la colonne : assez pour qu'elle bleuisse avec le décor, pas plus
 ## (les contrastes de nuit sont mesurés par dev/a11y_test, teinte pleine).
 const NIGHT_SHARE := 0.75
-const STAMP_DARKEN := 0.25              # l'encre des tampons : Access.accent_col assombri d'un quart
 ## Onglets du bas : deux rangées, « Guichet » en premier. Largeurs calculées sur les libellés (voir `nav_rects`).
 const NAV_ROWS := [["Guichet", "Atelier", "Compétences", "Dossiers"], ["Registre", "Direction", "Coffre", "Cycles"]]
 const NAV_Y := [604.0, 656.0]
@@ -35,12 +36,11 @@ const NAV_H := 40.0
 const NAV_X := Vector2(900.0, 1272.0)
 const NAV_GAP := 6.0
 const GUICHET_TIP := "Retour au guichet : les âmes t'attendent."
-## Mots des tampons, par variante. Tous en capitales, comme de vrais tampons.
-const WORDS := {
-	"a": {"new": "NOUVEAU", "paid": "PAYÉ", "max": "SOLDÉ", "locked": "NON OUVERT", "poor": "SANS FONDS", "tier": "PALIER"},
-	"b": {"new": "NOUVEAU", "paid": "ACCORDÉ", "max": "COMPLET", "locked": "EN ATTENTE", "poor": "PAS ENCORE", "tier": "PALIER"},
-	"c": {"new": "NOUVEAU", "paid": "VISÉ", "max": "CLASSÉ", "locked": "FERMÉ", "poor": "INCOMPLET", "tier": "PALIER"},
-}
+## Les deux seuls mots de tampon de la colonne, en capitales comme de vrais tampons : CLASSÉ sur une amélioration au
+## maximum, et celui du palier franchi par un étage (« PALIER ×1,3 », voir `tier_word`).
+const WORDS := {"max": "CLASSÉ", "tier": "PALIER"}
+## Le lot d'achat, case par case (Game.buy_amount ; 0 : « Max »).
+const LOTS := [1, 10, 100, 0]
 ## (b) les onglets du bas sont des intercalaires de couleur, à peine teintés (mêlés à 66 % de crème)
 const B_TABS := {
 	"Guichet": Sketch.CREAM, "Atelier": Sketch.SAGE, "Compétences": Sketch.DUST_BLUE, "Dossiers": Sketch.GOLD,
@@ -58,9 +58,8 @@ static func v() -> String:
 	return Ui.papier if Ui.papier != "" else "a"
 
 
-static func word(key: String, variant: String = "") -> String:
-	var w: Dictionary = WORDS.get(variant if variant != "" else v(), WORDS["a"])
-	return String(w[key])
+static func word(key: String) -> String:
+	return String(WORDS[key])
 
 
 ## Teinte de la colonne : la nuit de la pièce (DecorData.MOMENTS, « nuit »), à NIGHT_SHARE, selon Background.night_k.
@@ -84,19 +83,6 @@ static func btn_ink() -> Color:
 	return Access.ink_col.darkened(0.4)
 
 
-## Tampons d'état : un violet d'encre à tampon (ACCENT assombri, puis encore un peu : il reste lisible la nuit).
-static func stamp_ink() -> Color:
-	return Access.accent_col.darkened(STAMP_DARKEN)
-
-
-## Ce que la colonne pose en `self_modulate` sur l'annotation du palier d'une ligne (FloorTier, sur main), qui écrit et
-## tamponne en Access.accent_col : son violet devient exactement l'encre des tampons de la colonne (stamp_ink, lisible
-## sous la teinte de nuit ; `darkened` multiplie les trois canaux).
-static func tier_note_mod() -> Color:
-	var k := 1.0 - STAMP_DARKEN
-	return Color(k, k, k, 1.0)
-
-
 ## L'annotation du palier posée sur une ligne d'étage (FloorTier, enfant de FloorRow sur main), ou null. Cherchée par son
 ## nom de classe en texte : la classe n'existe pas encore sur la branche de la colonne.
 static func floor_tier_of(row: Node) -> CanvasItem:
@@ -105,11 +91,6 @@ static func floor_tier_of(row: Node) -> CanvasItem:
 		if s != null and s.get_global_name() == &"FloorTier":
 			return n as CanvasItem
 	return null
-
-
-## Tampon « trop cher » : brun foncé, sans brique (ce n'est pas une alerte).
-static func poor_ink() -> Color:
-	return Access.ink_col.darkened(0.3)
 
 
 ## Fond du bouton d'achat : ocre (abordable, s'éclaircit au survol `hover`) ou papier terne.
@@ -168,10 +149,10 @@ static func stamp_rect(s: String, c: Vector2, fs: int) -> Rect2:
 
 ## Le mot du coup de tampon d'un palier franchi : « PALIER ×1,3 » (le multiplicateur d'un palier, à la française), ou
 ## « 3 PALIERS » quand un achat en franchit plusieurs. Le même que celui de FloorTier sur main.
-static func tier_word(crossed: int, variant: String = "") -> String:
+static func tier_word(crossed: int) -> String:
 	if crossed > 1:
-		return "%d %sS" % [crossed, word("tier", variant)]
-	return "%s ×%s" % [word("tier", variant), mult_text(Game.tier_mult(FloorsData.TIER_SIZE))]
+		return "%d %sS" % [crossed, word("tier")]
+	return "%s ×%s" % [word("tier"), mult_text(Game.tier_mult(FloorsData.TIER_SIZE))]
 
 
 ## « 1,3 » : un multiplicateur à la française (deux décimales au plus, sans zéro inutile).
@@ -179,16 +160,94 @@ static func mult_text(m: float) -> String:
 	return ("%.2f" % m).rstrip("0").rstrip(".").replace(".", ",")
 
 
-## Un trait à la main (a) : ellipse un peu ouverte qui se chevauche, comme un choix entouré au stylo.
-static func circled(rid: RID, c: Vector2, rx: float, ry: float, col: Color, w: float) -> void:
-	var pts := PackedVector2Array()
+## Un trait à la main (a) : ellipse un peu ouverte qui se chevauche, comme un choix entouré au stylo. `k` (0..1) : la part
+## déjà tracée, depuis le début du trait (le cercle qui se dessine).
+static func circled(rid: RID, c: Vector2, rx: float, ry: float, col: Color, w: float, k: float = 1.0) -> void:
+	if k <= 0.0:
+		return
 	var n := 30
-	for i in n + 1:
-		var t := float(i) / n
+	var reach := clampf(k, 0.0, 1.0) * n   # segments tracés, le dernier en partie
+	var pts := PackedVector2Array()
+	for i in int(ceil(reach)) + 1:
+		var t := minf(float(i), reach) / n
 		var a := -2.6 + t * (TAU + 0.5)
 		var r := 1.0 + 0.06 * t
 		pts.append(c + Vector2(cos(a) * rx * r, sin(a) * ry * (1.0 + 0.1 * t) - 1.5 * t))
-	RenderingServer.canvas_item_add_polyline(rid, pts, PackedColorArray([col]), w, true)
+	if pts.size() >= 2:
+		RenderingServer.canvas_item_add_polyline(rid, pts, PackedColorArray([col]), w, true)
+
+
+# --- Le cercle au stylo (a) ------------------------------------------------------------------------------------------
+# Autour de l'onglet du bas ouvert et de la case choisie du lot d'achat. Il se trace comme un trait de stylo à chaque
+# changement (11 déc. 2026) ; mouvements réduits : il paraît d'un coup. Celui de l'ouverture de la partie est déjà tracé.
+# PapierColumn redessine l'onglet ou la case pendant le trait.
+
+## Durée du trait (s).
+static var pen_t: float = 0.4
+## Faux : le cercle du lot d'achat paraît d'un coup (seul celui des onglets se trace).
+static var trace_lot: bool = true
+static var _pen_key: String = ""       # l'onglet du bas entouré ("" : aucun)
+static var _pen_t0: float = -1000.0    # instant où son trait a commencé (s)
+static var _pen_quiet: bool = true     # le prochain cercle est déjà tracé : l'ouverture de la partie
+static var _lot_i: int = -1            # la case du lot entourée (-1 : pas encore vue)
+static var _lot_t0: float = -1000.0
+
+
+## Remet le stylo au repos : une nouvelle scène principale (PapierColumn.attach).
+static func pen_reset() -> void:
+	_pen_key = ""
+	_pen_t0 = -1000.0
+	_pen_quiet = true
+	_lot_i = -1
+	_lot_t0 = -1000.0
+
+
+static func _now() -> float:
+	return Time.get_ticks_usec() * 0.000001
+
+
+## Part tracée d'un trait commencé à `t0` : lent au départ et à l'arrivée, comme une main.
+static func _stroke(t0: float) -> float:
+	if Access.reduced_motion or pen_t <= 0.0:
+		return 1.0
+	var u := clampf((_now() - t0) / pen_t, 0.0, 1.0)
+	return u * u * (3.0 - 2.0 * u)
+
+
+## L'onglet du bas `key` vient d'être habillé, ouvert (`open`) ou non : un nouvel onglet ouvert lance un trait.
+static func _pen_follow(key: String, open: bool) -> void:
+	if open and key != _pen_key:
+		_pen_key = key
+		_pen_t0 = -1000.0 if _pen_quiet else _now()
+		_pen_quiet = false
+	elif not open and key == _pen_key:
+		_pen_key = ""
+
+
+## Part tracée (0..1) du cercle au stylo autour de l'onglet du bas `key` (0 : il n'est pas entouré).
+static func pen_k_for(key: String) -> float:
+	return _stroke(_pen_t0) if key != "" and key == _pen_key else 0.0
+
+
+## L'onglet dont le cercle se trace en ce moment ("" : aucun).
+static func pen_busy() -> String:
+	return _pen_key if pen_k_for(_pen_key) < 1.0 else ""
+
+
+## La case du lot d'achat entourée (celle de Game.buy_amount) ; un nouveau choix lance un trait.
+static func lot_sync() -> int:
+	var i := LOTS.find(Game.buy_amount)
+	if i != _lot_i:
+		_lot_t0 = -1000.0 if _lot_i < 0 else _now()
+		_lot_i = i
+	return _lot_i
+
+
+## Part tracée (0..1) du cercle au stylo autour de la case `i` du lot d'achat (0 : elle n'est pas entourée).
+static func lot_k_for(i: int) -> float:
+	if i < 0 or i != lot_sync():
+		return 0.0
+	return _stroke(_lot_t0) if trace_lot else 1.0
 
 
 ## Croix de case cochée (c), à l'encre violette.
@@ -244,6 +303,8 @@ static func dashed_rect(rid: RID, r: Rect2, col: Color, w: float) -> void:
 ## Habille un onglet : `top` (Immeuble, Améliorations) ou du bas (`key` : nom de l'écran). Appelé par main.gd
 ## (`_tiroirs_tab_style`) chaque fois que l'onglet ouvert ou une alerte change.
 static func tab_style(b: Button, on_tab: bool, top: bool, alert: bool, key: String = "") -> void:
+	if not top:
+		_pen_follow(key, on_tab)   # l'onglet qu'on vient d'ouvrir : son cercle au stylo se trace
 	var names := ["normal", "hover", "pressed", "hover_pressed"]
 	for i in names.size():
 		var lit := i == 1 or i == 3
@@ -258,10 +319,10 @@ static func style_amount(b: Button, k: int) -> void:
 	var r := amount_rect(k)
 	b.position = r.position
 	b.size = r.size
-	b.add_theme_stylebox_override("normal", LotCell.new(v(), false, false))
-	b.add_theme_stylebox_override("hover", LotCell.new(v(), false, true))
-	b.add_theme_stylebox_override("pressed", LotCell.new(v(), true, false))
-	b.add_theme_stylebox_override("hover_pressed", LotCell.new(v(), true, true))
+	b.add_theme_stylebox_override("normal", LotCell.new(v(), false, false, k))
+	b.add_theme_stylebox_override("hover", LotCell.new(v(), false, true, k))
+	b.add_theme_stylebox_override("pressed", LotCell.new(v(), true, false, k))
+	b.add_theme_stylebox_override("hover_pressed", LotCell.new(v(), true, true, k))
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(c, ink())
 
@@ -433,7 +494,7 @@ class TopTab extends StyleBox:
 
 
 ## Onglet du bas (un écran). (a) étiquette crème de registre posée sur son filet, l'écran ouvert est entouré au stylo
-## violet ; (b) intercalaire de couleur à peine teinté, l'ouvert dépasse et porte la barre lilas ; (c) coupon détachable
+## rouge, d'un cercle qui se trace (Papier.pen_k_for) ; (b) intercalaire de couleur à peine teinté, l'ouvert dépasse et porte la barre lilas ; (c) coupon détachable
 ## au pointillé, avec sa case à cocher (cochée : l'écran ouvert ; « Guichet » quand aucun ne l'est).
 class BottomTab extends StyleBox:
 	var vv: String = "a"
@@ -486,7 +547,7 @@ class BottomTab extends StyleBox:
 		if open:
 			if vv == "a":
 				var c := Vector2(rect.get_center().x, top + (bottom - top) * 0.5 + 1.0)
-				Papier.circled(rid, c, (x1 - x0) * 0.5 - 6.0, (bottom - top) * 0.5 - 4.0, Access.accent_col, Access.line_w(2.0))
+				Papier.circled(rid, c, (x1 - x0) * 0.5 - 6.0, (bottom - top) * 0.5 - 4.0, Access.stamp_col, Access.line_w(2.0), Papier.pen_k_for(key))
 			else:
 				RenderingServer.canvas_item_add_line(rid, Vector2(x0 + 10.0, top + 4.5), Vector2(x1 - 10.0, top + 4.5), Sketch.ACCENT, 3.0, true)
 		if alert:
@@ -498,17 +559,20 @@ class BottomTab extends StyleBox:
 		return out
 
 
-## Case du lot d'achat. (a) rien au repos, le lot choisi est entouré au stylo violet ; (b) petit ticket crème, le choisi
-## est cerné plus gras et porte la barre lilas ; (c) case à cocher devant le libellé.
+## Case du lot d'achat. (a) rien au repos, le lot choisi est entouré au stylo rouge, d'un cercle qui se trace
+## (Papier.lot_k_for) ; (b) petit ticket crème, le choisi est cerné plus gras et porte la barre lilas ; (c) case à cocher
+## devant le libellé.
 class LotCell extends StyleBox:
 	var vv: String = "a"
 	var on: bool = false
 	var lit: bool = false
+	var index: int = -1   # la case : 0 ×1, 1 ×10, 2 ×100, 3 Max
 
-	func _init(variant: String = "a", chosen: bool = false, is_lit: bool = false) -> void:
+	func _init(variant: String = "a", chosen: bool = false, is_lit: bool = false, i: int = -1) -> void:
 		vv = variant
 		on = chosen
 		lit = is_lit
+		index = i
 		set_content_margin_all(4.0)
 		if vv == "c":
 			content_margin_left = 26.0
@@ -518,7 +582,9 @@ class LotCell extends StyleBox:
 			"a":
 				var c := rect.get_center() + Vector2(0.0, 1.0)
 				if on:
-					Papier.circled(rid, c, rect.size.x * 0.5 - 3.0, rect.size.y * 0.5 - 2.0, Access.accent_col, Access.line_w(2.2))
+					# la case enfoncée est celle du lot choisi : son cercle se trace (entier si elles ne s'accordent pas)
+					var k := Papier.lot_k_for(index) if index == Papier.lot_sync() else 1.0
+					Papier.circled(rid, c, rect.size.x * 0.5 - 3.0, rect.size.y * 0.5 - 2.0, Access.stamp_col, Access.line_w(2.2), k)
 				elif lit:
 					Papier.circled(rid, c, rect.size.x * 0.5 - 3.0, rect.size.y * 0.5 - 2.0, Color(Sketch.INK, 0.3), 1.4)
 			"b":

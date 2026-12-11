@@ -8,18 +8,25 @@ extends Control
 ##
 ## La nuit : la colonne prend la teinte de la pièce (Papier.tint, selon Background.night_k), posée en `modulate` sur
 ## tout ce qui la compose : son fond, les onglets, le lot d'achat, les deux listes, le bouton Menu.
-## Les paliers (main, 11 déc.) : l'annotation de chaque ligne d'étage (FloorTier) écrit et tamponne à l'encre des
-## tampons de la colonne (Papier.tier_note_mod) ; PapierFx ne double pas son coup de tampon.
+## Le cercle au stylo (Papier.pen_k_for, Papier.lot_k_for) : pendant qu'il se trace, l'onglet du bas ou la case du lot
+## est redessiné à chaque image, puis une dernière fois, entier.
+## Les paliers (main, 11 déc.) : l'annotation de chaque ligne d'étage (FloorTier) pose elle-même son coup de tampon, au
+## rouge des tampons comme tous les autres ; PapierFx ne le double pas.
 
 var main: Node
 var back: DrawLayer
 var _targets: Array = []
 var _tint: Color = Color.WHITE
 var _acc: float = 0.0
+var _nav: Dictionary = {}
+var _lots: Array = []
+var _pen_was: String = ""   # l'onglet dont le cercle se traçait à l'image d'avant
+var _lot_was: int = -1      # la case du lot dont le cercle se traçait à l'image d'avant
 
 
 ## Pose la colonne dans `m` (la scène principale) et renvoie son fond, que main.gd redessine au changement d'onglet.
 static func attach(m: Node) -> DrawLayer:
+	Papier.pen_reset()   # nouvelle partie : le premier cercle est déjà tracé
 	var col := PapierColumn.new()
 	col.main = m
 	m.add_child(col)
@@ -56,19 +63,19 @@ func _adopt() -> void:
 		(nav["Guichet"] as Button).tooltip_text = Ui.wrap_tip(Papier.GUICHET_TIP)
 	for r: FloorRow in main.get("_rows"):
 		r.add_child(PapierFx.new(r, true))
-		var tier := Papier.floor_tier_of(r)   # l'annotation du palier (main) : à l'encre des tampons de la colonne
-		if tier != null:
-			tier.self_modulate = Papier.tier_note_mod()
 	for r: UpgradeRow in main.get("_upgrade_rows"):
 		r.add_child(PapierFx.new(r, false))
+	_nav = nav
+	_lots = main.get("_amount_buttons")
 	_targets = [self, main.get("_floor_scroll"), main.get("_upgrade_scroll"), main.get("_menu_button")]
 	_targets.append_array((main.get("_tab_buttons") as Dictionary).values())
-	_targets.append_array(main.get("_amount_buttons"))
+	_targets.append_array(_lots)
 	_targets.append_array(nav.values())
 	_apply(Papier.tint())
 
 
 func _process(delta: float) -> void:
+	_pen_redraw()
 	_acc += delta
 	if _acc < 0.1:
 		return
@@ -76,6 +83,22 @@ func _process(delta: float) -> void:
 	var t := Papier.tint()
 	if not t.is_equal_approx(_tint):
 		_apply(t)
+
+
+## Le cercle au stylo qui se trace : son onglet (ou sa case du lot) est redessiné à chaque image, et une fois de plus
+## quand il est fini.
+func _pen_redraw() -> void:
+	var key := Papier.pen_busy()
+	for k: String in [key, _pen_was]:
+		if k != "" and _nav.has(k) and is_instance_valid(_nav[k]):
+			(_nav[k] as CanvasItem).queue_redraw()
+	_pen_was = key
+	var i := Papier.lot_sync()
+	var lot := i if Papier.lot_k_for(i) < 1.0 else -1
+	for j: int in [lot, _lot_was]:
+		if j >= 0 and j < _lots.size() and is_instance_valid(_lots[j]):
+			(_lots[j] as CanvasItem).queue_redraw()
+	_lot_was = lot
 
 
 func _apply(t: Color) -> void:

@@ -138,7 +138,7 @@ func _draw() -> void:
 		if maxed:
 			# plus de poignée : une petite étiquette crème tamponnée
 			Ui.draw_label(self, Rect2(BTN.position + Vector2(4.0, 10.0), BTN.size - Vector2(8.0, 20.0)), 92.0)
-			Sketch.stamp(self, "AU MAXIMUM", Vector2(tcx, BTN.position.y + BTN.size.y * 0.5), 13, Access.accent_col, -0.04)
+			Sketch.stamp(self, "AU MAXIMUM", Vector2(tcx, BTN.position.y + BTN.size.y * 0.5), 13, Access.stamp_col, -0.04)
 			return
 		# la poignée ne porte plus que le prix : ocre, gros cerne et ombre si on peut payer ; métal terne et prix en brique sinon
 		var lift := _hover_t if can else 0.0

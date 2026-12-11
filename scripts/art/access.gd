@@ -27,6 +27,9 @@ static var ink_col: Color = Color("#443b37")
 static var soft_col: Color = SOFT
 static var alert_col: Color = ALERT
 static var accent_col: Color = ACCENT_TEXT
+## stamp_col : le rouge des tampons (Sketch.STAMP_INK), pour tous les tampons du jeu, le cercle au stylo de la colonne
+## et les bonus écrits en rouge ; plus foncé en contraste élevé.
+static var stamp_col: Color = Sketch.STAMP_INK
 
 
 static func _apply() -> void:
@@ -35,11 +38,13 @@ static func _apply() -> void:
 		soft_col = Color("#25201e")
 		alert_col = Color("#4e211c")
 		accent_col = Color("#332b52")
+		stamp_col = Sketch.STAMP_INK.darkened(0.25)
 	else:
 		ink_col = Color("#443b37")
 		soft_col = SOFT
 		alert_col = ALERT
 		accent_col = ACCENT_TEXT
+		stamp_col = Sketch.STAMP_INK
 
 
 static func load_settings() -> void:

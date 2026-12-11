@@ -177,4 +177,4 @@ func _draw() -> void:
 		while fs > 20 and Ui.title.get_string_size(STAMP_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 18.0 > CYCLE_BTN.size.x - 24.0:
 			fs -= 2
 		# le coup de tampon : il s'abat comme CLASSÉ, reste, s'efface (_flash part de 3 s)
-		Sketch.stamp_blow(self, STAMP_TEXT, CYCLE_BTN.get_center(), fs, Access.alert_col, -0.06, 3.0 - _flash, _flash)
+		Sketch.stamp_blow(self, STAMP_TEXT, CYCLE_BTN.get_center(), fs, Access.stamp_col, -0.06, 3.0 - _flash, _flash)

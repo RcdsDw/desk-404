@@ -5,7 +5,7 @@ extends Control
 ## (« 12 / 40 âmes ») et la prime, avec l'icône de sa monnaie. La logique est dans `DirectorOrders` (`Game.orders`).
 ##
 ## Elle tombe du plafond quand la commande arrive (la note de service passe par le Narrateur et la fiche de note), se
-## tamponne « HONORÉE » quand elle est remplie (la prime s'envole au-dessus), puis remonte. Survol : la consigne entière,
+## tamponne « NICKEL » (`stamp_word`) quand elle est remplie (la prime s'envole au-dessus), puis remonte. Survol : la consigne entière,
 ## la prime en toutes lettres ; clic, ou Entrée quand elle a le focus : la note de service se relit.
 ## C'est aussi elle qui fait arriver les commandes (`Game.orders.try_issue`, à chaque image, guichet visible), et seulement
 ## dans une vraie partie (`SaveManager.autosave_enabled`) : l'écran titre et les tests n'en reçoivent pas (`force_live`).
@@ -13,7 +13,8 @@ extends Control
 ## Place : `SLIP` = Rect2(764, 296, 86, 92), sur la façade du classeur de droite (767..873 × 300..388), à gauche du fil de
 ## la poire (x 852) ; la bulle de l'âme s'arrête à x 756. Posée par main.gd AVANT le guichet : la capsule qui tombe, l'âme,
 ## les bulles et les stagiaires passent devant elle, et le plateau du guichet (y ≥ 388) la coupe comme il coupe le classeur.
-## Teinte de l'heure sur le papier (le texte reste à l'encre pleine) ; mouvements réduits : elle apparaît et s'efface.
+## Teinte de l'heure sur le papier et sur l'encre de son tampon (le texte reste à l'encre pleine) ; mouvements réduits :
+## elle apparaît et s'efface.
 
 signal read_requested(from_text: String, text: String)
 
@@ -39,6 +40,10 @@ const FLOAT_OUTLINE := 8
 
 ## true : les commandes arrivent aussi hors d'une vraie partie (tests, captures).
 static var force_live: bool = false
+## Le mot du tampon d'une commande remplie, au rouge des tampons (11 déc. 2026 : « HONORÉE » ne convenait pas). Les
+## propositions, montrées sur captures : STAMP_WORDS ; la première est celle du jeu.
+const STAMP_WORDS: Array[String] = ["NICKEL", "TRAITÉE", "BOUCLÉE", "SERVIE", "EXAUCÉE"]
+static var stamp_word: String = STAMP_WORDS[0]
 
 var _order: Dictionary = {}           # la commande montrée (y compris honorée, tant que la fiche est là)
 var _honored: bool = false
@@ -263,8 +268,9 @@ func _draw() -> void:
 	CurrencyIcons.text_fit(self, DirectorOrders.prime_text(_order), 0.0, PRIME_Y, FS_PRIME, TEXT_W, ink)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if _stamp_k > 0.0:
+		# l'encre du tampon est sur le papier : elle prend la teinte de l'heure avec lui (la nuit, elle reste à 4,5:1)
 		var zoom := lerpf(1.9, 1.0, clampf(_stamp_k, 0.0, 1.0))
-		Sketch.stamp(self, "HONORÉE", Vector2(W * 0.5, 0.0) + STAMP_AT, 15, Sketch.STAMP.darkened(0.55), -0.22, zoom)
+		Sketch.stamp(self, stamp_word, Vector2(W * 0.5, 0.0) + STAMP_AT, 15, Access.stamp_col * Color(tint, 1.0), -0.22, zoom)
 	if has_focus():
 		Ui.focus_ring(self, Rect2(Vector2.ZERO, size), 6.0)
 
