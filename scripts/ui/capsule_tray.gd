@@ -1,34 +1,62 @@
 class_name CapsuleTray
 extends Control
-## Les capsules de remerciement (étage Tubes) posées sur le guichet (11 déc. 2026). Game décide quand une capsule tombe,
-## ce qu'elle vaut et le mot de merci qu'elle apporte (ThanksData) ; ce plateau les montre, les fait ouvrir d'un clic et
-## déplie le mot sur un petit bleu le temps de le lire. Enfant de Counter, posé en (0, 0) : ses coordonnées sont celles
-## de l'écran.
+## Les capsules de remerciement (étage Tubes) au guichet (11 déc. 2026) : elles tombent du tube pneumatique dans un panier
+## posé au bout du plateau. Game décide quand une capsule tombe, ce qu'elle vaut et le mot de merci qu'elle apporte
+## (ThanksData) ; le panier les garde, un clic sur lui ouvre celle du dessus et déplie son mot sur un petit bleu le temps
+## de le lire. Enfant de Counter, posé en (0, 0) : ses coordonnées sont celles de l'écran.
 ##
-## Une capsule ne repart plus : jusqu'à trois attendent en rang au bord avant du plateau, à droite (SLOTS). Celle qui tombe
-## se pose toujours à la première place, sous le tube ; si elle est prise, les capsules qui la suivent glissent d'une
-## place vers la gauche quand elle touche le plateau (la nouvelle pousse les autres). Une capsule ouverte libère sa place,
-## les autres ne bougent pas. Mouvements réduits : ni chute ni glissade, chacune apparaît à sa place.
+## Le panier est peint en deux images (dev/styles/v3_src/panier.py) : son fond (l'intérieur, l'arrière du bord) et son
+## devant (la paroi, l'avant du bord) ; les capsules se posent entre les deux, la paroi cache leur bas. Une capsule ne
+## repart plus : jusqu'à trois s'entassent dedans (POSES). Celle qui arrive sort de la bouche du tube
+## (FloorMarksData.MOUTH), tombe tout droit dans le panier, bascule à sa place, et le panier tressaille. Un petit « ! »
+## rouge attend au-dessus du bord tant qu'il en reste une. Mouvements réduits : ni chute, ni tressaillement, ni battement
+## du « ! » ; elle paraît à sa place. La nuit, le panier et ses capsules bleuissent avec la pièce ; le « ! » et le petit
+## bleu restent lisibles (jamais teintés).
 
 const TEX := "res://art/capsule/capsule.png"
-const SHADOW_TEX := "res://art/capsule/ombre.png"
-const PIVOT := Vector2(42.0, 22.5)   # milieu de la capsule dans son image, en pixels du jeu (capsule.py : CX, CY)
-## Milieux des trois places (et de leur capsule), de droite à gauche. La première est au bout du plateau, dont le bord
-## droit est en biais (le dôme de laiton s'arrête avant) ; les deux autres devant la tasse, le tampon et l'encreur. Le bas
-## des capsules touche le bord avant du plateau (y 431).
-const SLOTS := [Vector2(796.0, 418.0), Vector2(738.0, 418.0), Vector2(680.0, 418.0)]
-const TILTS := [0.0, 0.05, -0.03]    # petit écart d'inclinaison de chaque place (radians, en plus de celle du dessin)
-const ZONE := Vector2(58.0, 40.0)    # zone de clic d'une capsule (dessin 57 × 25) : les trois se touchent sans se chevaucher
-const ROW_CENTER := Vector2(738.0, 418.0)   # le rang entier (les trois zones) : x 651..825, y 398..438
-const ROW_SIZE := Vector2(174.0, 40.0)
-const FALL := 0.75                   # elle tombe tout droit du plafond
-const LAND := 0.36                   # part de la chute où elle touche le plateau la première fois (rebond)
-const SLIDE := 0.24                  # les capsules poussées glissent d'une place
+const PIVOT := Vector2(42.0, 22.5)      # milieu de la capsule dans son image, en pixels du jeu (capsule.py : CX, CY)
+const CAP_HALF := Vector2(28.0, 12.5)   # demi-longueur et demi-épaisseur de son dessin (57 × 25)
+const CAP_CORNER := 5.0                 # rayon des coins de ce rectangle : sa boîte tournée couvre tout le dessin
 
-## Le petit bleu : le mot de merci, déplié au-dessus des capsules, à droite de la pièce (sur les classeurs).
+## Deux paniers proposés (réglage statique, à trancher) : le panier d'osier, la corbeille de bureau en fil. Même forme,
+## même cadre, mêmes places.
+const STYLES := ["osier", "fil"]
+static var style: String = "osier"
+const FRAME := Vector2(72.0, 68.0)        # cadre de ses deux images, en pixels du jeu (panier.py : W, H)
+const FRAME_BASE := Vector2(34.0, 50.0)   # le milieu de son pied dans ce cadre (panier.py : BX, BY)
+## Le milieu de son pied à l'écran : au bout du plateau, à droite de la tasse, sous la bouche du tube ; son pied reste en
+## deçà du bord avant (y 431) et du bout en biais du plateau.
+const BASE := Vector2(819.0, 424.0)
+const BODY := Rect2(792.0, 384.0, 54.0, 46.0)   # ses pixels pleins à l'écran (les deux styles) : là où il se clique
+## Les trois places (milieu de la capsule depuis le pied, et son angle en degrés) : la première presque debout, la
+## deuxième penchée à gauche, la troisième par-dessus, entre les deux. Le bas de chacune est caché par la paroi, aucune
+## ne la traverse ; leurs têtes laissent libres la tasse et le coin droit du bord (le « ! »).
+const POSES := [Vector3(4.0, -30.0, -87.0), Vector3(-3.5, -29.0, -122.0), Vector3(0.0, -37.0, -104.0)]
+## Ce que couvrent le panier, ses trois capsules et le « ! » (à ses deux places) : Counter.CAPSULE_REST et CAPSULE_ZONE,
+## x 791,5..849, y 330..430,5.
+const AREA_CENTER := Vector2(820.25, 380.25)
+const AREA_SIZE := Vector2(57.5, 100.5)
+
+const V0 := 160.0      # elle sort du tube à 160 px/s puis tombe (la pesanteur est réglée pour arriver en T_LAND)
+const T_LAND := 0.5    # la chute, de la bouche au panier : le « plop » du son pneu
+const TIP := 0.22      # elle bascule de debout à sa place
+const SQUASH := Vector2(1.05, 0.93)   # le panier tressaille sous le choc, écrasé sur son pied
+const SQUASH_T := 0.2
+
+## Le « ! » : deux places proposées (réglage statique, à trancher), le bas de son point depuis le pied du panier : au coin
+## droit du bord, ou au-dessus du tas.
+const BANG_SPOTS := {"coin": Vector2(24.0, -38.0), "dessus": Vector2(-4.0, -68.0)}
+static var bang_spot: String = "coin"
+const BANG_TILT := -0.1                             # penché comme écrit à la main
+const BANG_BOX := Rect2(-5.2, -25.2, 10.4, 27.4)    # son dessin, liseré compris, autour du bas de son point
+const BEAT_EVERY := 4.0                             # il bat toutes les 4 s (le premier battement dès qu'il paraît)
+const BEAT_T := 0.45
+const BEAT_GROW := 0.25
+
+## Le petit bleu : le mot de merci, déplié à gauche du panier, au-dessus du plateau (sur les classeurs).
 const SLIP_W := 256.0
-const SLIP_RIGHT := 849.0            # bord droit : avant la ficelle de la poire (x 851)
-const SLIP_BOTTOM := 402.0           # bas : au-dessus des capsules
+const SLIP_RIGHT := 790.0            # bord droit : à gauche du panier (x 792), qu'il ne cache jamais
+const SLIP_BOTTOM := 386.0           # bas : au-dessus du plateau, la tasse visible
 const SLIP_LOW := 447.0              # au plus bas, quand il évite la bulle de l'âme : le bas du bord avant du plateau
 const SLIP_PAD := 13.0
 const GAIN_BASE := 24.0              # ligne de base de l'en-tête (le gain, et « 17 sur 40 » pour un mot nouveau)
@@ -42,13 +70,19 @@ const READ_PER_CHAR := 0.05
 
 ## Rectangle de la bulle de l'âme (Rect2() quand elle est cachée), fourni par Counter : le petit bleu l'évite.
 var bubble_area: Callable = Callable()
-var _slots: Array = []               # une capsule (_Capsule) ou null par place
-var _room: Control                   # capsules et ombres : teintées par l'heure, comme le décor
-var _shadows: Control
-var _caps: Control
+var _list: Array[_Cap] = []    # les capsules du panier, de la première arrivée à celle du dessus (son rang = sa place)
+var _room: Control             # le panier et ses capsules : teintés par l'heure, comme le décor
+var _basket: Control           # le panier entier (fond, capsules, devant) : il tressaille autour de son pied
+var _back: TextureRect
+var _caps: Control             # les capsules, découpées sous la bouche du tube (celle qui arrive en sort)
+var _front: TextureRect
+var _bang: _Bang               # le « ! », hors de la teinte de l'heure
+var _zone: _Zone               # la zone de clic : le panier, ses capsules et son « ! »
 var _tex: Texture2D
-var _shadow_tex: Texture2D
 var _tint_seen := Color(0.0, 0.0, 0.0, 0.0)
+var _hc_seen := false
+var _beat := 0.0               # temps depuis le début du dernier battement du « ! »
+var _squash_tw: Tween
 var _slip: _Slip
 
 
@@ -56,14 +90,29 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if ResourceLoader.exists(TEX):
 		_tex = load(TEX) as Texture2D
-	if ResourceLoader.exists(SHADOW_TEX):
-		_shadow_tex = load(SHADOW_TEX) as Texture2D
 	_room = _layer(self)
-	_shadows = _layer(_room)   # les ombres sous toutes les capsules
-	_caps = _layer(_room)
-	_slots.resize(SLOTS.size())
+	_basket = _layer(_room)
+	_basket.pivot_offset = BASE   # il s'écrase sur son pied
+	_back = _image(basket_tex("fond"))
+	_basket.add_child(_back)
+	_caps = _layer(_basket)
+	_caps.clip_contents = true
+	# [etages] prototype : la capsule sort de la bouche du tube pneumatique peint au plafond (sans lui, du haut de l'écran)
+	var top := FloorMarksData.MOUTH.y + 1.0 if Background.decor_progress else 0.0
+	# [etages] fin
+	_caps.position = Vector2(0.0, top)
+	_caps.size = Vector2(880.0, 720.0 - top)
+	_front = _image(basket_tex("devant"))
+	_basket.add_child(_front)
+	_bang = _Bang.new()
+	_bang.position = bang_anchor()
+	_bang.visible = false
+	add_child(_bang)
+	_zone = _Zone.new()
+	_zone.pressed.connect(_open_top)
+	add_child(_zone)
 	Game.capsule_dropped.connect(_on_dropped)
-	_sync()   # les capsules déjà posées (partie chargée) : à leur place, sans chute
+	_sync()   # les capsules déjà là (partie chargée) : à leur place, sans chute
 
 
 func _layer(parent: Control) -> Control:
@@ -73,15 +122,30 @@ func _layer(parent: Control) -> Control:
 	return c
 
 
+## Une image du panier (fond ou devant : même cadre, au double de la taille du jeu), posée à sa place.
+func _image(path: String) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.position = BASE - FRAME_BASE
+	r.size = FRAME
+	return r
+
+
 func _process(delta: float) -> void:
 	var tint := Background.room_tint
 	if not tint.is_equal_approx(_tint_seen):
 		_tint_seen = tint
 		_room.modulate = tint
-	if count() != clampi(Game.capsules_waiting, 0, SLOTS.size()):
+	if count() != clampi(Game.capsules_waiting, 0, POSES.size()):
 		_sync()
-	for c: _Capsule in _caps.get_children():
-		c.shadow.position.x = c.position.x + c.image.position.x   # l'ombre suit la capsule qui glisse (pas sa chute)
+	if Access.high_contrast != _hc_seen:
+		_hc_seen = Access.high_contrast
+		_bang.queue_redraw()
+	_beat_tick(delta)
 	# le petit bleu suit la bulle de l'âme quand elle bouge (une note de service arrive et la pousse vers le bas)
 	var s := slip() as _Slip
 	if s != null:
@@ -90,23 +154,100 @@ func _process(delta: float) -> void:
 		s.rest.y = y if Access.reduced_motion else move_toward(s.rest.y, y, delta * 600.0)
 
 
-## Capsules posées sur le guichet (celles qui s'effacent après ouverture ne comptent plus).
+# --- Ce qu'on en sait de dehors (Counter, essais) ---------------------------------
+
+## Le chemin d'une image du panier : `part` « fond » ou « devant », du style `st` (le réglage, par défaut ; l'osier si
+## le style est inconnu).
+static func basket_tex(part: String, st: String = "") -> String:
+	var s := style if st == "" else st
+	if not STYLES.has(s):
+		s = "osier"
+	return "res://art/capsule/panier_%s_%s.png" % [s, part]
+
+
+## Le milieu de la capsule à la place `k` du panier, à l'écran.
+static func pose_center(k: int) -> Vector2:
+	var p: Vector3 = POSES[k]
+	return BASE + Vector2(p.x, p.y)
+
+
+## L'angle de la capsule à la place `k` (radians).
+static func pose_angle(k: int) -> float:
+	return deg_to_rad((POSES[k] as Vector3).z)
+
+
+## Le rectangle que couvre la capsule à la place `k` (son dessin tourné : un rectangle aux coins arrondis), à l'écran.
+static func pose_box(k: int) -> Rect2:
+	var c := absf(cos(pose_angle(k)))
+	var s := absf(sin(pose_angle(k)))
+	var inner := CAP_HALF - Vector2.ONE * CAP_CORNER
+	var h := Vector2(c * inner.x + s * inner.y, s * inner.x + c * inner.y) + Vector2.ONE * CAP_CORNER
+	return Rect2(pose_center(k) - h, h * 2.0)
+
+
+## Le bas du point du « ! », à l'écran (selon le réglage bang_spot).
+static func bang_anchor() -> Vector2:
+	return BASE + (BANG_SPOTS.get(bang_spot, BANG_SPOTS["coin"]) as Vector2)
+
+
+## Le rectangle du « ! » au repos (liseré compris), à l'écran.
+static func bang_rect() -> Rect2:
+	var t := Transform2D(BANG_TILT, bang_anchor())
+	var b := BANG_BOX
+	var r := Rect2(t * b.position, Vector2.ZERO)
+	for p: Vector2 in [b.position + Vector2(b.size.x, 0.0), b.end, b.position + Vector2(0.0, b.size.y)]:
+		r = r.expand(t * p)
+	return r
+
+
+## Le rouge du « ! » : celui des mots en rouge des récits (le rouge d'alerte en contraste élevé).
+static func bang_color() -> Color:
+	return Access.alert_col if Access.high_contrast else Sketch.STAMP.darkened(0.18)
+
+
+## La zone de clic quand `n` capsules sont arrivées dans le panier : le panier, ces capsules et le « ! ».
+static func zone_rect(n: int) -> Rect2:
+	var r := BODY
+	for k in mini(n, POSES.size()):
+		r = r.merge(pose_box(k))
+	return r.merge(bang_rect()) if n > 0 else r
+
+
+## Ce que couvrent le panier plein et son « ! », à l'écran.
+static func footprint() -> Rect2:
+	return zone_rect(POSES.size())
+
+
+## Capsules dans le panier, celle qui tombe comprise (celles qui s'effacent après ouverture ne comptent plus).
 func count() -> int:
-	var n := 0
-	for c: Variant in _slots:
-		if c != null:
-			n += 1
-	return n
+	return _list.size()
 
 
-## La capsule de la place `slot` (null si la place est libre).
-func capsule_at(slot: int) -> Control:
-	return _slots[slot] if slot >= 0 and slot < _slots.size() else null
+## La capsule de la place `k` (null si elle est libre).
+func capsule_at(k: int) -> Control:
+	return _list[k] if k >= 0 and k < _list.size() else null
 
 
-## Zone de clic de la place `slot`, en coordonnées de l'écran.
-static func slot_rect(slot: int) -> Rect2:
-	return Rect2((SLOTS[slot] as Vector2) - ZONE * 0.5, ZONE)
+## La capsule `c` tombe-t-elle encore (pas encore dans le panier) ?
+func is_falling(c: Control) -> bool:
+	return c is _Cap and (c as _Cap).falling
+
+
+## Le milieu de la capsule `c`, à l'écran (le panier qui tressaille compris).
+func center_of(c: Control) -> Vector2:
+	return (get_global_transform().affine_inverse() * c.get_global_transform()) * PIVOT
+
+
+func bang_shown() -> bool:
+	return _bang.visible
+
+
+func zone() -> Control:
+	return _zone
+
+
+func zone_active() -> bool:
+	return _zone.mouse_filter == Control.MOUSE_FILTER_STOP
 
 
 ## Le petit bleu affiché (null s'il n'y en a pas, ou s'il s'efface).
@@ -114,144 +255,154 @@ func slip() -> Control:
 	return _slip if _slip != null and is_instance_valid(_slip) and not _slip.gone else null
 
 
+# --- Les capsules dans le panier -------------------------------------------------
+
 func _on_dropped() -> void:
-	Audio.sfx("pneu")   # « pshhh »
+	Audio.sfx("pneu")   # « pshhh… plop » : le plop tombe avec elle dans le panier (T_LAND)
 	_drop(not Access.reduced_motion)
 
 
-## Une capsule arrive à la première place ; si elle est prise, le rang qui la suit glisse d'une place vers la gauche.
+## Une capsule arrive dans le panier, sur les autres : elle sort de la bouche du tube, debout, tombe tout droit jusqu'à
+## la hauteur de sa place, puis bascule à sa place (`fall`) ; sinon elle y paraît directement.
 func _drop(fall: bool) -> void:
-	if _slots[0] != null:
-		var last := 0
-		while last + 1 < _slots.size() and _slots[last + 1] != null:
-			last += 1
-		if last + 1 >= _slots.size():
-			_sync()   # rang plein (Game n'en fait jamais tomber une quatrième)
-			return
-		for i in range(last, -1, -1):
-			_slots[i + 1] = _slots[i]
-			_slide(_slots[i + 1], i + 1, FALL * LAND - 0.05 if fall else 0.0)
-		_slots[0] = null
+	if _list.size() >= POSES.size():
+		_sync()   # panier plein (Game n'en fait jamais tomber une quatrième)
+		return
 	var c := _new_capsule()
-	_slots[0] = c
-	_place(c, 0, fall)
+	var k := _list.size() - 1
+	if not fall:
+		_put(c, pose_center(k), pose_angle(k))
+		_update()
+		return
+	c.falling = true
+	var from := Vector2(FloorMarksData.MOUTH.x, _caps.position.y - CAP_HALF.x - 2.0)   # encore dans le tube
+	var land := Vector2(from.x, pose_center(k).y)
+	var g := 2.0 * (land.y - from.y - V0 * T_LAND) / (T_LAND * T_LAND)
+	_put(c, from, -PI * 0.5)
+	c.tw = c.create_tween()
+	c.tw.tween_method(func(t: float) -> void: _put(c, Vector2(from.x, from.y + V0 * t + 0.5 * g * t * t), -PI * 0.5),
+			0.0, T_LAND, T_LAND)
+	c.tw.tween_callback(_landed.bind(c))
+	c.tw.tween_method(_tip.bind(c, land), 0.0, 1.0, TIP).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Elle est dans le panier : il tressaille, le « ! » paraît.
+func _landed(c: _Cap) -> void:
+	c.falling = false
+	if not Access.reduced_motion:
+		if _squash_tw:
+			_squash_tw.kill()
+		_basket.scale = Vector2.ONE
+		_squash_tw = _basket.create_tween()
+		_squash_tw.tween_property(_basket, "scale", SQUASH, SQUASH_T * 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_squash_tw.tween_property(_basket, "scale", Vector2.ONE, SQUASH_T * 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_update()
+
+
+## La bascule (`u` de 0 à 1, un peu au-delà en rebondissant) : de debout à son point d'arrivée (`land`) jusqu'à sa place
+## (son rang du moment : celle du dessous a pu être ouverte entre-temps).
+func _tip(u: float, c: _Cap, land: Vector2) -> void:
+	var k := _list.find(c)
+	if k >= 0:
+		_put(c, land.lerp(pose_center(k), u), lerpf(-PI * 0.5, pose_angle(k), u))
 
 
 ## Rattrape Game.capsules_waiting sans animation : partie chargée, ou capsule ouverte ailleurs (essais, bot d'économie).
 func _sync() -> void:
-	var want := clampi(Game.capsules_waiting, 0, _slots.size())
-	for i in range(_slots.size() - 1, -1, -1):   # en trop : on retire celles de gauche
-		if count() > want and _slots[i] != null:
-			_remove(_slots[i], 0.0)
-			_slots[i] = null
-	for i in _slots.size():                        # en manque : on en pose à droite
-		if count() < want and _slots[i] == null:
-			_slots[i] = _new_capsule()
-			_place(_slots[i], i, false)
+	var want := clampi(Game.capsules_waiting, 0, POSES.size())
+	while _list.size() > want:   # en trop : celles du dessus
+		_remove(_list.pop_back() as _Cap, 0.0)
+	while _list.size() < want:   # en manque : posées à leur place
+		var c := _new_capsule()
+		var k := _list.size() - 1
+		_put(c, pose_center(k), pose_angle(k))
+	_update()
 
 
-func _new_capsule() -> _Capsule:
-	var c := _Capsule.new()
-	c.size = ZONE
-	c.image = _image(_tex)
-	c.add_child(c.image)
-	c.shadow = _image(_shadow_tex)
-	_shadows.add_child(c.shadow)
-	c.pressed.connect(_on_pressed)
+func _new_capsule() -> _Cap:
+	var c := _Cap.new()
+	c.texture = _tex
+	c.size = _tex.get_size() / DecorData.TEX_SCALE if _tex != null else Vector2(84.0, 51.0)
 	_caps.add_child(c)
+	_list.append(c)
 	return c
 
 
-## Image de la capsule ou de son ombre (même cadre, au double de la taille du jeu), le milieu de la capsule au milieu de
-## la zone de clic.
-func _image(tex: Texture2D) -> TextureRect:
-	var r := TextureRect.new()
-	r.texture = tex
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_SCALE
-	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.size = tex.get_size() / DecorData.TEX_SCALE if tex != null else Vector2(84.0, 51.0)
-	r.position = ZONE * 0.5 - PIVOT
-	r.pivot_offset = PIVOT
-	return r
+## Pose la capsule `c`, son milieu en `center` (à l'écran), tournée de `angle`.
+func _put(c: _Cap, center: Vector2, angle: float) -> void:
+	c.position = center - PIVOT - _caps.position
+	c.rotation = angle
 
 
-static func _rest(slot: int) -> Vector2:
-	return (SLOTS[slot] as Vector2) - ZONE * 0.5
+## Les capsules arrivées dans le panier (celle qui tombe n'y est pas encore).
+func _landed_count() -> int:
+	var n := 0
+	for c: _Cap in _list:
+		if not c.falling:
+			n += 1
+	return n
 
 
-## Pose la capsule `c` à la place `slot` : elle tombe du plafond (`fall`) ou y apparaît directement. Son ombre sur le
-## plateau n'apparaît qu'une fois la capsule posée.
-func _place(c: _Capsule, slot: int, fall: bool) -> void:
-	var rest := _rest(slot)
-	c.image.rotation = float(TILTS[slot])
-	c.shadow.position = rest + c.image.position
-	if not fall:
-		c.position = rest
-		c.shadow.modulate.a = 1.0
-		return
-	var from := Vector2(rest.x, -ZONE.y)
-	# [etages] prototype : la capsule sort de la bouche du tube pneumatique peint au plafond
-	if Background.decor_progress:
-		from = FloorMarksData.MOUTH - ZONE * 0.5
-	# [etages] fin
-	c.position = from
-	c.shadow.modulate.a = 0.0
-	c.tw = c.create_tween()
-	c.tw.tween_property(c, "position:y", rest.y, FALL).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	c.tw.parallel().tween_property(c, "position:x", rest.x, FALL * LAND).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	c.tw.parallel().tween_property(c.shadow, "modulate:a", 1.0, 0.12).set_delay(FALL * LAND)
+## Le « ! » et la zone de clic suivent ce qu'il y a dans le panier (les capsules arrivées : pas celle qui tombe).
+func _update() -> void:
+	var n := _landed_count()
+	if (n > 0) != _bang.visible:
+		_bang.visible = n > 0
+		_beat = 0.0   # il paraît en battant
+		_bang.queue_redraw()
+	_zone.mouse_filter = Control.MOUSE_FILTER_STOP if n > 0 else Control.MOUSE_FILTER_IGNORE
+	var r := zone_rect(n)
+	_zone.position = r.position
+	_zone.size = r.size
 
 
-## La capsule `c` glisse à la place `slot` (poussée par une nouvelle), après `delay` s.
-func _slide(c: _Capsule, slot: int, delay: float) -> void:
-	var rest := _rest(slot)
+## Le « ! » bat toutes les BEAT_EVERY s, en grandissant vers le haut ; immobile en mouvements réduits.
+func _beat_tick(delta: float) -> void:
+	var k := 1.0
+	if _bang.visible and not Access.reduced_motion:
+		_beat = fmod(_beat + delta, BEAT_EVERY)
+		if _beat < BEAT_T:
+			k += BEAT_GROW * sin(PI * _beat / BEAT_T)
+	if not is_equal_approx(_bang.scale.x, k):
+		_bang.scale = Vector2(k, k)
+
+
+func _remove(c: _Cap, secs: float) -> void:
 	if c.tw:
 		c.tw.kill()
-	c.shadow.modulate.a = 1.0
-	if Access.reduced_motion:
-		c.position = rest
-		c.image.rotation = float(TILTS[slot])
-		return
-	c.tw = c.create_tween()
-	c.tw.tween_property(c, "position", rest, SLIDE).set_delay(delay).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	c.tw.parallel().tween_property(c.image, "rotation", float(TILTS[slot]), SLIDE).set_delay(delay)
-
-
-func _remove(c: _Capsule, secs: float) -> void:
-	if c.tw:
-		c.tw.kill()
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if Access.reduced_motion or secs <= 0.0:
-		c.shadow.queue_free()
 		c.queue_free()
 		return
 	c.tw = c.create_tween()
-	c.tw.tween_property(c, "modulate:a", 0.0, secs)
-	c.tw.parallel().tween_property(c.shadow, "modulate:a", 0.0, secs)
-	c.tw.tween_callback(func() -> void:
-		c.shadow.queue_free()
-		c.queue_free())
+	c.tw.tween_property(c, "position:y", c.position.y - 14.0, secs).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	c.tw.parallel().tween_property(c, "modulate:a", 0.0, secs)
+	c.tw.tween_callback(c.queue_free)
 
 
-func _on_pressed(c: Control) -> void:
-	var i := _slots.find(c)
-	if i < 0:
+## Un clic sur le panier : la capsule du dessus s'ouvre (celle qui tombe n'est pas encore arrivée).
+func _open_top() -> void:
+	var c: _Cap = null
+	for i in range(_list.size() - 1, -1, -1):
+		if not _list[i].falling:
+			c = _list[i]
+			break
+	if c == null:
 		return
 	var got := Game.open_capsule()
 	if got.is_empty():
 		return
 	Audio.sfx("paper")
-	_slots[i] = null
-	_remove(c as _Capsule, 0.18)
-	_show_slip(got, c.position + ZONE * 0.5)
+	var from := center_of(c)
+	_list.erase(c)
+	_remove(c, 0.18)
+	_update()
+	_show_slip(got, from)
 
 
 # --- Le petit bleu ---------------------------------------------------------------
 
 ## Déplie le mot de merci de la capsule ouverte (`got` : Game.open_capsule) : il sort de la capsule (`from`) et se pose
-## au-dessus du rang, avec le gain en en-tête. Le précédent s'efface.
+## à gauche du panier, avec le gain en en-tête. Le précédent s'efface.
 func _show_slip(got: Dictionary, from: Vector2) -> void:
 	var word := ThanksData.word(int(got.get("word", -1)))
 	if word.is_empty():
@@ -271,13 +422,8 @@ func _show_slip(got: Dictionary, from: Vector2) -> void:
 	_slip.appear(slip_rect(_slip.size.y, bubble).position, from)
 
 
-## Un clic sur le petit bleu (`at` : coordonnées du plateau). Quand il cache le rang (la bulle de l'âme l'a fait
-## descendre), un clic sur une capsule qu'il couvre l'ouvre quand même et son mot prend la place ; ailleurs, il le range.
-func _on_slip_clicked(at: Vector2) -> void:
-	for c: _Capsule in _caps.get_children():
-		if c.mouse_filter != Control.MOUSE_FILTER_IGNORE and c.get_rect().has_point(at):
-			_on_pressed(c)
-			return
+## Un clic sur le petit bleu le range (il n'est jamais sur le panier : la capsule suivante s'ouvre pendant qu'on lit).
+func _on_slip_clicked(_at: Vector2) -> void:
 	var s := slip() as _Slip
 	if s != null:
 		s.dismiss(0.2)
@@ -288,9 +434,8 @@ static func slip_height(n: int) -> float:
 	return GAIN_BASE + 26.0 + (maxi(n, 1) - 1) * WORD_LH + 23.0 + 11.0
 
 
-## Où se pose le petit bleu de hauteur `h` : au-dessus des capsules, à droite. Si la bulle de l'âme (`bubble`) descend
-## jusque-là, il se pose sous elle (il cache alors les capsules un instant, qui s'ouvrent quand même d'un clic à travers
-## lui), sans descendre sous le bord avant du plateau.
+## Où se pose le petit bleu de hauteur `h` : à gauche du panier, au-dessus du plateau. Si la bulle de l'âme (`bubble`)
+## descend jusque-là, il se pose sous elle, sans descendre sous le bord avant du plateau.
 static func slip_rect(h: float, bubble: Rect2) -> Rect2:
 	var r := Rect2(SLIP_RIGHT - SLIP_W, SLIP_BOTTOM - h, SLIP_W, h)
 	if bubble.size != Vector2.ZERO and bubble.grow(4.0).intersects(r):
@@ -316,21 +461,62 @@ static func slip_paper() -> Color:
 	return Sketch.DUST_BLUE.lightened(0.78).lerp(Sketch.CREAM, 0.25)
 
 
-## Une capsule posée : sa zone de clic, son image et son ombre (dans le calque des ombres).
-class _Capsule extends Control:
-	signal pressed(c: Control)
-	var image: TextureRect
-	var shadow: TextureRect
+## Une capsule du panier : son image, tournée autour de son milieu (PIVOT).
+class _Cap extends TextureRect:
+	var falling: bool = false   # elle tombe du tube, pas encore dans le panier
 	var tw: Tween
 
 	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_STOP
+		expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		stretch_mode = TextureRect.STRETCH_SCALE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pivot_offset = CapsuleTray.PIVOT
+
+
+## La zone de clic du panier (CapsuleTray.zone_rect) : active tant qu'il contient une capsule.
+class _Zone extends Control:
+	signal pressed
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			accept_event()
-			pressed.emit(self)
+			pressed.emit()
+
+
+## Le « ! » : une barre effilée et un point, du rouge des mots en rouge des récits, cerné d'un liseré crème (pas de
+## plaque). Son origine est le bas du point : il bat en grandissant vers le haut.
+class _Bang extends Control:
+	const TOP := Vector2(0.0, -20.0)   # le haut de la barre (arrondi)
+	const BOT := Vector2(0.0, -8.0)    # son bas, effilé
+	const R_TOP := 3.0
+	const R_BOT := 1.7
+	const DOT := Vector2(0.0, -2.7)
+	const R_DOT := 2.7
+	const HALO := 2.2                  # le liseré crème
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rotation = CapsuleTray.BANG_TILT
+
+	func _draw() -> void:
+		_mark(HALO, Access.paper(Sketch.CREAM))
+		_mark(0.0, CapsuleTray.bang_color())
+
+	func _mark(g: float, col: Color) -> void:
+		var pts := PackedVector2Array()
+		for i in 9:
+			pts.append(TOP + Vector2.from_angle(PI + PI * i / 8.0) * (R_TOP + g))
+		for i in 9:
+			pts.append(BOT + Vector2.from_angle(PI * i / 8.0) * (R_BOT + g))
+		draw_colored_polygon(pts, col)
+		pts.append(pts[0])
+		draw_polyline(pts, col, 1.0, true)   # bords adoucis
+		draw_circle(DOT, R_DOT + g, col, true, -1.0, true)
 
 
 ## Le petit bleu d'une capsule ouverte : papier bleu pâle, le gain en en-tête (et « 17 sur 40 » si le mot est nouveau au
