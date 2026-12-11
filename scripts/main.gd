@@ -2,9 +2,6 @@ extends Control
 ## Scène principale : décor, HUD, guichet, immeuble (liste d'étages), navigation et écrans.
 
 const INK := Sketch.INK
-const NAV_COLS := [902.0, 1026.0, 1150.0]
-const NAV_ROWS := [604.0, 642.0, 680.0]
-const NAV_SIZE := Vector2(118.0, 34.0)
 
 var _counter: Counter
 var _hud: Hud                        # bandeau des monnaies : icônes + montants, noms au survol
@@ -30,7 +27,9 @@ var _ui_t: float = 0.0
 var _pause: PauseMenu
 var _recap: RecapView
 var _menu_button: PauseButton
-# Prototype « Tiroirs » (Ui.tiroirs, proposition non validée) : tringle des onglets, réglette du lot, onglets du bas.
+# Onglets de la colonne de droite (le registre agrafé, ou le prototype « Tiroirs » s'il est allumé) : son fond, les
+# pastilles des onglets du haut et du bas. Les fonctions `_tiroirs_*` servent aux deux (leurs noms restent : les tests
+# les appellent).
 var _tiroirs_back: DrawLayer
 var _tab_alert: bool = false         # une amélioration est achetable : pastille sur l'onglet fermé
 var _tabs_state: String = ""         # dernier habillage posé sur les deux onglets du haut
@@ -291,8 +290,8 @@ func _on_job_sent() -> void:
 func _build_building() -> void:
 	if Ui.tiroirs:
 		_tiroirs_build_back()   # la tringle des onglets et la réglette du lot, derrière les boutons
-	elif Ui.papier != "":
-		_tiroirs_back = PapierColumn.attach(self)   # direction « papier et tampons » : fond, nuit, coups de tampon
+	else:
+		_tiroirs_back = PapierColumn.attach(self)   # le registre agrafé : fond, nuit, coups de tampon
 	for key in ["Immeuble", "Améliorations"]:
 		var b := Button.new()
 		b.text = key
@@ -346,22 +345,18 @@ func _build_building() -> void:
 	var intro_lines: PackedStringArray = CurrencyIcons.wrap_lines(intro_text, 16, 344.0)
 	var intro := DrawLayer.new(func(ci: CanvasItem) -> void:
 		for k in intro_lines.size():
-			CurrencyIcons.text(ci, intro_lines[k], Vector2(8.0, 17.0 + 20.0 * k), 16, Papier.ink() if Ui.papier != "" else Access.ink_col))
+			CurrencyIcons.text(ci, intro_lines[k], Vector2(8.0, 17.0 + 20.0 * k), 16, Access.ink_col if Ui.tiroirs else Papier.ink()))
 	intro.custom_minimum_size = Vector2(364.0, 8.0 + 20.0 * intro_lines.size())
 	ubox.add_child(intro)
 	_upgrade_intro = intro
 	for cat: Dictionary in EquipmentData.CATEGORIES:
 		var header := DrawLayer.new(func(ci: CanvasItem) -> void:
-			if Ui.papier != "":   # direction « papier et tampons » : voir Papier.paint_header
-				Papier.paint_header(ci, String(cat["name"]))
-				return
 			if Ui.tiroirs:   # prototype : le titre de famille est une petite étiquette crème posée sur le métal
 				var tw := Ui.title.get_string_size(String(cat["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 				Ui.draw_label(ci, Rect2(4.0, 3.0, tw + 18.0, 24.0), 3.0)
 				Sketch.title(ci, String(cat["name"]), Vector2(13.0, 20.0), 15, Access.ink_col)
 				return
-			Sketch.title(ci, String(cat["name"]), Vector2(8.0, 20.0), 15, Access.accent_col)
-			Sketch.line(ci, Vector2(8.0, 26.0), Vector2(356.0, 26.0), Color(Sketch.INK, 0.35), 1.6, 3.0))
+			Papier.paint_header(ci, String(cat["name"])))   # le registre agrafé
 		header.custom_minimum_size = Vector2(364.0, 30.0)
 		ubox.add_child(header)
 		_upgrade_headers[cat["id"]] = header
@@ -402,11 +397,10 @@ func _select_tab(key: String) -> void:
 		b.visible = key == "Immeuble"
 	for k: String in _tab_buttons:
 		(_tab_buttons[k] as Button).button_pressed = k == key
-	if Ui.tiroirs or Ui.papier != "":
-		if key == "Améliorations":
-			_tab_alert = false
-		_tiroirs_sync_tabs()
-		_tiroirs_back.queue_redraw()   # la réglette du lot n'est dessinée que sous l'onglet Immeuble
+	if key == "Améliorations":
+		_tab_alert = false
+	_tiroirs_sync_tabs()
+	_tiroirs_back.queue_redraw()   # le fond suit l'onglet ouvert (la réglette du lot des Tiroirs : sous l'Immeuble seulement)
 
 
 var _building_clicks: int = 0
@@ -422,7 +416,8 @@ func _update_rows() -> void:
 	_rows_primed = true
 
 
-## Une amélioration apparaît quand on a gagné assez d'Éclats d'Éther ; l'onglet clignote en rouge quand on peut acheter.
+## Une amélioration apparaît quand on a gagné assez d'Éclats d'Éther ; une pastille brique se pose sur l'onglet fermé
+## quand on peut en acheter une.
 func _refresh_upgrades() -> void:
 	var affordable := false
 	var shown: Dictionary = {}
@@ -442,13 +437,8 @@ func _refresh_upgrades() -> void:
 	if _upgrade_intro != null:
 		ListReveal.set_shown(_upgrade_intro, not any_bought, _upgrade_scroll if _upgrades_primed else null)   # l'explication n'a plus d'utilité une fois le premier achat fait
 	_upgrades_primed = true
-	var tab: Button = _tab_buttons["Améliorations"]
-	if Ui.tiroirs or Ui.papier != "":   # prototypes : une pastille brique dans le coin de l'onglet, le libellé ne change pas
-		_tab_alert = affordable and _tab != "Améliorations"
-		_tiroirs_sync_tabs()
-		return
-	tab.text = "Améliorations !" if affordable and _tab != "Améliorations" else "Améliorations"
-	tab.add_theme_color_override("font_color", Access.alert_col if affordable and _tab != "Améliorations" else Access.ink_col)
+	_tab_alert = affordable and _tab != "Améliorations"   # le libellé ne change pas
+	_tiroirs_sync_tabs()
 
 
 func _on_bought(play_sound: bool = true) -> void:
@@ -507,7 +497,7 @@ func _amount_button(amount: int, x: float, group: ButtonGroup) -> void:
 		b.add_theme_stylebox_override("hover", Ui.CellBox.new(Ui.HOVER_TOP))
 		b.add_theme_stylebox_override("pressed", Ui.CellBox.new(Ui.LILAC_PALE, true))
 		b.add_theme_stylebox_override("hover_pressed", Ui.CellBox.new(Ui.LILAC_PALE, true))
-	elif Ui.papier != "":   # direction « papier et tampons » : voir Papier.style_amount
+	else:   # le registre agrafé : voir Papier.style_amount
 		Papier.style_amount(b, _amount_buttons.size())
 	add_child(b)
 	_amount_buttons.append(b)
@@ -519,37 +509,17 @@ func _amount_button(amount: int, x: float, group: ButtonGroup) -> void:
 
 # --- Navigation et écrans ----------------------------------------------------------
 
+## Les onglets du bas, « Guichet » en premier (placés par PapierColumn dans le registre agrafé).
 func _build_nav() -> void:
-	if Ui.tiroirs or Ui.papier != "":   # onglets du bas, « Guichet » en premier (placés par PapierColumn en papier)
-		_tiroirs_build_nav()
-		return
-	# [nom, colonne, ligne]
-	var defs := [
-		["Atelier", 0, 0], ["Compétences", 1, 0], ["Dossiers", 2, 0],
-		["Registre", 0, 1], ["Direction", 1, 1],
-		["Coffre", 0, 2], ["Cycles", 1, 2],
-	]
-	for d in defs:
-		var b := Button.new()
-		b.text = d[0]
-		b.position = Vector2(NAV_COLS[d[1]], NAV_ROWS[d[2]])
-		b.size = NAV_SIZE
-		b.tooltip_text = Ui.wrap_tip(String(FlavorData.NAV.get(d[0], "")))
-		_style_button(b, 16, Sketch.CREAM, Sketch.CREAM.lightened(0.3))
-		var key: String = d[0]
-		b.pressed.connect(func() -> void: _open(key))
-		add_child(b)
-		_nav[key] = b
-		if key == "Atelier":
-			_make_atelier_badge(b)
+	_tiroirs_build_nav()
 
 
-## Tampon « À RÉPARER » qui bat sur le bouton Atelier tant qu'un objet brisé attend d'être remonté.
+## Tampon « À RÉPARER » qui bat sur l'onglet Atelier tant qu'un objet brisé attend d'être remonté.
 func _make_atelier_badge(b: Button) -> void:
 	var badge := Control.new()
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.size = Vector2(100.0, 22.0)
-	badge.position = Vector2(NAV_SIZE.x - 104.0, -18.0)   # y 586..608 (écran) : sous la liste d'étages (qui finit à 586), sur le bord du bouton
+	badge.position = Vector2(-10.0, -19.0)   # à cheval sur le haut de l'onglet, sous la liste d'étages (qui finit à y 584)
 	badge.pivot_offset = badge.size * 0.5
 	badge.visible = false
 	badge.draw.connect(func() -> void:
@@ -588,27 +558,17 @@ func _update_nav() -> void:
 	_nav["Direction"].visible = direction
 	_nav["Coffre"].visible = direction
 	_nav["Cycles"].visible = Game.director_mode()
+	# une pastille brique sur l'onglet (le libellé ne change pas) : un travail attend à l'Atelier, une note ou un mot de
+	# merci au Registre, le coffre peut s'ouvrir
 	var atelier_overlay: Overlay = _overlays["Atelier"]
 	var pending: bool = Game.has_job() and not atelier_overlay.visible
-	_set_nav_label("Atelier", "Atelier •" if pending else "Atelier", pending)
+	_nav_alert["Atelier"] = pending
 	if _atelier_badge != null:
 		_atelier_badge.visible = workshop and pending and not bool(Game.current_job.get("assembled", false))
 	var registry: Overlay = _overlays["Registre"]
-	var unread: bool = (Game.memos_seen.size() > _registry_seen or RegistryView.words_unread()) and not registry.visible   # notes, mots de merci
-	_set_nav_label("Registre", "Registre •" if unread else "Registre", unread)
-	var vault_ready: bool = Game.can_open_vault() and Game.ending == ""
-	_set_nav_label("Coffre", "Coffre •" if vault_ready else "Coffre", vault_ready)
-	if Ui.tiroirs or Ui.papier != "":
-		_tiroirs_sync_nav()
-
-
-func _set_nav_label(key: String, text: String, alert: bool) -> void:
-	var b: Button = _nav[key]
-	if Ui.tiroirs or Ui.papier != "":   # prototypes : pastille brique sur l'onglet, libellé inchangé (ni « • » ni texte rouge)
-		_nav_alert[key] = alert
-		return
-	b.text = text
-	b.add_theme_color_override("font_color", Access.alert_col if alert else Access.ink_col)
+	_nav_alert["Registre"] = (Game.memos_seen.size() > _registry_seen or RegistryView.words_unread()) and not registry.visible
+	_nav_alert["Coffre"] = Game.can_open_vault() and Game.ending == ""
+	_tiroirs_sync_nav()
 
 
 func _build_overlays() -> void:
@@ -724,12 +684,12 @@ func _restyle_buttons() -> void:
 		_upgrade_intro.queue_redraw()
 	for cat_id: String in _upgrade_headers:
 		(_upgrade_headers[cat_id] as Control).queue_redraw()
-	if Ui.tiroirs or Ui.papier != "":   # prototypes : le fond de la colonne et les onglets suivent aussi le contraste élevé
-		_tabs_state = ""
-		_nav_state = ""
-		_tiroirs_back.queue_redraw()
-		_tiroirs_sync_tabs()
-		_tiroirs_sync_nav()
+	# le fond de la colonne et les onglets suivent aussi le contraste élevé
+	_tabs_state = ""
+	_nav_state = ""
+	_tiroirs_back.queue_redraw()
+	_tiroirs_sync_tabs()
+	_tiroirs_sync_nav()
 
 
 # --- Prototype « Tiroirs » (Ui.tiroirs, proposition non validée) : la colonne de droite est le classeur bleu ------------
@@ -750,10 +710,11 @@ func _tiroirs_build_back() -> void:
 	_tiroirs_back = layer
 
 
-## Habille un bouton en onglet. `top` : un des deux onglets du haut (cavalier ; ouvert en crème, fermé en métal terne) ;
-## sinon un onglet du bas (porte-étiquette ocre ; ouvert, son étiquette est lilas pâle).
+## Habille un bouton en onglet. `top` : un des deux onglets du haut, sinon un onglet du bas. Le registre agrafé :
+## Papier.tab_style. Prototype « Tiroirs » : cavalier (ouvert en crème, fermé en métal terne) en haut, porte-étiquette
+## ocre en bas (ouvert, son étiquette est lilas pâle).
 func _tiroirs_tab_style(b: Button, on: bool, top: bool, alert: bool) -> void:
-	if Ui.papier != "":   # direction « papier et tampons » : mêmes onglets, autre habillage
+	if not Ui.tiroirs:
 		Papier.tab_style(b, on, top, alert, b.text)
 		return
 	var names := ["normal", "hover", "pressed", "hover_pressed"]
@@ -782,7 +743,8 @@ func _tiroirs_sync_tabs() -> void:
 		_tiroirs_tab_style(_tab_buttons[k] as Button, on, true, _tab_alert and k == "Améliorations" and not on)
 
 
-## Les boutons du bas deviennent des onglets : « Guichet » en plus, et l'écran ouvert se voit sur son onglet.
+## Les onglets du bas : « Guichet » en premier, et l'écran ouvert se voit sur son onglet (dans le registre agrafé,
+## PapierColumn les remet à leur place).
 func _tiroirs_build_nav() -> void:
 	for d: Array in TIROIRS_NAV:
 		var key: String = d[0]
@@ -797,7 +759,6 @@ func _tiroirs_build_nav() -> void:
 		_nav[key] = b
 		if key == "Atelier":
 			_make_atelier_badge(b)
-			_atelier_badge.position = Vector2(-10.0, -19.0)
 
 
 ## Un clic sur un onglet du bas : « Guichet » (ou l'onglet déjà ouvert) referme l'écran, les autres ouvrent le leur.

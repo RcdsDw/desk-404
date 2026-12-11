@@ -396,56 +396,46 @@ func contrast() -> void:
 	print("Couples d'origine : %d, insuffisants : %d | couples corrigés ÉCHEC : %d | PHASE 2 insuffisants : %d" % [before_total, before_fails, fails, phase2])
 
 
-## Colonne « papier et tampons » (Ui.papier : "a", le registre agrafé, est la colonne du jeu ; "b" et "c" restent
-## mesurées) : chaque texte de la colonne sur le papier où il est écrit, de jour et sous la teinte de nuit pleine
-## (Papier.tint(1) : la `modulate` de la colonne multiplie le texte et son fond ; le voile d'écran, lui, passe par-dessus
-## sans teinte, comme partout). Les tampons et le cercle au stylo sont au rouge des tampons (Access.stamp_col).
+## Le registre agrafé (la colonne de droite) : chaque texte de la colonne sur le papier où il est écrit, de jour et sous
+## la teinte de nuit pleine (Papier.tint(1) : la `modulate` de la colonne multiplie le texte et son fond ; le voile
+## d'écran, lui, passe par-dessus sans teinte, comme partout). Les tampons et le cercle au stylo sont au rouge des tampons
+## (Access.stamp_col).
 func papier_contrast() -> void:
 	var moments := {"jour": Papier.tint(0.0), "nuit": Papier.tint(1.0)}
 	var stamp := Access.stamp_col   # texte des tampons à l'encre pleine (Sketch.stamp)
-	for vv: String in ["a", "b", "c"]:
-		for moment: String in moments:
-			var t: Color = moments[moment]
-			var p := "Papier %s (%s) : " % [vv, moment]
-			var sheet := _tinted(flat(Papier.paper()), t)   # la feuille (a), les fiches (b), le formulaire (c)
-			var ochre := _tinted(shaded(Papier.buy_fill(true, 0.0), 0.6) + flat(Papier.buy_fill(true, 1.0)), t)
-			var ochre_low := _tinted(shaded(Papier.buy_fill(true, 0.0), 0.9), t)   # la ligne du prix, au bas du bouton
-			var dull := _tinted(flat(Papier.buy_fill(false, 0.0)), t)
-			pair("après", p + "nom, production (INK)", _tint(Access.ink_col, t), sheet, 16)
-			pair("après", p + "nom court, niveau, effet (SOFT)", _tint(Access.soft_col, t), sheet, 14)
-			pair("après", p + "« Acheter » 15 px sur l'ocre (et survol)", _tint(Papier.btn_ink(), t), ochre, 15)
-			pair("après", p + "prix abordable sur l'ocre, bas du bouton", _tint(Papier.btn_ink(), t), ochre_low, 17)
-			# trop cher : « Acheter » (15 px aux améliorations) et le prix, à l'encre délavée sur le papier terne
-			pair("après", p + "trop cher : « Acheter » et prix (encre délavée sur papier terne)", _tint(PapierRows.btn_text_ink(false), t), dull, 15)
-			pair("après", p + "tampon CLASSÉ (amélioration au maximum)", _tint(stamp, t), sheet, PapierRows.MAX_FS)
-			pair("après", p + "titre de famille d'améliorations", _tint(Access.accent_col if vv == "a" else Access.ink_col, t), sheet, 15)
-			# le coup de tampon du palier, au rouge des tampons (plus d'annotation sur la ligne depuis le 11 déc. : le prochain
-			# palier est dans la bulle de l'étage)
-			pair("après", p + "coup de tampon du palier (sur le nom)", _tint(stamp, t), sheet, FloorTier.STAMP_FS)
-			# le cercle au stylo autour de l'onglet ouvert et du lot choisi : un trait, pas un texte (3:1 contre le papier)
-			if vv == "a":
-				pair("après", p + "cercle au stylo (trait, 3:1)", _tint(stamp, t), sheet, 24)
-			# l'explication de l'onglet Améliorations est écrite sur la chemise kraft (b), sur la feuille sinon
-			pair("après", p + "explication des améliorations (Papier.ink)", _tint(Papier.ink(), t), _tinted(flat(Access.paper(Papier.KRAFT)), t) if vv == "b" else sheet, 16)
-			if vv == "b":   # l'étage verrouillé est une fiche grise
-				var grey := _tinted(flat(Access.paper(Sketch.PAPER)), t)
-				pair("après", p + "étage verrouillé (SOFT sur fiche grise)", _tint(Access.soft_col, t), grey, 17)
-			# onglets du haut et du bas, lot d'achat : chaque aplat, ouvert ou non, survolé ou non
-			var top_bgs: Array = []
-			var nav_bgs: Array = []
-			var lot_bgs: Array = []
-			for open: bool in [false, true]:
-				for lit: bool in [false, true]:
-					top_bgs.append_array(flat(Papier.tab_fill(vv, true, "", open, lit)))
-					lot_bgs.append_array(flat(Papier.lot_fill(vv, open, lit)))
-					for row: Array in Papier.NAV_ROWS:
-						for key: String in row:
-							nav_bgs.append_array(flat(Papier.tab_fill(vv, false, key, open, lit)))
-			pair("après", p + "onglets Immeuble / Améliorations", _tint(Papier.ink(), t), _tinted(top_bgs, t), 17)
-			pair("après", p + "onglets des écrans (Guichet…)", _tint(Papier.ink(), t), _tinted(nav_bgs, t), Papier.nav_font(vv))
-			# le lot reprend l'encre commune (Access.ink_col) quand le contraste élevé est basculé : on mesure la plus claire
-			pair("après", p + "lot d'achat ×1 ×10 ×100 Max", _tint(Access.ink_col, t), _tinted(lot_bgs, t), 16)
-			pair("après", p + "icône Éclats d'Éther sur l'ocre et le papier terne", _tint(CurrencyIcons.line_col("ee"), t), ochre + dull, 24)
+	for moment: String in moments:
+		var t: Color = moments[moment]
+		var p := "Registre (%s) : " % moment
+		var sheet := _tinted(flat(Papier.paper()), t)   # la feuille du registre
+		var ochre := _tinted(shaded(Papier.buy_fill(true, 0.0), 0.6) + flat(Papier.buy_fill(true, 1.0)), t)
+		var ochre_low := _tinted(shaded(Papier.buy_fill(true, 0.0), 0.9), t)   # la ligne du prix, au bas du bouton
+		var dull := _tinted(flat(Papier.buy_fill(false, 0.0)), t)
+		pair("après", p + "nom, production (INK)", _tint(Access.ink_col, t), sheet, 16)
+		pair("après", p + "nom court, niveau, effet (SOFT)", _tint(Access.soft_col, t), sheet, 14)
+		pair("après", p + "« Acheter » 15 px sur l'ocre (et survol)", _tint(Papier.btn_ink(), t), ochre, 15)
+		pair("après", p + "prix abordable sur l'ocre, bas du bouton", _tint(Papier.btn_ink(), t), ochre_low, 17)
+		# trop cher : « Acheter » (15 px aux améliorations) et le prix, à l'encre délavée sur le papier terne
+		pair("après", p + "trop cher : « Acheter » et prix (encre délavée sur papier terne)", _tint(PapierRows.btn_text_ink(false), t), dull, 15)
+		pair("après", p + "tampon CLASSÉ (amélioration au maximum)", _tint(stamp, t), sheet, PapierRows.MAX_FS)
+		pair("après", p + "titre de famille d'améliorations", _tint(Access.accent_col, t), sheet, 15)
+		# le coup de tampon du palier, au rouge des tampons (plus d'annotation sur la ligne depuis le 11 déc. : le prochain
+		# palier est dans la bulle de l'étage)
+		pair("après", p + "coup de tampon du palier (sur le nom)", _tint(stamp, t), sheet, FloorTier.STAMP_FS)
+		# le cercle au stylo autour de l'onglet ouvert et du lot choisi : un trait, pas un texte (3:1 contre le papier)
+		pair("après", p + "cercle au stylo (trait, 3:1)", _tint(stamp, t), sheet, 24)
+		pair("après", p + "explication des améliorations (Papier.ink)", _tint(Papier.ink(), t), sheet, 16)
+		# onglets du haut et du bas : chaque aplat, ouvert ou non, survolé ou non ; le lot d'achat est écrit sur la feuille
+		var top_bgs: Array = []
+		var nav_bgs: Array = []
+		for open: bool in [false, true]:
+			for lit: bool in [false, true]:
+				top_bgs.append_array(flat(Papier.tab_fill(true, open, lit)))
+				nav_bgs.append_array(flat(Papier.tab_fill(false, open, lit)))
+		pair("après", p + "onglets Immeuble / Améliorations", _tint(Papier.ink(), t), _tinted(top_bgs, t), 17)
+		pair("après", p + "onglets des écrans (Guichet…)", _tint(Papier.ink(), t), _tinted(nav_bgs, t), Papier.NAV_FS)
+		# le lot reprend l'encre commune (Access.ink_col) quand le contraste élevé est basculé : on mesure la plus claire
+		pair("après", p + "lot d'achat ×1 ×10 ×100 Max", _tint(Access.ink_col, t), sheet, 16)
+		pair("après", p + "icône Éclats d'Éther sur l'ocre et le papier terne", _tint(CurrencyIcons.line_col("ee"), t), ochre + dull, 24)
 
 
 ## Couleur sous la teinte de nuit de la colonne (multipliée ; l'alpha ne change pas).
@@ -1078,7 +1068,7 @@ func _hud_runtime(m: Node) -> void:
 ## Intégration : raccourcis clavier, rangement du mot de service, mouvements réduits (scène principale réelle).
 func runtime() -> void:
 	print("\n=== 6. CLAVIER ET MOUVEMENTS RÉDUITS (scène principale) ===")
-	print("  colonne de droite : %s" % ("« papier et tampons », variante %s" % Ui.papier if Ui.papier != "" else "celle d'aujourd'hui"))
+	print("  colonne de droite : le registre agrafé")
 	Game.from_dict({})
 	var m: Node = load("res://scenes/main.tscn").instantiate()
 	add_child(m)
