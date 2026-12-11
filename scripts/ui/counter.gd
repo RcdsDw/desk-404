@@ -119,6 +119,19 @@ var _arm_brake_t: float = 0.0      # freinage du tapis en cours (s restantes), s
 var _arm_brake_d: float = 0.0
 var _arm_brake_v0: float = 0.0
 var _arm_cap_v: float = -1.0       # ≥ 0 : vitesse que le tapis ne dépasse pas tant que la pince suit l'objet
+## Le tapis ne change jamais de vitesse d'un coup pour la pince : il ralentit, s'arrête et repart en douceur, jamais plus
+## vite que ne le ferait un arrêt de sa vitesse maximale en ARM_EASE s (smoothstep ; tapis_rythme_test le vérifie image
+## par image). S'il ralentit pour que le chariot suive l'objet, il tient cette vitesse jusqu'à la remontée.
+const ARM_EASE := 0.3
+const ARM_BACK := ARM_EASE         # reprise de vitesse après une prise qui l'a ralenti ou arrêté (s)
+var _arm_slow_t: float = 0.0       # temps écoulé depuis le début de la prise
+var _arm_slow_d: float = 0.0       # durée du ralentissement (0 : le tapis garde sa vitesse)
+var _arm_slow_v0: float = 0.0      # vitesse au début de la prise, et vitesse tenue une fois ralenti (px/s)
+var _arm_slow_v1: float = 0.0
+var _arm_back_t: float = -1.0      # ≥ 0 : le tapis reprend sa vitesse après une prise qui l'a ralenti (temps écoulé)
+var _arm_back_v: float = 0.0       # vitesse d'où il repart
+var _arm_luck: float = -1.0        # tirage de la fiabilité de la pince pour ce passage de l'objet (-1 : pas encore tiré)
+var _arm_dt: float = 1.0 / 60.0    # durée de l'image en cours, celle dont le tapis avance (les plans de la pince s'y calent)
 var _arm_from: float = 0.0         # décalage de la pince au début d'un glissement (dérive à la remontée, retour au repos)
 var _arm_drift: float = 0.0
 var _arm_fg_rod: TextureRect = null    # la tige et la pince au premier plan, devant les objets, pendant la prise
@@ -441,6 +454,7 @@ func _sync_board() -> void:
 
 ## Le tapis n'avance que si on tient le bouton (ou si l'entraînement automatique tourne).
 func _update_belt(delta: float) -> void:
+	_arm_dt = delta
 	var vmax := Game.belt_max_speed()
 	var holding := _is_holding()
 	if holding != _was_holding:
@@ -453,17 +467,37 @@ func _update_belt(delta: float) -> void:
 	if _arm_hold_t > 0.0:   # le tapis s'arrête un court instant : objet brisé dans la pince, objet qui glisse, mouvements réduits
 		_arm_hold_t -= delta
 		target = 0.0
-		if _arm_brake_t > 0.0:   # objet qui glisse : un freinage court (pris sur l'arrêt), la pince suit l'objet jusqu'au bout
+		if _arm_brake_t > 0.0:   # objet qui glisse ou qui se brise : un freinage court et doux (pris sur l'arrêt), jamais net
 			_arm_brake_t -= delta
-			var u := maxf(_arm_brake_t, 0.0) / _arm_brake_d
-			_belt_v = _arm_brake_v0 * u * u
+			_belt_v = _arm_brake_v0 * (1.0 - smoothstep(0.0, _arm_brake_d, _arm_brake_d - maxf(_arm_brake_t, 0.0)))
+			target = _belt_v   # (la vitesse suit la courbe du freinage, sans l'amorti du moteur par-dessus)
 		else:
 			_belt_v = 0.0
+		if _arm_hold_t <= 0.0 and not Access.reduced_motion:
+			_arm_back_t = 0.0   # l'arrêt est fini : il repart en douceur, comme après une prise qui l'a ralenti
+			_arm_back_v = _belt_v
 	elif _arm_cap_v >= 0.0 and (_arm_ride != null or _arm_coast):
 		# la pince suit l'objet : le tapis continue ; il ne ralentit que s'il file trop vite pour que le chariot de la pince,
-		# qui ne sort pas de son boîtier, accompagne l'objet jusqu'au serrage
+		# qui ne sort pas de son boîtier, accompagne l'objet jusqu'au serrage. Il ralentit alors en douceur, jamais d'un
+		# coup (_arm_slow_plan), puis tient cette vitesse jusqu'à la remontée
+		_arm_slow_t += delta
+		_arm_cap_v = _arm_slow_v1
+		if _arm_slow_t < _arm_slow_d:
+			_arm_cap_v = lerpf(_arm_slow_v0, _arm_slow_v1, smoothstep(0.0, _arm_slow_d, _arm_slow_t))
 		target = minf(target, _arm_cap_v)
 		_belt_v = minf(_belt_v, _arm_cap_v)
+		# la pince est partie au-devant de l'objet : tant qu'il n'est pas sous son chariot, le tapis l'y amène sans ralentir
+		# (poire lâchée juste à ce moment : il s'arrête un instant plus tard, la pince serre bien l'objet en son milieu)
+		if _arm_ride != null and is_instance_valid(_arm_ride) and _arm_ride.position.x + _arm_ride_gx > DecorData.ARM_X + ARM_REACH_R:
+			target = maxf(target, _belt_v)
+	elif _arm_back_t >= 0.0:
+		# la prise l'avait ralenti : il reprend sa vitesse en douceur
+		_arm_back_t += delta
+		if _arm_back_t >= ARM_BACK or _arm_back_v >= target:
+			_arm_back_t = -1.0
+		else:
+			target = lerpf(_arm_back_v, target, smoothstep(0.0, ARM_BACK, _arm_back_t))
+			_belt_v = minf(_belt_v, target)
 	# la jauge montre l'appui (pas la vitesse) : elle monte vite et en douceur quand on appuie, joueur ou stagiaire (qui
 	# appuie en continu : sous lui elle reste pleine), et redescend quand on lâche
 	var pressed := holding or (pear_intern != null and pear_intern.visible and pear_intern.pressing)
@@ -472,6 +506,11 @@ func _update_belt(delta: float) -> void:
 	_belt_v += (target - _belt_v) * minf(delta * Game.belt_accel_rate(), 1.0)
 	if absf(_belt_v) < 0.5 and target <= 0.0:
 		_belt_v = 0.0
+	# l'objet que la pince va serrer ne dépasse jamais le bout de la course de son chariot. Les plans de la pince s'y
+	# tiennent d'eux-mêmes ; seule une image anormalement longue (machine chargée) le pousserait plus loin : le tapis
+	# l'attend alors là, et la pince se referme bien sur son point de prise
+	if _arm_ride != null and is_instance_valid(_arm_ride) and delta > 0.0:
+		_belt_v = minf(_belt_v, maxf(_arm_ride.position.x + _arm_ride_gx - (DecorData.ARM_X + ARM_REACH_L), 0.0) / delta)
 	_belt_phase = fposmod(_belt_phase - _belt_v * delta, DecorData.BELT_STEP)
 	Game.belt_distance += _belt_v * delta
 	var moving := _belt_v > 6.0
@@ -570,7 +609,9 @@ func _tick_automation(delta: float) -> void:
 		_ear_t += delta
 		if ear > 0.0 and _ear_t >= ear:
 			_give_clue(1)
-	# Bras de saisie : attrape l'objet attendu quand il passe devant lui, avec une certaine fiabilité
+	# Bras de saisie : attrape l'objet attendu quand il passe devant lui, avec une certaine fiabilité. L'issue du passage
+	# (prise, objet qui glisse, raté dans le vide) se tire une seule fois, un peu avant la zone : la pince part au moment
+	# qui lui convient, et le tapis ne change jamais de vitesse d'un coup (ARM_EASE)
 	var acc := Game.arm_accuracy()
 	if acc > 0.0 and clue_level >= 1 and _belt_v > 10.0:
 		for v in belt_items:
@@ -578,16 +619,46 @@ func _tick_automation(delta: float) -> void:
 				continue
 			# c'est le milieu de l'objet (son point de prise), pas celui de sa case, qui entre dans la zone
 			var cx := belt_clip.position.x + v.position.x + ItemFlight.grip_of(v.item_id).x
+			if cx < ZONE_X - 140.0 or cx > ZONE_X + 140.0:
+				_arm_tried = false
+				_arm_luck = -1.0
+				break
 			# à grande vitesse ou faible cadence, l'objet avance de plus que la zone par image : on élargit pour ne jamais le rater en silence
 			var reach := maxf(ZONE_HALF, _belt_v * delta * 0.5)
-			if absf(cx - ZONE_X) <= reach and not _arm_tried:
+			var in_zone := absf(cx - ZONE_X) <= reach
+			# tapis rapide : une prise réussie part un peu avant la zone (_arm_lead), pour que le tapis n'ait pas à ralentir ;
+			# l'objet qui va glisser ou se briser s'arrête sous la pince : le tapis freine en douceur, assez tôt pour cela
+			var lead := _arm_lead(delta)
+			var stop := _arm_stop_travel()
+			if _arm_tried or cx < ZONE_X - reach or cx - ZONE_X > maxf(reach + lead, stop + _belt_v * delta):
+				break
+			if _arm_luck < 0.0:
+				_arm_luck = randf()   # un seul tirage par passage de l'objet
+			var ok := _arm_luck < acc
+			var slip := not ok and _arm_luck < acc + (1.0 - acc) * 0.5   # raté visible : l'objet glisse, ou dans le vide
+			var go := in_zone   # (un raté dans le vide attend la zone : la pince ne va pas au-devant de l'objet)
+			var skip := false
+			if Access.reduced_motion:
+				pass   # pas de course : tout se joue dans la zone, le tapis s'arrête le temps de la prise
+			elif slip or (ok and is_broken and Game.levels[Game.F_WORKSHOP] >= 1):
+				# il s'arrête au plus près de la pince au repos ; trop tard pour s'arrêter en douceur à portée de son
+				# chariot, elle le laisse passer et le prendra au tour suivant
+				go = cx - stop <= ZONE_X
+				skip = cx - stop < DecorData.ARM_X + ARM_REACH_L + 2.0
+			elif ok:
+				go = in_zone or (cx > ZONE_X and cx - ZONE_X <= reach + lead)
+				# objet déjà au fond de la zone : le tapis ne pourrait pas ralentir en douceur, même chose
+				var t := (ItemFlight.ARM_IN + ItemFlight.ARM_DOWN + ItemFlight.ARM_SHUT) * _arm_pace()
+				skip = _arm_slow_drop(cx - (DecorData.ARM_X + ARM_REACH_L), t) < 0.0
+			if go:
 				_arm_tried = true
-				if randf() < acc:
+				_arm_luck = -1.0
+				if skip:
+					pass
+				elif ok:
 					_arm_grab(v)
 				else:
-					_arm_miss(v, randf() < 0.5)   # raté visible : dans le vide, ou l'objet glisse et retombe
-			elif cx < ZONE_X - 140.0 or cx > ZONE_X + 140.0:
-				_arm_tried = false
+					_arm_miss(v, slip)
 			break
 
 
@@ -626,6 +697,21 @@ func _arm_miss(v: ItemView, slip: bool) -> void:
 ## Les prises se resserrent quand les âmes s'enchaînent vite : l'objet arrive toujours avant le départ de l'âme.
 func _arm_pace() -> float:
 	return clampf(maxf(Game.spawn_delay_mult(), 0.2), 0.4, 1.0)
+
+
+## Tapis rapide : de combien (px) une prise réussie part avant la zone de saisie. La pince va au-devant de l'objet (son
+## chariot l'attend au bout droit de sa course) et l'accompagne jusqu'au serrage sans que le tapis ralentisse. 0 tant que
+## la course du chariot suffit depuis la zone, et quand le tapis doit s'arrêter sous la pince (objet qui va se briser,
+## mouvements réduits). Jamais plus que ce que l'objet parcourt pendant que le chariot vient à lui : il est sous la
+## pince avant qu'elle ait fini de descendre.
+func _arm_lead(delta: float) -> float:
+	if Access.reduced_motion or (is_broken and Game.levels[Game.F_WORKSHOP] >= 1):
+		return 0.0
+	var k := _arm_pace()
+	var t := (ItemFlight.ARM_IN + ItemFlight.ARM_DOWN + ItemFlight.ARM_SHUT) * k
+	# ce que l'objet parcourt pendant le geste, avec l'image de marge de _arm_slow_plan et celle de la détection
+	var need := _belt_v * (t + 2.0 * minf(delta, 0.1))
+	return clampf(need - (ZONE_HALF - ARM_REACH_L), 0.0, ARM_REACH_R - ZONE_HALF + _belt_v * ItemFlight.ARM_IN * k)
 
 
 ## La cible de la pince : le point de prise de l'objet `v` du tapis (ItemFlight.GRIP), dans le repère du guichet.
@@ -669,24 +755,28 @@ func _arm_play(c: ItemView, slip: bool, v: ItemView) -> void:
 	var t_shut := ItemFlight.ARM_SHUT * k
 	var t_up := ItemFlight.ARM_UP * k
 	var sq := ItemFlight.ARM_SQUASH
+	var wait := 0.0
 	if c != null:
 		_arm_ride = c   # l'objet reste posé sur le tapis jusqu'au serrage
 		# ce qu'il reste de course au chariot vers la gauche avant de sortir de son boîtier
 		var room := maxf(c.position.x + _arm_ride_gx - (DecorData.ARM_X + ARM_REACH_L), 0.0)
 		if _arm_hold_t > 0.0:
-			# l'objet va glisser : le tapis freine, il est à l'arrêt avant le serrage ; le freinage (distance v0 × durée / 3)
-			# est écourté si l'objet devait s'arrêter hors de portée du chariot
-			_arm_brake_d = 0.8 * (t_in + t_down)
-			if _arm_brake_v0 * _arm_brake_d / 3.0 > room:
-				_arm_brake_d = room * 3.0 / maxf(_arm_brake_v0, 1.0)
-			_arm_brake_t = _arm_brake_d
+			# l'objet va glisser : le tapis s'arrête en douceur sous la pince, qui serre l'objet arrêté
+			wait = _arm_stop_plan(room, t_in + t_down)
 		else:
 			# le câble suit : le chariot doit pouvoir accompagner l'objet jusqu'à la fin du serrage (à une image près, quelle
-			# que soit la cadence) ; si le tapis file trop vite pour ça, il ralentit le temps du geste (_update_belt)
-			_arm_cap_v = room / (t_in + t_down + t_shut + minf(get_process_delta_time(), 0.1))
+			# que soit la cadence) ; si le tapis file trop vite pour ça, il ralentit le temps du geste, en douceur
+			_arm_slow_plan(room, t_in + t_down + t_shut)
+	elif _arm_hold_t > 0.0 and not _arm_void:
+		# l'objet se brise dans la pince : même arrêt en douceur ; la pince vise l'endroit où l'objet s'arrête, dans la
+		# course de son chariot
+		wait = _arm_stop_plan(maxf(_arm_aim.x - (DecorData.ARM_X + ARM_REACH_L), 0.0), t_in + t_down)
+		_arm_aim.x -= _arm_brake_travel(_arm_brake_v0, _arm_brake_d)
 	_arm_fg_place()
 	var tw := create_tween()
 	_arm_tw = tw
+	if wait > 0.0:
+		tw.tween_interval(wait)   # le tapis freine : elle part juste assez tard pour se refermer sur l'objet arrêté
 	# 1. elle vient à la verticale de l'objet (et l'y suit) en descendant
 	tw.tween_method(_arm_follow, 0.0, 1.0, t_in).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_method(_arm_pose, 0.0, depth, t_in + t_down).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -717,6 +807,88 @@ func _arm_play(c: ItemView, slip: bool, v: ItemView) -> void:
 	tw.tween_callback(_arm_home_start)
 	tw.tween_method(_arm_home_at, 0.0, 1.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(_arm_rest)
+
+
+## Le tapis pendant que la pince suit l'objet. Il reste `room` px à l'objet avant que le chariot ne bute au bout de sa
+## course, pour un geste de `t` s jusqu'à la fin du serrage (plus une image de marge, quelle que soit la cadence).
+## Assez lent, le tapis garde sa vitesse (plafonnée à ce que la course permet). Trop rapide, il ralentit en douceur
+## (_arm_slow_drop : jamais plus vite que ne le permet ARM_EASE), juste assez pour que tout le trajet tienne dans `room`,
+## et tient cette vitesse jusqu'à la remontée. _tick_automation ne lance pas de prise que le tapis ne pourrait pas
+## accompagner ainsi ; appelé quand même (objet déjà au fond de la zone), il ralentit le plus doucement que la course
+## le permet, au besoin jusqu'à l'arrêt, et _update_belt garde la course du chariot.
+func _arm_slow_plan(room: float, t: float) -> void:
+	var tt := t + minf(_arm_dt, 0.1)
+	var even := room / tt   # la vitesse constante qui tient tout juste dans la course
+	_arm_slow_t = 0.0
+	_arm_back_t = -1.0
+	_arm_slow_d = 0.0
+	_arm_slow_v0 = even
+	_arm_slow_v1 = even
+	if _belt_v > even:
+		_arm_slow_v0 = _belt_v
+		var drop := _arm_slow_drop(room, t)
+		if drop < 0.0:
+			# trop tard pour ARM_EASE : la baisse sur tout le geste (parcours v0·tt − baisse·tt/2), sinon l'arrêt sur la course
+			drop = 2.0 * (_belt_v * tt - room) / tt
+			_arm_slow_d = tt
+			if drop > _belt_v:
+				drop = _belt_v
+				_arm_slow_d = 2.0 * room / _belt_v
+		else:
+			_arm_slow_d = ARM_EASE * drop / maxf(Game.belt_max_speed(), 1.0)
+		_arm_slow_v1 = _belt_v - drop
+	_arm_cap_v = _arm_slow_v0
+
+
+## De combien (px/s) le tapis doit ralentir pour la pince (_arm_slow_plan) : une baisse en douceur, jamais plus raide que
+## ARM_EASE ne le permet, puis tenue, pour que l'objet, à `room` px de la butée du chariot, n'y arrive pas avant la fin
+## d'un geste de `t` s (plus une image). 0 : il garde sa vitesse ; -1 : impossible en douceur, l'objet est trop au fond.
+func _arm_slow_drop(room: float, t: float) -> float:
+	var tt := t + minf(_arm_dt, 0.1)
+	var over := _belt_v * tt - room
+	if over <= 0.0:
+		return 0.0
+	# une baisse x en c·x s (smoothstep), puis tenue : l'objet parcourt v0·tt − x·(tt − c·x/2), soit `room`
+	var c := ARM_EASE / maxf(Game.belt_max_speed(), 1.0)
+	var disc := tt * tt - 2.0 * c * over
+	if disc < 0.0:
+		return -1.0
+	var x := (tt - sqrt(disc)) / c
+	return x if x <= _belt_v else -1.0
+
+
+## L'objet va glisser ou se briser : le tapis doit être à l'arrêt quand la pince le serre. Il freine en douceur depuis
+## sa vitesse (_arm_brake_v0), jamais plus vite que ne le permet ARM_EASE, et la pince part juste assez tard pour se
+## refermer sur l'objet arrêté, `t_close` s après son départ (une image de marge). Renvoie ce qu'elle attend (s) ; le
+## tapis reste arrêté d'autant plus longtemps. _tick_automation déclenche tout cela pour que l'objet s'arrête sous la
+## pince ; appelé plus tard (moins de `room` px avant la butée du chariot), le freinage est écourté.
+func _arm_stop_plan(room: float, t_close: float) -> float:
+	_arm_brake_d = ARM_EASE * _arm_brake_v0 / maxf(Game.belt_max_speed(), 1.0)
+	if _arm_brake_v0 * _arm_brake_d * 0.5 > room:
+		_arm_brake_d = room * 2.0 / maxf(_arm_brake_v0, 1.0)
+	_arm_brake_t = _arm_brake_d
+	var wait := maxf(_arm_brake_d + minf(_arm_dt, 0.1) - t_close, 0.0)
+	_arm_hold_t += wait
+	return wait
+
+
+## Ce que l'objet parcourrait encore si le tapis commençait maintenant à s'arrêter en douceur (_arm_stop_plan).
+func _arm_stop_travel() -> float:
+	return _arm_brake_travel(_belt_v, ARM_EASE * _belt_v / maxf(Game.belt_max_speed(), 1.0))
+
+
+## Ce que le tapis parcourt pendant un freinage de `d` s depuis `v0` : le calcul de _update_belt, image par image, à la
+## cadence du moment.
+func _arm_brake_travel(v0: float, d: float) -> float:
+	if d <= 0.0:
+		return 0.0
+	var dt := clampf(_arm_dt, 0.002, 0.1)
+	var left := d
+	var dist := 0.0
+	while left > 0.0:
+		left -= dt
+		dist += v0 * (1.0 - smoothstep(0.0, d, d - maxf(left, 0.0))) * dt
+	return dist
 
 
 ## Mouvements réduits : pas de course. Le tapis est à l'arrêt (prise, glissade) ; la pince se montre un instant fermée
@@ -825,6 +997,9 @@ func _arm_squash(s: Vector2) -> void:
 func _arm_lift_start() -> void:
 	_arm_coast = false
 	_arm_w = -1.0
+	if _arm_cap_v >= 0.0:
+		_arm_back_t = 0.0   # s'il a ralenti pour elle, le tapis reprend sa vitesse en douceur (_update_belt ; rien sinon)
+		_arm_back_v = _belt_v
 	_arm_cap_v = -1.0
 	_arm_from = _arm_dx
 	_arm_drift = 0.0
@@ -1105,6 +1280,7 @@ func _spawn(resume: bool = false) -> void:
 	spirit.anger = 0.0
 	_ear_t = 0.0
 	_arm_tried = false
+	_arm_luck = -1.0
 	_story_lines = []
 	_story_i = -1
 	Game.story_reading = false

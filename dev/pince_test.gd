@@ -4,8 +4,9 @@ extends Node
 ## l'objet, le câble passe devant lui, les mâchoires se referment SUR l'objet (mesuré sur sa vraie silhouette, l'alpha de
 ## son image), l'âme attend son objet et saute de joie en le recevant ; ses ratés se voient (fermeture trop tôt au-dessus
 ## de l'objet, objet qui glisse et retombe à sa place) ; un objet qui se brise arrête le tapis un court instant ; 160
-## prises sur 160 tombent sur l'objet (les 75 objets, quatre allures du tapis) ; la nuit ; les mouvements réduits (pas de
-## course). L'économie ne change pas (service au même moment).
+## prises sur 160 tombent sur l'objet (les 75 objets, quatre allures du tapis), et encore après une image anormalement
+## longue (machine chargée) ; la nuit ; les mouvements réduits (pas de course). L'économie ne change pas (service au même
+## moment).
 
 const ItemFlight := preload("res://scripts/ui/item_flight.gd")
 
@@ -153,7 +154,8 @@ func _measure_at(id: int, l: Vector2) -> Dictionary:
 
 
 ## Lance la prise (ou le raté `kind` : « vide », « glisse ») de `v` et l'observe image par image jusqu'au serrage.
-func _play(v: ItemView, kind: String = "prise") -> Dictionary:
+## `stall_ms` > 0 : la machine se fige ce temps-là juste après le départ (l'image suivante est très longue).
+func _play(v: ItemView, kind: String = "prise", stall_ms: int = 0) -> Dictionary:
 	var counter := _counter
 	var x0 := _mid_x(v)
 	var seen := {"shut": false, "m": {}, "v0": counter._belt_v, "v_min": counter._belt_v, "v_shut": -1.0, "moved": 0.0,
@@ -167,6 +169,8 @@ func _play(v: ItemView, kind: String = "prise") -> Dictionary:
 		counter._arm_grab(v)
 	else:
 		counter._arm_miss(v, kind == "glisse")
+	if stall_ms > 0:
+		OS.delay_msec(stall_ms)
 	var t := 0.0
 	while t < 1.2:
 		var claw := counter._arm_fg_claw
@@ -407,6 +411,20 @@ func _ready() -> void:
 	_check(worst <= 3.0, "160 prises : à 3 px au plus du milieu de l'objet (pire : %.1f px, objet %d)" % [worst, worst_id])
 	_check(slide <= 0.5, "160 prises : l'objet ne glisse pas sous la pince pendant le serrage (pire : %.2f px)" % slide)
 	_check(late == 0, "160 prises : la pince est revenue au repos après chacune (%d en retard)" % late)
+
+	# 8 bis. Une image anormalement longue juste après le départ (machine chargée ; mesuré le 11 déc. 2026 : jusqu'à 1 s de
+	# jeu d'un coup, la pince serrait alors jusqu'à 100 px à côté) : la pince arrive au serrage d'un coup, mais le tapis
+	# n'emmène jamais l'objet au-delà de la course du chariot. Elle le serre en son milieu, à l'entrée de la zone comme au fond
+	_setup(4, 0, 0)
+	await _wait(1.0)
+	var stall_worst := 0.0
+	for x_st: float in [edge, Counter.ZONE_X - 8.0]:
+		var vs := _fresh_soul(x_st, 40)
+		var ss: Dictionary = await _play(vs, "prise", 600)
+		var ms: Dictionary = ss["m"]
+		stall_worst = maxf(stall_worst, absf(float(ms["ex"])) if bool(ss["carried"]) and not ms.is_empty() else 999.0)
+		await _settle(2.0)
+	_check(stall_worst <= 3.0, "image très longue pendant la prise : la pince serre quand même l'objet en son milieu (%.1f px au pire)" % stall_worst)
 
 	# 9. La nuit : la pince et son câble, au premier plan, prennent la teinte de la pièce
 	_setup(2, 0, 0)
