@@ -4,7 +4,7 @@ avec les 36 de fantomes.py. Mêmes conventions : repère local (x = 0 au centre 
 chaque fonction g_xxx(S, yeux="base" | "alt") renvoie un dict name, emo, svg, body, top, float.
 Entre les deux états, seuls les yeux changent."""
 from kit import *
-from fantomes import P, yx, clos, ouverts, clos_rond
+from fantomes import P, yx, clos, ouverts, clos_rond, fiers
 
 
 def cils(x, y, sg, r=6.0, bas=False, sw=1.8):
@@ -226,7 +226,7 @@ def g_coq(S, yeux="base"):
     barbs = "".join(path("M%s %s q%s 10 0 22" % (N(xa + 6 + i * w), N(104 + 4 * (1 - abs(i - 2.5) / 2.5)), N(3 if i < 3 else -3)),
                          stroke=shade(gold, 0.35), sw=1.8, opacity=".6") for i in range(n))
     ruff = vol(S, cam, gold, sw=2.8, dx=4, dy=3, extra=barbs)
-    face = brows("firm", 0, 46, 38, 0.85) + yx(yeux, eyes("calm", 0, 58, 38, 0.95), ouverts(0, 58, 38, 0.9))
+    face = brows("firm", 0, 46, 38, 0.85) + yx(yeux, fiers(0, 58, 38, 0.9, lid=0.22, look=(0, -0.6)), clos(0, 57, 38, 0.95))
     face += ellipse(-5, 86, 5.5, 9, rot=8, fill=red, stroke=INK, sw=2.2) + ellipse(5, 86, 5.5, 9, rot=-8, fill=red, stroke=INK, sw=2.2)
     face += path("M-9 66 Q0 62 9 66 Q5 78 0 81 Q-5 78 -9 66 Z", fill=OCRE, stroke=INK, sw=2.4) + cheeks(0, 70, 64, 0.85)
     if yeux == "fache":       # il boude : sourcils froncés, bec pincé (âmes fâchées, 9 déc. 2026)
@@ -251,7 +251,7 @@ def g_lion(S, yeux="base"):
                 (0, 147), (-14, 133), (-28, 141), (-41, 125), (-55, 130), (-68, 112)])
     strands = path("M-42 108 Q-40 118 -45 126 M-22 112 Q-20 124 -24 134 M0 113 Q1 128 0 140 M22 112 Q20 124 24 134 M42 108 Q40 118 45 126",
                    stroke=mane_d, sw=2, opacity=".6")
-    face = brows("firm", 0, 49, 44, 0.95) + yx(yeux, eyes("calm", 0, 62, 44, 1.0), ouverts(0, 62, 44, 0.95))
+    face = brows("firm", 0, 49, 44, 0.95) + yx(yeux, fiers(0, 62, 44, 0.95, lid=0.24, look=(0, -0.4)), clos(0, 61, 44, 1.0))
     face += nose_tri(0, 77, 1.25, "#9a5f58") + path("M0 82 L0 87 M-10 87 Q-5 94 0 87 Q5 94 10 87", stroke=INK, sw=2.6)
     face += "".join(circle(sg * x, yy, 1.3, fill=mane_d) for sg in (-1, 1) for x, yy in ((13, 82), (18, 86), (14, 90)))
     face += whiskers(0, 86, 46, 0.9, sw=1.5, n=2, ln=18) + cheeks(0, 76, 86, 0.95, op=0.45)
@@ -273,8 +273,8 @@ def g_lama(S, yeux="base"):
     mid = contact(knot, 5, 0.2) + ellipse(0, 62, 21, 15, fill=tint(dark, 0.6), opacity=".85")
     for x, y in ((-34, 150), (22, 146), (-6, 158), (44, 160), (-48, 168)):
         mid += path("M%s %s q6 -8 12 0 q-3 5 -8 2" % (x, y), stroke=shade(col, 0.3), sw=2, opacity=".55")
-    ey = yx(yeux, eyes("calm", 0, 45, 36, 0.9) + cils(-18, 44, -1, bas=True) + cils(18, 44, 1, bas=True),
-            ouverts(0, 45, 36, 0.85) + cils(-18, 45, -1, 5.2) + cils(18, 45, 1, 5.2))
+    ey = yx(yeux, fiers(0, 45, 36, 0.85, lid=0.2, look=(0, -0.4)) + cils(-18, 46, -1, 5.4) + cils(18, 46, 1, 5.4),
+            clos(0, 44, 36, 0.9) + cils(-18, 44, -1, bas=True) + cils(18, 44, 1, bas=True))
     face = brows("up", 0, 33, 36, 0.75, sw=2.4) + ey
     face += ellipse(-5, 58, 1.8, 2.6, fill=shade(dark, 0.3)) + ellipse(5, 58, 1.8, 2.6, fill=shade(dark, 0.3))
     face += path("M0 62 L0 67 M-7 67 Q-3.5 72 0 67 Q3.5 72 7 67", stroke=INK, sw=2.3) + cheeks(0, 57, 58, 0.75)
@@ -565,8 +565,8 @@ def g_diva(S, yeux="base"):
     buns += perles([(-24, -19), (-12, -25), (1, -27), (14, -25), (26, -19)], 3.6)
     hairs = buns + vol(S, d, hair, sw=3, dx=5, dy=4) + path("M0 2 Q-2 14 0 27", stroke=shade(hair, 0.4), sw=2, opacity=".6")
     ear = "".join(line(sg * 59, 60, sg * 59, 70, stroke=INK, sw=1.8) + perles([(sg * 59, 75)], 5.2) for sg in (-1, 1))
-    ey = yx(yeux, eyes("calm", 0, 68, 44, 1.0) + cils(-22, 67, -1, bas=True) + cils(22, 67, 1, bas=True),
-            ouverts(0, 68, 44, 1.0) + cils(-22, 68, -1, 6) + cils(22, 68, 1, 6))
+    ey = yx(yeux, fiers(0, 68, 44, 1.0, lid=0.26, look=(-0.6, -0.3)) + cils(-22, 69.5, -1, 6) + cils(22, 69.5, 1, 6),
+            clos(0, 67, 44, 1.0) + cils(-22, 67, -1, bas=True) + cils(22, 67, 1, bas=True))
     face = "".join(ellipse(sg * 22, 61, 11, 4.6, rot=sg * -8, fill=TEAL, opacity=".32") for sg in (-1, 1))
     face += brows("up", 0, 52, 44, 0.9, sw=2.4) + ey + mouth("o", 0, 86, 2.3) + path("M-8 86 Q0 80 8 86", stroke=mix(BRICK, INK, 0.3), sw=2.2)
     face += cheeks(0, 84, 86, 1.05, op=0.6) + circle(25, 92, 1.7, fill=INK)
@@ -635,7 +635,7 @@ def g_maire(S, yeux="base"):
     fringe = "".join(line(kx - 8 + i * 4, ky + 6, kx - 9 + i * 4.4, ky + 22, stroke=INK, sw=4.6) + line(kx - 8 + i * 4, ky + 6, kx - 9 + i * 4.4, ky + 22, stroke=OCRE, sw=2.4) for i in range(5))
     fringe += vol(S, ell_d(kx, ky, 10.5, 8.5), OCRE, sw=2.4, dx=2, dy=2)
     lav = taper([(-3, 110), (-10, 124), (-8, 137)], 9, 7, WHITE, INK, 2.4) + taper([(3, 110), (9, 123), (6, 135)], 9, 7, WHITE, INK, 2.4) + bow(0, 106, 0.85, col=WHITE, sw=2.4)
-    face = brows("up", 0, 53, 38, 0.8, sw=2.4) + yx(yeux, eyes("calm", 0, 65, 38, 0.92), ouverts(0, 65, 38, 0.88))
+    face = brows("up", 0, 53, 38, 0.8, sw=2.4) + yx(yeux, fiers(0, 65, 38, 0.88, lid=0.18, look=(0, -0.5)), clos(0, 64, 38, 0.92))
     face += mouth("smile", 0, 80, 0.8, col=lips, sw=3) + cheeks(0, 78, 64, 0.85)
     if yeux == "fache":       # il boude : sourcils froncés, moue (âmes fâchées, 9 déc. 2026)
         face = fache(0, 65, 38, 81, 0.92, ms=0.8, cheek=(78, 64, 0.85))

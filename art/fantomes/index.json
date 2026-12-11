@@ -149,7 +149,7 @@
   "renard": {
    "fichier": "renard.png",
    "alt_fichier": "renard_alt.png",
-   "alt": "ouvert",
+   "alt": "clos",
    "emotion": 2,
    "genre": "animal",
    "sexe": "m",
@@ -236,7 +236,7 @@
   "pingouin": {
    "fichier": "pingouin.png",
    "alt_fichier": "pingouin_alt.png",
-   "alt": "ouvert",
+   "alt": "clos",
    "emotion": 2,
    "genre": "animal",
    "sexe": "m",
@@ -323,7 +323,7 @@
   "tortue": {
    "fichier": "tortue.png",
    "alt_fichier": "tortue_alt.png",
-   "alt": "ouvert",
+   "alt": "clos",
    "emotion": 2,
    "genre": "animal",
    "sexe": "f",
@@ -468,7 +468,7 @@
   "raton": {
    "fichier": "raton.png",
    "alt_fichier": "raton_alt.png",
-   "alt": "ouvert",
+   "alt": "clos",
    "emotion": 2,
    "genre": "animal",
    "sexe": "m",
@@ -555,7 +555,7 @@
   "vieille_dame": {
    "fichier": "vieille_dame.png",
    "alt_fichier": "vieille_dame_alt.png",
-   "alt": "ouvert",
+   "alt": "clos",
    "emotion": 2,
    "genre": "humain",
    "sexe": "f",
@@ -613,7 +613,7 @@
   "cuisinier": {
    "fichier": "cuisinier.png",
    "alt_fichier": "cuisinier_alt.png",
-   "alt": "ouvert",
+   "alt": "clos",
    "emotion": 2,
    "genre": "humain",
    "sexe": "m",
@@ -787,7 +787,7 @@
   "magicien": {
    "fichier": "magicien.png",
    "alt_fichier": "magicien_alt.png",
-   "alt": "ouvert",
+   "alt": "clos",
    "emotion": 2,
    "genre": "humain",
    "sexe": "m",
@@ -961,7 +961,7 @@
   "chevalier": {
    "fichier": "chevalier.png",
    "alt_fichier": "chevalier_alt.png",
-   "alt": "ouvert",
+   "alt": "clos",
    "emotion": 2,
    "genre": "humain",
    "sexe": "m",
@@ -1019,7 +1019,7 @@
   "peintre": {
    "fichier": "peintre.png",
    "alt_fichier": "peintre_alt.png",
-   "alt": "ouvert",
+   "alt": "clos",
    "emotion": 2,
    "genre": "humain",
    "sexe": "m",
@@ -1425,7 +1425,7 @@
   "coq": {
    "fichier": "coq.png",
    "alt_fichier": "coq_alt.png",
-   "alt": "ouvert",
+   "alt": "clos",
    "emotion": 2,
    "genre": "animal",
    "sexe": "m",
@@ -1454,7 +1454,7 @@
   "lion": {
    "fichier": "lion.png",
    "alt_fichier": "lion_alt.png",
-   "alt": "ouvert",
+   "alt": "clos",
    "emotion": 2,
    "genre": "animal",
    "sexe": "m",
@@ -1483,7 +1483,7 @@
   "lama": {
    "fichier": "lama.png",
    "alt_fichier": "lama_alt.png",
-   "alt": "ouvert",
+   "alt": "clos",
    "emotion": 2,
    "genre": "animal",
    "sexe": "m",
@@ -1512,7 +1512,7 @@
   "diva": {
    "fichier": "diva.png",
    "alt_fichier": "diva_alt.png",
-   "alt": "ouvert",
+   "alt": "clos",
    "emotion": 2,
    "genre": "humain",
    "sexe": "f",
@@ -1570,7 +1570,7 @@
   "maire": {
    "fichier": "maire.png",
    "alt_fichier": "maire_alt.png",
-   "alt": "ouvert",
+   "alt": "clos",
    "emotion": 2,
    "genre": "humain",
    "sexe": "f",
