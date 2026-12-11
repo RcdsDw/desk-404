@@ -72,6 +72,11 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   dessinera sont chargées : stagiaires, paliers des marques, décor, battant de la porte, tableau de la Bourse ; vingt
   secondes au pire, de jour puis de nuit, sans rien charger ; un onglet rhabillé en un seul changement de thème ; le
   préchargement des objets éteint en headless).
+  Sons et confettis (11 déc. 2026) : `audio_test` vérifie aussi les sons d'interface (chargés au lancement, bus et curseur
+  des effets, chaque geste joue le sien) ; `confettis_test` (une première trouvaille lance une gerbe au point trouvé, avec
+  son son, qui reste près du point et se libère en 1,5 s ; rien pour une curiosité déjà trouvée ; Konami : les fantômes et
+  la gerbe ; mouvement réduit : confettis posés, immobiles, pas redessinés ; palette adoucie). Film des confettis :
+  `dev/captures/confettis_film` (hors dépôt, sous écran virtuel avec `--write-movie … --fixed-fps 30`).
   La suite complète compte 52 scènes, à lancer une par une sur une copie privée.
   Banc `porte_mesure` (headless, ≈ 2 min 30 par réglage) : départ de l'âme servie, entrée de la suivante et âmes par minute,
   à la main et en automatique, pour chaque réglage de `Counter.parting`.
@@ -97,7 +102,7 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   à la création de la scène, et les images des objets en arrière-plan (`ItemPrefetch`, hors headless).
 - Tous les tests isolent leur sauvegarde (`SaveManager.save_path = user://test_save.json`) : ne JAMAIS toucher à `user://save.json`.
 - Audio : `py tools/make_audio.py [--all]` (Windows : `py`, pas `python`) régénère `audio/*.wav` ; `--all` inclut musiques et
-  ambiance (plus de 4 min). Puis `--import`.
+  ambiance (plus de 4 min) ; `--interface` ne refait que les huit sons d'interface du 11 déc. 2026 (§2 « Son »). Puis `--import`.
 - Build : `./tools/build.sh windows|linux|all` (modèles d'export 4.7.2 ; sinon `--install-templates`). Démarrage : `scenes/title.tscn`
   (3 emplacements de sauvegarde) puis `scenes/main.tscn`. Les tests instancient `main.tscn` directement.
 - **Édition par des agents** : jamais de `sed`/regex/remplacement scripté en masse sur un fichier du jeu (un tel remplacement a déjà
@@ -189,6 +194,24 @@ V3 de `sketch.gd` : trait propre, ombre violette douce. Ton des textes : humour 
 - Son : 3 musiques lo-fi en boucle aléatoire avec fondu enchaîné ; `Audio.duck(true)` quand un écran plein est ouvert ; bus
   Master (limiteur) > Music (+ Ambience) / SFX (compresseur doux). Sons doux, graves, niveaux homogènes (≈ -21 à -26 dB RMS), pas
   d'aigus stridents. Anti-empilement : délai minimal et nombre de voix max par son (`MIN_GAP_BY`, `MAX_VOICES_BY`).
+- Sons d'interface (11 déc. 2026) : un même geste, un même son partout, sur le bus des effets (curseur « Effets ») ; courts,
+  plus discrets que les sons du jeu (≈ -26 à -31 dB RMS), hauteur un peu variée. Onglet (en haut, en bas, Registre,
+  Compétences, Réglages, « Guichet » sans écran ouvert) : `onglet`, un onglet de carton qu'on tourne. Lot d'achat (×1 ×10
+  ×100 Max, au clic ou au clavier) : `stylo`, le trait qui l'entoure. Curseur de volume : `cran`, un tic de bois, plus aigu
+  vers le haut, un par dixième franchi (`Audio.cran`) ; « Voix des fantômes » fait dire une syllabe au niveau choisi
+  (`Audio.voice_sample`). Écran ou feuille qu'on range (écrans, Statistiques, registre des parties, fiche de dossier,
+  ouverture, pages de la fin, bande-annonce passées) : `paper`. Âme appelée au tableau de la Bourse : `craie`. Papillon
+  attrapé, repris par sa lampe (plus vif) ou envolé dehors (plus grave) : `papillon` (et `ting` au départ, comme la fin
+  des autres mini-jeux). Lampe de l'écran titre : `squeak`,
+  comme le décor du bureau. Fragment de l'Atelier reposé ailleurs qu'à sa place : `pick`, plus sourd. Pas d'autre son au survol que celui des boutons papier ; rien d'automatique à l'écran titre.
+  `registre_replie` et `registre_ouvre` : la colonne de droite qui glisse hors de l'écran et revient (carton qui frotte,
+  puis se pose). Tous chargés au lancement (`Audio.SFX_NAMES`) ; `Audio.sfx_count` et `Audio.sfx_last` relèvent les
+  lectures (tests).
+- Curiosité trouvée, la première fois seulement : carillon `egg`, petit pouf de papiers `confettis` et une gerbe de 40
+  confettis de papier (`Confettis` : rondelles de perforatrice et languettes, ocre, vert tendre, bleu poussière, sarcelle,
+  lilas et brique mêlés à la crème) tirée du point trouvé, derrière la bulle, 1 à 1,5 s, puis le nœud se libère. Un seul
+  nœud, un seul appel de dessin, redessiné pendant la gerbe seulement ; caché avec la bulle quand un écran est ouvert.
+  Mouvement réduit : une douzaine de confettis posés, immobiles, qui s'effacent au bout d'une seconde.
 - Langue : français, phrases courtes, tutoiement ; ton : humour et une touche de chaleur (charte au §7). **Jamais d'abréviation
   EE / PN / TK / SE dans l'interface.**
 - Règles fixées par l'utilisateur, chacune après une version refusée : aucune phrase d'aide qui sonne « IA » ; aucun nom de touche
