@@ -305,6 +305,9 @@ static func dashed_rect(rid: RID, r: Rect2, col: Color, w: float) -> void:
 static func tab_style(b: Button, on_tab: bool, top: bool, alert: bool, key: String = "") -> void:
 	if not top:
 		_pen_follow(key, on_tab)   # l'onglet qu'on vient d'ouvrir : son cercle au stylo se trace
+	# PERF : les neuf surcharges en un seul changement de thème (sinon le bouton refait son texte à chacune : rhabiller
+	# les dix onglets du bas, à l'arrivée d'une note, coûtait une image de 10 ms)
+	b.begin_bulk_theme_override()
 	var names := ["normal", "hover", "pressed", "hover_pressed"]
 	for i in names.size():
 		var lit := i == 1 or i == 3
@@ -312,6 +315,7 @@ static func tab_style(b: Button, on_tab: bool, top: bool, alert: bool, key: Stri
 		b.add_theme_stylebox_override(names[i], box)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(c, ink())
+	b.end_bulk_theme_override()
 
 
 ## Lot d'achat (×1 ×10 ×100 Max) : place et habillage de la case `k` (0..3). Appelé par main.gd (`_amount_button`).
