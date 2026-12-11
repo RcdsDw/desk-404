@@ -138,7 +138,8 @@ V3 de `sketch.gd` : trait propre, ombre violette douce. Ton des textes : humour 
     `art/dossiers/chemise_0..2.png`, `DossiersView.FOLDER_*`). Contraste d'un texte sur image : mesuré sur les pixels.
   - **Âmes** : celles de Fierté ont des yeux fiers ouverts (`kit.eye_fier`, `fantomes.fiers` ; clignement en « alt » ; seul
     Octave, d103, garde les yeux clos pour sa blague du mal de mer). Tortue : carapace dans le dos (couche « back »,
-    plastron « mid »). Rosa (d108), Adèle (d109) et Tobias (d112) ne sont plus des cloches. Stagiaires : cinq tenues
+    plastron « mid »). Rosa (d108), Adèle (d109) et Tobias (d112) ne sont plus des cloches ; sans bras depuis le 11 déc. 2026 :
+    casque de boxe (`DESK404_ROSA=bandeau` pour sa variante), col de dentelle et pelote, bandana à notes. Stagiaires : cinq tenues
     distinctes (`squelettes.torse(S, ident)` ; relancer `export_squelettes.py` ET `export_bureau.py` après un changement).
     Capture d'une âme précise : `counter.spirit.setup_soul(emo, dossier, graine, id)`, `fit_soul()`, `Background.forced_phase`.
   - **Capsule** dessinée ×1,5 (`capsule.py` `SCALE` 1.5, cadre 84×51).
@@ -152,7 +153,8 @@ V3 de `sketch.gd` : trait propre, ombre violette douce. Ton des textes : humour 
 - Règles fixées par l'utilisateur, chacune après une version refusée : aucune phrase d'aide qui sonne « IA » ; aucun nom de touche
   dans l'interface (les touches sont listées dans Réglages → Touches, non modifiables) ; pas de plaque blanche derrière un texte (un
   léger liseré clair autour des lettres à la place) ; fantômes variés en taille, tête et couleur, avec du charme, l'air fantomatique,
-  chapeaux mous bien posés, jamais pointus ni droits ; couleurs à peine pastel ; décor avec perspective, sans rideaux ni banderole de
+  chapeaux mous bien posés, jamais pointus ni droits ; pas de bras ajoutés aux âmes de dossier (silhouette, tête, couleur et un
+  accessoire porté sans mains) ; couleurs à peine pastel ; décor avec perspective, sans rideaux ni banderole de
   fête ; objets reconnaissables au premier coup d'œil ; 60 images par seconde au moins.
 - Monnaies : un **montant** ou un libellé d'interface s'écrit avec l'**icône** de la monnaie (`scripts/art/currency_icons.gd`), pas
   avec son nom. Jetons `{ee}` `{pn}` `{tk}` `{se}` dans un texte passé à `CurrencyIcons.text/text_fit/para`, icône avant le montant
