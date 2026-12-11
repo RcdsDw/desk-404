@@ -62,9 +62,10 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   `reparation_main_test` (prime de la réparation à la main, badge, objet brisé sur le bureau), `papier_test` (la colonne
   registre agrafé et ses deux voisines éteintes : aucun tampon d'état, CLASSÉ, le cercle qui se trace ; tous les tampons du
   jeu au rouge des tampons), `tapis_rythme_test` (10 min de jeu à vitesse max en ≈ 80 s : aucun à-coup de plus de 22 px/s
-  d'une image à l'autre) ; `capsule_test` réécrit, `economie_test` (paliers, banc), `pince_test` §8 bis (image très longue) et
-  §11 (étiqueteuse).
-  La suite complète compte 49 scènes, à lancer une par une sur une copie privée.
+  d'une image à l'autre), `commande_place_test` (chaque place de la fiche de commande : rien de caché, textes, plan, liste
+  des étages) ; `capsule_test` réécrit, `economie_test` (paliers, banc), `pince_test` §8 bis (image très longue) et
+  §11 (étiqueteuse). Outil de mesure : `commandes_rythme` (âmes servies par minute, main et guichet automatique).
+  La suite complète compte 50 scènes, à lancer une par une sur une copie privée.
   Banc `porte_mesure` (headless, ≈ 2 min 30 par réglage) : départ de l'âme servie, entrée de la suivante et âmes par minute,
   à la main et en automatique, pour chaque réglage de `Counter.parting`.
   `smoke`, `souls`, `shots` et les bancs `fps_*` ouvrent une fenêtre : sous écran virtuel uniquement, ou sur demande explicite.
@@ -150,8 +151,17 @@ V3 de `sketch.gd` : trait propre, ombre violette douce. Ton des textes : humour 
   - **Âmes** : celles de Fierté ont des yeux fiers ouverts (`kit.eye_fier`, `fantomes.fiers` ; clignement en « alt » ; seul
     Octave, d103, garde les yeux clos pour sa blague du mal de mer). Tortue : carapace dans le dos (couche « back »,
     plastron « mid »). Rosa (d108), Adèle (d109) et Tobias (d112) ne sont plus des cloches ; sans bras depuis le 11 déc. 2026 :
-    casque de boxe (`DESK404_ROSA=bandeau` pour sa variante), col de dentelle et pelote, bandana à notes. Stagiaires : cinq tenues
-    distinctes (`squelettes.torse(S, ident)` ; relancer `export_squelettes.py` ET `export_bureau.py` après un changement).
+    casque de boxe (`DESK404_ROSA=bandeau` pour sa variante), col de dentelle et pelote, bandana à notes. Stagiaires : dix
+    tenues distinctes depuis le 11 déc. 2026 (les cinq premiers, plus la frileuse, le doyen, la jardinière, la mélomane et
+    la bricoleuse ; `squelettes.torse(S, ident)` ; relancer `export_squelettes.py` ET `export_bureau.py` après un
+    changement). Atelier : jusqu'à dix (`WorkshopView.MAX_INTERNS`), un ancien puis un nouveau (`InternRoster.ROW`) ; la
+    mélomane bat la mesure et une note s'envole de son casque (fixe en mouvements réduits). Bureau : tirés d'un sac (on voit
+    les dix avant d'en revoir un).
+  - **Écran d'accueil** : plus de sous-titre (la banderole « Objets trouvés de l'au-delà » est retirée, la plaque « OBJETS
+    TROUVÉS » au-dessus de la porte reste) ; la salle vit (`TitleLife`, `scripts/ui/title_life.gd`) : lampe qui se balance
+    (un clic la balance plus fort), poussière dans sa lumière, ombres derrière la vitre, la file avance de loin en loin
+    (`call_next` dans `title_screen.gd`). `TitleLife.style` = "sobre" | "douce" (par défaut) | "vivante",
+    `DESK404_ACCUEIL` l'impose au lancement. Mouvements réduits : rien ne bouge.
     Capture d'une âme précise : `counter.spirit.setup_soul(emo, dossier, graine, id)`, `fit_soul()`, `Background.forced_phase`.
   - **Capsule** dessinée ×1,5 (`capsule.py` `SCALE` 1.5, cadre 84×51). **Panier à capsules** (`panier.py`, 11 déc. 2026) :
     deux images au même cadre 72×68, le fond (intérieur, arrière du bord) et le devant (paroi, avant du bord), les
