@@ -175,6 +175,15 @@ func _test_hand_only() -> void:
 	_check("une prime vaut quelques minutes de production",
 			paid.to_float() >= Game.total_prod().to_float() * 60.0 and paid.to_float() <= Game.total_prod().to_float() * 900.0 + 1.0e4,
 			"%.0f s" % (paid.to_float() / maxf(Game.total_prod().to_float(), 1e-9)))
+	var spec := OrdersData.by_kind("sans_faute")
+	var calm: BigNum = DirectorOrders.reward_for(spec, 40)["ee"]
+	Game.buff_mult_val = 3.0   # juste après une réparation : production ×3 quelques secondes
+	Game._prod_frame = -1
+	var boosted: BigNum = DirectorOrders.reward_for(spec, 40)["ee"]
+	Game.buff_mult_val = 1.0
+	Game._prod_frame = -1
+	_check("le coup de fouet « Restauré » ne gonfle pas la prime", absf(boosted.to_float() / calm.to_float() - 1.0) < 0.001,
+			"%s au calme, %s pendant le coup de fouet" % [calm.format(), boosted.format()])
 
 
 # 4) sauvegarde et rechargement, valeurs par défaut

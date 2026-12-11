@@ -267,7 +267,8 @@ func goal_for(spec: Dictionary) -> int:
 
 
 ## Prime d'une commande, à la production d'aujourd'hui : {"ee": BigNum, "pn": BigNum, "tk": int}.
-##   ee : `secs` × objectif secondes de production + la récompense de base de `BASE_SOULS` âmes ;
+##   ee : `secs` × objectif secondes de production (hors coup de fouet « Restauré » d'une réparation, qui ne dure
+##        que quelques secondes) + la récompense de base de `BASE_SOULS` âmes ;
 ##   pn : `pn_repairs` × objectif réparations moyennes ;
 ##   tk_or_ee : 3 % des Tampons Karmiques déjà gagnés (au moins 1) après la première réincarnation, sinon des Éclats.
 static func reward_for(spec: Dictionary, goal: int) -> Dictionary:
@@ -280,7 +281,14 @@ static func reward_for(spec: Dictionary, goal: int) -> Dictionary:
 		out["pn"] = BigNum.from_float(per * float(spec.get("pn_repairs", 1.0)) * goal)
 	else:
 		var secs := float(spec.get("secs", 60.0)) * goal
+		var buff := Game.buff_mult_val   # le « Restauré » d'une réparation ne dure que quelques secondes : hors prime
+		if buff != 1.0:
+			Game.buff_mult_val = 1.0
+			Game.invalidate()
 		out["ee"] = Game.total_prod().mul_f(secs).add(Game.base_soul_reward().mul_f(BASE_SOULS))
+		if buff != 1.0:
+			Game.buff_mult_val = buff
+			Game.invalidate()
 	return out
 
 
