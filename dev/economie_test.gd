@@ -242,9 +242,22 @@ func _bench() -> void:
 		counter.is_broken = false   # servie tout de suite (sans détour par l'Atelier)
 		counter._on_item_pressed(target)
 	_check("banc : une âme servie à la main le rappelle", bench.called, "attente=%s objet=%s" % [ok, target != null])
-	ok = await _until(func() -> bool: return counter.dossier_id == 100 and counter.state == Counter.State.STORY, 30.0)
+	# pendant son retour : la porte des âmes ne se rouvre pas (elle peut finir de se refermer derrière l'âme servie) et il
+	# reste visible : il vient du côté, pas de la salle d'attente
+	var seen := [0.0, 1.0, -1.0]   # [plus forte réouverture de la porte, plus faible opacité de l'âme revenue, ouverture à l'image d'avant]
+	ok = await _until(func() -> bool:
+		var door: SoulDoor = SoulDoor.current
+		var a: float = door.ajar if door != null and door.visible else 0.0
+		if float(seen[2]) >= 0.0:
+			seen[0] = maxf(float(seen[0]), a - float(seen[2]))
+		seen[2] = a
+		if counter.dossier_id == 100:
+			seen[1] = minf(float(seen[1]), counter.spirit.modulate.a)
+		return counter.dossier_id == 100 and counter.state == Counter.State.STORY, 30.0)
 	_check("banc : il repasse au guichet, son récit d'abord", ok and bench.dossier < 0 and not bench.ghost.visible and Game.story_reading,
 			"état=%d dossier=%d banc=%d" % [counter.state, counter.dossier_id, bench.dossier])
+	_check("banc : la porte ne s'ouvre pas pour lui, il ne disparaît pas en revenant", Counter.entry_style != Counter.Entry.DOOR
+			or (seen[0] < 0.01 and seen[1] > 0.95), "porte=%.2f opacité=%.2f" % [seen[0], seen[1]])
 	var clicks := 0
 	while counter.state == Counter.State.STORY and clicks < 20:
 		counter._on_spirit_pressed()

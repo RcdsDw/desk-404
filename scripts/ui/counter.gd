@@ -1329,14 +1329,14 @@ func _spawn(resume: bool = false) -> void:
 
 ## Vrai si l'âme entre autrement que par le bord gauche. Jamais en mouvements réduits : elle est posée à sa place.
 func _entry_on() -> bool:
-	return entry_style != Entry.LEFT and not Access.reduced_motion
+	return entry_style != Entry.LEFT and not Access.reduced_motion and not bench.called   # [banc] il revient du côté
 
 
 ## Le point de départ de l'âme qui entre (appelée par `_spawn`, juste après sa mise en place d'aujourd'hui).
 func _entry_place() -> void:
 	if _entry_fade:
 		_entry_fade.kill()
-	if entry_style == Entry.DOOR and Access.reduced_motion:
+	if entry_style == Entry.DOOR and Access.reduced_motion and not bench.called:
 		spirit.modulate.a = 0.0   # posée à sa place, elle y paraît en fondu (_entry_tween) ; la porte ne bouge pas
 		return
 	if not _entry_on():
@@ -1367,7 +1367,7 @@ func _entry_depth(s: float) -> float:
 ## Ce qui accompagne le trajet de l'âme, ajouté au tween de son entrée sur la même durée `t` : elle grandit, elle
 ## devient opaque, et laisse une trace pâle là où elle traverse (vitre, papier peint) ; la porte s'ouvre et se referme.
 func _entry_tween(tw: Tween, t: float) -> void:
-	if entry_style == Entry.DOOR and Access.reduced_motion:
+	if entry_style == Entry.DOOR and Access.reduced_motion and not bench.called:
 		# à part du tween de l'entrée : l'âme est à sa place, jouable tout de suite, pendant qu'elle paraît
 		_entry_fade = spirit.create_tween()
 		_entry_fade.tween_property(spirit, "modulate:a", 1.0, DOOR_FADE)
@@ -1913,7 +1913,7 @@ func _grind() -> void:
 func _leave(pause: float, read: float = 0.0) -> void:
 	var d := maxf(Game.spawn_delay_mult(), 0.2)
 	_parting_t = read
-	if entry_style == Entry.DOOR:   # [entree] la porte s'ouvre pendant que l'âme servie s'attarde
+	if entry_style == Entry.DOOR and not bench.called:   # [entree] la porte s'ouvre pendant que l'âme servie s'attarde (pas pour le fantôme du banc)
 		SoulDoor.open_door(minf(SoulDoor.OPEN_TIME, pause * d))
 	_tween = create_tween()
 	_tween.tween_interval(pause * d)
