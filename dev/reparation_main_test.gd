@@ -145,6 +145,18 @@ func _desk_checks(main: Node, counter: Counter, desk: DeskBrokenItem) -> void:
 	await _wait(1.3)
 	_check("et il s'en va aussi", not desk.visible)
 
+	# réparé à la main, l'Atelier ouvert : la prime est dans la fin de l'Atelier, rien ne passe par-dessus l'écran
+	Game.start_job(8, 4, 0, -1)
+	main._open("Atelier")
+	await _wait(0.4)
+	n0 = _desk_floats(counter)
+	for k in 4:
+		Game.job_piece_placed()
+	Game._finish_repair()
+	_check("réparé l'Atelier ouvert : rien ne s'envole du bureau par-dessus l'écran", _desk_floats(counter) == n0)
+	atelier.close()
+	await _wait(1.3)
+
 	# un objet qui arrive tombe sur le plateau ; un prestige l'emporte
 	Access.reduced_motion = false
 	Game.start_job(16, 4, 0, -1)

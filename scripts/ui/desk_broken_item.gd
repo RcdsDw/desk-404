@@ -145,10 +145,11 @@ func _leave(repaired: bool, prime: Variant = null) -> void:
 		_leaving = false)
 
 
-## La prime s'envole de l'objet, comme les autres gains du guichet (même texte, même liseré, même montée).
+## La prime s'envole de l'objet, comme les autres gains du guichet (même texte, même liseré, même montée). Pas quand un
+## écran est ouvert : le texte passerait par-dessus (et l'Atelier montre déjà la prime dans sa fin).
 func _float_prime(prime: BigNum) -> void:
 	var counter := get_parent() as Counter
-	if counter == null:
+	if counter == null or counter.screen_open:
 		return
 	var s := "{ee} +" + prime.format()
 	var w := CurrencyIcons.width(s, Counter.FLOAT_FS)
