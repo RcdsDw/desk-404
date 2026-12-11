@@ -300,4 +300,28 @@ func _ui_checks() -> void:
 	if cosmic_bottom > Ui.VIEW_RECT.size.y - 8.0:
 		bad += 1
 		print("DÉBORD rangées de règles: bas à y=", cosmic_bottom)
+	# 10) rubans d'étiqueteuse (objets du tapis et de dossier) : lettres de 14 px jamais réduites, deux bouts au plus, chaque
+	#     bout dans sa largeur de texte (TAPE_WRAP), aucun mot perdu ; la place des bouts sur le tapis : a11y_test
+	var tape_names: Array = []
+	for it: Dictionary in ItemsData.ITEMS:
+		tape_names.append(String(it["name"]))
+	for d: Dictionary in DossiersData.DOSSIERS:
+		tape_names.append(Typewriter.strip_marks(String(d["item_name"])))
+	var tape_wide := 0.0
+	var tape_two := 0
+	for nm: String in tape_names:
+		var tl := ItemView.tape_lines(nm)
+		var wide := 0.0
+		for ln: String in tl:
+			wide = maxf(wide, body.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, ItemView.LABEL_FS).x)
+		tape_wide = maxf(tape_wide, wide)
+		if tl.size() == 2:
+			tape_two += 1
+		if tl.size() > 2 or wide > ItemView.TAPE_WRAP or " ".join(tl) != Typewriter.nbsp(nm):
+			bad += 1
+			print("DÉBORD ruban d'étiqueteuse: ", nm, " → ", tl)
+	if ItemView.LABEL_FS < 14:
+		bad += 1
+		print("RUBAN d'étiqueteuse : lettres sous 14 px")
+	print("rubans d'étiqueteuse: %d noms, %d sur deux bouts, texte le plus large %.1f px (≤ %.0f), lettres %d px" % [tape_names.size(), tape_two, tape_wide, ItemView.TAPE_WRAP, ItemView.LABEL_FS])
 	print("contrôles UI: ", "tous OK" if bad == 0 else "%d problème(s)" % bad)

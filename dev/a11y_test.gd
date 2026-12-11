@@ -112,6 +112,19 @@ func contrast() -> void:
 	# --- noms d'objets sur le tapis
 	pair("avant", "Nom d'objet (13 px INK sur STONE.darkened(0.12), tapis)", ink, shaded(Sketch.STONE.darkened(0.12), 0.6), 13, false, "item_view.gd")
 	pair("après", "Nom d'objet (14 px INK sur plaquette crème)", ink, cream_plain, 14)
+	# --- ruban d'étiqueteuse (ItemView.label_tape) : lettres claires sur la bande, bord ombré compris ; flash d'erreur à
+	#     moitié et en plein ; contraste élevé ; lettres et bande vues par les trois daltonismes
+	for hc: bool in [false, true]:
+		Access.high_contrast = hc
+		var mode := " (contraste élevé)" if hc else ""
+		for red: float in [0.0, 0.5, 1.0]:
+			var tape := ItemView.tape_colors(red)
+			var what := "" if red == 0.0 else ", flash d'erreur %d %%" % int(red * 100.0)
+			pair("après", "Ruban d'étiqueteuse : lettres %d px sur la bande%s%s" % [ItemView.LABEL_FS, what, mode], tape[1], shaded(tape[0], 0.95), ItemView.LABEL_FS)
+		var plain := ItemView.tape_colors()
+		for kind: String in ["protan", "deutan", "tritan"]:
+			pair("après", "Ruban d'étiqueteuse : lettres sur la bande, %s%s" % [kind, mode], Access.simulate(plain[1], kind), shaded(Access.simulate(plain[0], kind), 0.95), ItemView.LABEL_FS)
+	Access.high_contrast = false
 	# --- libellés du guichet (plus de consigne ni d'étiquette « Avancer » : retirées à la demande de l'utilisateur)
 	pair("avant", "Tampon Rythme (ACCENT 90 % sur bois)", Color(Sketch.ACCENT, 0.9), shaded(Sketch.WOOD, 0.4), 20, false, "counter.gd")
 	pair("avant", "Tampon Affinité (STAMP 90 % sur bois)", Color(Sketch.STAMP, 0.9), shaded(Sketch.WOOD, 0.4), 20, false, "counter.gd")
@@ -447,6 +460,37 @@ func overlaps() -> void:
 			print("  étiquette trop haute/large: ", ItemsData.ITEMS[id]["name"], " ", r, " lignes ", lines)
 	overlap_problems += lab_over
 	print("  étiquettes de tapis : %d objets, ≤ %d ligne(s), plaquette h max %.0f (haut à y=%.0f), espacement mini 132 px pour 120 de large : voisins séparés de ≥ 4 px (132 - largeur max 128)" % [ItemsData.ITEMS.size(), lab_lines, worst_lab_h, ItemView.LABEL_BOTTOM - worst_lab_h])
+	# rubans d'étiqueteuse (60 objets et 15 objets de dossier), tels que dessinés (bouts tournés, ombre portée comprise) :
+	# 2 bouts au plus, sous l'objet (haut ≥ 82), au-dessus de la découpe du tapis (bas ≤ LABEL_BOTTOM), dans LABEL_MAX_W
+	# autour du milieu de l'objet (voisins séparés de ≥ 4 px), deux bouts empilés sans se toucher, lettres sur le ruban
+	var tape_names := {}
+	for id in ItemsData.ITEMS.size():
+		tape_names[id] = String(ItemsData.ITEMS[id]["name"])
+	for d: Dictionary in DossiersData.DOSSIERS:
+		tape_names[int(d["id"])] = Typewriter.strip_marks(String(d["item_name"]))
+	var tape_bad := 0
+	var tape_top := 999.0
+	var tape_w := 0.0
+	var two := 0
+	var half := ItemView.LABEL_MAX_W * 0.5
+	for id: int in tape_names:
+		var strips := ItemView.tape_strips(ItemView.tape_lines(tape_names[id]), 120.0, id)
+		var r := ItemView.tape_rect(strips)
+		tape_top = minf(tape_top, r.position.y)
+		tape_w = maxf(tape_w, r.size.x)
+		var bad := strips.size() > 2 or r.position.y < 82.0 or r.end.y > ItemView.LABEL_BOTTOM + 0.01
+		bad = bad or r.position.x < 60.0 - half - 0.01 or r.end.x > 60.0 + half + 0.01
+		if strips.size() == 2:
+			two += 1
+			bad = bad or not Geometry2D.intersect_polygons(strips[0]["poly"], strips[1]["poly"]).is_empty()
+		if bad:
+			tape_bad += 1
+			print("  ruban d'étiqueteuse débordant : ", tape_names[id], " ", r, " bouts ", strips.size())
+	if ItemView.TAPE_CUT >= ItemView.TAPE_PAD or ItemView.TAPE_BASE + Ui.body.get_descent(ItemView.LABEL_FS) > ItemView.TAPE_H + 0.5:
+		tape_bad += 1
+		print("  lettres hors du ruban : coupe %.1f / marge %.1f, bas des jambages à %.1f pour un ruban de %.0f" % [ItemView.TAPE_CUT, ItemView.TAPE_PAD, ItemView.TAPE_BASE + Ui.body.get_descent(ItemView.LABEL_FS), ItemView.TAPE_H])
+	overlap_problems += tape_bad
+	print("  rubans d'étiqueteuse : %d noms (%d sur deux bouts), haut ≥ y=%.1f, largeur max %.1f (≤ %.0f), bas ≤ %.0f, jambages à %.1f pour un ruban de %.0f → %d problème(s)" % [tape_names.size(), two, tape_top, tape_w, ItemView.LABEL_MAX_W, ItemView.LABEL_BOTTOM, ItemView.TAPE_BASE + Ui.body.get_descent(ItemView.LABEL_FS), ItemView.TAPE_H, tape_bad])
 
 	# tampons d'état et Bourse sur la face du bureau
 	var face := Rect2(40.0, 446.0, 800.0, 121.0)   # jusqu'au haut du tapis (y 567)
@@ -498,6 +542,7 @@ func sizes() -> void:
 	print("\n=== 3. TAILLES DE TEXTE / INTERLIGNAGE ===")
 	var small := [
 		["item_view.gd", "étiquette d'objet", 14, "corrigé (était 13)"],
+		["item_view.gd", "ruban d'étiqueteuse", ItemView.LABEL_FS, "lettres embossées, jamais réduites"],
 		["soul_card.gd", "en-tête de fiche", 14, "corrigé (était 12)"],
 		["soul_card.gd", "texte de la fiche (min)", SoulCard.MIN_FS, "corrigé (était 12)"],
 		["memo_slip.gd", "expéditeur", 14, "corrigé (était 13)"],
@@ -530,6 +575,7 @@ func sizes() -> void:
 		["fiche, remarque Caveat 20 px (×%.2f)" % SoulCard.HAND_LH, Ui.hand.get_height(20) * SoulCard.HAND_LH / 20.0],
 		["amélioration (14 px / pas 18)", UpgradeRow.LINE / UpgradeRow.DESC_FS],
 		["étiquette d'objet (14 px / pas 17)", 17.0 / 14.0],
+		["ruban d'étiqueteuse (14 px / bouts de %.0f px)" % ItemView.TAPE_H, (ItemView.TAPE_H + ItemView.TAPE_GAP) / float(ItemView.LABEL_FS)],
 	]
 	for l: Array in ls:
 		print("  interligne %-40s %.2f %s" % [l[0], l[1], "ok" if l[1] >= 1.2 else "TROP SERRÉ"])

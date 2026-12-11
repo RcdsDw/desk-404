@@ -46,6 +46,14 @@ var label_on_hover: bool = false:
 			return   # rien ne change : pas de redessin
 		label_on_hover = value
 		queue_redraw()
+## Étiqueteuse : le nom est un bout de ruban d'étiqueteuse collé sous l'objet (voir `_draw_tape`), au lieu du nom écrit.
+## Réglé par le tapis (`Counter._apply_labels`).
+var label_tape: bool = false:
+	set(value):
+		if value == label_tape:
+			return   # rien ne change : pas de redessin
+		label_tape = value
+		queue_redraw()
 var broken: bool = false:
 	set(value):
 		if value == broken:
@@ -91,6 +99,19 @@ const LABEL_FS := 14
 const LABEL_MAX_W := 128.0   # < 132 (pas minimal entre deux objets) : deux plaquettes voisines ne se touchent jamais
 const LABEL_BOTTOM := 125.0  # le tapis découpe à y = 126 (bande de 122 px, objets posés à y = -4)
 const LABEL_LINE := 16.0     # interligne : deux lignes de 14 px sans se toucher
+## Ruban d'étiqueteuse : un bout par ligne (2 au plus), lettres de LABEL_FS px embossées. Couleurs : `tape_colors()`.
+const TAPE_H := 18.0         # hauteur du ruban : lettres de 14 px, accents et jambages compris
+const TAPE_BASE := 13.2      # ligne de base des lettres sous le bord haut du ruban
+const TAPE_PAD := 6.0        # ruban laissé avant la première lettre et après la dernière
+const TAPE_WRAP := 106.0     # largeur de texte d'un bout : ruban de 118 px au plus, voisins séparés d'au moins 14 px
+const TAPE_GAP := 1.0        # entre deux bouts empilés
+const TAPE_RISE := 1.6       # de travers : un bout monte ou descend d'au plus 1,6 px de son milieu à ses bouts...
+const TAPE_TILT := 2.8       # ... et jamais de plus de 2,8° (les bouts courts)
+const TAPE_CUT := 3.0        # biais de la coupe aux deux bouts, en pixels (moins que TAPE_PAD : les lettres restent sur le ruban)
+const TAPE_SHIFT := 3.0      # décalage horizontal d'un bout, d'un côté ou de l'autre
+const TAPE_DROP := Vector2(1.0, 1.5)   # ombre portée violette : le ruban est collé à plat sur le tapis
+const TAPE_DROP_A := 0.32
+const TAPE_RELIEF := Vector2(0.6, 0.9)  # flanc des lettres en relief (la lumière vient du haut à gauche)
 
 var _hovering: bool = false
 
@@ -228,9 +249,12 @@ func _draw_overlay() -> void:
 			label = ItemsData.ITEMS[item_id]["name"]
 		elif item_id >= 100:
 			label = _dossier_item_name(item_id)
-		var la: float = (1.0 if _hovering else 0.0) if label_on_hover else 1.0
+		var la: float = (1.0 if _hovering else 0.0) if label_on_hover and not label_tape else 1.0
 		if label != "" and la > 0.01:
-			_draw_label(label, la)
+			if label_tape:
+				_draw_tape(label, la)
+			else:
+				_draw_label(label, la)
 
 
 ## Étiquette sous l'objet : texte graphite 14 px (contraste ≥ 7:1) cerné d'un léger contour clair, 2 lignes au plus.
@@ -262,6 +286,131 @@ static func label_rect(lines: PackedStringArray, item_w: float) -> Rect2:
 	w = minf(w + 8.0, LABEL_MAX_W)
 	var h := lines.size() * LABEL_LINE + 6.0
 	return Rect2((item_w - w) * 0.5, LABEL_BOTTOM - h, w, h)
+
+
+## Étiqueteuse : chaque ligne du nom est un bout de ruban collé de travers sous l'objet, coupé en biais aux deux bouts, aux
+## lettres claires en relief (flanc sombre en bas à droite). Bande pleine cernée d'encre, ombre violette portée ; le flash
+## d'erreur tire la bande vers la brique.
+func _draw_tape(label: String, alpha: float) -> void:
+	var cols := tape_colors(flash)
+	var band: Color = cols[0]
+	var face := Color(cols[1] as Color, alpha)
+	var low := Color(band.darkened(0.55), 0.9 * alpha)
+	var drop := Color(Sketch.SHADOW, TAPE_DROP_A * alpha)
+	var edge := Color(Access.ink_col, alpha)
+	for s: Dictionary in tape_strips(tape_lines(label), size.x, item_id):
+		var poly: PackedVector2Array = s["poly"]
+		var under := PackedVector2Array()
+		for p in poly:
+			under.append(p + TAPE_DROP)
+		Sketch.shape(self, under, drop, Sketch.CLEAR, 0.0, 0.0, 0.0, true, false)
+		Sketch.shape(self, poly, Color(band, alpha), edge, Access.line_w(1.2), 0.0)
+		var sz: Vector2 = s["size"]
+		var pos := Vector2(-sz.x * 0.5 + TAPE_PAD, -sz.y * 0.5 + TAPE_BASE)
+		draw_set_transform(s["center"], s["angle"])
+		draw_string(Ui.body, pos + TAPE_RELIEF, s["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_FS, low)
+		draw_string(Ui.body, pos, s["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_FS, face)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Couleurs du ruban : [bande, lettres]. La sarcelle du tapis très assombrie, lettres crème ; en contraste élevé, bande plus
+## sombre et lettres blanches. `red` (flash d'erreur, 0..1) tire la bande vers la brique sombre. Contrastes mesurés par
+## dev/a11y_test (daltonismes compris).
+static func tape_colors(red: float = 0.0) -> Array:
+	var band := Sketch.TEAL.darkened(0.60 if Access.high_contrast else 0.48)
+	if red > 0.01:
+		band = band.lerp(Sketch.STAMP.darkened(0.45), clampf(red, 0.0, 1.0))
+	return [band, Sketch.WHITE if Access.high_contrast else Sketch.CREAM]
+
+
+## Lignes du ruban. Un nom qui tient sur deux bouts est coupé là où ils sont le plus égaux (« Moulin à vent / en papier »,
+## pas « Moulin à vent en / papier »).
+static func tape_lines(label: String) -> PackedStringArray:
+	var lines := Typewriter.wrap(Ui.body, label, LABEL_FS, TAPE_WRAP)
+	if lines.size() != 2:
+		return lines
+	var words := (lines[0] + " " + lines[1]).split(" ")
+	var best_w := INF
+	for i in range(1, words.size()):
+		var a := " ".join(words.slice(0, i))
+		var b := " ".join(words.slice(i))
+		var w := maxf(_text_w(a), _text_w(b))
+		if w <= TAPE_WRAP and w < best_w:
+			best_w = w
+			lines = PackedStringArray([a, b])
+	return lines
+
+
+static func _text_w(s: String) -> float:
+	return Ui.body.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_FS).x
+
+
+## Bouts de ruban de l'objet `id` sous une icône large de `item_w` (repère de l'objet), de haut en bas, un par ligne :
+## {"text", "center", "angle" (radians), "size" (avant rotation), "poly" (les 4 coins, tournés)}. Inclinaison, biais des
+## coupes et décalage viennent de l'id : un objet a toujours le même ruban. Le bout du bas touche LABEL_BOTTOM (ombre
+## comprise) ; celui du dessus penche du même côté, posé à TAPE_GAP px de lui au plus près. Tout tient dans LABEL_MAX_W.
+static func tape_strips(lines: PackedStringArray, item_w: float, id: int) -> Array:
+	var out: Array = []
+	var side := 1.0 if Sketch.noise(float(id) * 1.618, 0) >= 0.0 else -1.0
+	for k in range(lines.size() - 1, -1, -1):
+		var text: String = lines[k]
+		var sd := float(id) * 1.618 + float(k) * 7.3
+		var sz := Vector2(_text_w(text) + TAPE_PAD * 2.0, TAPE_H)
+		var tilt := minf(deg_to_rad(TAPE_TILT), asin(minf(TAPE_RISE * 2.0 / sz.x, 1.0)))
+		var ang := side * tilt * (0.55 + 0.9 * absf(Sketch.noise(sd, 1)))   # de 55 à 100 % de l'inclinaison permise
+		var cut_l := Sketch.noise(sd, 3) * 2.0 * TAPE_CUT
+		var cut_r := Sketch.noise(sd, 4) * 2.0 * TAPE_CUT
+		var hx := sz.x * 0.5
+		var hy := sz.y * 0.5
+		var rel := PackedVector2Array([Vector2(-hx + maxf(cut_l, 0.0), -hy), Vector2(hx - maxf(cut_r, 0.0), -hy),
+				Vector2(hx - maxf(-cut_r, 0.0), hy), Vector2(-hx + maxf(-cut_l, 0.0), hy)])
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		for i in rel.size():
+			rel[i] = rel[i].rotated(ang)
+			lo = lo.min(rel[i])
+			hi = hi.max(rel[i])
+		# décalage de côté, sans sortir de LABEL_MAX_W (ombre comprise)
+		var half := LABEL_MAX_W * 0.5
+		var cx := clampf(item_w * 0.5 + Sketch.noise(sd, 2) * 2.0 * TAPE_SHIFT, item_w * 0.5 - half - lo.x,
+				item_w * 0.5 + half - hi.x - TAPE_DROP.x)
+		var cy := LABEL_BOTTOM - TAPE_DROP.y - hi.y
+		if not out.is_empty():
+			cy = _tape_above(rel, cx, out[0]["poly"])
+		var poly := PackedVector2Array()
+		for p in rel:
+			poly.append(p + Vector2(cx, cy))
+		out.push_front({"text": text, "center": Vector2(cx, cy), "angle": ang, "size": sz, "poly": poly})
+	return out
+
+
+## Hauteur du centre d'un bout (coins `rel` autour de son centre, en x = `cx`) posé juste au-dessus du bout `below` : son
+## bord bas reste à TAPE_GAP px du bord haut de l'autre, là où ils se font face (les bords sont droits : on compare aux bouts).
+static func _tape_above(rel: PackedVector2Array, cx: float, below: PackedVector2Array) -> float:
+	var a := rel[3] + Vector2(cx, 0.0)   # bord bas du bout du dessus (centre à y = 0)
+	var b := rel[2] + Vector2(cx, 0.0)
+	var c := below[0]                    # bord haut du bout du dessous
+	var d := below[1]
+	var cy := INF
+	for x: float in [a.x, b.x, c.x, d.x]:
+		if x >= maxf(a.x, c.x) - 0.01 and x <= minf(b.x, d.x) + 0.01:
+			var y_top := c.y + (x - c.x) * (d.y - c.y) / (d.x - c.x)
+			var y_bot := a.y + (x - a.x) * (b.y - a.y) / (b.x - a.x)
+			cy = minf(cy, y_top - y_bot - TAPE_GAP)
+	if cy == INF:
+		cy = minf(c.y, d.y) - TAPE_GAP - maxf(a.y, b.y)
+	return cy
+
+
+## Rectangle couvert par les bouts de ruban (ombre portée comprise), dans le repère de l'objet : pour les tests.
+static func tape_rect(strips: Array) -> Rect2:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for s: Dictionary in strips:
+		for p: Vector2 in s["poly"]:
+			lo = lo.min(p)
+			hi = hi.max(p + TAPE_DROP)
+	return Rect2(lo, hi - lo)
 
 
 func _dossier_item_name(id: int) -> String:
