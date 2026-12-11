@@ -159,6 +159,9 @@ func _paint_row(ci: CanvasItem) -> void:
 	if Ui.tiroirs:   # prototype « Tiroirs » (proposition non validée) : la rangée est un tiroir du classeur bleu
 		_paint_row_tiroir(ci, data, unlocked)
 		return
+	if Ui.papier != "":   # direction « papier et tampons » (variantes à choisir) : voir PapierRows
+		PapierRows.paint_floor(self, ci)
+		return
 	var room_fill := Access.paper(Sketch.CREAM) if unlocked else Sketch.PAPER_DARK   # verrouillé : le creux des boutons au repos
 	# pièce ouverte : carte en relief comme les lignes d'Améliorations ; étage verrouillé : à plat
 	Sketch.rrect(ci, Rect2(3.0, 3.0, ROW_SIZE.x - 6.0, ROW_SIZE.y - 6.0), 10.0, room_fill, ink, Access.line_w(2.6), 40.0 + index, unlocked)

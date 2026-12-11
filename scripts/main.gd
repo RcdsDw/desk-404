@@ -277,6 +277,8 @@ func _on_job_sent() -> void:
 func _build_building() -> void:
 	if Ui.tiroirs:
 		_tiroirs_build_back()   # la tringle des onglets et la réglette du lot, derrière les boutons
+	elif Ui.papier != "":
+		_tiroirs_back = PapierColumn.attach(self)   # direction « papier et tampons » : fond, nuit, coups de tampon
 	for key in ["Immeuble", "Améliorations"]:
 		var b := Button.new()
 		b.text = key
@@ -337,6 +339,9 @@ func _build_building() -> void:
 	_upgrade_intro = intro
 	for cat: Dictionary in EquipmentData.CATEGORIES:
 		var header := DrawLayer.new(func(ci: CanvasItem) -> void:
+			if Ui.papier != "":   # direction « papier et tampons » : voir Papier.paint_header
+				Papier.paint_header(ci, String(cat["name"]))
+				return
 			if Ui.tiroirs:   # prototype : le titre de famille est une petite étiquette crème posée sur le métal
 				var tw := Ui.title.get_string_size(String(cat["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 				Ui.draw_label(ci, Rect2(4.0, 3.0, tw + 18.0, 24.0), 3.0)
@@ -384,7 +389,7 @@ func _select_tab(key: String) -> void:
 		b.visible = key == "Immeuble"
 	for k: String in _tab_buttons:
 		(_tab_buttons[k] as Button).button_pressed = k == key
-	if Ui.tiroirs:
+	if Ui.tiroirs or Ui.papier != "":
 		if key == "Améliorations":
 			_tab_alert = false
 		_tiroirs_sync_tabs()
@@ -425,7 +430,7 @@ func _refresh_upgrades() -> void:
 		ListReveal.set_shown(_upgrade_intro, not any_bought, _upgrade_scroll if _upgrades_primed else null)   # l'explication n'a plus d'utilité une fois le premier achat fait
 	_upgrades_primed = true
 	var tab: Button = _tab_buttons["Améliorations"]
-	if Ui.tiroirs:   # prototype : une pastille brique dans le coin de l'onglet, le libellé ne change pas
+	if Ui.tiroirs or Ui.papier != "":   # prototypes : une pastille brique dans le coin de l'onglet, le libellé ne change pas
 		_tab_alert = affordable and _tab != "Améliorations"
 		_tiroirs_sync_tabs()
 		return
@@ -489,6 +494,8 @@ func _amount_button(amount: int, x: float, group: ButtonGroup) -> void:
 		b.add_theme_stylebox_override("hover", Ui.CellBox.new(Ui.HOVER_TOP))
 		b.add_theme_stylebox_override("pressed", Ui.CellBox.new(Ui.LILAC_PALE, true))
 		b.add_theme_stylebox_override("hover_pressed", Ui.CellBox.new(Ui.LILAC_PALE, true))
+	elif Ui.papier != "":   # direction « papier et tampons » : voir Papier.style_amount
+		Papier.style_amount(b, _amount_buttons.size())
 	add_child(b)
 	_amount_buttons.append(b)
 	b.button_pressed = Game.buy_amount == amount
@@ -500,7 +507,7 @@ func _amount_button(amount: int, x: float, group: ButtonGroup) -> void:
 # --- Navigation et écrans ----------------------------------------------------------
 
 func _build_nav() -> void:
-	if Ui.tiroirs:
+	if Ui.tiroirs or Ui.papier != "":   # onglets du bas, « Guichet » en premier (placés par PapierColumn en papier)
 		_tiroirs_build_nav()
 		return
 	# [nom, colonne, ligne]
@@ -569,13 +576,13 @@ func _update_nav() -> void:
 	_set_nav_label("Registre", "Registre •" if unread else "Registre", unread)
 	var vault_ready: bool = Game.can_open_vault() and Game.ending == ""
 	_set_nav_label("Coffre", "Coffre •" if vault_ready else "Coffre", vault_ready)
-	if Ui.tiroirs:
+	if Ui.tiroirs or Ui.papier != "":
 		_tiroirs_sync_nav()
 
 
 func _set_nav_label(key: String, text: String, alert: bool) -> void:
 	var b: Button = _nav[key]
-	if Ui.tiroirs:   # prototype : pastille brique sur l'onglet, libellé inchangé (ni « • » ni texte rouge)
+	if Ui.tiroirs or Ui.papier != "":   # prototypes : pastille brique sur l'onglet, libellé inchangé (ni « • » ni texte rouge)
 		_nav_alert[key] = alert
 		return
 	b.text = text
@@ -695,7 +702,7 @@ func _restyle_buttons() -> void:
 		_upgrade_intro.queue_redraw()
 	for cat_id: String in _upgrade_headers:
 		(_upgrade_headers[cat_id] as Control).queue_redraw()
-	if Ui.tiroirs:   # prototype : la tringle, la réglette et les onglets suivent aussi le contraste élevé
+	if Ui.tiroirs or Ui.papier != "":   # prototypes : le fond de la colonne et les onglets suivent aussi le contraste élevé
 		_tabs_state = ""
 		_nav_state = ""
 		_tiroirs_back.queue_redraw()
@@ -724,6 +731,9 @@ func _tiroirs_build_back() -> void:
 ## Habille un bouton en onglet. `top` : un des deux onglets du haut (cavalier ; ouvert en crème, fermé en métal terne) ;
 ## sinon un onglet du bas (porte-étiquette ocre ; ouvert, son étiquette est lilas pâle).
 func _tiroirs_tab_style(b: Button, on: bool, top: bool, alert: bool) -> void:
+	if Ui.papier != "":   # direction « papier et tampons » : mêmes onglets, autre habillage
+		Papier.tab_style(b, on, top, alert, b.text)
+		return
 	var names := ["normal", "hover", "pressed", "hover_pressed"]
 	for i in names.size():
 		var lit := i == 1 or i == 3
