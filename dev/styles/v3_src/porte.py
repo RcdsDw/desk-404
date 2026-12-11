@@ -3,17 +3,18 @@
 le décor, quand elle s'ouvre on voit l'ombre de la file d'attente »).
 
 Une porte de bois peint dans le mur du fond, avec son chambranle crème (le même que celui de la fenêtre). Elle s'ouvre
-vers le couloir de la salle d'attente : le battant pivote autour de ses gonds et reste dans l'encadrement, rien ne passe
-devant le mur. Dans le couloir, éclairé au fond, la file d'attente : des silhouettes d'âmes en ombre douce, de tailles
-variées, qui attendent leur tour.
+vers la salle d'attente : le battant pivote autour de ses gonds et reste dans l'encadrement, rien ne passe devant le
+mur. Dans la salle, éclairée au fond, la file d'attente : des silhouettes d'âmes en ombre douce, de tailles variées, qui
+attendent leur tour.
 
 Tout est posé en 3D (cm) et projeté par la caméra du décor (`decor_jeu.CAM`) : la porte est dans le plan du mur du fond
-(Z = ZB), le couloir et le battant ouvert fuient vers le point de fuite. Emplacements essayés (variable DESK404_PORTE) :
+(Z = ZB), la salle d'attente et le battant ouvert fuient vers le point de fuite. Emplacements essayés (variable
+DESK404_PORTE ; le jeu a la porte « affiche ») :
   affiche : à droite de l'âme, entre elle et le grand classeur ; l'affiche « Perdu ? » est punaisée sur le battant ;
   fond    : derrière l'âme, sous la lampe (la maquette du 10 déc.) ;
   gauche  : entre l'horloge et l'âme.
-Le jeu reprend la géométrie (`scripts/art/door_data.gd`, généré par `export_porte.py`) ; le fond du décor
-(`export_decor.py`) peint la porte fermée.
+Le fond du décor (`decor_jeu.room`, exporté par `export_decor.py`) peint la porte fermée ; `export_porte.py` exporte
+ce que le jeu pose dans l'ouverture et la géométrie qu'il reprend (`scripts/art/door_data.gd`).
 """
 import math, os
 from kit import *
@@ -136,40 +137,40 @@ def door_wall(S, name=None):
     return g
 
 
-# ------------------------------------------------------------------ ouverte : le couloir, la file, le battant
+# ------------------------------------------------------------------ ouverte : la salle d'attente, la file, le battant
+ROOM_DEPTH = 1400.0                           # la salle d'attente : son mur du fond, à 14 m de la porte
+ROOM_HALF = 420.0                             # sa demi-largeur : par l'ouverture, ses murs latéraux restent hors de vue
+
+
 def corridor(S, name=None):
-    """Ce qu'on voit par la porte grande ouverte, sans le battant ni la file : le couloir de la salle d'attente, ses
-    murs chauds éclairés du fond, son sol, l'ébrasement de l'ouverture. Rogné à l'ouverture."""
+    """Ce qu'on voit par la porte grande ouverte, sans le battant ni la file : la salle d'attente, large et profonde, son
+    mur du fond chaud et éclairé (la lumière vient de là), son sol, l'ébrasement de l'ouverture. Rogné à l'ouverture."""
     s = spot(name)
     x, y, w, h = opening_rect(name)
-    xl, xr = s["x0"] - 24.0, s["x0"] + s["w"] + 24.0
-    zf = ZB + 1250.0
+    zf = ZB + ROOM_DEPTH
+    mid = s["x0"] + s["w"] / 2.0
+    xl, xr = mid - ROOM_HALF, mid + ROOM_HALF
     g = rect(x - 2, y - 2, w + 4, h + 4, fill=CORR_WALL)
-    # mur du fond du couloir : la lumière vient de là
-    a, b = P(xl, 260.0, zf), P(xr, 0.0, zf)
-    glow = S.rad((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0, max(30.0, (b[0] - a[0]) * 1.4),
-                 [(0, CORR_LIGHT, 1), (0.6, tint(CORR_WALL, 0.3), 1), (1, CORR_WALL, 1)])
-    # murs latéraux : unis, plus clairs vers le fond
-    for X in (xl, xr):
-        q = CAM.quad([(X, 0.0, ZB), (X, 260.0, ZB), (X, 260.0, zf), (X, 0.0, zf)])
-        p0, p1 = P(X, 100.0, ZB), P(X, 100.0, zf)
-        gr = S.lin(p0[0], p0[1], p1[0], p1[1], [(0, shade(CORR_WALL, 0.16), 1), (1, tint(CORR_WALL, 0.3), 1)])
-        g += path(q, fill="url(#%s)" % gr)
-    # sol, puis le mur du fond et sa lumière
+    # la lumière du mur du fond : les âmes qui attendent se détachent dessus, en ombre
+    gx, gy = x + w * 0.42, P(0, 130.0, zf)[1]
+    halo = S.rad(gx, gy, 92.0, [(0, CORR_LIGHT, 1), (0.5, CORR_LIGHT, 0.55), (1, CORR_LIGHT, 0)])
+    g += circle(gx, gy, 92.0, fill="url(#%s)" % halo)
+    # le sol, plus sombre près de la porte ; joints transversaux qui se serrent au loin ; la plinthe du mur du fond
     fq = CAM.quad([(xl, 0.0, ZB), (xr, 0.0, ZB), (xr, 0.0, zf), (xl, 0.0, zf)])
     f0, f1 = P(0, 0.0, ZB), P(0, 0.0, zf)
-    fg = S.lin(0, f0[1], 0, f1[1], [(0, shade(CORR_FLOOR, 0.18), 1), (1, tint(CORR_FLOOR, 0.3), 1)])
+    fg = S.lin(0, f0[1], 0, f1[1], [(0, shade(CORR_FLOOR, 0.26), 1), (0.55, CORR_FLOOR, 1), (1, tint(CORR_FLOOR, 0.3), 1)])
     g += path(fq, fill="url(#%s)" % fg)
-    Z = ZB + 60.0
+    Z = ZB + 80.0
     while Z < zf:
         a2, b2 = P(xl, 0.0, Z), P(xr, 0.0, Z)
-        g += line(a2[0], a2[1], b2[0], b2[1], stroke=shade(CORR_FLOOR, 0.2), sw=1.0, opacity=".22")
-        Z += 60.0
-    g += rect(a[0], a[1], b[0] - a[0], b[1] - a[1], fill="url(#%s)" % glow)
-    # halo de la lumière du fond, doux : les âmes qui attendent se détachent dessus, en ombre
-    cx, cy = (a[0] + b[0]) / 2.0, P(0, 150.0, zf)[1]
-    halo = S.rad(cx, cy, 90.0, [(0, CORR_LIGHT, 0.95), (0.5, CORR_LIGHT, 0.45), (1, CORR_LIGHT, 0)])
-    g += circle(cx, cy, 90.0, fill="url(#%s)" % halo)
+        g += line(a2[0], a2[1], b2[0], b2[1], stroke=shade(CORR_FLOOR, 0.3), sw=1.0, opacity=".22")
+        Z += 80.0
+    a2, b2 = P(xl, 10.0, zf), P(xr, 0.0, zf)
+    g += rect(a2[0], a2[1], b2[0] - a2[0], b2[1] - a2[1], fill=shade(CORR_WALL, 0.14))
+    # la lumière du fond, reflétée sur le sol
+    ry = P(0, 0.0, zf + 0.0)[1] + 16.0
+    refl = S.rad(gx, ry, 60.0, [(0, CORR_LIGHT, 0.5), (1, CORR_LIGHT, 0)])
+    g += ellipse(gx, ry, 60.0, 22.0, fill="url(#%s)" % refl)
     # ébrasement : la tranche du mur, côté visible (vers le point de fuite)
     for X, sg in ((s["x0"], 1), (s["x0"] + s["w"], -1)):
         if (CAM.cx - X) * sg > 0:
@@ -178,9 +179,8 @@ def corridor(S, name=None):
     return group(g, clip_path="url(#%s)" % cid)
 
 
-# Les silhouettes de la file : (forme, X relatif dans l'ouverture 0..1, profondeur Z derrière le mur). Du plus proche au
-# plus lointain ; tailles et coiffes variées (chapeau mou, oreilles rondes, longues oreilles, chignon), jamais d'oreilles
-# de chat : il n'y a qu'un chat dans le décor.
+# Les silhouettes de la file : tailles et coiffes variées (chapeau mou, oreilles rondes, longues oreilles, chignon), jamais
+# d'oreilles de chat : il n'y a qu'un chat dans le décor.
 SHAPES = (
     dict(body=dict(wh=52, hh=50, H=168, keys=[(106, 58), (168, 66)], k=2.2), hat=True),
     dict(body=dict(wh=44, hh=42, H=112, keys=[(80, 48), (112, 50)], k=2.1)),
@@ -189,23 +189,27 @@ SHAPES = (
     dict(body=dict(wh=46, hh=48, H=178, keys=[(110, 50), (178, 60)], k=2.2), bun=True),
     dict(body=dict(wh=64, hh=52, H=138, keys=[(92, 76), (138, 74)], k=2.8)),
 )
-SLOTS = ((0.30, 160.0), (0.80, 260.0), (0.46, 380.0), (0.14, 520.0), (0.68, 690.0))
+# Les places de la file, de la plus proche à la plus lointaine : (milieu à l'écran, en part de la largeur de l'ouverture ;
+# profondeur derrière le mur, cm). Elles serpentent dans ce qu'on voit par la porte, entre le chambranle et le battant
+# ouvert, qui passent devant elles.
+SLOTS = ((0.18, 190.0), (0.62, 350.0), (0.34, 570.0), (0.58, 820.0), (0.42, 1100.0))
+ALPHAS = (0.58, 0.42, 0.30, 0.22, 0.16)       # opacité de l'ombre : franche devant, mangée au loin par la lumière du fond
 Z_REST = 430.0                                # profondeur où une âme a sa taille du guichet (échelle 1)
-FEET_Y = 44.0                                 # hauteur (cm) du bas de l'ourlet des âmes qui attendent
-SHADOW_BASE = 0.75                            # échelle de dessin des silhouettes exportées (la place la plus proche)
+FEET_Y = 20.0                                 # hauteur (cm) du bas de l'ourlet des âmes qui attendent
+SHADOW_BASE = 0.7                             # échelle de dessin des silhouettes exportées (la place la plus proche : 0,67)
 
 
 def queue_alpha(i):
-    """Opacité de l'ombre à la place i : franche devant, effacée au loin (la lumière du fond la mange)."""
-    return 0.5 - 0.06 * i
+    return ALPHAS[i]
 
 
 def slot_place(i, name=None):
     """Place i de la file (0 la plus proche) : (x, y) du bas de l'ourlet à l'écran, échelle de l'âme."""
-    s = spot(name)
+    x, y, w, h = opening_rect(name)
     fx, dz = SLOTS[i]
     Z = ZB + dz
-    p = P(s["x0"] + s["w"] * fx, FEET_Y, Z)
+    X = CAM.cx + (x + w * fx - CAM.vx) * Z / CAM.f
+    p = P(X, FEET_Y, Z)
     return p[0], p[1], Z_REST / Z
 
 
@@ -227,7 +231,7 @@ def silhouette(S, j, alpha=1.0):
             g += ellipse(sg * 17.0, -24.0, 9.0, 30.0, rot=sg * 12, fill=QUEUE_COL)
     if sh.get("bun"):
         g += circle(0, -8.0, 15.0, fill=QUEUE_COL)
-    g = group(g, opacity=N(alpha), filter="url(#soft3)")
+    g = group(g, opacity=N(alpha), filter="url(#soft1)")
     return at(g, 0, -b.bottom), b.bottom - top
 
 

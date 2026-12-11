@@ -53,6 +53,7 @@ func _fresh_soul(x_mid: float = -1.0, id: int = -1) -> ItemView:
 	counter.dossier_id = -1
 	counter.is_broken = false
 	counter.state = Counter.State.WAITING
+	counter._tween.custom_step(60.0)   # [porte] son entrée, quelle qu'elle soit, finit d'un coup (son arrivée, périmée, ne fait rien)
 	counter.clue_level = 2
 	counter.spirit.position = Counter.SPIRIT_REST
 	var v: ItemView = null

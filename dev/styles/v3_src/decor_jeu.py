@@ -246,11 +246,14 @@ POSTER = CAM.p(-52, 200, ZB)                  # affiche « Perdu ? » de la plan
 
 
 def room(S, sky=True):
-    """Murs, sol, tuyau, fenêtre, affiche, classeurs : tout ce qui est derrière l'âme (l'horloge et le chat sont à part)."""
+    """Murs, sol, tuyau, fenêtre, porte, affiche, classeurs : tout ce qui est derrière l'âme (l'horloge et le chat sont à part)."""
     g = decor.room(S, CAM, ZB, XL, XR, WALL, mix(WALL, SHADOW, 0.14), tint(WALL, 0.3), WAINS, RAIL, FAR, pipe=False)
     g += floor(S) + pipe(S)
     g += window(S, sky)
-    g += at(poster_perdu(S), POSTER[0], POSTER[1], 1.0, rot=2)
+    import porte                               # la porte de la salle d'attente (11 déc. 2026), fermée
+    g += porte.door_wall(S)
+    if not porte.spot()["poster"]:             # sinon l'affiche est punaisée sur son battant
+        g += at(poster_perdu(S), POSTER[0], POSTER[1], 1.0, rot=2)
     g += cabinets(S)
     return g
 

@@ -1,11 +1,14 @@
 extends Node
-## D'où vient l'âme (prototype `Counter.entry_style`, headless) : éteint par défaut ; quel que soit le style, l'âme met le
-## même temps à entrer (0,9 × délai d'âme) et finit à sa place, à sa taille, opaque ; chaque style part d'où il doit
-## (carreau de la fenêtre, sous le plateau du guichet, mur du fond) ; la trace s'efface et disparaît ; en mouvements
-## réduits, rien ne change par rapport à aujourd'hui ; une entrée interrompue (prestige) repart proprement.
+## D'où vient l'âme (`Counter.entry_style`, headless) : par la porte de la salle d'attente par défaut ; quel que soit le
+## style, l'âme met le même temps à entrer (0,9 × délai d'âme) et finit à sa place, à sa taille, opaque ; chaque style
+## part d'où il doit (seuil de la porte, carreau de la fenêtre, sous le plateau du guichet, mur du fond) ; la trace
+## s'efface et disparaît ; par la porte : elle s'ouvre avant que l'âme paraisse, reste ouverte pendant qu'elle passe le
+## seuil, se referme une fois l'âme loin, et se cache (le battant n'est plus redessiné) ; la file avance d'une place ;
+## l'âme servie s'élève à l'écart de la porte ; en mouvements réduits, l'âme est posée à sa place (par la porte : en
+## fondu, porte immobile) ; une entrée interrompue (prestige) repart proprement.
 ## Lancer : godot --headless --path . res://dev/entree_test.tscn
 
-const NAMES := ["bord gauche", "fenêtre", "guichet", "mur du fond"]
+const NAMES := ["bord gauche", "fenêtre", "guichet", "mur du fond", "porte"]
 
 var _fails: int = 0
 
@@ -54,6 +57,48 @@ func _at_rest(counter: Counter) -> bool:
 		and absf(counter.spirit.scale.y - s) < 0.002 and counter.spirit.modulate.a > 0.999
 
 
+## Par la porte, vue dès que l'âme suivante entre : son départ, la porte pendant son passage, la file, l'âme servie.
+func _door_entry(counter: Counter, tag: String, s: float) -> void:
+	var sp := counter.spirit
+	var door := SoulDoor.current
+	var feet := sp.position + SpiritView.FEET
+	_check(tag + " : elle part du seuil de la porte, plus petite et transparente", DoorData.OPENING.has_point(feet)
+		and absf(sp.scale.x - DoorData.ENTRY_SCALE * s) < 0.02 and sp.modulate.a < 0.2 and _traces(counter) == 0,
+		"pieds %s, %s, %.2f" % [feet, sp.scale, sp.modulate.a])
+	_check(tag + " : la porte s'est déjà ouverte (au service)", door != null and door.visible and door.ajar > 0.5,
+		"%.2f" % (door.ajar if door != null else -1.0))
+	var head_start := door._head
+	var min_open := 1.0
+	var stepped := -1.0          # avancée de la file quand l'âme a pris corps
+	var close_x := -1.0          # pieds de l'âme quand la porte commence à se refermer
+	var was_open := false
+	var ghost_right := -INF
+	var ghost_up := 0.0
+	var t := 0.0
+	while t < 2.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		var a := sp.modulate.a
+		if a > 0.05 and a < 0.98:
+			min_open = minf(min_open, door.ajar)
+		if a >= 0.98 and stepped < 0.0:
+			stepped = door._head - head_start
+		if door.ajar >= 0.99:
+			was_open = true
+		elif was_open and close_x < 0.0:
+			close_x = (sp.position + SpiritView.FEET).x
+		var gh: SpiritView = counter._ghost
+		if gh != null and is_instance_valid(gh):
+			ghost_right = maxf(ghost_right, gh.position.x - Counter.SPIRIT_REST.x)
+			ghost_up = minf(ghost_up, gh.position.y - Counter.SPIRIT_REST.y)
+	_check(tag + " : grande ouverte pendant qu'elle passe le seuil", min_open >= 0.95, "%.2f" % min_open)
+	_check(tag + " : l'ombre de tête de la file s'avance pendant qu'elle prend corps", stepped > 0.2, "%.2f" % stepped)
+	_check(tag + " : la porte se referme une fois l'âme loin du seuil", close_x > 0.0
+		and close_x < DoorData.OPENING.position.x - 40.0, "pieds à x %.0f" % close_x)
+	_check(tag + " : l'âme servie s'élève, à l'écart de la porte", ghost_right <= 0.5 and ghost_up < -20.0,
+		"%.1f vers la droite, %.1f vers le haut" % [ghost_right, ghost_up])
+
+
 func _new_main() -> Node:
 	Game.from_dict({"levels": [10, 5, 0, 0, 0, 0, 0, 0], "souls_served": 12, "ee_lifetime": BigNum.from_float(50.0).to_save()})
 	var main: Node = load("res://scenes/main.tscn").instantiate()
@@ -67,11 +112,11 @@ func _ready() -> void:
 	await get_tree().process_frame
 	SaveManager.set_process(false)
 	Access.reduced_motion = false
-	_check("éteint par défaut (l'arrivée d'aujourd'hui)", Counter.entry_style == Counter.Entry.LEFT)
+	_check("par la porte de la salle d'attente, par défaut", Counter.entry_style == Counter.Entry.DOOR)
 
 	# 1) chaque style : point de départ, durée, arrivée
 	var times: Array[float] = []
-	for style in 4:
+	for style in 5:
 		Counter.entry_style = style
 		var main := _new_main()
 		var counter: Counter = main._counter
@@ -79,11 +124,19 @@ func _ready() -> void:
 		var tag := String(NAMES[style])
 		_check(tag + " : une âme au guichet", await _await_state(counter, Counter.State.WAITING))
 		_check(tag + " : la première est à sa place", _at_rest(counter))
+		var door := SoulDoor.current
+		var queue0 := door._head_to if door != null else 0.0
+		if style == Counter.Entry.DOOR:
+			await _wait(1.6)   # la porte, ouverte pour la première âme, s'est refermée
+			queue0 = door._head_to
+			_check(tag + " : porte fermée, cachée, avant le service", not door.visible and door.ajar == 0.0)
 		_serve_current(counter)
 		_check(tag + " : servie, la suivante entre", await _await_state(counter, Counter.State.ENTERING))
 		var sp := counter.spirit
 		var s := float(DecorData.SOUL_SCALE.get(sp.character_id, 1.0))
 		match style:
+			Counter.Entry.DOOR:
+				await _door_entry(counter, tag, s)
 			Counter.Entry.LEFT:
 				_check(tag + " : elle part du bord gauche, hors de l'écran", sp.position.x <= -299.0 and _traces(counter) == 0,
 					str(sp.position))
@@ -116,6 +169,14 @@ func _ready() -> void:
 		_check(tag + " : à sa place, à sa taille, opaque", _at_rest(counter), "%s %s %.2f" % [sp.position, sp.scale, sp.modulate.a])
 		await _wait(1.6)
 		_check(tag + " : plus aucune trace", _traces(counter) == 0)
+		if style == Counter.Entry.DOOR:
+			_check(tag + " : la porte s'est refermée et cachée", not door.visible and door.ajar == 0.0, "ouverte à %.2f" % door.ajar)
+			_check(tag + " : la file a avancé d'une place", is_equal_approx(fposmod(door._head_to - queue0, 6.0), 1.0),
+				"%.2f → %.2f" % [queue0, door._head_to])
+			var draws := [0]
+			door._leaf.draw.connect(func() -> void: draws[0] += 1)
+			await _wait(0.5)
+			_check(tag + " : fermée, plus rien n'est redessiné", draws[0] == 0, "%d dessins" % draws[0])
 		main.queue_free()
 		await _wait(0.2)
 	var spread := 0.0
@@ -123,9 +184,10 @@ func _ready() -> void:
 		spread = maxf(spread, absf(t - times[0]))
 	_check("le rythme ne change pas d'un style à l'autre", spread < 0.1, str(times))
 
-	# 2) mouvements réduits : comme aujourd'hui, l'âme est posée à sa place, sans trace
+	# 2) mouvements réduits : l'âme est posée à sa place, sans trace ; par la porte, elle y paraît en fondu et la porte
+	# ne bouge pas
 	Access.reduced_motion = true
-	for style in 4:
+	for style in 5:
 		Counter.entry_style = style
 		var main := _new_main()
 		var counter: Counter = main._counter
@@ -136,14 +198,30 @@ func _ready() -> void:
 		_check(tag + " : aucune trace", _traces(counter) == 0)
 		await get_tree().process_frame
 		await get_tree().process_frame
-		_check(tag + " : posée à sa place aussitôt", _at_rest(counter) and counter.state != Counter.State.ENTERING,
-			"%s %s" % [counter.spirit.position, counter.spirit.scale])
+		var sp := counter.spirit
+		if style == Counter.Entry.DOOR:
+			var s := float(DecorData.SOUL_SCALE.get(sp.character_id, 1.0))
+			var door := SoulDoor.current
+			_check(tag + " : posée à sa place aussitôt, jouable, elle paraît en fondu", sp.position.distance_to(Counter.SPIRIT_REST) < 0.5
+				and absf(sp.scale.x - s) < 0.002 and counter.state != Counter.State.ENTERING and sp.modulate.a < 0.9,
+				"%s %s %.2f" % [sp.position, sp.scale, sp.modulate.a])
+			var moved := false
+			var t := 0.0
+			while t < 0.6:
+				await get_tree().process_frame
+				t += get_process_delta_time()
+				moved = moved or door.visible or door.ajar != 0.0
+			_check(tag + " : la porte n'a pas bougé", not moved)
+			_check(tag + " : opaque, à sa place", _at_rest(counter), "%.2f" % sp.modulate.a)
+		else:
+			_check(tag + " : posée à sa place aussitôt", _at_rest(counter) and counter.state != Counter.State.ENTERING,
+				"%s %s" % [sp.position, sp.scale])
 		main.queue_free()
 		await _wait(0.2)
 	Access.reduced_motion = false
 
 	# 3) une entrée interrompue (prestige, cycle cosmique : une autre âme est tirée) repart proprement
-	for style in [Counter.Entry.WINDOW, Counter.Entry.COUNTER, Counter.Entry.WALL]:
+	for style in [Counter.Entry.WINDOW, Counter.Entry.COUNTER, Counter.Entry.WALL, Counter.Entry.DOOR]:
 		Counter.entry_style = style
 		var main := _new_main()
 		var counter: Counter = main._counter
@@ -155,10 +233,13 @@ func _ready() -> void:
 		counter._spawn()
 		_check(tag + " : elle arrive quand même", await _await_state(counter, Counter.State.WAITING))
 		_check(tag + " : à sa place, à sa taille, opaque", _at_rest(counter))
+		if style == Counter.Entry.DOOR:
+			await _wait(1.6)
+			_check(tag + " : la porte s'est refermée", not SoulDoor.current.visible and SoulDoor.current.ajar == 0.0)
 		main.queue_free()
 		await _wait(0.2)
 
-	Counter.entry_style = Counter.Entry.LEFT
+	Counter.entry_style = Counter.Entry.DOOR
 	print("PROBLÈMES: ", _fails)
 	SaveManager.delete_save()
 	get_tree().quit(1 if _fails > 0 else 0)

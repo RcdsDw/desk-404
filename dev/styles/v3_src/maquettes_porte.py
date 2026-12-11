@@ -7,48 +7,18 @@ Usage : python3 maquettes_porte.py <dossier de sortie>
 """
 import math, os, sys
 from kit import *
-import decor
 import decor_jeu as dj
 import export_decor as ed
+from export_porte import solve_perspective
 import porte
 
 K = ed.K
 
 
-def room_with_door(S, sky=True):
-    """La pièce de `decor_jeu.room`, la porte peinte dans le mur du fond (l'affiche va sur le battant si l'emplacement
-    le veut)."""
-    g = decor.room(S, dj.CAM, dj.ZB, dj.XL, dj.XR, dj.WALL, mix(dj.WALL, SHADOW, 0.14), tint(dj.WALL, 0.3), dj.WAINS,
-                   dj.RAIL, dj.FAR, pipe=False)
-    g += dj.floor(S) + dj.pipe(S) + dj.window(S, sky)
-    g += porte.door_wall(S)
-    if not porte.spot()["poster"]:
-        g += at(decor.poster_perdu(S), dj.POSTER[0], dj.POSTER[1], 1.0, rot=2)
-    g += dj.cabinets(S)
-    return g
-
-
 def fond(S):
-    return (room_with_door(S, "cadre") + dj.desk(S) + dj.deco_under(S) + dj.desk_things(S) + dj.deco_over(S)
+    """Le fond du décor (comme export_decor) : `decor_jeu.room` peint la porte à l'emplacement `porte.SPOT_NAME`."""
+    return (dj.room(S, "cadre") + dj.desk(S) + dj.deco_under(S) + dj.desk_things(S) + dj.deco_over(S)
             + dj.belt(S, False) + dj.button_mount(S))
-
-
-def solve_perspective(dst, src):
-    """Coefficients PIL (PERSPECTIVE) qui envoient chaque point de `dst` (sortie) sur le point de `src` (entrée)."""
-    A, B = [], []
-    for (x, y), (u, v) in zip(dst, src):
-        A.append([x, y, 1, 0, 0, 0, -u * x, -u * y]); B.append(u)
-        A.append([0, 0, 0, x, y, 1, -v * x, -v * y]); B.append(v)
-    n = 8
-    M = [row[:] + [b] for row, b in zip(A, B)]
-    for c in range(n):
-        p = max(range(c, n), key=lambda r: abs(M[r][c]))
-        M[c], M[p] = M[p], M[c]
-        for r in range(n):
-            if r != c:
-                f = M[r][c] / M[c][c]
-                M[r] = [a - f * b for a, b in zip(M[r], M[c])]
-    return [M[i][n] / M[i][i] for i in range(n)]
 
 
 def open_leaf(theta):
