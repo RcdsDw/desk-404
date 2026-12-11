@@ -3,7 +3,9 @@
 Usage : python3 tools/make_audio.py  -> ecrit audio/*.wav (mono 16 bits).
 Options : --all (musiques et ambiance aussi), --voix (seulement les voix des fantomes, audio/voix_*.wav),
 --cycle (seulement les grillons de la nuit et les oiseaux de l'aube, audio/grillons.wav et audio/oiseaux.wav),
---bureau (seulement les petits sons des stagiaires du bureau, audio/crew_*.wav).
+--bureau (seulement les petits sons des stagiaires du bureau, audio/crew_*.wav),
+--interface (seulement les sons de l'interface du 11 dec. 2026 : onglet, stylo, cran, craie, papillon, confettis,
+registre_replie, registre_ouvre).
 SFX en 44100 Hz ; musiques et ambiance en 22050 Hz."""
 import math
 import multiprocessing
@@ -35,6 +37,18 @@ def lp(x, fc):
 
 def hp(x, fc):
     return [v - w for v, w in zip(x, lp(x, fc))]
+
+
+def lp_glide(x, f0, f1):
+    """Passe-bas d'un pole dont la coupure glisse de f0 a f1 (en echelle logarithmique) : ce qui s'eloigne s'assourdit."""
+    y = 0.0
+    out = []
+    n = max(1, len(x) - 1)
+    for i, v in enumerate(x):
+        a = 1.0 - math.exp(-TAU * f0 * (f1 / f0) ** (i / n) / SR)
+        y += a * (v - y)
+        out.append(y)
+    return out
 
 
 def mix_into(dst, src, start=0.0, gain=1.0):
@@ -851,11 +865,131 @@ def make_crew_water():
     return save_sfx("crew_water", x, 0.35, 1800, 0.03, 0.12, rms=0.05)
 
 
+# ---------- interface : papier, carton, bois, stylo et craie (11 dec. 2026) ----------
+# Un geste, un son, partout : l'onglet, le lot d'achat entoure au stylo, le cran des curseurs de volume, la colonne
+# du registre qui se replie et revient, la craie du tableau de la Bourse, le papillon de nuit, les confettis d'une
+# curiosite trouvee. Courts, sourds, plus bas que les sons du jeu (on les entend souvent) ; Audio varie leur hauteur.
+def make_onglet():
+    """L'onglet : un intercalaire de carton bascule du doigt, un « tlac » de papier fort, court et sourd."""
+    r = random.Random(61)
+    x = [0.0] * int(0.13 * SR)
+    mix_into(x, burst(hp(lp(noise(int(0.05 * SR), r), 2600), 700), 0.010), 0.008, 1.6)   # le carton qui claque
+    mix_into(x, bl(340, 230, 0.006, 0.07, 0.016, 0.45, 0.008, [(2, 0.2)]), 0.009)      # son corps, sourd et bref
+    mix_into(x, burst(hp(lp(noise(int(0.03 * SR), r), 2000), 600), 0.006), 0.042, 0.55)  # il retombe contre les autres
+    return save_sfx("onglet", x, 0.35, 2600, 0.012, 0.045, rms=0.05)
+
+
+def make_stylo():
+    """Le lot d'achat choisi s'entoure au stylo (Papier.lot_k_for, 0,4 s) : la bille tourne sur le papier, lente au
+    depart et a l'arrivee comme une main, le grain du papier la fait a peine accrocher."""
+    r = random.Random(62)
+    n = int(0.36 * SR)
+    fr = hp(lp(noise(n, r), 2600), 900)        # la bille qui frotte
+    body = lp(lp(noise(n, r), 240), 240)        # la feuille sur le bureau, dessous
+    jit = lp(noise(n, r), 80)                   # le grain du papier : jamais un frottement regulier
+    m = max(abs(v) for v in jit) or 1.0
+    x = []
+    for i in range(n):
+        u = i / n
+        v = 6.0 * u * (1.0 - u)                 # vitesse de la main (derivee d'un lissage) : nulle aux deux bouts
+        x.append((fr[i] + 2.2 * body[i]) * v * (0.72 + 0.28 * jit[i] / m))
+    return save_sfx("stylo", x, 0.3, 2800, 0.02, 0.07, rms=0.038)
+
+
+def make_cran():
+    """Le cran d'un curseur de volume : un « tic » de bois minuscule ; Audio monte sa hauteur avec la valeur."""
+    r = random.Random(63)
+    x = [0.0] * int(0.065 * SR)
+    mix_into(x, bl(1050, 720, 0.004, 0.05, 0.010, 1.0, 0.004, [(2.3, 0.15)]), 0.006)
+    mix_into(x, burst(hp(lp(noise(int(0.02 * SR), r), 2400), 800), 0.003), 0.006, 0.4)
+    return save_sfx("cran", x, 0.3, 2800, 0.012, 0.04, rms=0.042)
+
+
+def make_craie():
+    """On appelle une ame au tableau de la Bourse : la craie tape l'ardoise (un « toc » mat) et crisse a peine."""
+    r = random.Random(64)
+    x = [0.0] * int(0.2 * SR)
+    mix_into(x, bl(430, 300, 0.006, 0.12, 0.028, 1.0, 0.006, [(2.6, 0.2), (4.1, 0.06)]), 0.005)   # l'ardoise
+    scr = hp(lp(noise(int(0.09 * SR), r), 2600), 1200)   # la craie qui accroche
+    for i in range(len(scr)):
+        t = i / SR
+        scr[i] *= math.sin(math.pi * t / 0.09) * (0.6 + 0.4 * math.sin(TAU * 55.0 * t))
+    mix_into(x, scr, 0.014, 0.4)
+    mix_into(x, grains(0.07, 10, 0.002, r, 2600), 0.012, 0.25)
+    return save_sfx("craie", x, 0.35, 2800, 0.012, 0.05, rms=0.05)
+
+
+def make_papillon():
+    """Le papillon de nuit qu'on attrape, ou qui s'envole par la fenetre : quelques battements d'ailes, un souffle."""
+    r = random.Random(65)
+    n = int(0.34 * SR)
+    air = hp(lp(lp(noise(n, r), 900), 900), 140)
+    x = []
+    for i in range(n):
+        t = i / SR
+        flap = max(0.0, math.sin(TAU * 13.0 * t + 0.3)) ** 2   # treize battements par seconde
+        x.append(air[i] * flap * math.sin(math.pi * i / n) ** 0.8)
+    return save_sfx("papillon", x, 0.3, 1400, 0.02, 0.08, rms=0.036)
+
+
+def make_confettis():
+    """Une curiosite trouvee : un « pff » de papier (le cornet de confettis), puis les petits bouts qui retombent."""
+    r = random.Random(66)
+    dur = 0.85
+    x = [0.0] * int(dur * SR)
+    puff = hp(lp(noise(int(0.07 * SR), r), 1600), 200)
+    for i in range(len(puff)):
+        puff[i] *= math.sin(math.pi * i / len(puff)) ** 1.5
+    mix_into(x, puff, 0.0, 0.9)
+    mix_into(x, bl(180, 110, 0.01, 0.08, 0.025, 0.5, 0.012), 0.004)   # le petit coup sourd du cornet
+    for _ in range(34):   # les confettis retombent : des grains de papier, de plus en plus rares
+        t = 0.06 + 0.7 * r.random() ** 1.6
+        g = burst(hp(lp(noise(int(0.012 * SR), r), 2600), 700), 0.0025)
+        mix_into(x, g, t, r.uniform(0.12, 0.4) * (1.0 - 0.6 * t / dur))
+    return save_sfx("confettis", x, 0.3, 2800, 0.012, 0.12, rms=0.04)
+
+
+def _registre(name, opening, seed):
+    """La colonne du registre glisse hors de l'ecran (replie) ou revient (ouvre) : une feuille cartonnee qu'on fait
+    glisser sur le bureau. Elle part d'une poussee et s'eloigne en s'assourdissant ; elle revient en se rapprochant,
+    puis se pose (un « tok » de carton, deux grains de papier)."""
+    r = random.Random(seed)
+    sl = int(0.34 * SR)
+    fr = hp(noise(sl, r), 160)
+    fr = lp_glide(lp_glide(fr, 650, 2100), 650, 2100) if opening else lp_glide(lp_glide(fr, 2100, 600), 2100, 600)
+    n = int((0.46 if opening else 0.4) * SR)
+    x = [0.0] * n
+    for i in range(sl):
+        u = i / sl
+        if opening:   # elle arrive en freinant : le frottement monte, puis tombe d'un coup quand elle se pose
+            e = math.sin(0.5 * math.pi * min(1.0, u / 0.75)) ** 2 * (1.0 if u < 0.8 else math.cos(0.5 * math.pi * (u - 0.8) / 0.2))
+        else:         # poussee franche, puis elle file et s'eloigne (et s'eteint sans coupure)
+            e = math.sin(0.5 * math.pi * min(1.0, u / 0.08)) * math.exp(-max(0.0, u - 0.08) / 0.32)
+            e *= math.sin(0.5 * math.pi * min(1.0, (1.0 - u) / 0.15))
+        x[i] += fr[i] * e
+    if opening:
+        mix_into(x, bl(170, 110, 0.015, 0.1, 0.028, 0.55, 0.012, [(2, 0.25)]), 0.27)   # elle se pose : un « tok » mat
+        mix_into(x, burst(lp(noise(int(0.06 * SR), r), 420), 0.018), 0.27, 1.1)        # le carton, pas une cloche
+        mix_into(x, grains(0.08, 6, 0.003, r, 1800), 0.275, 0.18)
+    else:
+        mix_into(x, grains(0.05, 5, 0.003, r, 1800), 0.0, 0.2)   # le doigt prend la languette
+    return save_sfx(name, x, 0.35, 2400, 0.015, 0.08, rms=0.05)
+
+
+def make_registre_replie():
+    return _registre("registre_replie", False, 67)
+
+
+def make_registre_ouvre():
+    return _registre("registre_ouvre", True, 68)
+
+
 SFX_JOBS = ["stamp", "pneu", "ting", "paper", "click", "buy", "error", "fusion", "reveal",
             "piece", "type_space", "type_return", "whoosh", "hover", "type1", "type2", "type3",
             "pick", "grab", "belt_start", "belt_stop", "purr", "egg", "giggle", "coin", "squeak",
             "plop2"]
 CREW_JOBS = ["crew_tap", "crew_set", "crew_bones", "crew_brush", "crew_water"]
+UI_JOBS = ["onglet", "stylo", "cran", "craie", "papillon", "confettis", "registre_replie", "registre_ouvre"]
 VOIX_JOBS = ["voix_%s_%s" % (reg, voy) for reg in VOIX_REG for voy in VOIX_VOY] + ["voix_ouaf1", "voix_ouaf2"]
 
 
@@ -883,7 +1017,7 @@ def run_job(job):
 
 
 if __name__ == "__main__":
-    jobs = SFX_JOBS + CREW_JOBS + VOIX_JOBS + ["belt_loop"]
+    jobs = SFX_JOBS + CREW_JOBS + UI_JOBS + VOIX_JOBS + ["belt_loop"]
     if "--all" in sys.argv:
         jobs = ["music1", "music2", "music3", "ambience"] + CYCLE_JOBS + jobs
     if "--voix" in sys.argv:   # seulement les voix des fantomes (les autres fichiers ne sont pas reecrits)
@@ -892,6 +1026,8 @@ if __name__ == "__main__":
         jobs = CYCLE_JOBS
     if "--bureau" in sys.argv:  # seulement les sons des stagiaires du bureau (les autres fichiers ne sont pas reecrits)
         jobs = CREW_JOBS
+    if "--interface" in sys.argv:  # seulement les sons de l'interface (les autres fichiers ne sont pas reecrits)
+        jobs = UI_JOBS
     with multiprocessing.Pool(6) as pool:
         for line in pool.imap_unordered(run_job, jobs):
             print(line, flush=True)
