@@ -510,7 +510,7 @@ la plus longue 6,4 → 4,3 min. Outils : variables `ECON_*` d'`econ_bot`, `dev/e
 Atelier 23,9 ; Tubes 29,7 ; Archives 37,9 ; Rêves 52,2 ; Amours 74,6 ; Direction 104,7 ; coffre 128,3 min (de 90,9 à
 161,1 selon la graine ; 15e dossier 127,5). La réparation à la main qui paie et les capsules qui attendent raccourcissent
 l'histoire d'environ 8 min (−6 %) : ≈ 3 h à 3 h 25 pour un vrai joueur, question posée dans `A-DECIDER.txt`.
-**Après les douze chantiers du 11 déc. 2026 au soir** (même mesure) : Tri 12,0 ; Atelier 23,9 ; Tubes 29,7 ; Archives 37,5 ;
+**Après les douze chantiers du 11 déc. 2026** (même mesure) : Tri 12,0 ; Atelier 23,9 ; Tubes 29,7 ; Archives 37,5 ;
 Rêves 50,0 ; Amours 70,5 ; Direction 100,8 ; coffre 136,4 min (de 99,7 à 168,3 selon la graine). Les 8 min de plus viennent
 du stagiaire assembleur qui attend qu'on referme l'Atelier (A-DECIDER 8 b, que le bot applique : `Game.assemble_hold`) :
 ≈ 3 h 10 à 3 h 40 pour un vrai joueur, dans la durée acceptée le 7 déc.
