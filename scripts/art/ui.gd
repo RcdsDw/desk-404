@@ -414,3 +414,60 @@ static func wrap_tip(text: String, width: float = TIP_WIDTH) -> String:
 	if text.is_empty():
 		return text
 	return "\n".join(Typewriter.wrap(body, text, TIP_FONT_SIZE, width))
+
+
+# --- Bulles « bonus puis description » (étages, améliorations, compétences) ------------------------------------
+# 11 déc. 2026 : « pour les hover, sois plus concis sur les bonus, qu'on puisse le lire en un seul coup d'œil, et mets
+# le bonus écrit en rouge sur le hover ; le reste c'est de la description, c'est pour les joueurs qui aiment la
+# narration ». La bulle dit d'abord le bonus, une ligne courte par effet, en rouge (Access.red_col), puis la
+# description, à l'encre. Même fiche compacte que les autres bulles (TIP_FONT_SIZE, TIP_WIDTH, cadre TooltipPanel).
+
+## Écart entre le bonus et la description (px), en plus de l'interligne.
+const TIP_GAP := 5.0
+
+
+## Texte brut d'une bulle à bonus : les lignes du bonus, puis la description. C'est ce que renvoie `_get_tooltip` (le
+## lecteur d'écran le lit, Godot le compare d'un survol à l'autre) ; le dessin est fait par TipCard.
+static func tip_text(bonus: PackedStringArray, desc: String) -> String:
+	var parts := PackedStringArray(bonus)
+	if desc != "":
+		parts.append(desc)
+	return "\n".join(parts)
+
+
+## Contenu d'une bulle à bonus, à renvoyer depuis `_make_custom_tooltip` : Godot le pose dans le cadre TooltipPanel,
+## qui garde la fiche crème. Le bonus en rouge (une ligne par effet, coupée seulement si elle ne tient pas), un petit
+## écart, puis la description à l'encre, en lignes d'au plus TIP_WIDTH px. Les jetons de monnaie ({ee}…) sont dessinés.
+class TipCard extends Control:
+	var bonus_lines := PackedStringArray()
+	var desc_lines := PackedStringArray()
+	var bonus_col: Color = Access.red_col
+	var desc_col: Color = Access.ink_col
+	var font_size: int = Ui.TIP_FONT_SIZE
+	var line_h: float = 0.0
+
+	func _init(bonus: PackedStringArray = PackedStringArray(), desc: String = "") -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for b: String in bonus:
+			bonus_lines.append_array(CurrencyIcons.wrap_lines(b, font_size, Ui.TIP_WIDTH))
+		if desc != "":
+			desc_lines = CurrencyIcons.wrap_lines(desc, font_size, Ui.TIP_WIDTH)
+		line_h = Ui.body.get_height(font_size) + 3.0   # l'interligne d'une bulle ordinaire (TooltipLabel)
+		var w := 0.0
+		for s: String in bonus_lines + desc_lines:
+			w = maxf(w, CurrencyIcons.width(s, font_size))
+		var h := line_h * (bonus_lines.size() + desc_lines.size()) - 3.0
+		if not bonus_lines.is_empty() and not desc_lines.is_empty():
+			h += Ui.TIP_GAP
+		custom_minimum_size = Vector2(ceilf(minf(w, Ui.TIP_WIDTH)), ceilf(maxf(h, 0.0)))
+
+	func _draw() -> void:
+		var y := Ui.body.get_ascent(font_size)
+		for s: String in bonus_lines:
+			CurrencyIcons.text(self, s, Vector2(0.0, y), font_size, bonus_col)
+			y += line_h
+		if not bonus_lines.is_empty():
+			y += Ui.TIP_GAP
+		for s: String in desc_lines:
+			CurrencyIcons.text(self, s, Vector2(0.0, y), font_size, desc_col)
+			y += line_h

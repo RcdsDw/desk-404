@@ -19,7 +19,8 @@ static var _loaded: bool = false
 ## Couleurs de texte « vivantes » (suivent le contraste élevé) : à utiliser pour tout texte de lecture.
 ## Palette V3 : encre brune, jamais de gris neutre. Mesurées par dev/a11y_test sur chaque fond du jeu (≥ 4,5:1).
 ## soft_col : texte secondaire (brun plus clair que l'encre) ; alert_col : coût inabordable / alerte (brique sombre) ;
-## accent_col : ACCENT assombri pour le texte et l'anneau de focus (ardoise violette).
+## accent_col : ACCENT assombri pour le texte et l'anneau de focus (ardoise violette) ; red_col : le bonus d'une
+## infobulle, en rouge (Sketch.STAMP_INK, la brique des tampons creusée pour la lecture).
 const SOFT := Color("#564a44")
 const ALERT := Color("#6c342e")
 const ACCENT_TEXT := Color("#50476f")
@@ -27,6 +28,7 @@ static var ink_col: Color = Color("#443b37")
 static var soft_col: Color = SOFT
 static var alert_col: Color = ALERT
 static var accent_col: Color = ACCENT_TEXT
+static var red_col: Color = Sketch.STAMP_INK
 
 
 static func _apply() -> void:
@@ -35,11 +37,13 @@ static func _apply() -> void:
 		soft_col = Color("#25201e")
 		alert_col = Color("#4e211c")
 		accent_col = Color("#332b52")
+		red_col = Color("#6a2219")
 	else:
 		ink_col = Color("#443b37")
 		soft_col = SOFT
 		alert_col = ALERT
 		accent_col = ACCENT_TEXT
+		red_col = Sketch.STAMP_INK
 
 
 static func load_settings() -> void:

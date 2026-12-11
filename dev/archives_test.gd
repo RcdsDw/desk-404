@@ -46,7 +46,7 @@ func _ready() -> void:
 	Game.ee = BigNum.from_float(1.0e12)
 	Game.buy(0, 1)
 	_check("une dépense ne change pas le bonus", is_equal_approx(Game.archives_bonus(), before))
-	_check("le texte de l'étage le dit", "Dossier Prioritaire restauré ajoute 4 %" in str(floor4["desc"]))
+	_check("la bulle de l'étage le dit (bonus)", "+4 % de production par Dossier restauré" in (floor4.get("bonus", []) as Array), str(floor4.get("bonus", [])))
 
 	print("PROBLÈMES: ", _fails)
 	SaveManager.delete_save()

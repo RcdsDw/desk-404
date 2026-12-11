@@ -363,6 +363,30 @@ func _ui_checks() -> void:
 		bad += 1
 		print("DÉBORD dossier scellé : numéro %.1f px, note %.1f px (zone de 124 px)" % [widest_num, note_w])
 	print("dossiers scellés: numéro tapé %.1f px, note au crayon %.1f px (zone unie de 124 px)" % [widest_num, note_w])
+	# 13) infobulles (11 déc. 2026, « qu'on puisse le lire en un seul coup d'œil ») : chaque bonus tient sur UNE ligne de
+	#     la bulle (Ui.TIP_FONT_SIZE, Ui.TIP_WIDTH), pires nombres compris ; celui d'une compétence tient aussi sur une ligne
+	#     de la fiche du bas de l'arbre, à 16 px sans réduction
+	var tip_lines: Array[String] = [FloorTier.tip_line(888)]
+	for f: Dictionary in FloorsData.FLOORS:
+		for b: String in f.get("bonus", []):
+			for worst: String in ["8.88e45", "88.8Qa"]:
+				tip_lines.append(b.replace("{prod}", worst))
+	for e: Dictionary in EquipmentData.ITEMS:
+		tip_lines.append(String(e.get("bonus", "")))
+	for n: Dictionary in SkillsData.NODES:
+		var nb_bonus := String(n.get("bonus", ""))
+		tip_lines.append(nb_bonus)
+		if CurrencyIcons.width(Typewriter.nbsp(nb_bonus), SkillTreeView.FICHE_FS) > SkillTreeView.PANEL.size.x - 32.0:
+			bad += 1
+			print("DÉBORD bonus de compétence dans la fiche du bas: ", n["id"])
+	var widest_bonus := 0.0
+	for s: String in tip_lines:
+		var bw := CurrencyIcons.width(Typewriter.nbsp(s), Ui.TIP_FONT_SIZE)
+		widest_bonus = maxf(widest_bonus, bw)
+		if s == "" or bw > Ui.TIP_WIDTH:
+			bad += 1
+			print("DÉBORD bonus d'infobulle (une ligne de %d px) : « %s » %.0f px" % [int(Ui.TIP_WIDTH), s, bw])
+	print("bonus d'infobulle : %d lignes, la plus large %.0f px (≤ %d)" % [tip_lines.size(), widest_bonus, int(Ui.TIP_WIDTH)])
 	print("contrôles UI: ", "tous OK" if bad == 0 else "%d problème(s)" % bad)
 
 

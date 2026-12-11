@@ -129,11 +129,20 @@ func _variant(vv: String) -> void:
 		if FloorRow.BTN.encloses(h[0] as Rect2):
 			in_btn += 1
 	_check(tag + " : rangée d'étage, zones d'icône (production + coût dans le bouton)", row._hits.size() == 2 and in_btn == 1, "%d zones, %d dans le bouton" % [row._hits.size(), in_btn])
-	# le palier (main, 11 déc.) : l'annotation de la ligne (FloorTier) dans la place que la colonne lui laisse
+	# le palier (11 déc.) : plus d'annonce sur la ligne, le prochain palier est dans la bulle de l'étage (bonus en rouge,
+	# puis la description), quelle que soit la colonne ; la ligne ne garde que le coup de tampon
 	var tier := _tier_node(row)
 	if tier != null:
-		_check(tag + " : l'annotation du prochain palier est dans sa place", tier.visible and PapierRows.TIER_NOTE.encloses(Rect2(tier.position, tier.size)), str(Rect2(tier.position, tier.size)))
-		_check(tag + " : l'annotation du palier est à l'encre des tampons de la colonne", tier.self_modulate.is_equal_approx(Papier.tier_note_mod()))
+		_check(tag + " : plus d'annonce du palier sur la ligne", not tier.visible and tier.mouse_filter == Control.MOUSE_FILTER_IGNORE)
+		if vv != "":
+			_check(tag + " : le coup de tampon du palier est à l'encre des tampons de la colonne", tier.self_modulate.is_equal_approx(Papier.tier_note_mod()))
+	var tip := row.get_tooltip(Vector2(60.0, 40.0))
+	_check(tag + " : la bulle de l'étage, bonus et palier d'abord", tip.begins_with(row.tip_bonus()[0]) and FloorTier.tip_line(Game.levels[0]) in tip
+			and tip.ends_with(String(FloorsData.FLOORS[0]["desc"])), tip)
+	var card: Object = row._make_custom_tooltip(tip)
+	_check(tag + " : bulle à deux encres (bonus en rouge)", card is Ui.TipCard and (card as Ui.TipCard).bonus_col.is_equal_approx(Access.red_col))
+	if card != null:
+		card.free()
 	var fx := _fx(row)
 	_click(row, FloorRow.BTN.get_center())
 	var words: Array = []

@@ -276,6 +276,18 @@ func contrast() -> void:
 	pair("après", "Contraste élevé : texte INK pur sur CREAM clair", Access.text_col(ink), shaded(Access.paper(Sketch.CREAM), 0.6), 14)
 	pair("après", "Contraste élevé : secondaire sur CREAM clair", Access.soft(SOFT), shaded(Access.paper(Sketch.CREAM), 0.6), 14)
 	Access.high_contrast = false
+	# infobulles (11 déc. 2026) : le bonus en rouge (Access.red_col) puis la description à l'encre, sur la fiche crème de la
+	# bulle ; le même rouge dans la fiche du bas de l'arbre des compétences (PAPER) ; normal et contraste élevé
+	for hc: bool in [false, true]:
+		Access.high_contrast = hc
+		Access._apply()
+		var mode := " (contraste élevé)" if hc else ""
+		var tip_bg := shaded(Access.paper(Sketch.CREAM), 0.6)
+		pair("après", "Infobulle : bonus %d px en rouge%s" % [Ui.TIP_FONT_SIZE, mode], Access.red_col, tip_bg, Ui.TIP_FONT_SIZE)
+		pair("après", "Infobulle : description %d px à l'encre%s" % [Ui.TIP_FONT_SIZE, mode], Access.ink_col, tip_bg, Ui.TIP_FONT_SIZE)
+		pair("après", "Compétences, fiche du bas : bonus 16 px en rouge%s" % mode, Access.red_col, shaded(Access.paper(Sketch.PAPER), 0.6), 16)
+	Access.high_contrast = false
+	Access._apply()
 	papier_contrast()
 
 	print("\n=== 1. CONTRASTES (WCAG, pire cas V3 : grain ×0,935 + ombre du bord + voile d'écran %.1f %%) ===" % (SCREEN_A * 100.0))
@@ -310,10 +322,10 @@ func papier_contrast() -> void:
 			pair("après", p + "tampons d'état (NOUVEAU, palier, maximum, verrouillé)", _tint(stamp, t), sheet, PapierRows.STAMP_FS)
 			pair("après", p + "coup de tampon « %s » sur le bouton" % Papier.word("paid", vv), _tint(stamp, t), ochre + dull, PapierFx.FS)
 			pair("après", p + "titre de famille d'améliorations", _tint(Access.accent_col if vv == "a" else Access.ink_col, t), sheet, 15)
-			# l'annotation du prochain palier (FloorTier sur main : accent_col, à la main, 13 à 18 px) et son coup de tampon ;
-			# la colonne les fonce jusqu'à l'encre des tampons (Papier.tier_note_mod, en self_modulate)
+			# le coup de tampon du palier (FloorTier sur main, accent_col ; plus d'annotation sur la ligne depuis le 11 déc. :
+			# le prochain palier est dans la bulle de l'étage) ; la colonne le fonce jusqu'à l'encre des tampons
+			# (Papier.tier_note_mod, en self_modulate)
 			var mod := Papier.tier_note_mod()
-			pair("après", p + "annotation du prochain palier", _tint(_tint(Access.accent_col, mod), t), sheet, 13)
 			pair("après", p + "coup de tampon du palier (90 %, sur le nom)", _tint(_tint(Color(Access.accent_col, 0.9), mod), t), sheet, 19)
 			# l'explication de l'onglet Améliorations est écrite sur la chemise kraft (b), sur la feuille sinon
 			pair("après", p + "explication des améliorations (Papier.ink)", _tint(Papier.ink(), t), _tinted(flat(Access.paper(Papier.KRAFT)), t) if vv == "b" else sheet, 16)
