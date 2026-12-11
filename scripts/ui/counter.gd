@@ -85,6 +85,8 @@ var _belt_len: float = 900.0
 var _belt_v: float = 0.0           # vitesse actuelle du tapis (px/s), vers la vitesse visée
 var _belt_phase: float = 0.0
 var _hold_mouse: bool = false
+## [bande-annonce] La main fantôme de la bande-annonce (Trailer) tient la poire : le tapis avance comme sous la souris.
+var demo_hold: bool = false
 var _ear_t: float = 0.0
 var _arm_tried: bool = false
 var _arm_drop: float = 0.0         # 0 bras relevé, 1 bras abaissé
@@ -195,6 +197,9 @@ var _tips_acc: float = 1.0
 ## porte ne bouge pas).
 enum Entry { LEFT, WINDOW, COUNTER, WALL, DOOR }
 static var entry_style: int = Entry.DOOR
+## [bande-annonce] La prochaine âme, imposée une seule fois par la bande-annonce (Trailer) : {emotion, perso, seed, item,
+## clue_sd}. Vide (toujours, hors bande-annonce) : l'âme est tirée comme d'habitude.
+static var staged: Dictionary = {}
 const ENTRY_GLASS := Vector2(95.0, 150.0)    # milieu du haut de la vitre, que la fiche de l'âme ne recouvre jamais (y < 238)
 const ENTRY_SMALL := 0.4                      # taille de l'âme dans la vitre : elle vient de loin
 const ENTRY_BODY := 105.0                     # milieu du corps de l'âme, au-dessus de ses pieds (son pivot)
@@ -342,7 +347,7 @@ func _on_hold_input(event: InputEvent) -> void:
 
 func _is_holding() -> bool:
 	# un écran plein navigué au clavier (Ui.kb_busy) garde Espace et → pour lui : le tapis ne doit pas avancer derrière
-	return _hold_mouse or (not Ui.kb_busy() and (Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_RIGHT)))
+	return demo_hold or _hold_mouse or (not Ui.kb_busy() and (Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_RIGHT)))
 
 
 func _process(delta: float) -> void:
@@ -1250,7 +1255,10 @@ func _spawn(resume: bool = false) -> void:
 	else:
 		var workshop := Game.levels[Game.F_WORKSHOP] >= 1
 		# l'âme qui passe : celle de la salle d'attente (Bureau des Rêves), sinon tirée à l'instant
-		if bench.called:
+		if not staged.is_empty():
+			entry = staged   # [bande-annonce] l'âme imposée par la bande-annonce (une seule fois)
+			staged = {}
+		elif bench.called:
 			entry = bench.take()   # [banc] le fantôme qui patientait sur le côté repasse avant tout le monde
 		elif Game.waiting_capacity() > 0:
 			state = State.LEAVING   # le guichet est libre : la salle d'attente se complète sans compter l'âme partie
@@ -1265,8 +1273,8 @@ func _spawn(resume: bool = false) -> void:
 			is_broken = true
 		else:
 			var pool := ItemsData.items_for_emotion(spirit_emotion)
-			target_item = int(pool.pick_random())
-			is_broken = workshop and randf() < Game.BROKEN_CHANCE
+			target_item = int(entry["item"]) if entry.has("item") else int(pool.pick_random())
+			is_broken = workshop and not entry.has("item") and randf() < Game.BROKEN_CHANCE
 
 	clue_level = 0
 	mistakes = 0
@@ -1279,6 +1287,8 @@ func _spawn(resume: bool = false) -> void:
 	_clue_text = ""
 	_temp_t = 0.0
 	_clue_sd = randi()
+	if entry.has("clue_sd"):
+		_clue_sd = int(entry["clue_sd"])   # [bande-annonce] son indice est choisi d'avance
 	_wait_time = 0.0
 	_idle_time = 0.0
 	_impatient_fired = false
@@ -1506,6 +1516,20 @@ func _build_belt(without_target: bool) -> void:
 			v.position = Vector2(_belt_x[i], -4.0)
 		else:
 			v.visible = false
+
+
+## [bande-annonce] Fait tourner la boucle du tapis d'un coup, sans changer l'écart entre les objets, pour que le milieu
+## de l'objet `item_id` soit à l'abscisse `x` (écran). Faux s'il n'est pas sur le tapis.
+func belt_place(item_id: int, x: float) -> bool:
+	for i in _belt_n:
+		if belt_items[i].item_id != item_id or not belt_items[i].visible:
+			continue
+		var shift := x - BELT_INNER.position.x - ITEM_W * 0.5 - _belt_x[i]
+		for j in _belt_n:
+			_belt_x[j] = fposmod(_belt_x[j] + shift + ITEM_W, _belt_len) - ITEM_W
+			belt_items[j].position.x = _belt_x[j]
+		return true
+	return false
 
 
 ## Génère la fiche de l'âme (ordinaire ou Dossier Prioritaire).

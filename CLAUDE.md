@@ -62,7 +62,10 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   variantes de la colonne), `tapis_rythme_test` (10 min de jeu à vitesse max en ≈ 80 s : aucun à-coup de plus de 22 px/s
   d'une image à l'autre) ; `capsule_test` réécrit, `economie_test` (paliers, banc), `pince_test` §8 bis (image très longue) et
   §11 (étiqueteuse).
-  La suite complète compte 49 scènes, à lancer une par une sur une copie privée.
+  Test de la bande-annonce (11 déc. 2026) : `trailer_test` (elle passe avant une nouvelle partie et jamais au chargement, se
+  termine seule en 10 à 15 s, se passe d'un clic, d'une touche ou de « Passer », et ne laisse rien : même état du jeu qu'une
+  nouvelle partie sans elle, aucun fichier écrit, décor inchangé).
+  La suite complète compte 50 scènes, à lancer une par une sur une copie privée.
   `smoke`, `souls`, `shots` et les bancs `fps_*` ouvrent une fenêtre : sous écran virtuel uniquement, ou sur demande explicite.
   Fluidité du bureau : `fps_bureau` (60 s, muet, se ferme seul ; `-- off=1` éteint marques, stagiaires et reçus,
   `off=marques|stagiaires|recus` un seul ; `libre=1` sans plafond, `duree=N` ; résultat dans la console et dans
@@ -311,6 +314,16 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   Rect2(662, 262, 60, 106), aimantée sur le classeur de gauche (dans Background, à l'index du fond + 1). Tampons d'état :
   Rythme `COMBO_POS` (559, 466), Affinité `CHAIN_POS` (389, 546), Restauré `BUFF_POS` (711, 466), `STATUS_FS` 17. Tout
   nouvel élément du bureau s'ajoute à `recus_test._layout()` (« rien ne se recouvre »).
+- **Bande-annonce d'une nouvelle partie** (11 déc. 2026, `Trailer`, `scenes/trailer.tscn`) : 10 à 15 s jouées seules dans la
+  vraie scène du jeu, sur une partie jetable jamais enregistrée. Une âme entre et dit ce qu'elle a perdu ; une main fantôme
+  (`art/bande_annonce/main.png`, source `dev/styles/v3_src/main_fantome.py`) l'écoute, tient la poire, prend l'objet, achète
+  le sous-sol ; un stagiaire descend arroser la plante. `Trailer.cartons` : deux cartons façon bande-annonce (vrai, par
+  défaut : `CARDS`) ou bande-annonce muette ; `Trailer.enabled = false` : la nouvelle partie démarre directement. Un clic,
+  une touche ou le bouton « Passer » l'arrêtent. L'écran titre passe par `Trailer.route` ; un chargement va droit au jeu ;
+  les scènes qui instancient `main.tscn` ne la voient jamais. À la fin, les mémoires partagées du décor sont remises
+  (`_snapshot`), puis `SaveManager.start_slot` et `main.tscn`, exactement comme sans elle. Dans `Counter`, trois crochets
+  qui ne servent qu'à elle : `demo_hold` (la main tient la poire), `staged` (l'âme imposée), `belt_place`. Mouvements réduits :
+  même déroulé, la main apparaît là où elle agit, sans fondu ni trajet. Test : `trailer_test`.
 
 ## 4. Architecture
 Autoloads : `Game` (état, économie, sauvegarde), `Audio`, `Narrator` (jalons `Game.fire(clé)` → notes de service), `SaveManager`.
