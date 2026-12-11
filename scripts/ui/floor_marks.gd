@@ -1,6 +1,7 @@
 class_name FloorMarks
 extends Control
-## PROTOTYPE (10 déc. 2026, éteint par défaut : `Background.decor_progress`). Les marques des étages dans la pièce du
+## PROTOTYPE (10 déc. 2026 ; allumé par défaut depuis le 11 déc. : `Background.decor_progress`). Elles repartent de zéro
+## à la réincarnation (les paliers suivent les niveaux des étages). Les marques des étages dans la pièce du
 ## guichet : chaque étage acheté pose la sienne (aimant du Tri sur la façade, pot de colle de l'Atelier, tubes au plafond,
 ## étagère des Archives, mobile des Rêves, lettres des Amours, portrait du Directeur) et elle grandit trois fois, à des
 ## niveaux réglés par étage (`"tiers"` de `FloorMarksData.MARKS`). Images de `res://art/decor/etages/` (source :
@@ -86,6 +87,23 @@ static func placed(mark: String, pop: bool = true) -> void:
 	for fm: FloorMarks in _all:
 		if fm._pending.has(mark):
 			fm._reveal(mark, pop)
+
+
+## Le poseur a bien pris la marque `mark` mais la fait attendre (une autre équipe travaille, un mini-jeu est en cours) :
+## son garde-fou repart de `place_timeout`. Sans effet si rien n'attend pour cette marque.
+static func hold(mark: String) -> void:
+	for fm: FloorMarks in _all:
+		if fm._pending.has(mark):
+			fm._pending[mark] = place_timeout
+
+
+## Vrai tant que le nouveau dessin de la marque `mark` attend son poseur (faux après « posée », le garde-fou, une
+## réincarnation ou un chargement).
+static func waiting(mark: String) -> bool:
+	for fm: FloorMarks in _all:
+		if fm._pending.has(mark):
+			return true
+	return false
 
 
 ## La place et la taille à l'écran (pixels du jeu, repère global) du dessin de la marque `mark` au palier `tier`

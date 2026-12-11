@@ -201,7 +201,7 @@ func _ready() -> void:
 	if Background.decor_progress:
 		add_child(FloorMarks.new("devant"))
 	# [etages] fin
-	# [stagiaires] prototype (éteint par défaut) : les stagiaires squelettes devant la façade du guichet
+	# [stagiaires] prototype (allumé par défaut) : les stagiaires squelettes devant la façade du guichet
 	if OfficeCrew.enabled:
 		add_child(OfficeCrew.new("devant"))
 	# [stagiaires] fin

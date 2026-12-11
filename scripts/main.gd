@@ -76,8 +76,8 @@ func _ready() -> void:
 	_counter = Counter.new()
 	_counter.size = Vector2(880.0, 720.0)
 	add_child(_counter)
-	# PROTOTYPE minijeux (10 déc. 2026, éteint par défaut : `ReceiptTray.enabled`) : reçus à tamponner et carte de
-	# pointage, posés sur le bureau
+	# PROTOTYPE minijeux (10 déc. 2026, allumé par défaut depuis le 11 déc. : `ReceiptTray.enabled`) : reçus à tamponner
+	# sur le bureau, carte de pointage au mur
 	if ReceiptTray.enabled:
 		var tray := ReceiptTray.new()
 		tray.name = "ReceiptTray"

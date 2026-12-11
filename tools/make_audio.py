@@ -2,7 +2,8 @@
 """Synthese de tous les sons de Desk 404 (Python standard uniquement).
 Usage : python3 tools/make_audio.py  -> ecrit audio/*.wav (mono 16 bits).
 Options : --all (musiques et ambiance aussi), --voix (seulement les voix des fantomes, audio/voix_*.wav),
---cycle (seulement les grillons de la nuit et les oiseaux de l'aube, audio/grillons.wav et audio/oiseaux.wav).
+--cycle (seulement les grillons de la nuit et les oiseaux de l'aube, audio/grillons.wav et audio/oiseaux.wav),
+--bureau (seulement les petits sons des stagiaires du bureau, audio/crew_*.wav).
 SFX en 44100 Hz ; musiques et ambiance en 22050 Hz."""
 import math
 import multiprocessing
@@ -798,10 +799,63 @@ def make_voix(job):
     return save_sfx(job, x, 0.4, 2600, 0.016, 0.045, rms=rms)
 
 
+# ---------- stagiaires du bureau : peu de sons, courts, sourds et plus bas que les autres (ils sont nombreux) ----------
+def make_crew_tap():
+    """Le petit marteau sur le bois : un toc sourd et court."""
+    r = random.Random(41)
+    x = [0.0] * int(0.16 * SR)
+    mix_into(x, bl(240, 125, 0.012, 0.14, 0.026, 1.0, 0.012, [(2, 0.2)]))
+    mix_into(x, burst(lp(noise(int(0.05 * SR), r), 900), 0.008), 0.0, 0.35)
+    return save_sfx("crew_tap", x, 0.35, 1800, 0.012, 0.05, rms=0.056)
+
+
+def make_crew_set():
+    """La marque est posee : un tok rond et grave, un rien de papier."""
+    r = random.Random(42)
+    x = [0.0] * int(0.32 * SR)
+    mix_into(x, bl(150, 92, 0.03, 0.3, 0.07, 1.0, 0.012, [(2, 0.18)]))
+    mix_into(x, bl(300, 205, 0.02, 0.12, 0.035, 0.3, 0.012), 0.015)
+    mix_into(x, grains(0.1, 8, 0.004, r, 1600), 0.01, 0.12)
+    return save_sfx("crew_set", x, 0.4, 2000, 0.012, 0.06, rms=0.063)
+
+
+def make_crew_bones():
+    """Ils sont contents : trois petits cliquetis d'os, en bois tendre (rien d'un xylophone aigu)."""
+    r = random.Random(43)
+    x = [0.0] * int(0.36 * SR)
+    for k, (f, g) in enumerate(((520, 1.0), (440, 0.8), (590, 0.65))):
+        mix_into(x, bl(f * 1.15, f, 0.006, 0.07, 0.018, g, 0.012, [(2.7, 0.18)]), 0.075 * k + 0.01 * r.random())
+    return save_sfx("crew_bones", x, 0.3, 1800, 0.012, 0.05, rms=0.052)
+
+
+def make_crew_brush():
+    """Chiffon, plumeau ou balai : un frottement doux, du souffle filtre qui va et vient."""
+    r = random.Random(44)
+    n = int(0.5 * SR)
+    sh = hp(lp(noise(n, r), 1400), 250)
+    x = [sh[i] * math.sin(math.pi * i / n) ** 1.5 * (0.7 + 0.3 * math.sin(TAU * 2.0 * i / n)) for i in range(n)]
+    return save_sfx("crew_brush", x, 0.3, 1600, 0.04, 0.1, rms=0.05)
+
+
+def make_crew_water():
+    """L'arrosoir : un filet d'eau, quelques gouttes rondes et graves sur la terre."""
+    r = random.Random(45)
+    n = int(0.9 * SR)
+    x = [0.0] * n
+    flow = hp(lp(noise(n, r), 1100), 300)
+    for i in range(n):
+        x[i] += flow[i] * 0.35 * math.sin(math.pi * i / n) ** 0.8
+    for k in range(6):
+        f = r.uniform(280, 420)
+        mix_into(x, bl(f * 0.7, f, 0.01, 0.08, 0.02, r.uniform(0.4, 0.8), 0.012), 0.08 + 0.13 * k + 0.03 * r.random())
+    return save_sfx("crew_water", x, 0.35, 1800, 0.03, 0.12, rms=0.05)
+
+
 SFX_JOBS = ["stamp", "pneu", "ting", "paper", "click", "buy", "error", "fusion", "reveal",
             "piece", "type_space", "type_return", "whoosh", "hover", "type1", "type2", "type3",
             "pick", "grab", "belt_start", "belt_stop", "purr", "egg", "giggle", "coin", "squeak",
             "plop2"]
+CREW_JOBS = ["crew_tap", "crew_set", "crew_bones", "crew_brush", "crew_water"]
 VOIX_JOBS = ["voix_%s_%s" % (reg, voy) for reg in VOIX_REG for voy in VOIX_VOY] + ["voix_ouaf1", "voix_ouaf2"]
 
 
@@ -829,13 +883,15 @@ def run_job(job):
 
 
 if __name__ == "__main__":
-    jobs = SFX_JOBS + VOIX_JOBS + ["belt_loop"]
+    jobs = SFX_JOBS + CREW_JOBS + VOIX_JOBS + ["belt_loop"]
     if "--all" in sys.argv:
         jobs = ["music1", "music2", "music3", "ambience"] + CYCLE_JOBS + jobs
     if "--voix" in sys.argv:   # seulement les voix des fantomes (les autres fichiers ne sont pas reecrits)
         jobs = VOIX_JOBS
     if "--cycle" in sys.argv:  # seulement les grillons et les oiseaux (les autres fichiers ne sont pas reecrits)
         jobs = CYCLE_JOBS
+    if "--bureau" in sys.argv:  # seulement les sons des stagiaires du bureau (les autres fichiers ne sont pas reecrits)
+        jobs = CREW_JOBS
     with multiprocessing.Pool(6) as pool:
         for line in pool.imap_unordered(run_job, jobs):
             print(line, flush=True)
