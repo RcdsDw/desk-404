@@ -1,146 +1,264 @@
 DESK 404 : CE QUI ATTEND TA DÉCISION
-Mis à jour le 11 déc. 2026, après la v0.5.0. Il ne reste ici que les points encore ouverts.
-Tout ce qui suit est déjà dans le jeu tel que décrit ; une réponse ne fait que confirmer ou changer un réglage.
-★ = ce que je recommande.
-Images et films : le dossier A-DECIDER-visuels/, un sous-dossier par point, numéroté comme ici. Pour tout voir d'un
-coup, avec les questions sous les images : ouvrir A-DECIDER-visuels/index.html dans un navigateur.
+Mis à jour le 11 déc. 2026, après les douze chantiers lancés sur tes réponses du jour. Il ne reste ici que les
+points encore ouverts. Sauf le point 4 (des maquettes), tout ce qui suit est déjà dans le jeu tel que décrit ;
+une réponse ne fait que confirmer ou changer un réglage.
+★ = ce que je recommande, et ce qui est en place.
+Images et films : le dossier A-DECIDER-visuels/, un sous-dossier par point, numéroté comme ici. Pour tout voir
+d'un coup, avec les questions sous les images : ouvrir A-DECIDER-visuels/index.html dans un navigateur.
 
 
-1. LA COLONNE DE DROITE « PAPIER ET TAMPONS » (trois variantes codées, éteintes : la colonne d'aujourd'hui reste)
-   Commun aux trois : bouton d'achat ocre, états dits par des tampons violets, onglets en bas avec « Guichet » en premier,
-   la colonne bleuit la nuit avec la pièce.
-   ★ A, le registre agrafé : une feuille réglée, la plus calme et la plus lisible, la plus proche d'aujourd'hui.
-     B, des fiches bristol dans une chemise kraft : le plus de charme, mais le kraft assombrit la colonne la nuit.
-     C, le formulaire à cases : le plus drôle, mais chargé ; ses onglets à cocher font croire qu'on en coche plusieurs.
-   → Laquelle ? Faut-il emprunter un détail aux autres (l'étiquette à œillet de B, la case « Niv. [27] » de C) ?
-   → Les mots des tampons de la variante retenue :
-     A : NOUVEAU / PAYÉ / SOLDÉ / NON OUVERT / SANS FONDS
-     B : NOUVEAU / ACCORDÉ / COMPLET / EN ATTENTE / PAS ENCORE
-     C : NOUVEAU / VISÉ / CLASSÉ / FERMÉ / INCOMPLET
-     (dans l'ordre : nouveau, acheté, au maximum, verrouillé, trop cher)
-   → L'infobulle de l'onglet « Guichet » : « Retour au guichet : les âmes t'attendent. » ?
-   → La nuit, la colonne prend 75 % du bleu de la pièce ; le soir, elle ne se réchauffe pas. On garde ?
-   Images : A-DECIDER-visuels/01-papier/
-     01-comparatif_immeuble.webp : l'Immeuble : aujourd'hui, A, B et C, de jour et de nuit
-     02-comparatif_ameliorations.webp : les Améliorations : aujourd'hui, A, B et C, de jour et de nuit
-     03-a_registre_film.gif : A ★ en jeu : survol, achat qui franchit un palier, onglets
-     04-b_fiches_film.gif : B en jeu
-     05-c_formulaire_film.gif : C en jeu
-     06-a_registre_jour.webp : A ★, le registre agrafé, de jour
-     07-a_registre_nuit.webp : A ★, la nuit
+D'UN COUP D'ŒIL : LE BUREAU AVANT ET APRÈS (la v0.5.0 de cette nuit et le jeu avec les douze chantiers d'aujourd'hui :
+   même partie, même instant)
+   La même belle partie, capturée dans le vrai jeu : à gauche la v0.5.0, à droite tout ce qui est fusionné
+   aujourd'hui. On y voit le registre agrafé, la commande en tête du registre, le panier à capsules, les reçus devant
+   le tampon, la carte de pointage au coin du guichet, les nouvelles décos du bureau, les tampons et le cercle au
+   stylo en rouge.
+   Images : A-DECIDER-visuels/00-ensemble/
+     01-avant_jour.webp : Avant (v0.5.0), de jour
+     02-apres_jour.webp : Après, de jour
+     03-avant_nuit.webp : Avant (v0.5.0), la nuit
+     04-apres_nuit.webp : Après, la nuit
 
-2. LA PORTE DES ÂMES (en jeu, l'entrée par défaut)
-   → L'affiche « Perdu ? » est punaisée sur le battant et tourne avec lui. Ça te va ?
-   → Quand l'âme parle, sa bulle cache le haut de la porte et les têtes de la file.
-     ★ On laisse (la bulle ne reste pas) / on déplace la bulle / on baisse la porte ?
-   → L'âme servie ne repasse pas par la porte : elle s'élève vers la gauche (deux âmes qui se croisent dans l'ouverture,
-     ce serait illisible). Ça te va ?
-   → L'âme qui entre est plus large que l'ouverture : translucide sur le seuil, elle prend corps en s'éloignant. Ça te va ?
-   Images : A-DECIDER-visuels/02-porte/
-     01-porte_jour.webp : la porte fermée, de jour, l'affiche sur son battant
-     02-entree_ralenti.gif : une âme entre, trois fois plus lent : l'ombre de la file se voit le mieux
-     03-entree_temps_reel.gif : une entrée juste après un service, en temps réel
-     04-file_d_attente.webp : l'ouverture, agrandie deux fois, à quatre moments
-     05-porte_jour_ouverte.webp : ouverte, de jour
-     06-porte_nuit_ouverte.webp : ouverte, la nuit
+1. LA COLONNE : LE REGISTRE AGRAFÉ (en jeu, par défaut · ce que tu as choisi)
+   Le registre agrafé est la colonne du jeu. Un cercle au stylo se trace autour de l'onglet et du lot où tu es. Plus
+   aucun tampon sur l'Immeuble ; aux Améliorations, un seul tampon, CLASSÉ, quand une amélioration est au maximum.
+   Tampons et cercle sont rouges, comme les tampons du bureau (Rythme, Restauré, Affinité, la fiche d'âme, « À
+   RÉPARER »). L'ancienne colonne et les variantes B et C sont encore dans le code, éteintes.
+   → On retire du code les variantes B et C, et l'ancienne colonne ? ★ Oui, les trois.
+   → Quand CLASSÉ s'abat, on entend le coup de tampon du guichet (une fois par amélioration) : ★ on garde / sans son ?
+   → Le cercle se trace aussi quand on change de lot (×1, ×10, ×100, Max) : ★ on garde / seulement pour les onglets ?
+   → Un étage trop cher : papier terne, encre délavée, sans tampon. ★ On garde / un ton plus marqué ?
+   → Les mots en rouge des bulles d'aide (et le « ? » des Dossiers Prioritaires) sont d'un rouge un peu plus clair que
+     les tampons : ★ un seul rouge partout / on laisse ?
+   Images : A-DECIDER-visuels/01-colonne/
+     01-colonne_jour_nuit.webp : L'Immeuble et les Améliorations, de jour et de nuit, avec la commande en tête du
+       registre
+     02-cercle_onglet.webp : Le cercle se trace, en temps réel : Guichet, Registre, Guichet
+     03-cercle_lot.webp : Le cercle des lots : ×1, ×10, ×1
+     04-classe.webp : CLASSÉ sur le Moteur du tapis, au maximum (4/4)
+     05-tampons_bureau.webp : Les tampons du bureau en rouge : Rythme, Restauré, Affinité, de jour et de nuit
 
-3. LES COMMANDES DU DIRECTEUR (en jeu, avec les Tubes)
-   Une commande à la fois, à faire à la main, sans limite de temps. Onze sortes : servir tant d'âmes sans erreur, d'une
-   émotion, en Rythme ×3, en Affinité, quand leur cours dépasse ×1 ou de nuit ; raccompagner le papillon, ouvrir trois
-   capsules, réparer des objets, tamponner deux piles de formulaires, retrouver deux fiches.
-   → Taille des objectifs : de 20 à 80 âmes (8 à 15 de nuit). Trop, pas assez ?
-   → Primes : 3 à 6 minutes de production, de la Poussière ; des Tampons seulement pour les formulaires, après la première
-     réincarnation. Ça te va ?
-   → On ne peut ni refuser ni retirer une commande. Faut-il un moyen ?
-   → Elles arrivent avec les Tubes. ★ On garde / dès l'Atelier ?
-   → En mode Directeur, la note est signée « Vous ». Ça te va ?
-   Images : A-DECIDER-visuels/03-commandes/
-     01-commande_en_cours.webp : une commande en cours, épinglée au classeur
-     02-commande_zoom.webp : la fiche, de près
-     03-commande_nuit.webp : la nuit
-     04-commande_remplie.webp : commande honorée : le tampon et la prime
-     05-chemise_etats.webp : la chemise du prochain dossier se remplit, puis se cachette
-     06-chemise_en_jeu.webp : la chemise sur la pile de papiers du guichet
+2. LES INFOBULLES : LE BONUS D'ABORD, EN ROUGE (en jeu · l'Immeuble, les Améliorations et les Compétences)
+   Le bonus d'abord, court, en rouge : il se lit d'un coup d'œil. Dessous, la description, pour qui aime l'histoire.
+   « ×1,3 au niveau 10 » n'est plus sur la ligne d'étage : il est dans la bulle.
+   → Compétences : ★ la bulle sur la case, comme partout / seulement la fiche en bas de l'écran ?
+   → Deux effets cachés sont maintenant dits dans la bulle : Amours « Plafond de l'Affinité +1 tous les 5 niveaux »,
+     Atelier « Réparations : Poussière +5 % par niveau ». ★ On les garde ?
+   → Les nombres calculés s'écrivent avec un point (« 0.95/s », comme sur les lignes), les textes avec une virgule
+     (« ×1,3 »). ★ On laisse pour l'instant / la virgule partout dans le jeu ?
+   → Les descriptions raccourcies sont à relire : étages, améliorations et compétences, une ligne par texte.
+   Fichiers : scripts/data/floors_data.gd, scripts/data/upgrades_data.gd, scripts/data/skills_data.gd.
+   Images : A-DECIDER-visuels/02-infobulles/
+     01-etage_tubes.webp : Un étage (les Tubes) : avant, après
+     02-etage_guichet.webp : Le Guichet : le bonus calculé en direct
+     03-amelioration.webp : Une amélioration (la Tasse fumante) : avant, après
+     04-competence.webp : Une compétence : avant, après en bulle ★, après en fiche seule
+     05-ligne_etage.webp : Les lignes d'étage : « ×1,3 au niv. … » passe dans la bulle
+     06-contraste.webp : En contraste élevé
 
-4. LES PALIERS DES ÉTAGES (en jeu : tous les 10 niveaux, production ×1,3)
-   ★ ×1,3 : 26 % d'attente en moins à la main, la durée de l'histoire bouge peu.
-     ×1,5 : deux fois moins d'attente, mais la Direction arriverait vers 1 h 30, ≈ 50 min avant que le coffre s'ouvre
-     (le coffre attend le 15e dossier).
-   → Le tampon « PALIER » : ★ violet (comme les autres tampons) ou rouge tampon ?
-   → Les sept répliques du fantôme qui patiente sur le côté sont à relire (`scripts/ui/story_bench.gd`, LINES).
-   Images : A-DECIDER-visuels/04-paliers/
-     01-palier_annonce.webp : l'annonce sur chaque ligne d'étage
-     02-palier_tampon.webp : le coup de tampon quand on l'atteint
-     03-attente_par_etage.webp : l'attente avant chaque étage, avant et après
-     04-rythme_achats.webp : le rythme des achats, avant et après
-     05-guichet_absence.webp : le guichet arrêté en ton absence, avant et après
-     06-banc_1.webp à 09-banc_4.webp : le fantôme qui patiente : il le dit, il se pousse devant les classeurs, il est
-       rappelé, il revient au guichet raconter son histoire
+3. LA COMMANDE DU DIRECTEUR : SA PLACE, SON TAMPON (en jeu · en tête du registre, 5 minutes de jeu au moins entre deux
+   commandes)
+   Elle ne tombe plus toutes les minutes : il faut au moins 5 minutes de jeu entre deux commandes, en plus des 45 âmes
+   d'avant. Elle a quitté le classeur de droite, où elle se battait avec le fantôme qui patiente, la plante, la bulle
+   et maintenant le panier. Remplie, elle reçoit un tampon rouge à la place de « HONORÉE ».
+   → Sa place : ★ A. en tête du registre (une bande sous ×1 ×10 ; la liste des étages lui laisse un peu moins d'une
+     demi-rangée le temps de la commande) / B. une étiquette pendue au coin de la pièce (elle prend le coin de la
+     carte de pointage) / C. au pied du registre (serrée contre les onglets, l'œil la rate) / sur le classeur, comme
+     avant ?
+   → Le mot du tampon : ★ NICKEL / TRAITÉE / BOUCLÉE / SERVIE / EXAUCÉE ?
+   Images : A-DECIDER-visuels/03-commande/
+     01-A_tete_du_registre.webp : A ★ : en tête du registre
+     02-A_remplie_nickel.webp : A ★, remplie : le tampon NICKEL et la prime
+     03-B_coin_de_la_piece.webp : B : l'étiquette au coin de la pièce (la carte retourne sur le classeur)
+     04-C_pied_du_registre.webp : C : au pied du registre
+     05-classeur_avant.webp : Comme avant : sur le classeur de droite, derrière le panier
+     06-les_cinq_mots.webp : Les cinq mots, et NICKEL ★ de nuit
 
-5. CAPSULES, MOTS DE MERCI ET SIGNES DES MINI-JEUX (en jeu)
-   → Les 40 mots de merci sont à relire (`scripts/data/thanks_data.gd`).
-   → Le carnet complet rend chaque capsule plus riche (+30 s de production). Assez ?
-   → Avec les Archives et la Direction, les signes alternent : chaque mini-jeu revient toutes les 30 âmes (avant : 15).
-     Ça te va ?
-   → Capsules, mots et signes sont gardés à la réincarnation. Ça te va ?
-   Images : A-DECIDER-visuels/05-capsules/
-     01-capsules_jour.webp : trois capsules attendent au bout du guichet
-     02-capsule_chute.gif : une capsule tombe et se range
-     03-mot_zoom.webp : un mot de merci, de près
-     04-carnet.webp : le carnet des mots de merci, au Registre
-     05-signes_jour.webp : les signes des mini-jeux au guichet
-     06-signes_nuit.webp : la nuit
+4. UN REGISTRE QUI SE REPLIE, POUR UNE PLUS GRANDE SCÈNE (des maquettes : rien dans le jeu)
+   Agrandir la scène (zoom ×1,45) couperait le plafond, la lampe, la tête du chat sur l'horloge et le bas du tapis :
+   il faut plus de place, pas plus gros. Le décor se prolonge à droite sans perte (il est dessiné par programme), mais
+   ce nouveau coin de pièce est vide : il faudrait l'habiller, par exemple y asseoir la salle d'attente.
+   → On le fait ? ★ Oui, avec l'habillage du nouveau coin (sinon on gagne surtout du carrelage vide).
+   → Laquelle : ★ A. la languette (le registre glisse à droite, il en reste un onglet ; la commande dépasse en
+     marque-page ; ≈ 1,5 jour de travail, plus l'habillage) / B. la tranche de livre (il se ferme, il reste sa tranche
+     toilée : le plus joli, ≈ 1 jour de plus) / C. le repli automatique (il se cache dès qu'on joue dans la pièce,
+     revient quand la souris touche le bord : le plus de place, mais il faut savoir qu'il est là) / D. la planchette
+     au mur (le registre devient un objet de la pièce, trop petit pour la liste : un clic rouvre le vrai registre) ?
+   Images : A-DECIDER-visuels/04-registre/
+     01-planche.webp : Aujourd'hui, les quatre idées, et pourquoi pas un zoom
+     02-A_languette_film.webp : A ★ : la languette, le geste
+     03-B_tranche_film.webp : B : la tranche de livre
+     04-C_repli_film.webp : C : le repli automatique
+     05-D_planchette.webp : D : la planchette au mur
 
-6. DESSINS (en jeu)
-   → Le ruban d'étiqueteuse est sarcelle sombre, lettres crème. ★ On garde / prune, brique, ardoise ?
-   → Octave (dossier 103, le marin) garde les yeux clos pour sa blague du mal de mer. ★ On garde / on les ouvre ?
-   → Rosa (108), Adèle (109) et Tobias (112) redessinées sans bras, comme tu l'as demandé : casque de boxe pour Rosa,
-     col de dentelle et pelote en tomate pour Adèle, bandana à notes pour Tobias qui ondule. Les bonnes ?
-     Rosa : ★ le casque / son bandeau d'avant avec une serviette au cou ?
-   → Le stagiaire zélé garde la main levée, sauf quand il travaille. Ça te va ?
-   Images : A-DECIDER-visuels/06-dessins/
-     01-ruban_zoom.webp : le ruban d'étiqueteuse sur le tapis
-     02-ruban_avant_apres.webp : les étiquettes, avant et après
-     03-fierte.webp : les âmes de Fierté, avant et après (Octave compris)
-     04-ames_dossier.webp : Rosa, Adèle et Tobias : cloche, avec bras, sans bras (clignement, fâchés, nuit, sur le côté)
-     05-stagiaires.webp : les cinq stagiaires, avant et après (le zélé compris)
+5. LE PANIER À CAPSULES (en jeu · l'osier, le « ! » au coin)
+   Les capsules tombent du tube dans un panier au bout du guichet ; un petit « ! » rouge bat quand une capsule attend.
+   Un clic sur le panier l'ouvre, comme avant ; son mot s'affiche à gauche du panier.
+   → ★ L'osier (se lit tout de suite comme un panier, chaud comme le bois du guichet) / la corbeille en fil (on voit
+     les capsules à travers, mais aussi tout ce qui est derrière) ?
+   → Le « ! » : ★ au coin du panier, comme un badge / au-dessus du tas (il se lit alors comme une réplique du
+     fantôme) ?
+   Images : A-DECIDER-visuels/05-panier/
+     01-comparatif.webp : Osier ★ « ! » au coin, fil au coin, osier « ! » au-dessus : vide, une, trois, la nuit,
+       bureau chargé
+     02-chute.webp : Une capsule tombe du tube dans le panier
+     03-arrivee_x2.webp : Agrandie deux fois : le panier tressaille, le « ! » bat
+     04-paniers_peints.webp : Les deux paniers peints, en grand et à la taille du jeu
+     05-petit_bleu.webp : Une capsule ouverte : son mot à gauche du panier
 
-7. LE TAPIS ET LA PINCE (en jeu)
-   → Un objet déjà trop au fond de la zone n'est pas pris : il repasse au tour suivant (l'âme attend ≈ 5 s de plus,
-     0 à 2 fois toutes les 1 à 2 minutes à vitesse max). Ça te va ?
-   → Quand l'objet va glisser ou se briser, la pince attend un instant que le tapis freine. Le geste te paraît-il lent ?
-   Images : A-DECIDER-visuels/07-tapis/
-     01-glissade.webp : une glissade : avant, arrêt en 0,1 s ; après, le tapis freine en douceur en 0,3 s
-     02-apres_film.gif : une prise puis une glissade, la vitesse du tapis sous l'image
+6. L'HISTOIRE DU FANTÔME SE REPLIE (en jeu · le coin corné)
+   Pendant un récit, on replie la bulle pour voir ce qu'il y a derrière (la porte, l'affiche, le classeur). Un clic
+   sur ce qu'il en reste la déplie telle qu'elle était : on ne saute jamais une phrase sans l'avoir vue.
+   → ★ Le coin corné (le plus petit, collé à la tête du fantôme) / la languette ?
+   → À chaque récit, le coin se soulève une fois tout seul, pour montrer qu'il se replie : ★ à chaque récit (une
+     quinzaine par partie) / seulement aux trois premiers ?
+   → Au tout premier récit, la note du Directeur reste ≈ 13 s en haut de l'écran ; repliée à ce moment-là, la bulle
+     couvre le haut de la porte, puis remonte. ★ On accepte (bref, une seule fois) / on range la note quand on
+     replie ?
+   Images : A-DECIDER-visuels/06-recit/
+     01-planche_jour.webp : Le coin ★ et la languette : déplié, survolé, replié, replié survolé
+     02-coin_geste.webp : Le coin ★ : replier, voir la porte, déplier
+     03-languette_geste.webp : La languette, le même geste
+     04-planche_nuit.webp : La nuit
+     05-premier_recit.webp : Le premier récit, la note du Directeur affichée : déplié, puis replié
 
-8. L'ATELIER (en jeu)
-   → Deux phrases à relire, quand la Poussière manque : « … Répare-le toi-même : la colle fera avec. » et
-     « … (4× plus lent). La réparation finie t'en rapportera. »
-   → Le stagiaire assembleur pose ses fragments même quand tu répares toi-même : au niveau 3 (un toutes les 3,5 s), il
-     te prend une bonne part de la prime de la main et du bonus Mains Douces.
-     ★ Il attend que tu fermes l'Atelier / on laisse comme ça ?
+7. LES NOMS SOUS LES OBJETS (en jeu · l'étiquette kraft)
+   Le ruban d'étiqueteuse est parti. Trois styles sont codés ; le kraft est celui des chemises de dossier, noué à son
+   objet par une ficelle.
+   → ★ L'étiquette kraft / la craie sur le tapis (la plus légère, la moins lisible) / le pense-bête jaune (très
+     lisible, mais six carrés jaunes de plus sur le tapis) ?
+   → Quand la pince prend l'objet, l'étiquette disparaît (comme le ruban). Avec le kraft, elle pourrait rester pendue
+     sous l'objet, dans la pince. ★ À essayer, une fois le style choisi.
+   → Une fois le style choisi, on retire les deux autres du code. ★ Oui.
+   Images : A-DECIDER-visuels/07-etiquettes/
+     01-comparatif_jour.webp : Le même tapis : le ruban d'avant, le kraft ★, la craie, le pense-bête
+     02-comparatif_nuit.webp : La nuit
+     03-kraft.webp : Le kraft ★, de près, de jour et de nuit
+     04-craie.webp : La craie, de près
+     05-pense-bete.webp : Le pense-bête, de près
+     06-pince_kraft.webp : La pince prend l'ours : son étiquette disparaît
 
-9. LE BUREAU (en jeu : marques des étages, stagiaires qui les posent, reçus et carte de pointage)
-   Une seule équipe de stagiaires à la fois, jamais pendant un récit, un écran ouvert, le papillon ou un mini-jeu.
-   → Tant qu'un objet brisé attend sur le bureau, il cache la marque de l'Atelier (le pot de colle) ; seul le pinceau
-     dépasse. ★ On garde (l'objet attend devant le pot) / on déplace le pot / on déplace l'objet brisé ?
-   → Les reçus sont de petits tickets en éventail sur le devant du plateau (38 × 12 px ; zone de clic 68 × 15,5).
-     Assez gros ?
-   → La carte de pointage est aimantée sur le classeur de gauche : elle cache les étiquettes peintes de ses tiroirs.
-     Ça te va ?
-   → Les sons des stagiaires (petits coups, os qui s'entrechoquent, pinceau, arrosoir) sont-ils assez discrets ?
-   → Fluidité, mesurée sur ton PC dans le pire cas (toutes les marques, une équipe toujours au travail, un reçu
-     tamponné toutes les demi-secondes) : 60 images/s en moyenne, avec de rares à-coups (1 % des images sous
-     55 images/s, la pire à 34 ms ; tout éteint : 59 images/s et 17 ms). En jeu normal, c'est bien moins chargé.
-     ★ J'optimise (images du bureau préchargées, dessins regroupés), puis je remesure sur ton PC / on laisse ?
-   Images : A-DECIDER-visuels/09-bureau/
-     01-jour.webp : de jour : toutes les marques, une nacelle qui pose la marque des Tubes, les reçus, la carte, les tampons
-     02-nuit.webp : le même bureau, de nuit
-     03-pot_de_colle.gif : un stagiaire pose le pot de colle (vitesse réelle)
-     04-pot_sous_objet.webp : le pot de colle : sans objet brisé, puis avec
+8. LA PORTE : L'ÂME QUI ENTRE PENDANT QUE L'AUTRE PARLE (en jeu · ta question du 11 déc.)
+   Ta question : « l'âme est déjà en train de rentrer que l'autre parle encore, c'est normal ? » C'était le rythme du
+   jeu : la suivante entrait sans attendre. Maintenant, elle attend que l'âme servie ait fini sa phrase : le dernier
+   mot s'écrit plus vite (≈ 1,7 fois au début, jusqu'à 5 fois au rythme maximal), la porte s'ouvre quand il est dit,
+   et le rythme du jeu ne change pas.
+   → ★ Le dernier mot écrit plus vite (rien ne change au rythme) / la suivante attend le dernier mot écrit à vitesse
+     normale (7 à 18 % d'âmes servies en moins) ?
+   → La bulle du dernier mot, phrase finie, reste encore ≈ 0,35 s quand la suivante arrive ; sans cela, on ne la
+     lirait pas au rythme maximal. ★ On garde / elle pâlit dès que la suivante passe la porte ?
+   Images : A-DECIDER-visuels/08-porte/
+     01-reponse.webp : La réponse en une image : avant, elle parle encore et la suivante entre ; après, elle finit sa
+       phrase, puis la suivante paraît
+     02-temps_reel.webp : Le même service, avant et après, en temps réel
+     03-ralenti.webp : Le même, ralenti
+     04-rythme_max.webp : Au rythme maximal : avant, après
 
-10. LA DURÉE DE L'HISTOIRE (remesurée après les fusions)
-   Le joueur virtuel ouvre le coffre en 2 h 08 en moyenne (16 parties), contre 2 h 16 ce matin et 2 h 22 le 7 déc. :
-   réparer à la main rapporte, les capsules attendent qu'on les ouvre. Pour un vrai joueur, ≈ 3 h à 3 h 25 (tu avais
-   accepté 3 h 20 à 3 h 50 le 7 déc. ; le format visé était 4-5 h).
-   ★ On garde (ce qui raccourcit, c'est le jeu à la main qui rapporte) / on rallonge un peu par les coûts des étages ?
+9. LES DESSINS : ÂMES SANS BRAS, DIX STAGIAIRES (en jeu · Rosa au casque, les cinq nouveaux en alternance)
+   Rosa (108), Adèle (109) et Tobias (112) n'ont plus de bras. Cinq nouveaux stagiaires : la frileuse, le doyen, la
+   jardinière, la mélomane et la bricoleuse. Dix en tout, partout où étaient les cinq premiers : l'Atelier, les
+   petites actions au bureau, la nacelle.
+   → Rosa : ★ le casque de boxe (la boxeuse se lit dès la silhouette) / son bandeau ?
+   → Barnabé (102, le chien) garde sa patte posée sur le ventre, dessin validé le 7 déc. ★ On garde / « pas de bras »
+     vaut aussi pour lui ?
+   → Les cinq nouveaux te vont ? Si l'un ne te plaît pas, dis lequel : il sera refait sans toucher aux autres.
+   → La rangée de l'Atelier : ★ un ancien, un nouveau (on voit un nouveau dès le niveau 2) / les cinq premiers
+     d'abord ?
+   → La mélomane bat la mesure en attendant, une petite note au-dessus d'elle (comme le « z » du rêveur). ★ On garde ?
+   Images : A-DECIDER-visuels/09-dessins/
+     01-ames_sans_bras.webp : Rosa, Adèle et Tobias : cloche, avec bras, sans bras ; clignement, fâchées, la nuit, sur
+       le côté ; Rosa au bandeau
+     02-rosa_casque.webp : Rosa au casque ★, au guichet
+     03-rosa_bandeau.webp : Rosa au bandeau
+     04-dix_stagiaires.webp : Les dix : les cinq premiers, les cinq nouveaux, au travail, la rangée à la taille du jeu
+     05-rangee.webp : La rangée qui attend : le rêveur pique du nez, la mélomane bat la mesure
+     06-bureau_cinq_nouveaux.webp : Au bureau : la jardinière arrose, la bricoleuse resserre le tuyau, le doyen
+       époussette l'horloge, la frileuse balaie, la mélomane astique la lampe
+     07-nacelle.webp : Trois nouveaux sur la nacelle
+
+10. LE BUREAU : LES DÉCOS REDESSINÉES, LES REÇUS ET LA CARTE (en jeu · nouveaux dessins, reçus devant le tampon, carte
+   au coin du guichet)
+   Les marques des étages sur le bureau sont redessinées pour qu'on comprenne ce que c'est ; les pots ne dépassent
+   plus sous le bureau. Les reçus, à la même taille, sont devant le tampon (on comprend sans légende ce qu'on en
+   fait) ; la carte de pointage pend au coin du guichet : elle ne cache plus les tiroirs du classeur et la bulle ne la
+   mange plus.
+   → Les décos : ★ les nouveaux dessins / les anciens ?
+   → Les reçus : ★ devant le tampon / sur le plateau, comme avant / devant la chemise ? La carte : ★ au coin du
+     guichet / sur le classeur, comme avant ?
+   → Un objet brisé qui attend sur le coin de l'Atelier cache en partie le pot de colle ; par la fente d'un objet
+     cassé en deux, on voit le vase derrière. ★ On garde (c'est l'objet qu'on doit regarder) / on le décale un peu à
+     droite ?
+   → Les sons des stagiaires (petits coups, os, pinceau, arrosoir) : assez discrets ?
+   Images : A-DECIDER-visuels/10-bureau/
+     01-decos_avant.webp : Les décos, avant
+     02-decos_apres.webp : Les décos, après
+     03-tri.webp : L'aimant du Tri, paliers 1 à 4 : avant, après
+     04-atelier.webp : Le pot de colle de l'Atelier, paliers 1 à 4 : avant, après
+     05-amours.webp : Les lettres des Amours, paliers 1 à 4 : avant, après
+     06-pot_de_colle.webp : Un stagiaire pose le pot de colle : il ne dépasse plus
+     07-recus.webp : Les reçus : sur le plateau (avant), devant le tampon ★, devant la chemise
+     08-carte.webp : La carte : sur le classeur (avant), au coin du guichet ★
+     09-recu_en_vol.webp : Un reçu tamponné vole vers la carte, au coin du guichet
+     10-objet_brise.webp : Un objet brisé qui attend sur le coin de l'Atelier : avant, après
+
+11. L'ÉCRAN D'ACCUEIL (en jeu · la variante douce)
+   La banderole « Objets trouvés de l'au-delà » est partie. La salle d'attente vit : la lampe respire, la poussière
+   danse dans sa lumière, une ombre passe derrière la vitre et, de temps en temps, la file est appelée (la première
+   passe la porte, les autres avancent, une nouvelle arrive). Un clic sur la lampe la fait vaciller.
+   → ★ Douce (une ombre toutes les 7 à 15 s, un appel toutes les 40 à 60 s) / sobre (la lampe et la poussière, rien
+     d'autre) / vivante (plus d'ombres, une âme qui sautille) ?
+   → Un « ting » quand la file est appelée ? ★ Non : toutes les 40 s au menu, il finirait par agacer.
+   Images : A-DECIDER-visuels/11-accueil/
+     01-avant.webp : Avant, avec la banderole
+     02-apres.webp : Après, au même instant
+     03-douce.webp : Douce ★ : une ombre derrière la vitre, puis un appel
+     04-sobre.webp : Sobre : la lampe et la poussière
+     05-vivante.webp : Vivante, filmée telle quelle
+     06-lampe.webp : Un clic sur la lampe
+
+12. LA BANDE-ANNONCE D'UNE NOUVELLE PARTIE (en jeu · avec les cartons)
+   Environ 14 secondes et demie, jouées dans le vrai jeu sur une partie de démonstration : une main fantôme touche
+   l'âme, tient la poire, prend la clé, achète le sous-sol ; un stagiaire arrose la plante. Un clic, une touche ou le
+   bouton « Passer » l'arrête, et la vraie partie démarre comme avant. « Continuer » va droit au jeu, sans elle.
+   → ★ Avec deux cartons tapés à la machine / muette (≈ 11 s, aucun texte) ?
+   → Les cartons : « Dans un monde où même les morts perdent leurs clés… » / « … un seul stagiaire peut les aider. »,
+     puis « Prochainement. Enfin, tout de suite. » Ils te vont ? Autres pistes, dans le même ton : « Ils ont tout
+     laissé derrière eux. » / « Surtout leurs clés. » puis « Guichet 404. Ouvert pour l'éternité. » ; ou « Cette
+     année, l'au-delà a un guichet. » / « Il a même un stagiaire. »
+   Images : A-DECIDER-visuels/12-bande-annonce/
+     01-avec_cartons.webp : Avec les cartons ★, en entier, puis le début de la partie
+     02-planche.webp : Les neuf moments
+     03-muette.webp : Muette
+     04-passee.webp : Passée d'un clic : la partie démarre
+     05-main.webp : La main fantôme, en grand et à la taille du jeu
+
+13. LES PALIERS DES ÉTAGES (en jeu · ×1,3 tous les 10 niveaux ; le tampon « PALIER » est rouge)
+   Tous les 10 niveaux, un étage produit davantage, et un coup de tampon rouge l'accueille. Quand le guichet tourne
+   seul et que personne n'écoute le fantôme d'un dossier, il dit qu'il patiente et se pousse sur le côté.
+   → ★ ×1,3 (26 % d'attente en moins à la main, l'histoire dure presque pareil) / ×1,5 (deux fois moins d'attente,
+     mais la Direction arriverait vers 1 h 30, ≈ 50 min avant que le coffre s'ouvre) ?
+   → Les sept répliques du fantôme qui patiente sur le côté sont à relire.
+   Fichier : scripts/ui/story_bench.gd (LINES).
+   Images : A-DECIDER-visuels/13-paliers/
+     01-attente_par_etage.webp : L'attente avant chaque étage, sans paliers et avec ×1,3
+     02-rythme_achats.webp : Le rythme des achats
+
+14. LA DURÉE DE L'HISTOIRE (remesurée aujourd'hui · coffre en 2 h 16 pour le joueur virtuel, sur 16 parties)
+   Le joueur virtuel ouvre le coffre en 2 h 16 en moyenne (de 1 h 40 à 2 h 48 selon la partie), contre 2 h 08 pour la
+   v0.5.0 : le stagiaire assembleur attend désormais que tu refermes l'Atelier (ta réponse de ce matin sur l'Atelier),
+   tu répares donc davantage toi-même. Pour un vrai joueur, ≈ 3 h 10 à 3 h 40 : dans la durée que tu avais acceptée le
+   7 déc. (3 h 20 à 3 h 50), sous le format visé au départ (4 à 5 h).
+   → ★ On garde / on rallonge un peu par le coût des étages ?
+
+
+RÉGLÉ PAR TES RÉPONSES DU 11 DÉC. (plus rien à décider)
+   - La porte : gardée telle quelle (l'affiche sur le battant, l'âme servie qui s'élève à gauche, l'entrée
+     translucide).
+   - Les commandes du Directeur : objectifs et primes gardés ; place, rythme et tampon au point 3.
+   - Les mots de merci et leur carnet : gardés. Octave garde les yeux clos.
+   - Le tapis et la pince, l'Atelier : gardés ; le stagiaire assembleur attend que tu refermes l'Atelier.
+   - Les stagiaires : une seule équipe à la fois ; le zélé garde sa main levée.
+   - Le ruban des étiquettes (point 7), le tampon « HONORÉE » (point 3), les tampons de l'Immeuble (point 1) :
+     remplacés ou retirés.
+   - La fluidité : je l'optimise juste après cette fusion (images du bureau préchargées, dessins regroupés), sans rien
+     changer à ce qu'on voit.
