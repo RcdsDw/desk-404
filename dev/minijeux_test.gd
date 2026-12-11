@@ -1,6 +1,8 @@
 extends Node
-## Mini-jeux de la Direction et des Archives (headless) : le signe apparaît sur la ligne d'étage après 15 âmes servies
-## (jamais sur un minuteur), un clic ouvre l'écran ; une partie simulée donne une qualité 0..1 ; la récompense est versée.
+## Mini-jeux de la Direction et des Archives (headless) : un signe arrive au guichet toutes les 15 âmes servies (jamais sur
+## un minuteur), la fiche des Archives et les formulaires de la Direction en alternance ; pas joués, ils s'empilent (trois de
+## chaque au plus) ; un clic sur une pile ouvre l'écran ; plus rien sur les lignes des étages. Une partie simulée donne une
+## qualité 0..1 ; la récompense est versée.
 ## - Formulaires : tamponner chaque feuille au passage sous le tampon. Juste = qualité haute ; tamponner au hasard = basse.
 ## - Fiche égarée : tiroirs classés par ordre alphabétique. Recherche par moitiés = peu d'essais = qualité haute.
 ## Lancer : godot --headless --path . res://dev/minijeux_test.tscn
@@ -18,12 +20,17 @@ func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec).timeout
 
 
-func _click(row: FloorRow, at: Vector2) -> void:
+func _click(c: Control) -> void:
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = true
-	ev.position = at
-	row._sign._gui_input(ev)
+	ev.position = c.size * 0.5
+	c._gui_input(ev)
+
+
+func _serve(n: int) -> void:
+	for k in n:
+		Game.soul_served.emit(BigNum.from_float(1.0), {})
 
 
 func _ready() -> void:
@@ -38,29 +45,50 @@ func _ready() -> void:
 	add_child(main)
 	await _wait(0.4)
 
-	# 1) déclenchement : rien avant l'achat de l'étage ; le signe arrive après SIGN_EVERY âmes, pas avant
+	# 1) déclenchement : rien avant l'achat des étages ; un signe au guichet toutes les SIGN_EVERY âmes, en alternance ; pas
+	#    joués, ils s'empilent (SIGN_MAX de chaque) ; plus rien sur les lignes des étages
+	var signs: MinigameSigns = main.get_node("MinigameSigns")
+	var fiche: Control = signs.pile("fiche")
+	var forms_pile: Control = signs.pile("formulaires")
 	var row: FloorRow = main._rows[Game.F_DIRECTION]
 	var arow: FloorRow = main._rows[Game.F_ARCHIVES]
-	_check("lignes : sortes de mini-jeu", row.minigame_kind() == "formulaires" and arow.minigame_kind() == "fiche"
-			and (main._rows[Game.F_SORT] as FloorRow).minigame_kind() == "")
-	for k in FloorRow.SIGN_EVERY + 2:
-		Game.soul_served.emit(BigNum.from_float(1.0), {})
-	_check("étage non acheté : pas de signe", not row.sign_ready)
+	_check("plus de signe sur les lignes des étages", row.minigame_kind() == "" and arow.minigame_kind() == ""
+			and row._sign == null and arow._sign == null)
+	_check("les deux piles sont sur la façade du guichet, au-dessus de la plaque", fiche != null and forms_pile != null
+			and fiche.position == MinigameSigns.rect_of("fiche").position and MinigameSigns.rect_of("fiche").end.y <= 484.0
+			and MinigameSigns.rect_of("formulaires").end.y <= 484.0 and MinigameSigns.rect_of("fiche").position.y >= 447.0
+			and not MinigameSigns.rect_of("fiche").intersects(MinigameSigns.rect_of("formulaires")))
+	_serve(Game.SIGN_EVERY + 2)
+	_check("étages non achetés : pas de signe", Game.minigame_signs.is_empty() and not fiche.visible and not forms_pile.visible)
 	Game.levels[Game.F_DIRECTION] = 1
 	Game.levels[Game.F_ARCHIVES] = 1
 	Game.invalidate()
-	for k in FloorRow.SIGN_EVERY - 1:
-		Game.soul_served.emit(BigNum.from_float(1.0), {})
-	_check("pas encore de signe à %d âmes" % (FloorRow.SIGN_EVERY - 1), not row.sign_ready)
+	_serve(Game.SIGN_EVERY - 1)
+	_check("pas encore de signe à %d âmes" % (Game.SIGN_EVERY - 1), Game.minigame_signs.is_empty())
 	await _wait(5.0)
-	_check("jamais sur un minuteur", not row.sign_ready)
-	Game.soul_served.emit(BigNum.from_float(1.0), {})
-	_check("signe après %d âmes (Direction)" % FloorRow.SIGN_EVERY, row.sign_ready and row._sign.visible)
-	_check("signe après %d âmes (Archives)" % FloorRow.SIGN_EVERY, arow.sign_ready and arow._sign.visible)
-	_click(row, row._sign.size * 0.5)
+	_check("jamais sur un minuteur", Game.minigame_signs.is_empty())
+	_serve(1)
+	var first: String = Game.minigame_signs[0] if not Game.minigame_signs.is_empty() else ""
+	_check("un signe après %d âmes, au guichet" % Game.SIGN_EVERY, Game.minigame_signs.size() == 1 and signs.pile(first) != null
+			and signs.pile(first).visible)
+	_serve(Game.SIGN_EVERY)
+	_check("le suivant est de l'autre sorte (alternance)", Game.minigame_signs.size() == 2 and Game.minigame_signs[1] != first
+			and fiche.visible and forms_pile.visible)
+	_serve(Game.SIGN_EVERY * 6)
+	_check("pas joués, ils s'empilent : trois de chaque au plus", Game.signs_of("fiche") == Game.SIGN_MAX
+			and Game.signs_of("formulaires") == Game.SIGN_MAX and Game.minigame_signs.size() == 2 * Game.SIGN_MAX)
+	_check("une feuille par signe sur chaque pile", int(fiche.get("n")) == Game.SIGN_MAX and int(forms_pile.get("n")) == Game.SIGN_MAX)
+	Game.levels[Game.F_ARCHIVES] = 0
+	Game.minigame_signs.assign(["fiche"])
+	Game.minigame_signs_changed.emit()
+	_serve(Game.SIGN_EVERY * 3)
+	_check("un seul étage : ses signes seulement (formulaires)", Game.signs_of("fiche") == 1 and Game.signs_of("formulaires") == 3)
+	Game.levels[Game.F_ARCHIVES] = 1
+	_click(forms_pile)
 	await _wait(0.3)
-	_check("un clic ouvre les formulaires", main._overlays["Formulaires"].visible)
-	_check("le signe s'en va après le clic", not row.sign_ready and not row._sign.visible)
+	_check("un clic sur la pile ouvre les formulaires", main._overlays["Formulaires"].visible)
+	_check("le signe joué s'en va, les autres attendent", Game.signs_of("formulaires") == 2 and int(forms_pile.get("n")) == 2
+			and forms_pile.visible)
 
 	# 2) formulaires : partie juste (on tamponne quand la feuille est sous le tampon)
 	var forms: FormsView = null
@@ -103,10 +131,11 @@ func _ready() -> void:
 	_check("sans tampon : qualité nulle", forms.quality == 0.0, "q=%.2f" % forms.quality)
 	main._overlays["Formulaires"].hide_now()
 
-	# 3) fiche égarée : ouverture par le signe des Archives, puis recherche par moitiés
-	_click(arow, arow._sign.size * 0.5)
+	# 3) fiche égarée : ouverture par la pile des Archives, puis recherche par moitiés
+	_click(fiche)
 	await _wait(0.3)
 	_check("un clic ouvre la fiche égarée", main._overlays["Fiche"].visible)
+	_check("dernière fiche jouée : la pile disparaît", Game.signs_of("fiche") == 0 and not fiche.visible)
 	var arch: ArchiveView = null
 	for c in main._overlays["Fiche"].get_children():
 		if c is ArchiveView:

@@ -175,6 +175,8 @@ func _ready() -> void:
 			and _close(float(lr["pn"]), pn_owed) and int(lr["se"]) == se_owed)
 	_check("le reste de la partie est intact", Game.levels[Game.F_DIRECTION] == 1 and Game.dossiers_done.size() == 15
 			and Game.tk == 40 and Game.souls_served == 4100)
+	_check("d'avant les mots de merci : carnet vide, aucune capsule ni aucun signe au guichet", Game.thanks_words.is_empty()
+			and Game.capsules_waiting == 0 and Game.minigame_signs.is_empty() and Game.sign_toward == 0 and not Game.thanks_complete())
 
 	# 2) la note de service, 8 s après l'entrée en partie
 	_t0 = _clock
@@ -194,12 +196,18 @@ func _ready() -> void:
 	var ee_now := Game.ee.to_float()
 	var pn_now := Game.pn.to_float()
 	var se_now := Game.se
+	Game.thanks_words.assign([0, 7, 12])
+	Game.capsules_waiting = 2
+	Game.minigame_signs.assign(["formulaires", "fiche"])
+	Game.sign_toward = 9
 	SaveManager.save_game()
 	SaveManager.load_game()
 	_check("rechargée au format 2 : rien de plus", SaveManager.last_refund.is_empty() and _close(Game.ee.to_float(), ee_now)
 			and _close(Game.pn.to_float(), pn_now) and Game.se == se_now)
 	_check("et les niveaux tiennent", Game.equip_level("moteur_vitesse") == 4 and Game.skill_level("heures_sup") == 5
 			and not Game.skills.has("tubes_pneu"))
+	_check("mots de merci, capsules posées et signes des mini-jeux gardés", Game.thanks_words == [0, 7, 12]
+			and Game.capsules_waiting == 2 and Game.minigame_signs == ["formulaires", "fiche"] and Game.sign_toward == 9)
 
 	# 4) une vieille sauvegarde sans boost retiré : rien à rendre, pas de note
 	var plain := _v1_save()

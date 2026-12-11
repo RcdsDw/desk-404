@@ -84,6 +84,11 @@ func _ready() -> void:
 		add_child(tray)
 	_counter.job_sent.connect(_on_job_sent)
 	_counter.egg_triggered.connect(_eggs.trigger)
+	# mini-jeux : leurs signes s'empilent sur la façade du guichet (11 déc. 2026), plus sur les lignes des étages
+	var signs := MinigameSigns.new()
+	signs.name = "MinigameSigns"
+	add_child(signs)
+	signs.minigame_requested.connect(func(kind: String) -> void: _open("Formulaires" if kind == "formulaires" else "Fiche"))
 
 	_build_hud()
 	_build_building()
@@ -565,7 +570,7 @@ func _update_nav() -> void:
 	if _atelier_badge != null:
 		_atelier_badge.visible = workshop and pending and not bool(Game.current_job.get("assembled", false))
 	var registry: Overlay = _overlays["Registre"]
-	var unread: bool = Game.memos_seen.size() > _registry_seen and not registry.visible
+	var unread: bool = (Game.memos_seen.size() > _registry_seen or RegistryView.words_unread()) and not registry.visible   # notes, mots de merci
 	_set_nav_label("Registre", "Registre •" if unread else "Registre", unread)
 	var vault_ready: bool = Game.can_open_vault() and Game.ending == ""
 	_set_nav_label("Coffre", "Coffre •" if vault_ready else "Coffre", vault_ready)

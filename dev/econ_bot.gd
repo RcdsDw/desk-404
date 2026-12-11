@@ -225,8 +225,10 @@ func _ready() -> void:
 	Game.dossier_restored.connect(func(id: int) -> void: _log("dossier %d/%d restauré (n°%d)" % [Game.dossiers_done.size(), DossiersData.DOSSIERS.size(), id]))
 	Game.capsule_dropped.connect(func() -> void:
 		_capsules_seen += 1
-		if randf() < CATCH_RATE:
-			_capsule_at = _t + randf_range(1.0, 7.0))
+		# elles attendent (11 déc. 2026) : ouvertes tout de suite (CATCH_RATE) ou au retour du joueur au guichet
+		var later := randf_range(1.0, 7.0) if randf() < CATCH_RATE else randf_range(30.0, 180.0)
+		if _capsule_at < 0.0 or _t + later < _capsule_at:
+			_capsule_at = _t + later)
 	Game.capsule_opened.connect(func(ee: BigNum, _pn: BigNum) -> void: _ee_caps += ee.to_float())
 	Game.soul_served.connect(func(reward: BigNum, info: Dictionary) -> void:
 		_ee_souls += reward.to_float()
@@ -247,6 +249,8 @@ func _ready() -> void:
 		if _capsule_at >= 0.0 and _t >= _capsule_at:
 			_capsule_at = -1.0
 			Game.open_capsule()
+			if Game.capsules_waiting > 0:
+				_capsule_at = _t + randf_range(1.0, 3.0)   # les autres du rang, l'une après l'autre
 		if Game.has_job():
 			# assemblage manuel : un fragment toutes les 3 s ; la réparation avance ensuite dans Game._process
 			while _job_frags_left > 0 and _t >= _job_place_at:

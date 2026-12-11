@@ -300,4 +300,31 @@ func _ui_checks() -> void:
 	if cosmic_bottom > Ui.VIEW_RECT.size.y - 8.0:
 		bad += 1
 		print("DÉBORD rangées de règles: bas à y=", cosmic_bottom)
+	# 10) mots de merci des capsules : trois lignes au plus sur le petit bleu du guichet, deux au carnet du Registre ;
+	#     signatures sans descendre sous 12 px (au carnet, à côté de « nouveau ») ; en-tête du petit bleu (gain et compte
+	#     du carnet) sur une ligne pour un gain courant ; phrases d'en-tête du carnet à gauche du tampon
+	var slip_lines := 0
+	for i in ThanksData.count():
+		var w := ThanksData.word(i)
+		var from := "— %s" % w["from"]
+		slip_lines = maxi(slip_lines, CapsuleTray.word_lines(String(w["text"])).size())
+		if CapsuleTray.word_lines(String(w["text"])).size() > 3:
+			bad += 1
+			print("DÉBORD mot de merci (petit bleu, > 3 lignes): ", i)
+		if Typewriter.wrap(Ui.hand, String(w["text"]), RegistryView.WORD_FS, RegistryView.WORD_W - 28.0).size() > 2:
+			bad += 1
+			print("DÉBORD mot de merci (carnet, > 2 lignes): ", i)
+		var fw := body.get_string_size(from, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		if fw > RegistryView.WORD_W - 28.0 - 70.0 or fw > CapsuleTray.SLIP_W - 2.0 * CapsuleTray.SLIP_PAD:
+			bad += 1
+			print("DÉBORD signature de mot de merci: ", from)
+	if not CapsuleTray.head_fits("{ee} +888.88Qa", "%d sur %d" % [ThanksData.count(), ThanksData.count()]):
+		bad += 1
+		print("DÉBORD en-tête du petit bleu (gain et compte du carnet)")
+	var stamp_left := Ui.VIEW_RECT.size.x - 124.0 - (title.get_string_size(RegistryView.WORDS_STAMP, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 18.0) * 0.5
+	for head: String in RegistryView.WORDS_HEADS:
+		if body.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x > stamp_left - 12.0:
+			bad += 1
+			print("DÉBORD en-tête du carnet (sous le tampon): ", head)
+	print("mots de merci: %d, petit bleu %d ligne(s) au plus, tampon du carnet à x=%.0f" % [ThanksData.count(), slip_lines, stamp_left])
 	print("contrôles UI: ", "tous OK" if bad == 0 else "%d problème(s)" % bad)
