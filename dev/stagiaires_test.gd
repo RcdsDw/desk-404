@@ -7,7 +7,9 @@ extends Node
 ## action ; la pose d'une marque : elle n'apparaît qu'une fois posée, avant le délai de secours ; une seule équipe à la
 ## fois (les marques font la queue) ; rien pendant un mini-jeu, un écran ouvert ou un récit (l'équipe en cours s'en va,
 ## la marque attend, son garde-fou est retenu) ; les sons des actions, et aucun pendant un mini-jeu ; pas de lampe à
-## astiquer quand le papillon est là.
+## astiquer quand le papillon est là ; rien dans la chute des capsules quand une capsule va tomber (la marque des Tubes
+## attend son passage), l'équipe remonte si une capsule tombe quand même ; pas de plante quand le fantôme d'un dossier
+## patiente dessous.
 
 ## Niveaux des huit étages du joueur virtuel (dev/econ_bot, 9 déc. 2026) : [moment, niveaux].
 const GAME := [
@@ -56,9 +58,12 @@ func _reset_crew() -> void:
 	OfficeCrew._calm = 0.0
 	OfficeCrew.quiet = ""
 	OfficeCrew._moth_out = false
+	OfficeCrew._bench_busy = false
 	OfficeCrew._next_in = 1.0e9
 	OfficeCrew.journal.clear()
 	OfficeCrew.heard.clear()
+	Game.capsules_waiting = 0
+	Game.capsule_wait = 1.0e9   # aucune capsule ne tombe pendant les essais (la section 13 s'en charge)
 
 
 ## Vrai si, à la fin de l'action `s`, tout le monde est sorti : la nacelle au-dessus du plafond, les marcheurs à la porte
@@ -211,6 +216,7 @@ func _ready() -> void:
 
 	# 5. la pose d'une marque : elle n'apparaît qu'une fois posée
 	_levels([12, 9, 6, 0, 0, 0, 0, 0])
+	Game.capsule_wait = 1.0e9   # aucune capsule ne tombe ici (section 13)
 	await get_tree().create_timer(0.4).timeout
 	OfficeCrew.journal.clear()
 	OfficeCrew._calm = 0.0
@@ -412,6 +418,86 @@ func _ready() -> void:
 	for e: Array in OfficeCrew.journal:
 		names.append(e[0])
 	_check(names.size() >= 5 and not names.has("lampe"), "papillon autour de la lampe : %d actions en dix minutes, aucune à la lampe" % names.size())
+
+	# 13. la chute des capsules (étage Tubes, x 767..825) : une nacelle n'y descend pas si une capsule doit tomber avant
+	# qu'elle soit remontée ; si une capsule tombe quand même, l'équipe qui y est remonte. Pas de plante à arroser quand le
+	# fantôme d'un dossier patiente juste dessous.
+	_reset_crew()
+	var plante := OfficeCrew._ambient_show("plante")
+	var dur_p := float(plante["dur"])
+	_check(OfficeCrew.in_capsule_column(plante) and OfficeCrew.in_capsule_column(OfficeCrew._ambient_show("tuyau"))
+		and not OfficeCrew.in_capsule_column(OfficeCrew._ambient_show("horloge")) and not OfficeCrew.in_capsule_column(OfficeCrew._ambient_show("plaque")),
+		"la plante et le tuyau passent dans la chute des capsules, l'horloge et la plaque non")
+	_check(OfficeCrew.in_capsule_column(OfficeCrew._placement_show("tubes", FloorMarks.rect_of("tubes", 1)))
+		and OfficeCrew.in_capsule_column(OfficeCrew._placement_show("tubes", FloorMarks.rect_of("tubes", 4)))
+		and not OfficeCrew.in_capsule_column(OfficeCrew._placement_show("reves", FloorMarks.rect_of("reves", 4))),
+		"la pose des Tubes passe dans la chute des capsules, celle des Rêves non")
+	Game.capsule_wait = dur_p * 0.5
+	_check(not OfficeCrew.capsule_clear(dur_p), "une capsule tombera pendant l'arrosage (dans %.1f s) : pas d'arrosage" % Game.capsule_wait)
+	Game.capsule_wait = dur_p + OfficeCrew.CAPSULE_MARGIN + 0.5
+	_check(OfficeCrew.capsule_clear(dur_p), "la prochaine capsule tombera après l'arrosage : la nacelle peut descendre")
+	Game.capsules_waiting = Game.CAPSULE_WAITING_MAX
+	Game.capsule_wait = 0.5
+	_check(OfficeCrew.capsule_clear(dur_p), "trois capsules attendent déjà : il n'en tombe plus, la colonne est libre")
+	Game.capsules_waiting = 0
+	# dix minutes simulées avec une capsule toujours imminente : rien n'entre dans la colonne, la vie continue ailleurs
+	_levels(GAME[4][1])
+	OfficeCrew._next_in = 1.0
+	var in_col := 0
+	for i in 6000:
+		Game.capsule_wait = 4.0
+		OfficeCrew._direct(0.1)
+		for s: Dictionary in OfficeCrew._shows:
+			if OfficeCrew.in_capsule_column(s):
+				in_col += 1
+	var names13: Array = []
+	for e: Array in OfficeCrew.journal:
+		names13.append(e[0])
+	_check(in_col == 0 and names13.size() >= 5, "capsule imminente : %d actions en dix minutes, aucune dans la chute des capsules (%s)" % [names13.size(), names13])
+	# une marque des Tubes attend que la capsule soit passée, puis son équipe entre
+	_reset_crew()
+	Game.capsule_wait = 3.0
+	for fm: FloorMarks in FloorMarks._all:
+		if fm.plane == "fond":
+			fm._pending["tubes"] = FloorMarks.place_timeout   # la marque des Tubes vient de gagner un palier
+	OfficeCrew.place_mark("tubes", Game.F_TUBES, 4, FloorMarks.rect_of("tubes", 4))
+	for i in 10:
+		OfficeCrew._direct(0.1)
+	_check(not OfficeCrew.busy() and OfficeCrew._queue.size() == 1, "une capsule va tomber : la marque des Tubes attend son passage")
+	Game.capsule_wait = 150.0   # la capsule est tombée, la suivante est loin
+	for i in 4:   # (la marque qui attend regarde de nouveau tous les quarts de seconde)
+		if not OfficeCrew.busy():
+			OfficeCrew._direct(0.1)
+	_check(OfficeCrew.busy() and String((OfficeCrew._shows[0] as Dictionary).get("mark", "")) == "tubes", "la capsule passée, l'équipe des Tubes entre")
+	# une capsule tombe quand même pendant l'action : l'équipe remonte, la marque retourne en tête de la file
+	var fond: OfficeCrew = OfficeCrew._planes.get("fond")
+	_check(fond != null and Game.capsule_dropped.is_connected(fond._on_capsule_dropped), "le plan du mur écoute la chute des capsules")
+	if fond != null and OfficeCrew.busy():
+		var st: Dictionary = OfficeCrew._shows[0]
+		for i in 15:
+			OfficeCrew._direct(0.1)
+		fond._on_capsule_dropped()
+		_check(bool(st.get("leaving", false)) and OfficeCrew._queue.size() == 1, "une capsule tombe quand même : l'équipe remonte, la marque attend")
+		var steps := 0
+		while OfficeCrew.busy() and steps < 400:
+			OfficeCrew._direct(0.05)
+			steps += 1
+		_check(_gone(st), "remontée en %.1f s" % (steps * 0.05))
+	# le fantôme d'un dossier patiente devant les classeurs : pas de plante, et l'arrosage en cours s'arrête
+	_reset_crew()
+	_check(OfficeCrew.play("plante"), "l'arrosage commence")
+	OfficeCrew._bench_busy = true
+	OfficeCrew._direct(0.1)
+	_check(bool((OfficeCrew._shows[0] as Dictionary).get("leaving", false)), "un fantôme vient patienter sous la plante : l'arrosage s'arrête")
+	_reset_crew()
+	OfficeCrew._bench_busy = true
+	OfficeCrew._next_in = 1.0
+	for i in 6000:
+		OfficeCrew._direct(0.1)
+	var names_b: Array = []
+	for e: Array in OfficeCrew.journal:
+		names_b.append(e[0])
+	_check(names_b.size() >= 5 and not names_b.has("plante"), "fantôme sur le banc : %d actions en dix minutes, aucune à la plante" % names_b.size())
 	_reset_crew()
 	OfficeCrew._next_in = 24.0
 

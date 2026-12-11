@@ -2206,12 +2206,14 @@ static func stamp_rect(text: String, center: Vector2, fs: int) -> Rect2:
 	return Rect2(center - Vector2(w, h) * 0.5, Vector2(w, h))
 
 
-# Les trois tampons sur une ligne, entre le bord du plateau (y 448) et le haut de l'enseigne (484) : à droite de la carte
-# postale, jusqu'à la poire (x 347..800). L'aimant et les lettres des marques d'étage gardent la gauche de la façade.
-const COMBO_POS := Vector2(404.0, 466.0)
-const CHAIN_POS := Vector2(544.0, 466.0)
-const BUFF_POS := Vector2(713.0, 466.0)
-const STATUS_FS := 18
+# Les tampons sur la façade (11 déc.) : Rythme et Restauré entre le bord du plateau (y 448) et le haut de la Bourse
+# (488), à droite des signes des mini-jeux (x ≥ 498), jusqu'à la poire (x 800) ; Affinité sous l'enseigne, entre la
+# carte postale et la pince du bras (x 315..463, jusqu'au tapis). L'aimant et les lettres des marques d'étage gardent la
+# gauche de la façade ; les stagiaires de la façade passent devant les tampons (OfficeCrew).
+const COMBO_POS := Vector2(559.0, 466.0)
+const CHAIN_POS := Vector2(389.0, 546.0)
+const BUFF_POS := Vector2(711.0, 466.0)
+const STATUS_FS := 17
 
 
 ## Tampons d'état sur la face du bureau : rythme, affinité, bonus de restauration. La Bourse a son tableau (`BoardLettres`).

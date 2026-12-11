@@ -17,6 +17,9 @@ extends Control
 ##     n'entre ; l'équipe déjà là laisse tout et s'en va par où elle est venue (`_dismiss`) ; une marque pas encore
 ##     posée retourne en tête de la file. Après, quelques secondes de calme (`CALM_TIME`) avant que la vie reprenne.
 ##     Pas de lampe à astiquer quand le papillon de nuit tourne autour.
+##   - Rien dans la chute des capsules (`CAPSULE_X`) : une nacelle n'y descend pas si une capsule doit tomber avant
+##     qu'elle soit remontée, et si une capsule tombe quand même, l'équipe remonte. Pas de plante à arroser quand le
+##     fantôme d'un dossier patiente juste dessous (StoryBench). Le stagiaire de la plaque passe devant les tampons.
 ##   - Quelques sons discrets (ils sont nombreux à l'écran) : coups de marteau (trois au plus), chiffon, plumeau ou
 ##     balai, arrosoir, la marque posée, un petit cliquetis d'os quand ils sont contents (`crew_*`, tools/make_audio.py).
 ## D'où ils viennent : en hauteur, ils descendent des étages par le plafond, sur une nacelle ; au guichet, ils arrivent
@@ -46,6 +49,10 @@ const CREW_FULL := 40
 ## Calme après un mini-jeu, un écran ou un récit, avant que la vie du bureau reprenne (s) ; écart entre deux équipes.
 const CALM_TIME := 6.0
 const TEAM_GAP := 0.8
+## La colonne où tombent les capsules de remerciement (étage Tubes), de la bouche du tuyau au rang du guichet
+## (CapsuleTray) : une nacelle n'y descend pas si une capsule doit tomber avant qu'elle soit remontée (marge comprise).
+const CAPSULE_X := Vector2(767.0, 825.0)
+const CAPSULE_MARGIN := 1.5
 
 ## Le seul réglage : allumé ou éteint.
 static var enabled: bool = true
@@ -66,6 +73,7 @@ static var _shows: Array = []            # l'action en cours (une seule équipe 
 static var _queue: Array = []            # les marques qui attendent leur équipe : {mark, rect}, dans l'ordre
 static var _calm: float = 0.0            # calme restant avant qu'une équipe puisse entrer (s)
 static var _moth_out: bool = false       # le papillon de nuit est là (autour de la lampe ou guidé)
+static var _bench_busy: bool = false     # le fantôme d'un dossier patiente devant les classeurs (StoryBench)
 static var _next_in: float = 24.0        # délai avant la prochaine petite action (s)
 static var _last: String = ""
 static var _tex: Dictionary = {}
@@ -93,8 +101,22 @@ func _ready() -> void:
 		_calm = 0.0
 		quiet = ""
 		_moth_out = false
+		_bench_busy = false
 		_next_in = 24.0
 		FloorMarks.placer = OfficeCrew.place_mark
+		Game.capsule_dropped.connect(_on_capsule_dropped)
+	else:
+		_front_of_status.call_deferred()
+
+
+## Plan « devant » : juste devant le calque des tampons d'état du guichet (`Counter._dyn_layer` : tampons, bras, bouton),
+## pour que le stagiaire qui astique la plaque passe devant le tampon d'Affinité posé sous l'enseigne. Toujours derrière
+## le tableau de la Bourse, l'âme, sa fiche, les objets du tapis et la poire, ajoutés après. (Différé : le guichet crée
+## ce calque après nous.)
+func _front_of_status() -> void:
+	var counter := get_parent() as Counter
+	if counter != null and is_instance_valid(counter._dyn_layer) and counter._dyn_layer.get_parent() == counter:
+		counter.move_child(self, counter._dyn_layer.get_index())
 
 
 func _exit_tree() -> void:
@@ -164,6 +186,7 @@ func _process(delta: float) -> void:
 func _scan_quiet() -> void:
 	var why := "un récit de dossier" if Game.story_reading else ""
 	var moth := false
+	var bench := false
 	var room := get_parent()
 	var scene := room.get_parent() if room != null else null
 	if scene != null:
@@ -171,6 +194,8 @@ func _scan_quiet() -> void:
 			if c is Counter:
 				if (c as Counter).screen_open:
 					why = "un écran ouvert"
+				var b := (c as Counter).bench
+				bench = b != null and b.dossier >= 0
 			elif c is Moth:
 				var m := c as Moth
 				moth = m.is_active()
@@ -183,6 +208,7 @@ func _scan_quiet() -> void:
 				why = "la fin du jeu" if c is EndingView else "l'introduction"
 	quiet = why
 	_moth_out = moth
+	_bench_busy = bench
 
 
 ## Fait avancer l'action en cours, puis décide de la suivante : d'abord les marques qui attendent d'être posées (dans
@@ -212,6 +238,11 @@ static func _direct(delta: float) -> void:
 			if not bool(s.get("leaving", false)):
 				_dismiss(s)
 		return
+	if _bench_busy:
+		# le fantôme d'un dossier vient patienter devant les classeurs : la plante est juste au-dessus, on la laisse
+		for s: Dictionary in _shows:
+			if String(s.get("name", "")) == "plante" and not bool(s.get("leaving", false)):
+				_dismiss(s)
 	if not _shows.is_empty():
 		return
 	if _calm > 0.0:
@@ -223,7 +254,12 @@ static func _direct(delta: float) -> void:
 		if FloorMarks.waiting(m):   # une réincarnation a pu la retirer entre-temps
 			# elle a pu gagner un palier en attendant : l'équipe vient poser le dessin le plus récent
 			var tier := FloorMarks.tier_of(m, int(Game.levels[int((FloorMarksData.MARKS[m] as Dictionary)["index"])]))
-			_start_placement(m, FloorMarks.rect_of(m, tier) if tier >= 1 else (q["rect"] as Rect2))
+			var team := _placement_show(m, FloorMarks.rect_of(m, tier) if tier >= 1 else (q["rect"] as Rect2))
+			if in_capsule_column(team) and not capsule_clear(float(team["dur"])):
+				_queue.push_front(q)   # une capsule va tomber dans la colonne de la nacelle : la marque attend son passage
+				_calm = 0.25           # (et on regarde de nouveau dans un quart de seconde, pas à chaque image)
+				return
+			_begin(m, team)
 			return
 	_next_in -= delta
 	if _next_in > 0.0:
@@ -233,10 +269,52 @@ static func _direct(delta: float) -> void:
 	var pool := unlocked(crew)
 	if _moth_out:
 		pool.erase("lampe")   # le papillon de nuit tourne autour : on ne vient pas l'astiquer
+	if _bench_busy:
+		pool.erase("plante")   # le fantôme qui patiente est juste sous la plante
 	if pool.size() > 1:
 		pool.erase(_last)
-	if not pool.is_empty():
-		play(pool[_rng.randi() % pool.size()])
+	while not pool.is_empty():
+		var pick: String = pool.pop_at(_rng.randi() % pool.size())
+		var s := _ambient_show(pick)
+		if s.is_empty() or (in_capsule_column(s) and not capsule_clear(float(s["dur"]))):
+			continue   # une capsule va tomber par là : une autre petite action
+		_begin(pick, s)
+		return
+
+
+## Vrai si l'action `s` passe en nacelle dans la colonne où tombent les capsules (planche, bras et outil compris).
+static func in_capsule_column(s: Dictionary) -> bool:
+	if not s.has("nacelle"):
+		return false
+	var nc: Dictionary = s["nacelle"]
+	var half := float([55.0, 95.0, 135.0][int(nc["n"]) - 1]) * 0.5 * size_k + 14.0
+	var x := float(nc["x"])
+	return x + half > CAPSULE_X.x and x - half < CAPSULE_X.y
+
+
+## Vrai si aucune capsule ne tombera pendant les `dur` secondes qui viennent : pas d'étage Tubes, compte à rebours pas
+## encore tiré (il le sera à deux minutes au moins), trois capsules qui attendent déjà (il s'arrête), ou assez loin.
+static func capsule_clear(dur: float) -> bool:
+	if Game.levels[Game.F_TUBES] < 1 or Game.capsule_wait < 0.0 or Game.capsules_waiting >= Game.CAPSULE_WAITING_MAX:
+		return true
+	return Game.capsule_wait > dur + CAPSULE_MARGIN
+
+
+## Une capsule tombe quand même (le compte à rebours repart quand on en ouvre une) : l'équipe en nacelle qui est dans sa
+## colonne lui laisse la place, la marque qu'elle posait retourne en tête de la file.
+func _on_capsule_dropped() -> void:
+	for s: Dictionary in _shows:
+		if not bool(s.get("leaving", false)) and in_capsule_column(s):
+			_dismiss(s)
+
+
+## Fait entrer l'équipe `s` (une petite action ou la pose de la marque `name`).
+static func _begin(name: String, s: Dictionary) -> void:
+	s["name"] = name
+	if not s.has("mark"):
+		_last = name
+	journal.append([name, (s["actors"] as Array).size()])
+	_shows.append(s)
 
 
 ## Les marques confiées aux stagiaires (en file ou en cours de pose) attendent leur équipe : leur garde-fou repart.
@@ -262,6 +340,15 @@ static func _release_all() -> void:
 
 ## Joue tout de suite la petite action `name` (voir AMBIENT). Faux si elle n'existe pas ou si son plan n'est pas là.
 static func play(name: String) -> bool:
+	var s := _ambient_show(name)
+	if s.is_empty():
+		return false
+	_begin(name, s)
+	return true
+
+
+## La petite action `name`, prête à entrer ({} si elle n'existe pas ou si son plan n'est pas là).
+static func _ambient_show(name: String) -> Dictionary:
 	var who := _rng.randi() % InternRoster.INTERNS.size()
 	var s := {}
 	match name:
@@ -281,11 +368,8 @@ static func play(name: String) -> bool:
 			# au bord gauche de la plaque : son crâne ne cache pas les lettres
 			s = _ladder_show(352.0, 24.0, [who], "polish", 2.8, "chiffon", false)
 	if s.is_empty() or not _planes.has(String(s["plane"])):
-		return false
-	_last = name
-	journal.append([name, (s["actors"] as Array).size()])
-	_shows.append(s)
-	return true
+		return {}
+	return s
 
 
 # ---------------------------------------------------------------- la pose des marques (FloorMarks.placer)
@@ -308,6 +392,11 @@ static func place_mark(mark: String, _floor_index: int, _tier: int, rect: Rect2)
 ## sur la façade du guichet, ils arrivent par la gauche avec l'escabeau ; sur le plateau, un seul monte de derrière le
 ## guichet. La marque n'apparaît qu'au moment où elle est posée.
 static func _start_placement(mark: String, rect: Rect2) -> void:
+	_begin(mark, _placement_show(mark, rect))
+
+
+## L'équipe qui posera `mark` en `rect`, prête à entrer.
+static func _placement_show(mark: String, rect: Rect2) -> Dictionary:
 	var pl := String((FloorMarksData.MARKS[mark] as Dictionary)["plane"])
 	var n := 1 if rect.size.x <= 70.0 else (2 if rect.size.x <= 140.0 else 3)
 	var crew := _pick(n)
@@ -338,8 +427,7 @@ static func _start_placement(mark: String, rect: Rect2) -> void:
 		FloorMarks.placed(mark)
 		OfficeCrew._sound("crew_set")
 	(s["cues"] as Array).append([float(s["cue_t"]), done, false])
-	journal.append([mark, (s["actors"] as Array).size()])
-	_shows.append(s)
+	return s
 
 
 ## Un petit son de l'équipe (bus SFX, anti-empilement par Audio.MIN_GAP_BY et MAX_VOICES_BY).

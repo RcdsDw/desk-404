@@ -4,23 +4,25 @@ extends Control
 ## de créer la scène du jeu) : les reçus à tamponner et la carte de pointage.
 ## Chaque âme servie (à la main ou par l'automatisation) laisse un reçu sur le bureau. La pile garde cinq reçus au
 ## plus : rien ne presse et rien ne se perd, au-delà la pile attend simplement. Un clic sur la pile (ou Entrée quand
-## elle a le focus) : le tampon tombe, le reçu tamponné file sur la carte de pointage punaisée au mur.
+## elle a le focus) : le tampon tombe, le reçu tamponné file sur la carte de pointage aimantée au classeur.
 ## Dix cases pleines : la carte est validée (prime), une carte neuve la remplace.
 ## Gains : Game.minigame_reward("recu", 1) par reçu, Game.minigame_reward("carte", 1) par carte pleine.
-## Place (11 déc.) : rien ne se recouvre, toutes les marques des étages posées, de jour comme de nuit (recus_test le
-## vérifie). La pile est posée sur la pile de papiers du plateau, entre le pot de colle et la loupe, sous la jauge de
-## patience. La carte est punaisée au mur, à droite de l'âme, sous l'affiche, au plan du mur (enfant de Background, juste
-## devant le fond) : l'âme et sa bulle passent devant elle.
+## Place (11 déc.) : rien ne se recouvre, toutes les marques des étages posées, de jour comme de nuit, ni avec ce que main
+## a posé le même jour (chemise du prochain dossier, porte de la salle d'attente, capsules, signes des mini-jeux, commande
+## du Directeur, fantôme qui patiente, objet brisé) : recus_test le vérifie. Les reçus s'étalent en éventail sur le devant
+## du plateau, entre la loupe et les capsules, sous la sonnette et le pot à crayons. La carte est aimantée sur les tiroirs
+## du classeur de gauche, au plan du mur (enfant de Background, juste devant le fond) : l'âme, sa bulle et le fantôme qui
+## patiente passent devant elle.
 ## Trois dessins, chacun redessiné seulement quand il change : la carte (teinte du mur), la pièce (pile, tampon, reçus en
 ## vol : teinte de la pièce) et l'interface (gains, anneau de focus : jamais teintés).
 
 const PILE_MAX := 5
 const CARD_BOXES := 10
-const PILE_POS := Vector2(463.0, 413.0)          # centre du reçu du bas, sur la pile de papiers du plateau
-const PILE_STEP := Vector2(4.5, -2.5)            # chaque reçu de plus se pose un peu à droite et un peu plus haut
-const SHEET := Vector2(50.0, 30.0)
-const ZONE := Rect2(434.0, 388.0, 76.0, 43.0)    # où cliquer : toute la pile, entre la jauge de patience et le bord du plateau
-const CARD := Rect2(577.0, 234.0, 60.0, 106.0)   # la carte de pointage, punaisée au mur à droite de l'âme
+const PILE_POS := Vector2(603.0, 423.0)          # centre du premier reçu, couché sur le devant du plateau, sous la sonnette
+const PILE_STEP := Vector2(6.0, 0.0)             # chaque reçu de plus se pose un peu à droite, en éventail
+const SHEET := Vector2(38.0, 12.0)               # un ticket couché sur le plateau, vu d'en face
+const ZONE := Rect2(582.0, 415.5, 68.0, 15.5)    # où cliquer : tout l'éventail, de la loupe aux capsules, jusqu'au bord
+const CARD := Rect2(662.0, 262.0, 60.0, 106.0)   # la carte de pointage, aimantée sur les tiroirs du classeur de gauche
 const CARDS_BEHIND := 3                          # cartes validées qui dépassent derrière la carte en cours
 const BEHIND_STEP := Vector2(3.0, -2.0)
 const FLY_TIME := 0.38
@@ -46,10 +48,13 @@ var _full_t: float = 0.0    # > 0 : la carte pleine se montre
 var _arrive: float = 0.0    # glissé du reçu qui vient d'arriver (1 → 0)
 var _zone: Control
 var _room: DrawLayer        # la pile, le tampon et les reçus en vol : des objets de la pièce, teintés par l'heure
-var _wall: DrawLayer        # la carte de pointage : au mur (enfant de Background quand il est là), teintée comme lui
+var _wall: DrawLayer        # la carte de pointage : au plan du mur (enfant de Background quand il est là), teintée comme lui
 var _tint := Color.WHITE
 var _acc_version: int = -1
 var _gain_acc: float = 0.0
+var _ring_pts := PackedVector2Array()             # les dix cases de la carte, en segments (`_box_shapes`)
+var _stamp_pts: Array[PackedVector2Array] = []    # le tampon de chaque case : son cercle en segments
+var _dot_pts: Array[PackedVector2Array] = []      # et son point, en triangles
 
 
 func _ready() -> void:
@@ -109,7 +114,7 @@ static func _wall_slot(bg: Background) -> int:
 ## Ce que la pile (cinq reçus), sa zone cliquable et la carte (cartes validées derrière comprises) occupent au plus :
 ## pour les tests de disposition.
 static func footprint() -> Dictionary:
-	var jit := Vector2(1.5, 0.0)
+	var jit := Vector2(0.0, 0.5)
 	var low := Rect2(PILE_POS - SHEET * 0.5 - jit, SHEET + jit * 2.0)
 	var high := Rect2(low.position + PILE_STEP * float(PILE_MAX - 1), low.size)
 	var behind := Rect2(CARD.position + BEHIND_STEP * float(CARDS_BEHIND), CARD.size)
@@ -186,14 +191,46 @@ func _landed(box: int) -> void:
 		queue_redraw()
 
 
-## Centre du reçu `k` de la pile (0 = celui du bas) : chacun se pose un peu à droite et au-dessus du précédent.
+## Centre du reçu `k` de la pile (0 = celui du dessous) : chacun se pose un peu à droite du précédent, à peine de travers.
 func _sheet_center(k: int) -> Vector2:
-	return PILE_POS + PILE_STEP * float(k) + Vector2((k % 2) * 3.0 - 1.5, 0.0)
+	return PILE_POS + PILE_STEP * float(k) + Vector2(0.0, (k % 2) * 1.0 - 0.5)
 
 
 ## Les cases de la carte : deux colonnes, cinq rangées, remplies rangée par rangée.
 func _box_center(i: int) -> Vector2:
 	return CARD.position + Vector2(17.0 + (i % 2) * 26.0, 24.0 + int(i / 2.0) * 17.5)
+
+
+## Les cercles des cases de la carte et ceux de leurs tampons, calculés une fois (la carte ne bouge pas).
+func _box_shapes() -> void:
+	if not _ring_pts.is_empty():
+		return
+	for i in CARD_BOXES:
+		var c := _box_center(i)
+		_ring_segments(_ring_pts, c, 7.5, 18)
+		var wob := Sketch.noise(77.0, i) * 1.4
+		var ring := PackedVector2Array()
+		_ring_segments(ring, c + Vector2(wob, -wob), 5.6, 16)
+		_stamp_pts.append(ring)
+		var dot := PackedVector2Array()
+		_disc_triangles(dot, c + Vector2(wob, -wob), 2.3, 10)
+		_dot_pts.append(dot)
+
+
+## Un cercle en segments, comme `draw_arc` de 0 à TAU avec `n` points : tous les cercles d'un dessin passent ensuite en
+## un seul `draw_multiline`.
+static func _ring_segments(out: PackedVector2Array, c: Vector2, r: float, n: int) -> void:
+	for j in n - 1:
+		out.append(c + Vector2.from_angle(TAU * j / (n - 1)) * r)
+		out.append(c + Vector2.from_angle(TAU * (j + 1) / (n - 1)) * r)
+
+
+## Un disque en triangles : tous les disques d'un dessin passent ensuite en un seul `canvas_item_add_triangle_array`.
+static func _disc_triangles(out: PackedVector2Array, c: Vector2, r: float, n: int) -> void:
+	for j in n:
+		out.append(c)
+		out.append(c + Vector2.from_angle(TAU * j / n) * r)
+		out.append(c + Vector2.from_angle(TAU * (j + 1) / n) * r)
 
 
 func _process(delta: float) -> void:
@@ -279,8 +316,8 @@ func _draw() -> void:
 		Ui.focus_ring(self, ZONE, 8.0)
 
 
-## La carte de pointage, au mur : les cartes déjà validées dépassent derrière (trois au plus), une punaise dorée, dix
-## cases ; pleine, le tampon « Validé » s'abat en travers.
+## La carte de pointage, sur le classeur (au plan du mur) : les cartes déjà validées dépassent derrière (trois au plus),
+## un aimant doré, dix cases ; pleine, le tampon « Validé » s'abat en travers.
 func _draw_wall(ci: CanvasItem) -> void:
 	var ink := Sketch.INK
 	var behind := mini(cards_done - (1 if _full_t > 0.0 else 0), CARDS_BEHIND)
@@ -291,13 +328,18 @@ func _draw_wall(ci: CanvasItem) -> void:
 	ci.draw_circle(pin, 3.4, Sketch.GOLD)
 	ci.draw_arc(pin, 3.4, 0.0, TAU, 12, ink, 1.2)
 	var shown := CARD_BOXES if _full_t > 0.0 else clampi(card - _fly.size(), 0, CARD_BOXES)
-	for i in CARD_BOXES:
-		var c := _box_center(i)
-		ci.draw_arc(c, 7.5, 0.0, TAU, 18, Color(ink, 0.4), 1.3)
-		if i < shown:
-			var wob := Sketch.noise(77.0, i) * 1.4
-			ci.draw_arc(c + Vector2(wob, -wob), 5.6, 0.0, TAU, 16, Color(Sketch.STAMP, 0.9), 2.2)
-			ci.draw_circle(c + Vector2(wob, -wob), 2.3, Color(Sketch.STAMP, 0.9))
+	# PERF : les dix cases d'un seul trait, leurs tampons d'un trait et d'un aplat : trois appels de dessin par image au
+	# lieu de trente (chaque cercle dessiné à part en est un)
+	_box_shapes()
+	ci.draw_multiline(_ring_pts, Color(ink, 0.4), 1.3)
+	if shown > 0:
+		var stamped := PackedVector2Array()
+		var dots := PackedVector2Array()
+		for i in shown:
+			stamped.append_array(_stamp_pts[i])
+			dots.append_array(_dot_pts[i])
+		ci.draw_multiline(stamped, Color(Sketch.STAMP, 0.9), 2.2)
+		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array(), dots, PackedColorArray([Color(Sketch.STAMP, 0.9)]))
 	if _full_t > 0.0:
 		var k := clampf((CARD_SHOW - _full_t) / STAMP_IN, 0.0, 1.0)
 		var zoom := 1.0 if Access.reduced_motion else lerpf(1.35, 1.0, ease(k, 0.4))
@@ -313,22 +355,23 @@ func _draw_room(ci: CanvasItem) -> void:
 		if k == pile - 1 and _arrive > 0.0:
 			c += Vector2(0.0, -16.0) * ease(_arrive, 2.0)   # le nouveau reçu se pose d'en haut
 		var r := Rect2(c - SHEET * 0.5, SHEET)
-		Sketch.rrect(ci, r, 3.0, paper, Color(ink, 0.85), 1.6, 600.0 + k, false)
-		if k == pile - 1:
-			ci.draw_line(r.position + Vector2(8.0, 9.0), r.position + Vector2(30.0, 9.0), Color(ink, 0.55), 2.0)
-			ci.draw_line(r.position + Vector2(8.0, 16.0), r.position + Vector2(40.0, 16.0), Color(ink, 0.3), 1.4)
-			ci.draw_line(r.position + Vector2(8.0, 22.0), r.position + Vector2(34.0, 22.0), Color(ink, 0.3), 1.4)
-	# le tampon : il tombe sur le reçu puis se relève (aucun mouvement en mouvements réduits)
+		# les tickets du dessous, à peine plus sombres : on les distingue l'un de l'autre
+		Sketch.rrect(ci, r, 2.0, paper.darkened(0.045 * float(pile - 1 - k)), Color(ink, 0.85), 1.4, 600.0 + k, false)
+		if k == pile - 1:   # le ticket du dessus : deux lignes imprimées et son total
+			ci.draw_line(r.position + Vector2(5.0, 4.0), r.position + Vector2(20.0, 4.0), Color(ink, 0.55), 1.6)
+			ci.draw_line(r.position + Vector2(5.0, 8.0), r.position + Vector2(25.0, 8.0), Color(ink, 0.3), 1.2)
+			ci.draw_line(r.position + Vector2(28.0, 8.0), r.position + Vector2(33.0, 8.0), Color(ink, 0.5), 1.6)
+	# le tampon : il s'abat sur le ticket du dessus puis se relève (aucun mouvement en mouvements réduits)
 	if _drop > 0.0 and not Access.reduced_motion:
 		var al := clampf(_drop * 2.5, 0.0, 1.0)
 		var down := clampf((_drop - 0.6) / 0.4, 0.0, 1.0)
-		var by := _drop_at.y - 22.0 - (1.0 - down) * 30.0
+		var by := _drop_at.y - 1.0 - (1.0 - down) * 22.0   # dessous de la semelle
 		var x := _drop_at.x
-		Sketch.rrect(ci, Rect2(x - 6.0, by - 30.0, 12.0, 22.0), 4.0, Color(Sketch.WOOD, al), Color(ink, al), 1.8, 650.0, false)
-		ci.draw_circle(Vector2(x, by - 33.0), 8.0, Color(Sketch.WOOD_DARK, al))
-		ci.draw_arc(Vector2(x, by - 33.0), 8.0, 0.0, TAU, 16, Color(ink, al), 1.8)
-		Sketch.rrect(ci, Rect2(x - 18.0, by - 9.0, 36.0, 10.0), 3.0, Color(Sketch.SLATE, al), Color(ink, al), 1.8, 651.0, false)
-		ci.draw_rect(Rect2(x - 15.0, by + 1.0, 30.0, 3.0), Color(Sketch.STAMP, 0.85 * al))
+		Sketch.rrect(ci, Rect2(x - 4.0, by - 21.0, 8.0, 15.0), 3.0, Color(Sketch.WOOD, al), Color(ink, al), 1.6, 650.0, false)
+		ci.draw_circle(Vector2(x, by - 23.0), 5.6, Color(Sketch.WOOD_DARK, al))
+		ci.draw_arc(Vector2(x, by - 23.0), 5.6, 0.0, TAU, 14, Color(ink, al), 1.6)
+		Sketch.rrect(ci, Rect2(x - 12.5, by - 7.0, 25.0, 7.0), 2.5, Color(Sketch.SLATE, al), Color(ink, al), 1.6, 651.0, false)
+		ci.draw_rect(Rect2(x - 10.5, by, 21.0, 2.0), Color(Sketch.STAMP, 0.85 * al))
 	# reçus en vol vers leur case de la carte
 	for f: Dictionary in _fly:
 		var t := ease(float(f["t"]), 0.45)

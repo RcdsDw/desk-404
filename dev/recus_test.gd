@@ -1,7 +1,8 @@
 extends Node
 ## Vérifie en headless la logique du prototype « reçus à tamponner et carte de pointage » (`ReceiptTray`), qu'il est
 ## allumé par défaut (la scène du jeu crée la pile de reçus ; éteint, elle n'en crée pas), sa disposition (rien ne se
-## recouvre, toutes les marques des étages posées) et qu'au repos plus rien n'est redessiné.
+## recouvre, toutes les marques des étages posées, ni avec ce que main a ajouté le 11 déc.) et qu'au repos plus rien
+## n'est redessiné.
 
 var _bad: int = 0
 var _draws := {}   # dessin -> nombre de _draw (signal « draw »)
@@ -30,9 +31,10 @@ func _mark_used(mark: String, tier: int) -> Rect2:
 
 
 ## Disposition : la pile, sa zone cliquable, la carte et les trois tampons d'état ne recouvrent rien, toutes les marques
-## des étages posées (chaque palier, au pixel dessiné près), ni le décor, ni l'interface du guichet ; et pas non plus
-## entre eux. Rectangles les plus grands possibles : cinq reçus, trois cartes validées derrière, tampons aux textes les
-## plus longs. La nuit ne change que la teinte : la même vérification vaut de jour comme de nuit.
+## des étages posées (chaque palier, au pixel dessiné près), ni le décor, ni l'interface du guichet, ni ce que main a
+## ajouté le 11 déc. (porte, chemise, capsules et leur chute, signes, commande, fantôme qui patiente, objet brisé) ; et pas
+## non plus entre eux. Rectangles les plus grands possibles : cinq reçus, trois cartes validées derrière, tampons aux
+## textes les plus longs. La nuit ne change que la teinte : la même vérification vaut de jour comme de nuit.
 func _layout() -> void:
 	var fp := ReceiptTray.footprint()
 	var fs := Counter.STATUS_FS
@@ -44,27 +46,38 @@ func _layout() -> void:
 		"le tampon Affinité": Counter.stamp_rect("Affinité ×7,75", Counter.CHAIN_POS, fs),
 		"le tampon Restauré": Counter.stamp_rect("Restauré ×3  45s", Counter.BUFF_POS, fs),
 	}
+	var ghost_k := StoryBench.SCALE   # le fantôme qui patiente, au plus grand (aucune âme n'est plus grande que 1)
 	var olds := {
 		"la fiche de l'âme": Rect2(16.0, 232.0, 329.0, 218.0),   # penchée : coins à ±4 px
 		"l'âme (sa plus grande boîte, jusqu'à sa jauge)": Rect2(309.0, 95.0, 260.0, 280.0),
 		"la jauge de patience": Rect2(387.0, 374.0, 104.0, 13.0),
 		"la bulle (trois lignes)": Rect2(Counter.BUBBLE_X, Counter.BUBBLE_Y, Counter.BUBBLE_W, 104.0),
-		"l'affiche": DecorData.HOTSPOTS["poster"],
-		"le classeur de gauche": DecorData.HOTSPOTS["cabinet_left"],
+		"l'affiche « Perdu ? » (sur la porte)": DecorData.HOTSPOTS["poster"],
+		# (la carte est aimantée sur les tiroirs du classeur de gauche : elle n'en cache que des étiquettes peintes)
 		"le classeur de droite": DecorData.HOTSPOTS["cabinet_right"],
 		"le tampon du bureau": DecorData.HOTSPOTS["stamp"],
 		"la tasse": (DecorData.DESK_HOTSPOTS["desk_mug"] as Array)[1],
-		"la capsule": Rect2(Counter.CAPSULE_REST - Counter.CAPSULE_ZONE * 0.5, Counter.CAPSULE_ZONE),
+		"le rang des capsules": Rect2(Counter.CAPSULE_REST - Counter.CAPSULE_ZONE * 0.5, Counter.CAPSULE_ZONE),
 		"la poire": Rect2(800.0, 458.0, 80.0, 80.0),
 		"le tapis": Rect2(0.0, 567.0, 880.0, 153.0),
 		"l'enseigne GUICHET 404": Rect2(340.0, 484.0, 200.0, 42.0),
 		"la Bourse": BoardLettres.RECT,
 		"le boîtier du bras": DecorData.PIECES["bras_boitier"]["rect"],
 		"la pince du bras (toute sa course)": Rect2(466.0, 548.0, 74.0, 30.0),
-		# dessinés dans l'image du bureau (mesurés sur capture)
-		"la sonnette": Rect2(563.0, 386.0, 45.0, 30.0),
+		# fusionnés dans main le 11 déc. (agents capsule, directeur, economie, porte, atelier)
+		"la chute des capsules (de la bouche du tuyau au rang)": Rect2(OfficeCrew.CAPSULE_X.x, FloorMarksData.MOUTH.y - 20.0, OfficeCrew.CAPSULE_X.y - OfficeCrew.CAPSULE_X.x, 418.0 - FloorMarksData.MOUTH.y + 40.0),
+		"la chemise du prochain dossier": DossierFolder.FRAME,
+		"la porte de la salle d'attente": DoorData.FRAME,
+		"le signe de la fiche égarée": MinigameSigns.rect_of("fiche"),
+		"le signe des formulaires": MinigameSigns.rect_of("formulaires"),
+		"la commande du Directeur": DirectorOrder.SLIP,
+		# (appelé, il s'avance un instant de 24 px vers le guichet : il passe alors devant le bord de la carte)
+		"le fantôme qui patiente (sa plus grande boîte)": Rect2(StoryBench.FEET - SpiritView.FEET * ghost_k, SpiritView.BOX * ghost_k),
+		"l'objet brisé qui attend sur le bureau": Rect2(DeskBrokenItem.SPOT - Vector2(28.0, 48.0), Vector2(56.0, 60.0)),
+		# dessinés dans l'image du bureau (mesurés sur capture, au double)
+		"la sonnette": Rect2(563.0, 386.0, 45.0, 29.5),
 		"la loupe": Rect2(512.0, 402.0, 60.0, 28.0),
-		"le pot à crayons": Rect2(624.0, 346.0, 30.0, 44.0),
+		"le pot à crayons (crayons compris)": Rect2(624.0, 340.0, 30.0, 74.0),
 		"la carte postale": Rect2(283.0, 457.0, 51.0, 38.0),
 		"le bord du plateau": Rect2(0.0, 431.0, 840.0, 17.0),
 	}
@@ -83,8 +96,18 @@ func _layout() -> void:
 			if a2 < a and not (pair.has("la pile de reçus") and pair.has("la zone de la pile")) and ra.intersects(news[a2]):
 				hits += 1
 				print("  CHEVAUCHEMENT : %s %s  ×  %s %s" % [a, ra, a2, news[a2]])
-	print("  disposition : %d éléments neufs contre %d (marques à tous les paliers, décor, interface)" % [news.size(), olds.size()])
+	print("  disposition : %d éléments neufs contre %d (marques à tous les paliers, décor, interface, ajouts de main)" % [news.size(), olds.size()])
 	_check(hits == 0, "disposition : rien ne se recouvre, toutes les marques posées")
+	# la marque de l'Atelier (pot de colle) contre ce que main a posé sur le plateau le 11 déc. : à trancher par
+	# l'utilisateur (rapport de l'agent bureau), donc listé sans compter comme un échec
+	var desk_main := {"l'objet brisé qui attend": olds["l'objet brisé qui attend sur le bureau"], "la chemise (son dessin)": DossierFolder.HIT}
+	for t in range(1, FloorMarksData.TIER_COUNT + 1):
+		var ra := _mark_used("atelier", t)
+		for b: String in desk_main:
+			var rb: Rect2 = desk_main[b]
+			if ra.intersects(rb):
+				var o := ra.intersection(rb)
+				print("  À TRANCHER : la marque « atelier » (palier %d) %s  ×  %s %s : %.0f × %.0f px" % [t, ra, b, rb, o.size.x, o.size.y])
 
 
 func _ready() -> void:
