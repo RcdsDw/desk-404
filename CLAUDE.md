@@ -653,11 +653,13 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
   agrafé, infobulles « le bonus d'abord », commandes du Directeur espacées de 5 min de jeu au moins, panier à capsules,
   récit repliable, étiquettes kraft, porte des âmes, dix stagiaires, décos du bureau redessinées, écran d'accueil animé,
   reçus devant le tampon et carte au coin du guichet), la bande-annonce d'une nouvelle partie, la fluidité (aucune image
-  chargée en jeu) et le tampon EXAUCÉE ; vérifiés sur 52 scènes headless. Réponses de l'utilisateur du 11 déc. vers
-  15 h 30, en cours pour la version suivante (`A-DECIDER.txt`, en tête) : la commande au coin du guichet avec la carte de
-  pointage, le registre qui se replie tout seul avec une languette redessinée, des décos dans le coin découvert et par
-  étage, Rosa au bandeau, un seul rouge, les colonnes non choisies retirées, l'objet brisé de l'Atelier décalé à droite,
-  des sons sur les interfaces qui n'en ont pas, des confettis aux easter eggs.
+  chargée en jeu) et le tampon EXAUCÉE ; vérifiés sur 52 scènes headless. **Publiés en v0.6.1** le même jour : des sons
+  sur les interfaces qui n'en avaient pas, des confettis à la première trouvaille d'une curiosité, l'objet brisé de
+  l'Atelier décalé à droite. Le reste des réponses de l'utilisateur du 11 déc. vers 15 h 30 (commande au coin du guichet
+  avec la carte de pointage, registre qui se replie tout seul avec une languette redessinée, décos du coin découvert et
+  par étage, Rosa au bandeau, un seul rouge, colonnes non choisies retirées) est commencé dans les branches
+  `en-cours/registre`, `en-cours/decor` et `en-cours/reglages` : voir `A-FAIRE.txt` (plus rien à décider, l'ancien
+  `A-DECIDER.txt` est retiré).
 - **Faits le 11 déc. 2026, publiés en v0.5.0** : les réponses de l'utilisateur aux dix points du 10 déc. (§2 et §3,
   « Ajouts du 11 déc. 2026 » ; §5 ; §6), codées par dix agents sur des copies privées (branches `agent/*` : tapis, bureau,
   atelier, economie, capsule, objets, ames, porte, papier, directeur), fusionnées et vérifiées sur les 49 scènes headless.
