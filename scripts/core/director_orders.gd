@@ -46,8 +46,8 @@ func attach() -> void:
 	Game.repair_finished.connect(_on_repair_finished)
 	Game.capsule_opened.connect(_on_capsule_opened)
 	Game.minigame_played.connect(_on_minigame)
-	Game.prestiged.connect(func(_n: int) -> void: withdraw())
-	Game.cosmic_done.connect(func(_n: int) -> void: withdraw())
+	Game.prestiged.connect(_on_new_life)
+	Game.cosmic_done.connect(_on_new_life)
 
 
 ## Les commandes existent-elles déjà dans cette partie ? (l'étage Tubes a été ouvert au moins une fois)
@@ -92,6 +92,11 @@ func issue(force_kind: String = "") -> Dictionary:
 	arrived.emit(active)
 	Narrator.post_note(sender(), note_text(active))
 	return active
+
+
+## Réincarnation ou cycle cosmique : l'immeuble repart de zéro, la commande en cours avec lui.
+func _on_new_life(_gained: int) -> void:
+	withdraw()
 
 
 ## Retire la commande en cours, sans prime (réincarnation, cycle cosmique).
