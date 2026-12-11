@@ -254,7 +254,7 @@ func _test_kinds() -> void:
 	_check("nuit : une âme de nuit, à la main", _count() == 1)
 
 	_order("capsules")
-	Game.capsule_live = true
+	Game.capsules_waiting = 1   # (les capsules attendent sur le guichet depuis le 11 déc. : plus de capsule_live)
 	Game.open_capsule()
 	_check("capsules : une capsule ouverte", _count() == 1)
 
@@ -398,7 +398,7 @@ func _test_screen() -> void:
 	var kind := String(Game.orders.active["kind"])
 	match kind:
 		"capsules":
-			Game.capsule_live = true
+			Game.capsules_waiting = 1
 			Game.open_capsule()
 		"reparation":
 			Game.orders._on_repair_finished({"fragments": 3}, {"clean": true})
