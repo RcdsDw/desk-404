@@ -10,8 +10,8 @@ extends Control
 ## tout ce qui la compose : son fond, les onglets, le lot d'achat, les deux listes, le bouton Menu.
 ## Le cercle au stylo (Papier.pen_k_for, Papier.lot_k_for) : pendant qu'il se trace, l'onglet du bas ou la case du lot
 ## est redessiné à chaque image, puis une dernière fois, entier.
-## Les paliers (main, 11 déc.) : l'annotation de chaque ligne d'étage (FloorTier) pose elle-même son coup de tampon, au
-## rouge des tampons comme tous les autres ; PapierFx ne le double pas.
+## Les paliers (11 déc.) : le nœud FloorTier de chaque ligne d'étage pose lui-même son coup de tampon, au rouge des
+## tampons comme tous les autres ; PapierFx ne le double pas.
 
 var main: Node
 var back: DrawLayer

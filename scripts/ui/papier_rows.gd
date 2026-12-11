@@ -11,8 +11,8 @@ extends RefCounted
 ## Les états se lisent sans tampon (11 déc. 2026) : un étage verrouillé le dit en toutes lettres, un étage ou une
 ## amélioration trop chers ont un bouton de papier terne écrit à l'encre délavée. Un seul tampon : CLASSÉ, à la place du
 ## bouton d'une amélioration au maximum, au rouge des tampons (Access.stamp_col).
-## Les paliers (main, 11 déc.) : l'annotation du prochain (FloorTier, à la main) garde sa place à droite du nom court
-## (TIER_NOTE) ; son coup de tampon s'abat sur le nom quand on le franchit.
+## Les paliers (11 déc.) : rien n'est écrit sur la ligne (le prochain palier est dans la bulle de l'étage) ; le coup de
+## tampon de FloorTier s'abat sur le nom quand on en franchit un. La place à droite du nom court (TIER_NOTE) reste vide.
 ## Tout reste dans le rect de la rangée (la rangée d'étage est cuite en texture en rendu logiciel).
 
 const NAME_X := 16.0
@@ -20,10 +20,10 @@ const NAME_W := 196.0       # même largeur qu'aujourd'hui (dev/text_fit_test : 
 const PROD_X := 88.0        # (a, b) colonne de la production, après « Niv. 888 »
 const PROD_X_C := 104.0     # (c) après la case du niveau
 const LVL_BOX := Rect2(52.0, 80.0, 44.0, 22.0)   # (c) la case du niveau
-## La place de l'annotation du prochain palier (« ×1,3 au niv. 20 », FloorTier, enfant de la ligne sur main depuis le
-## 11 déc.) : à droite du nom court, finie à x 210. Rien d'autre n'y est dessiné (dev/text_fit_test).
+## L'ancienne place de l'annotation du prochain palier (retirée le 11 déc. : elle est dans la bulle de l'étage) : à droite
+## du nom court, finie à x 210. Laissée vide (dev/text_fit_test vérifie que le nom court n'y déborde pas).
 const TIER_NOTE := Rect2(118.0, 6.0, 92.0, 28.0)
-const SKULL_X := 262.0      # premier stagiaire (à gauche : l'annotation du palier)
+const SKULL_X := 262.0      # premier stagiaire (à gauche : la place vide de l'ancienne annotation)
 const TIER_BLOW := Vector2(112.0, 58.0)         # coup de tampon d'un palier franchi, sur le nom (comme FloorTier)
 const MAX_FS := 20          # le tampon CLASSÉ d'une amélioration au maximum, centré sur la place du bouton
 const MAX_ANGLE := -0.1

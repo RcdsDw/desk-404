@@ -18,6 +18,16 @@ const SEAL_COUNT := 5
 const STOCK_LABEL := "En stock"   # en-tête : libellé, puis icône + montant de Poussière
 const STOCK_FS := 26
 const STOCK_W := 420.0
+## Fiche du bas : taille du bonus (en rouge), de la description et du prix.
+const FICHE_FS := 16
+
+## Survol d'une case (11 déc. 2026, « mets le bonus écrit en rouge sur le hover ; que ça donne aussi bien sur l'immeuble
+## que les améliorations que les compétences »). Deux variantes, à choisir :
+##  « bulle » : la case a la même bulle que les étages et les améliorations (bonus en rouge, puis description) ; la fiche
+##             du bas garde tout le détail (effet actuel, prix), et sert seule au clavier ;
+##  « fiche » : pas de bulle, la fiche du bas suffit (même ordre : bonus en rouge, puis description).
+const TIP_MODES: Array[String] = ["bulle", "fiche"]
+static var tip_mode: String = "bulle"
 
 const TAB_LABELS: Array[String] = ["Logistique", "Bureaucratie", "Empathie", "Branche cachée"]
 
@@ -54,6 +64,7 @@ var _kb: int = -1            # élément sous le clavier dans `_kb_list()` (ongl
 var _redraw_acc: float = 0.0
 var _kb_keys: bool = false   # true : on navigue au clavier (anneau visible, fiche de la case sous le clavier)
 var _hits: Array = []        # [Rect2, id] des icônes de monnaie dessinées : leur nom s'affiche au survol
+var _tip_id: String = ""     # case de la dernière bulle demandée (`_get_tooltip`, variante « bulle »)
 
 
 func _ready() -> void:
@@ -191,9 +202,28 @@ func _notification(what: int) -> void:
 		_hover_tab = -1
 
 
-## Nom de la monnaie dont l'icône est sous la souris.
+## Sur une icône de monnaie : son nom. Sur une case (variante « bulle ») : son bonus, puis sa description.
 func _get_tooltip(at_position: Vector2) -> String:
-	return CurrencyIcons.tooltip_at(_hits, at_position)
+	var currency := CurrencyIcons.tooltip_at(_hits, at_position)
+	if currency != "":
+		_tip_id = ""
+		return currency
+	_tip_id = _node_at(at_position) if tip_mode == "bulle" else ""
+	return _tip_of(_tip_id) if _tip_id != "" else ""
+
+
+## La bulle d'une case dessinée : le bonus en rouge, puis la description à l'encre (Ui.TipCard). Le nom d'une monnaie
+## garde la bulle ordinaire.
+func _make_custom_tooltip(for_text: String) -> Object:
+	if _tip_id == "" or for_text != _tip_of(_tip_id):
+		return null
+	var n: Dictionary = SkillsData.by_id(_tip_id)
+	return Ui.TipCard.new(PackedStringArray([String(n.get("bonus", ""))]), String(n["desc"]))
+
+
+func _tip_of(id: String) -> String:
+	var n: Dictionary = SkillsData.by_id(id)
+	return Ui.tip_text(PackedStringArray([String(n.get("bonus", ""))]), String(n["desc"]))
 
 
 # ---------------------------------------------------------------- dessin
@@ -387,24 +417,39 @@ func _draw_panel() -> void:
 	var n: Dictionary = SkillsData.by_id(_hover_id)
 	if n.is_empty():
 		return
-	var lvl := Game.skill_level(_hover_id)
-	var max_lvl := int(n["max_level"])
-	Sketch.title(self, String(n["name"]), Vector2(x, y + 26.0), 17, Access.ink_col)
-	# chaque ligne se réduit (jusqu'à 13 px) plutôt que de déborder du cadre (764 px utiles)
-	var desc := String(n["desc"])
-	Sketch.text(self, desc, Vector2(x, y + 50.0), Sketch.fit_size(Ui.body, desc, 16, PANEL.size.x - 32.0, 13), Access.ink_col)
-	var eff := "Effet actuel : " + _effects_text(n, lvl)
-	Sketch.text(self, eff, Vector2(x, y + 74.0), Sketch.fit_size(Ui.body, eff, 16, PANEL.size.x - 32.0, 13), Access.soft_col)
+	var w := PANEL.size.x - 32.0   # 764 px utiles
+	var node_name := String(n["name"])
+	Sketch.title(self, node_name, Vector2(x, y + 26.0), 17, Access.ink_col)
+	# l'effet actuel, à droite du nom
+	var eff := Typewriter.nbsp("Effet actuel : " + _effects_text(n, Game.skill_level(_hover_id)))
+	var eff_w := w - Ui.title.get_string_size(node_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x - 24.0
+	Sketch.text(self, eff, Vector2(x, y + 26.0), Sketch.fit_size(Ui.body, eff, 15, eff_w, 12), Access.soft_col, HORIZONTAL_ALIGNMENT_RIGHT, w)
+	# puis le bonus en rouge, la description, le prix ; chaque ligne se réduit (jusqu'à 13 px) plutôt que de déborder
+	var lines := fiche_lines(_hover_id)
+	for k in lines.size():
+		var s := Typewriter.nbsp(String(lines[k][0]))
+		CurrencyIcons.text(self, s, Vector2(x, y + 50.0 + 24.0 * k), CurrencyIcons.fit_size(s, FICHE_FS, w, 13), lines[k][1], HORIZONTAL_ALIGNMENT_LEFT, -1.0, null, _hits)
+
+
+## Lignes de la fiche du bas pour la case `id`, sous son nom (l'effet actuel est à droite du nom) : [texte, couleur].
+## Le bonus d'abord, court, en rouge ; puis la description, à l'encre ; puis le prix ou l'état de la case.
+func fiche_lines(id: String) -> Array:
+	var n: Dictionary = SkillsData.by_id(id)
+	if n.is_empty():
+		return []
 	var last := ""
-	if lvl >= max_lvl:
+	var last_col: Color = Access.soft_col
+	if Game.skill_level(id) >= int(n["max_level"]):
 		last = "Niveau maximum. Tu peux poser le crayon."
-	elif not Game.skill_available(_hover_id):
+	elif not Game.skill_available(id):
 		last = "Verrouillé. Requiert : " + _requires_text(n)
 	else:
-		last = "Prochain niveau : {pn} %s" % Game.skill_cost(_hover_id).format()
-		if not Game.can_buy_skill(_hover_id):
+		last = "Prochain niveau : {pn} %s" % Game.skill_cost(id).format()
+		if Game.can_buy_skill(id):
+			last_col = Access.accent_col
+		else:
 			last += ". Encore quelques réparations à faire."
-	CurrencyIcons.text(self, last, Vector2(x, y + 98.0), 16, Access.accent_col if Game.can_buy_skill(_hover_id) else Access.soft_col, HORIZONTAL_ALIGNMENT_LEFT, -1.0, null, _hits)
+	return [[String(n.get("bonus", "")), Access.stamp_col], [String(n["desc"]), Access.ink_col], [last, last_col]]
 
 
 func _requires_text(n: Dictionary) -> String:

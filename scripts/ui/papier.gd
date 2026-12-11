@@ -83,8 +83,8 @@ static func btn_ink() -> Color:
 	return Access.ink_col.darkened(0.4)
 
 
-## L'annotation du palier posée sur une ligne d'étage (FloorTier, enfant de FloorRow sur main), ou null. Cherchée par son
-## nom de classe en texte : la classe n'existe pas encore sur la branche de la colonne.
+## Le nœud du palier posé sur une ligne d'étage (FloorTier, enfant de FloorRow : son coup de tampon), ou null. Cherché par
+## son nom de classe en texte.
 static func floor_tier_of(row: Node) -> CanvasItem:
 	for n: Node in row.get_children():
 		var s: Script = n.get_script()

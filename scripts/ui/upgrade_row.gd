@@ -35,8 +35,8 @@ func setup(equip_id: String) -> void:
 	_name = String(flav.get("name", data["name"]))
 	_desc = String(flav.get("desc", data["desc"]))
 	_flavor = String(flav.get("flavor", ""))
-	# la rangée écrit déjà le nom et l'effet : la bulle ne garde que la phrase d'ambiance, en lignes courtes
-	tooltip_text = Ui.wrap_tip(_flavor if _flavor != "" else _desc)
+	# la bulle : le bonus, court, en rouge (EquipmentData « bonus »), puis la phrase d'ambiance (Ui.TipCard)
+	tooltip_text = Ui.tip_text(tip_bonus(), _flavor if _flavor != "" else _desc)
 	_name_lines = Typewriter.wrap(Ui.title, _name, NAME_FS, 188.0)
 	_desc_lines = Typewriter.wrap(Ui.body, _desc, DESC_FS, 192.0)
 	visibility_changed.connect(func() -> void: _hover_btn = false)   # pas de survol « collé » quand la ligne se cache
@@ -96,6 +96,20 @@ func _get_tooltip(at_position: Vector2) -> String:
 	if currency != "":
 		return currency
 	return "" if BTN.has_point(at_position) else tooltip_text
+
+
+## La bulle dessinée : le bonus en rouge, puis la phrase d'ambiance à l'encre. Le nom d'une monnaie garde la bulle
+## ordinaire.
+func _make_custom_tooltip(for_text: String) -> Object:
+	if for_text == "" or for_text != tooltip_text:
+		return null
+	return Ui.TipCard.new(tip_bonus(), _flavor if _flavor != "" else _desc)
+
+
+## Le bonus de l'amélioration, en une ligne courte (EquipmentData « bonus »).
+func tip_bonus() -> PackedStringArray:
+	var b := String(EquipmentData.by_id(id).get("bonus", ""))
+	return PackedStringArray([b]) if b != "" else PackedStringArray()
 
 
 func _draw() -> void:

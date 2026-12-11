@@ -290,8 +290,13 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   plus « HONORÉE », refusé le 11 déc. ; autres propositions : `STAMP_WORDS`). Sauvegarde : clé `"orders"` {active, done,
   souls_left, recent}.
   `Narrator.post_note(from, text)` ; infos de service : `"perso"` ; en mode Directeur, la note est signée « Vous ».
-- **Paliers des étages** (§5) : la ligne d'étage annonce le prochain (« ×1,3 au niv. 20 », `FloorTier`) et un coup de tampon
-  « PALIER ×1,3 » l'accueille. Garder `class_name FloorTier` (la colonne papier le retrouve par son nom).
+- **Paliers des étages** (§5) : la bulle de l'étage dit le prochain (« Production ×1,3 au niveau 20 », `FloorTier.tip_line`),
+  plus rien sur la ligne ; un coup de tampon « PALIER ×1,3 » l'accueille. Garder `class_name FloorTier` (la colonne papier le
+  retrouve par son nom).
+- **Bulles à bonus** (étages, améliorations, compétences) : le bonus d'abord, une ligne courte par effet, en rouge
+  des tampons (`Access.stamp_col`, `Sketch.STAMP_INK`), puis la description à l'encre (`Ui.TipCard` par `_make_custom_tooltip`, texte brut
+  `Ui.tip_text`). Les bonus sont dans les données (`bonus` de FloorsData, EquipmentData, SkillsData ; « {prod} » = ce que
+  rapporte un niveau). Compétences : `SkillTreeView.tip_mode` « bulle » (par défaut) ou « fiche » (la fiche du bas seule).
 - **Entrée par la porte** (§2) : `Counter.entry_style = Entry.DOOR` par défaut (LEFT, WINDOW, COUNTER, WALL restent dans le
   code). La porte s'ouvre pendant que l'âme servie s'attarde ; la suivante paraît sur le seuil et prend corps pendant que
   l'ombre de tête de la file s'efface, vient sous la lampe en grandissant, et la porte se referme aux trois quarts du chemin

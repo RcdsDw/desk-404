@@ -142,16 +142,19 @@ func _ready() -> void:
 	# sur la durée, pas plus que l'ancien doublement tous les 25 niveaux (×16 à 100 niveaux) : rien ne s'emballe
 	var long_run := Game.tier_mult(100) / 16.0
 	_check("à 100 niveaux : 0,7 à 1 fois l'ancien doublement", long_run >= 0.7 and long_run <= 1.0, "×%.2f" % long_run)
-	_check("annotation du palier", FloorTier.hint_for(12) == "×1,3 au niv. 20" and FloorTier.mult_text() == "1,3", FloorTier.hint_for(12))
-	_check("bulle d'aide du palier", "niveau 20" in FloorTier.tip_for(12) and "1,3" in FloorTier.tip_for(12), FloorTier.tip_for(12))
+	# le prochain palier se lit dans la bulle de l'étage (11 déc. 2026 : « ne mets pas ×1,3 au niveau 10 sur l'immeuble,
+	# tu le laisses dans le hover ») ; la ligne ne garde que le coup de tampon
+	_check("le palier dans la bulle de l'étage", FloorTier.tip_line(12) == "Production ×1,3 au niveau 20" and FloorTier.mult_text() == "1,3", FloorTier.tip_line(12))
 	var ft := FloorTier.new(0)
 	add_child(ft)
 	Game.levels[0] = 19
 	ft._refresh()
+	_check("plus d'annonce du palier sur la ligne (ni texte, ni bulle, ni souris)", not ft.visible and ft.tooltip_text == ""
+			and ft.mouse_filter == Control.MOUSE_FILTER_IGNORE)
 	Game.ee = BigNum.from_float(1.0e30)
 	Game.buy(0, 1)
-	_check("palier atteint en achetant : coup de tampon", ft._stamp_left > 0.0 and ft._stamp_text == "PALIER ×1,3", ft._stamp_text)
-	_check("l'annotation passe au palier suivant", ft._text == "×1,3 au niv. 30", ft._text)
+	_check("palier atteint en achetant : coup de tampon", ft._stamp_left > 0.0 and ft._stamp_text == "PALIER ×1,3" and ft.visible, ft._stamp_text)
+	_check("la bulle passe au palier suivant", FloorTier.tip_line(Game.levels[0]) == "Production ×1,3 au niveau 30", FloorTier.tip_line(Game.levels[0]))
 	ft._stamp_left = 0.0
 	Game.buy(0, 5)
 	_check("achat sans palier : pas de tampon", ft._stamp_left == 0.0)

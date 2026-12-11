@@ -287,6 +287,23 @@ func contrast() -> void:
 	pair("après", "Contraste élevé : texte INK pur sur CREAM clair", Access.text_col(ink), shaded(Access.paper(Sketch.CREAM), 0.6), 14)
 	pair("après", "Contraste élevé : secondaire sur CREAM clair", Access.soft(SOFT), shaded(Access.paper(Sketch.CREAM), 0.6), 14)
 	Access.high_contrast = false
+	# infobulles (11 déc. 2026) : le bonus au rouge des tampons (Access.stamp_col) puis la description à l'encre, sur la
+	# fiche crème de la bulle ; le même rouge dans la fiche du bas de l'arbre des compétences (PAPER) ; normal et contraste
+	# élevé
+	for hc: bool in [false, true]:
+		Access.high_contrast = hc
+		Access._apply()
+		var mode := " (contraste élevé)" if hc else ""
+		var tip_bg := shaded(Access.paper(Sketch.CREAM), 0.6)
+		pair("après", "Infobulle : bonus %d px en rouge%s" % [Ui.TIP_FONT_SIZE, mode], Access.stamp_col, tip_bg, Ui.TIP_FONT_SIZE)
+		pair("après", "Infobulle : description %d px à l'encre%s" % [Ui.TIP_FONT_SIZE, mode], Access.ink_col, tip_bg, Ui.TIP_FONT_SIZE)
+		pair("après", "Compétences, fiche du bas : bonus 16 px en rouge%s" % mode, Access.stamp_col, shaded(Access.paper(Sketch.PAPER), 0.6), 16)
+		# les deux autres styles de bulle (Ui.TOOLTIP_STYLES, non retenus le 10 déc.) : le rouge y tient aussi
+		for st: Array in [["lilas", Sketch.CREAM.lerp(Sketch.ACCENT, 0.14)], ["kraft", Sketch.PAPER_DARK.lerp(Sketch.CREAM, 0.35)]]:
+			pair("après", "Infobulle « %s » : bonus %d px en rouge%s" % [st[0], Ui.TIP_FONT_SIZE, mode], Access.stamp_col,
+					shaded(Access.paper(st[1]), 0.6), Ui.TIP_FONT_SIZE)
+	Access.high_contrast = false
+	Access._apply()
 	papier_contrast()
 
 	print("\n=== 1. CONTRASTES (WCAG, pire cas V3 : grain ×0,935 + ombre du bord + voile d'écran %.1f %%) ===" % (SCREEN_A * 100.0))
@@ -321,9 +338,8 @@ func papier_contrast() -> void:
 			pair("après", p + "trop cher : « Acheter » et prix (encre délavée sur papier terne)", _tint(PapierRows.btn_text_ink(false), t), dull, 15)
 			pair("après", p + "tampon CLASSÉ (amélioration au maximum)", _tint(stamp, t), sheet, PapierRows.MAX_FS)
 			pair("après", p + "titre de famille d'améliorations", _tint(Access.accent_col if vv == "a" else Access.ink_col, t), sheet, 15)
-			# l'annotation du prochain palier (FloorTier sur main : accent_col, à la main, 13 à 18 px) et son coup de tampon,
-			# au rouge des tampons
-			pair("après", p + "annotation du prochain palier", _tint(Access.accent_col, t), sheet, 13)
+			# le coup de tampon du palier, au rouge des tampons (plus d'annotation sur la ligne depuis le 11 déc. : le prochain
+			# palier est dans la bulle de l'étage)
 			pair("après", p + "coup de tampon du palier (sur le nom)", _tint(stamp, t), sheet, FloorTier.STAMP_FS)
 			# le cercle au stylo autour de l'onglet ouvert et du lot choisi : un trait, pas un texte (3:1 contre le papier)
 			if vv == "a":
