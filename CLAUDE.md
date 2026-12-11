@@ -132,9 +132,13 @@ V3 de `sketch.gd` : trait propre, ombre violette douce. Ton des textes : humour 
     dessus. Tout ce qui sera peint dans `fond_haut` au-dessus du guichet entre x 532 et 635 passe dans `devant.png`.
   - **Objets** : liseré crème des six objets sombres (`LISERE` d'`export_objets.py` : 59, 15, 20, 40, 46, 114 ; règle de
     `contraste_tapis.py` : plus de 50 % de la surface plus sombre que la bande de jour). Nouvel objet : `contraste_tapis` →
-    `export_objets` → `points_de_prise` → `pince_test`. Étiqueteuse : un **ruban d'étiqueteuse** sarcelle sombre, lettres crème
-    en relief (`ItemView.label_tape`, constantes `TAPE_*`, lettres 14 px jamais réduites, deux bouts au plus), posé par
-    `Counter._apply_labels`. Dossiers scellés : chemises kraft fermées d'un cachet de cire prune (`chemise_scellee.py` →
+    `export_objets` → `points_de_prise` → `pince_test`. Étiqueteuse (`ItemView.label_tape`, posé par
+    `Counter._apply_labels`) : le ruban sarcelle est refusé le 11 déc. 2026 (« je n'aime pas les rubans […], surtout la
+    couleur ») ; trois styles au choix, réglage statique `ItemView.etiquette` (variable `DESK404_ETIQUETTE`) : **kraft**
+    par défaut (étiquette à bagage nouée à l'objet, nom à l'encre), `craie` (à même le tapis, liseré sombre), `pensebete`
+    (jaune pâle, stylo bleu) ; `ruban` gardé pour comparer. Constantes `ETIQ_*`, `KRAFT_*`, `CRAIE_*`, `NOTE_*` ; lettres
+    jamais réduites, deux lignes au plus, tout entre y 82 et 125 ; contrastes mesurés jusqu'au bout des jambages et sur la
+    bande du tapis (`a11y_test`). Dossiers scellés : chemises kraft fermées d'un cachet de cire prune (`chemise_scellee.py` →
     `art/dossiers/chemise_0..2.png`, `DossiersView.FOLDER_*`). Contraste d'un texte sur image : mesuré sur les pixels.
   - **Âmes** : celles de Fierté ont des yeux fiers ouverts (`kit.eye_fier`, `fantomes.fiers` ; clignement en « alt » ; seul
     Octave, d103, garde les yeux clos pour sa blague du mal de mer). Tortue : carapace dans le dos (couche « back »,
@@ -250,7 +254,8 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   L'objet suivi ne dépasse jamais le bout de course du chariot, même après une image très longue. En mouvements réduits, pas
   de course : la pince se montre un instant fermée sur l'objet. Ses ratés se voient (elle se referme trop tôt au-dessus de
   l'objet, ou l'objet glisse et retombe à sa place). Un don à la main fait aussi voler l'objet. Étiqueteuse : l'objet du tapis
-  est tassé sous son ruban (`ItemView.room_k`), sa copie dans la pince aussi, et le point de prise suit (`ItemFlight.grip_in`).
+  est tassé au-dessus de son étiquette (`ItemView.room_k`), sa copie dans la pince aussi (sans l'étiquette), et le point de
+  prise suit (`ItemFlight.grip_in`).
 - **Jauge de la poire** : elle montre l'appui (joueur ou stagiaire), pas la vitesse ; le stagiaire appuie en continu.
 - **Nuit** (§2 pour l'image) : ≈ 4 min sur 12 (`DecorData.KEYS` 0,54–0,82), pièce bleutée, la lampe éclaire, reflet de lune,
   âmes qui luisent, grillons la nuit et oiseaux à l'aube (bus Ambience). Âmes de nuit (hibou, chauve-souris, raton, hérisson) trois
