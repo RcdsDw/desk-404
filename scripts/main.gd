@@ -524,7 +524,7 @@ func _build_nav() -> void:
 			_make_atelier_badge(b)
 
 
-## Tampon « À RÉPARER » qui pulse sur le bouton Atelier tant qu'un objet brisé attend d'être remonté.
+## Tampon « À RÉPARER » qui bat sur le bouton Atelier tant qu'un objet brisé attend d'être remonté.
 func _make_atelier_badge(b: Button) -> void:
 	var badge := Control.new()
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -544,10 +544,19 @@ func _make_atelier_badge(b: Button) -> void:
 		Sketch.stamp(badge, txt, c, 12, Access.alert_col, -0.03))
 	b.add_child(badge)
 	_atelier_badge = badge
-	if not Access.reduced_motion:
-		var tw := badge.create_tween().set_loops()
-		tw.tween_property(badge, "scale", Vector2(1.1, 1.1), 0.55).set_trans(Tween.TRANS_SINE)
-		tw.tween_property(badge, "scale", Vector2.ONE, 0.55).set_trans(Tween.TRANS_SINE)
+	# un battement toutes les 4 s (décision du 11 déc. 2026), le premier dès qu'il paraît ; aucun en mouvements réduits,
+	# même cochés en cours de partie
+	const BEAT := 0.6
+	const EVERY := 4.0
+	var tw := badge.create_tween().set_loops()
+	tw.tween_method(func(k: float) -> void:
+		badge.scale = Vector2.ONE * (1.0 if Access.reduced_motion else 1.0 + 0.1 * sin(PI * k)), 0.0, 1.0, BEAT)
+	tw.tween_interval(EVERY - BEAT)
+	tw.stop()
+	badge.visibility_changed.connect(func() -> void:
+		tw.stop()   # il reprend au début quand il reparaît
+		if badge.is_visible_in_tree():
+			tw.play())
 
 
 func _update_nav() -> void:
