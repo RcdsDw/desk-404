@@ -572,6 +572,8 @@ func job_piece_placed(by_hand: bool = true) -> void:
 	current_job["placed"] = int(current_job["placed"]) + 1
 	if by_hand:
 		current_job["hand"] = int(current_job.get("hand", 0)) + 1
+	else:
+		current_job["clean"] = false   # posé par le stagiaire, pas à la main : plus de bonus Mains Douces
 	if int(current_job["placed"]) >= int(current_job["fragments"]):
 		current_job["assembled"] = true
 
@@ -661,7 +663,6 @@ func _tick_auto_assemble(delta: float) -> void:
 	_auto_t += delta
 	if _auto_t >= delay:
 		_auto_t = 0.0
-		current_job["clean"] = false   # un fragment posé par le stagiaire n'est pas posé à la main (Mains Douces)
 		job_piece_placed(false)
 		job_piece_auto.emit(current_job)
 

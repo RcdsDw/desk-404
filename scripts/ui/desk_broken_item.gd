@@ -1,59 +1,53 @@
 class_name DeskBrokenItem
 extends Control
-## L'objet brisé qui attend sur le bureau (décision du 11 déc. 2026). Tant qu'un objet attend sa réparation, sa petite
-## image brisée (`art/objets/NNN_b.png`) est posée sur le plateau du guichet, devant l'âme qui l'attend ; un clic dessus
-## ouvre l'Atelier (signal `pressed`, branché par la scène principale). Il s'en va quand la réparation est faite (il
-## reparaît entier le temps de s'effacer, et la prime d'une réparation faite à la main s'envole de lui) ou annulée
-## (prestige). À la souris, comme la capsule : au clavier, l'Atelier garde son bouton.
-## Enfant du guichet, ajouté après le reste : devant l'âme et le plateau, sous ce qui vole (objets donnés, gains).
+## L'objet brisé qui attend sur le bureau (décision du 11 déc. 2026). Tant qu'un objet attend sa réparation, son icône
+## brisée (une ItemView, comme sur le tapis : `art/objets/NNN_b.png`) est posée sur le plateau du guichet, devant l'âme
+## qui l'attend ; un clic dessus ouvre l'Atelier (signal `pressed`, branché par la scène principale). Il s'en va quand la
+## réparation est faite (il reparaît entier le temps de s'effacer, et la prime d'une réparation faite à la main s'envole
+## de lui) ou annulée (prestige). À la souris, comme la capsule : au clavier, l'Atelier garde son bouton.
+## Enfant du guichet, ajouté après le reste : devant l'âme et le plateau, sous ce qui vole (objets donnés, gains). Il suit
+## les signaux de Game ; un objet déjà en cours (partie chargée) est posé dès sa création.
 
 signal pressed
 
 ## Ligne de sol de l'objet sur le plateau, en son milieu : entre la fiche de l'âme (x ≤ 340) et la pile de papiers
 ## (x ≥ 420), un peu en avant comme la loupe. Il ne cache ni les papiers, ni la loupe, ni la sonnette, ni l'âme, ni sa
-## bulle. (Le prototype des reçus, ReceiptTray, éteint, empilerait les siens au même endroit.)
+## bulle. (Le prototype des reçus, ReceiptTray, éteint, empilerait les siens au même endroit.) C'est l'origine du nœud :
+## l'objet y tombe, y rebondit et s'y gonfle.
 const SPOT := Vector2(376.0, 422.0)
-const SIDE := 56.0          # côté de l'image à l'écran (256 px) : l'objet à l'échelle de la tasse et de la sonnette
-const GROUND := 0.86        # ligne de sol dans l'image, en part de sa hauteur (celle du tapis, voir ItemView.ART_CELL)
-const ZONE := Vector2(56.0, 46.0)   # zone de clic : l'objet, le bas sur sa ligne de sol (plus 6 px)
-const FOOT := Vector2(28.0, 40.0)   # pied de l'objet dans sa zone (milieu de sa ligne de sol)
+const SIDE := 56.0          # côté de l'image à l'écran : l'objet à l'échelle de la tasse et de la sonnette
+## Ligne de sol de l'icône (ItemView), en son milieu : sa case d'image est centrée en (60, 58), le sol tombe à y = 104.
+const VIEW_FOOT := Vector2(60.0, 104.0)
+const FLOAT_RISE := 76.0    # la prime part de si haut au-dessus de la ligne de sol : juste au-dessus de l'objet
 const DROP := 24.0          # il tombe sur le plateau de si haut (aucune chute en mouvements réduits)
 const DROP_DUR := 0.35
 const LEAVE_DUR := 0.8      # réparé : il s'efface, entier
-const HOVER_TINT := Color(1.1, 1.1, 1.07)   # au survol, comme sur le tapis (ItemView) : il s'éclaircit sur un halo chaud
-const HOVER_HALO := Color(1.0, 0.98, 0.9, 0.55)
 
 var item_id: int = -1       # l'objet posé (-1 : rien sur le bureau)
-var _tex: Texture2D
+var _view: ItemView         # son icône : l'image, le survol (halo et éclat du tapis) et le clic
 var _leaving: bool = false
-var _hover: bool = false
 var _tw: Tween
 
 
 func _ready() -> void:
-	size = ZONE
-	position = _rest()
-	pivot_offset = FOOT
+	mouse_filter = Control.MOUSE_FILTER_IGNORE   # seule l'icône se clique
+	position = SPOT
 	visible = false
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	mouse_entered.connect(_set_hover.bind(true))
-	mouse_exited.connect(_set_hover.bind(false))
+	_view = ItemView.new()
+	_view.show_label = false
+	_view.scale = Vector2.ONE * (SIDE / ItemView.ART_CELL)
+	_view.position = -VIEW_FOOT * _view.scale
+	_view.pressed.connect(_on_pressed)
+	add_child(_view)
 	Game.job_started.connect(_on_job_started)
 	Game.repair_finished.connect(_on_repair_finished)
 	Game.job_cancelled.connect(_on_job_cancelled)
-	_sync()
+	if Game.has_job():   # une partie chargée avec un objet en cours : il est déjà là, posé
+		_show(int(Game.current_job.get("item_id", -1)), false)
 
 
 func _process(_delta: float) -> void:
-	_sync()
-	var tint := Background.room_tint
-	self_modulate = tint * HOVER_TINT if _hover else tint
-
-
-func _set_hover(on: bool) -> void:
-	_hover = on and not _leaving
-	queue_redraw()
+	_view.self_modulate = Background.room_tint   # à l'heure de la pièce, comme le plateau
 
 
 func _on_job_started(job: Dictionary) -> void:
@@ -68,25 +62,9 @@ func _on_job_cancelled() -> void:
 	_leave(false)
 
 
-## Rattrape l'état de Game : une partie chargée avec un objet en cours, un travail effacé sans signal.
-func _sync() -> void:
-	var want := int(Game.current_job.get("item_id", -1)) if Game.has_job() else -1
-	if _leaving or want == item_id:
-		return
-	if want >= 0:
-		_show(want, false)
-	else:
-		_leave(false)
-
-
-func _rest() -> Vector2:
-	return SPOT - FOOT
-
-
-## Image de l'objet, brisée ou entière ; null si elle manque.
-static func art(id: int, broken: bool) -> Texture2D:
-	var path := "%s%03d%s.png" % [ItemView.ART_DIR, id, "_b" if broken else ""]
-	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+func _on_pressed() -> void:
+	Audio.sfx("click")
+	pressed.emit()
 
 
 ## Pose l'objet `id` sur le bureau ; `drop` : il tombe sur le plateau.
@@ -97,43 +75,35 @@ func _show(id: int, drop: bool) -> void:
 		_tw.kill()
 	item_id = id
 	_leaving = false
-	_hover = false
-	_tex = art(id, true)
+	_view.item_id = id
+	_view.broken = true
+	_view.mouse_filter = Control.MOUSE_FILTER_STOP
 	var what := String(RepairData.WORK_TITLE.get(RepairData.variant(id), ""))
-	tooltip_text = Ui.wrap_tip("%s, %s" % [RepairData.item_name(id), what])
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	_view.tooltip_text = Ui.wrap_tip("%s, %s" % [RepairData.item_name(id), what])
 	visible = true
 	scale = Vector2.ONE
-	position = _rest()
+	position = SPOT
 	modulate.a = 1.0
-	queue_redraw()
 	if drop:
 		position.y -= DROP
 		modulate.a = 0.0
 		_tw = create_tween().set_parallel(true)
-		_tw.tween_property(self, "position:y", _rest().y, DROP_DUR).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		_tw.tween_property(self, "position:y", SPOT.y, DROP_DUR).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		_tw.tween_property(self, "modulate:a", 1.0, 0.1)
 
 
-## L'objet s'en va. Réparé (`repaired`) : il reparaît entier le temps de s'effacer, et la prime (`prime`, l'Éther d'une
-## réparation faite à la main) s'envole de lui. Annulé : il s'efface tel quel.
-func _leave(repaired: bool, prime: Variant = null) -> void:
-	if item_id < 0 or not visible:
-		item_id = -1
-		visible = false
+## L'objet s'en va, une fois. Réparé (`repaired`) : il reparaît entier le temps de s'effacer, et la prime (`prime`,
+## l'Éther d'une réparation faite à la main) s'envole de lui. Annulé : il s'efface tel quel.
+func _leave(repaired: bool, prime: BigNum = null) -> void:
+	if item_id < 0 or _leaving:
 		return
 	if _tw:
 		_tw.kill()
 	_leaving = true
-	_hover = false
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if repaired:
-		var whole := art(item_id, false)
-		if whole != null:
-			_tex = whole
-	queue_redraw()
-	if prime is BigNum and not (prime as BigNum).is_zero():
-		_float_prime(prime as BigNum)
+	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE   # plus de survol ni de clic en partant
+	_view.broken = not repaired
+	if prime != null and not prime.is_zero():
+		_float_prime(prime)
 	_tw = create_tween()
 	if repaired and not Access.reduced_motion:
 		_tw.tween_property(self, "scale", Vector2.ONE * 1.12, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -153,22 +123,4 @@ func _float_prime(prime: BigNum) -> void:
 		return
 	var s := "{ee} +" + prime.format()
 	var w := CurrencyIcons.width(s, Counter.FLOAT_FS)
-	counter._float_text(s, Vector2(SPOT.x - w * 0.5, SPOT.y - 76.0))
-
-
-func _draw() -> void:
-	if _tex == null:
-		return
-	if _hover:
-		var c := FOOT - Vector2(0.0, SIDE * 0.3)
-		draw_texture_rect(ItemView._glow(), Rect2(c - Vector2(31.0, 27.0), Vector2(62.0, 54.0)), false, HOVER_HALO)
-	draw_texture_rect(_tex, Rect2(FOOT - Vector2(SIDE * 0.5, SIDE * GROUND), Vector2(SIDE, SIDE)), false)
-
-
-func _gui_input(event: InputEvent) -> void:
-	if _leaving:
-		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		accept_event()
-		Audio.sfx("click")
-		pressed.emit()
+	counter._float_text(s, Vector2(SPOT.x - w * 0.5, SPOT.y - FLOAT_RISE))

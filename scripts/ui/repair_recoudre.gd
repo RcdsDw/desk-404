@@ -74,14 +74,13 @@ func _idx(u: float) -> int:
 	return clampi(roundi(u * float(_path.size() - 1)), 0, _path.size() - 1)
 
 
-## Main, clavier, stagiaire, reprise : la couture va jusqu'où les étapes faites la mènent.
+## Main, clavier, stagiaire, reprise : la couture va jusqu'où les étapes faites la mènent (seul endroit où elle avance ;
+## toutes faites, elle est au bout).
 func _progressed(_live: bool) -> void:
 	var s := 0.0
 	for i in n:
 		s += prog[i]
 	_front = maxf(_front, s / float(n))
-	if done >= n:
-		_front = 1.0
 
 
 ## Le bout de la couture : c'est de là qu'on repart.
@@ -114,7 +113,7 @@ func _open_at(j: int) -> float:
 	return clampf((float(j) / float(_path.size() - 1) - _front) / 0.05, 0.0, 1.0)
 
 
-## Coud jusqu'à la fraction u de la déchirure, étape par étape.
+## Coud jusqu'à la fraction u de la déchirure, étape par étape (chaque `add` fait avancer la couture : _progressed).
 func _sew_to(u: float) -> void:
 	var guard := 0
 	while u > _front + 0.0005 and guard <= n:
@@ -122,9 +121,7 @@ func _sew_to(u: float) -> void:
 		var i := next_target()
 		if i < 0:
 			break
-		var to := minf(u, float(i + 1) / float(n))
-		add(i, (to - _front) * float(n))
-		_front = maxf(_front, to)
+		add(i, (minf(u, float(i + 1) / float(n)) - _front) * float(n))
 	var made := int(_front * float(_path.size() - 1) * PATH_STEP / STITCH_PX)
 	if made > _ticks and not is_complete():
 		_ticks = made
@@ -133,7 +130,7 @@ func _sew_to(u: float) -> void:
 
 
 func _on_press(p: Vector2) -> void:
-	if next_target() >= 0 and p.distance_to(front_pos()) <= NEAR:
+	if _over(p):
 		_sew_to(minf(1.0, _front + CLICK_PART / float(n)))
 
 

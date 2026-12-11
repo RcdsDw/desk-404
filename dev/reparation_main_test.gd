@@ -70,8 +70,9 @@ func _watch_badge(badge: Control, dur: float) -> Dictionary:
 ## Gains qui s'envolent de l'objet du bureau (textes posés par le guichet juste au-dessus de lui).
 static func _desk_floats(counter: Counter) -> int:
 	var n := 0
+	var y := DeskBrokenItem.SPOT.y - DeskBrokenItem.FLOAT_RISE
 	for c in counter.get_children():
-		if c is Control and (c as Control).z_index == 10 and absf((c as Control).position.y - (DeskBrokenItem.SPOT.y - 76.0)) < 1.0:
+		if c is Control and (c as Control).z_index == 10 and absf((c as Control).position.y - y) < 1.0:
 			n += 1
 	return n
 
@@ -80,11 +81,18 @@ static func _desk_floats(counter: Counter) -> int:
 ## chargée avec un objet en cours.
 func _desk_checks(main: Node, counter: Counter, desk: DeskBrokenItem) -> void:
 	var job_item := int(Game.current_job.get("item_id", -1))
+	var view: ItemView = desk._view
 	_check("un objet attend : il est posé sur le bureau, brisé", desk.visible and desk.item_id == job_item
-			and desk._tex != null and desk._tex.resource_path.ends_with("%03d_b.png" % job_item), str(desk.item_id))
-	_check("posé sur sa ligne de sol", desk.position.is_equal_approx(desk._rest()), str(desk.position))
-	# ce qu'il ne doit pas cacher (relevé sur les captures du guichet, 11 déc. 2026)
-	var zone := desk.get_global_rect()
+			and view.item_id == job_item and view._art_texture() != null
+			and view._art_texture().resource_path.ends_with("%03d_b.png" % job_item), str(desk.item_id))
+	# dans le repère du guichet : l'image de l'icône (sa case de ART_CELL, centrée en (60, 58)) et sa zone de clic
+	var to_counter := desk.get_transform() * view.get_transform()
+	var foot := to_counter * DeskBrokenItem.VIEW_FOOT
+	var img := to_counter * Rect2(Vector2(60.0, 58.0) - Vector2.ONE * ItemView.ART_CELL * 0.5, Vector2.ONE * ItemView.ART_CELL)
+	_check("posé sur sa ligne de sol, à sa taille", foot.is_equal_approx(DeskBrokenItem.SPOT)
+			and is_equal_approx(img.size.x, DeskBrokenItem.SIDE), "%s, %s" % [foot, img])
+	# ce qu'il ne doit pas cacher (relevé sur les captures du guichet, 11 déc. 2026), ni par son image ni par son clic
+	var zone := img.merge(to_counter * Rect2(Vector2.ZERO, view.size))
 	var keep := {
 		"la fiche de l'âme": DecorData.SOUL_FIT_LAYOUT["card"], "la bulle": DecorData.SOUL_FIT_LAYOUT["bubble"],
 		"les papiers": Rect2(420.0, 386.0, 92.0, 36.0), "la loupe": Rect2(512.0, 404.0, 60.0, 28.0),
@@ -100,20 +108,17 @@ func _desk_checks(main: Node, counter: Counter, desk: DeskBrokenItem) -> void:
 			hidden += " " + k
 	_check("il ne cache rien du bureau", hidden == "", "%s :%s" % [zone, hidden])
 	var feet: Vector2 = DecorData.SOUL_FIT_LAYOUT["rest"] + DecorData.SOUL_FIT_LAYOUT["feet"]
-	_check("ni l'âme : il est sous ses pieds, sur le plateau", zone.position.y > feet.y and zone.end.y <= 431.0, str(zone))
-	_check("teinté à l'heure de la pièce", desk.self_modulate.is_equal_approx(Background.room_tint))
-	desk.mouse_entered.emit()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	_check("au survol, il s'éclaircit et dit son nom et ce qu'il lui faut",
-			desk.self_modulate.get_luminance() > Background.room_tint.get_luminance() + 0.02
-			and desk.tooltip_text.contains(RepairData.item_name(job_item)) and desk.tooltip_text.contains("à "), desk.tooltip_text)
-	desk.mouse_exited.emit()
+	_check("ni l'âme : il est sous ses pieds, sur le plateau", img.position.y > feet.y and img.end.y <= 431.0, str(img))
+	_check("teinté à l'heure de la pièce", view.self_modulate.is_equal_approx(Background.room_tint))
+	view.mouse_entered.emit()
+	_check("au survol, il s'éclaircit comme sur le tapis et dit son nom et ce qu'il lui faut", view._hovering
+			and view.tooltip_text.contains(RepairData.item_name(job_item)) and view.tooltip_text.contains("à "), view.tooltip_text)
+	view.mouse_exited.emit()
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = true
-	ev.position = desk.size * 0.5
-	desk._gui_input(ev)
+	ev.position = view.size * 0.5
+	view._gui_input(ev)
 	await _wait(0.3)
 	var atelier: Overlay = main._overlays["Atelier"]
 	_check("un clic dessus ouvre l'Atelier", atelier.visible)
@@ -127,15 +132,16 @@ func _desk_checks(main: Node, counter: Counter, desk: DeskBrokenItem) -> void:
 	var n0 := _desk_floats(counter)
 	Game._finish_repair()
 	_check("réparé à la main : la prime s'envole de l'objet", _desk_floats(counter) == n0 + 1)
-	_check("réparé : il reparaît entier le temps de s'effacer", desk._tex != null
-			and desk._tex.resource_path.ends_with("%03d.png" % job_item) and desk._leaving)
+	_check("réparé : il reparaît entier le temps de s'effacer, sans plus se laisser cliquer", desk._leaving
+			and view._art_texture() != null and view._art_texture().resource_path.ends_with("%03d.png" % job_item)
+			and view.mouse_filter == Control.MOUSE_FILTER_IGNORE)
 	await _wait(1.3)
 	_check("puis il s'en va", not desk.visible and desk.item_id == -1)
 
 	# le stagiaire seul : il s'en va sans prime
 	Game.start_job(8, 4, 0, -1)
 	_check("mouvements réduits : il est posé d'un coup, sans tomber", desk.visible and desk.item_id == 8
-			and desk.position.is_equal_approx(desk._rest()) and is_equal_approx(desk.modulate.a, 1.0))
+			and desk.position.is_equal_approx(DeskBrokenItem.SPOT) and is_equal_approx(desk.modulate.a, 1.0))
 	await _wait(1.3)   # le gain précédent s'est effacé
 	n0 = _desk_floats(counter)
 	for k in 4:
@@ -161,26 +167,24 @@ func _desk_checks(main: Node, counter: Counter, desk: DeskBrokenItem) -> void:
 	Access.reduced_motion = false
 	Game.start_job(16, 4, 0, -1)
 	# vérifié sans attendre d'image : la vue de l'Atelier prépare l'objet, l'image suivante peut durer toute la chute
-	_check("un objet qui arrive tombe sur le plateau", desk.visible and desk.position.y < desk._rest().y - 4.0
+	_check("un objet qui arrive tombe sur le plateau", desk.visible and desk.position.y < DeskBrokenItem.SPOT.y - 4.0
 			and desk.modulate.a < 0.5, str(desk.position))
 	await _wait(0.5)
-	_check("et s'y pose", desk.position.is_equal_approx(desk._rest()), str(desk.position))
+	_check("et s'y pose", desk.position.is_equal_approx(DeskBrokenItem.SPOT), str(desk.position))
 	var saved := Game.current_job.duplicate()
 	Game.current_job = {}
 	Game.job_cancelled.emit()
 	await _wait(0.6)
 	_check("annulé (prestige) : il s'en va", not desk.visible and desk.item_id == -1)
 
-	# une partie chargée avec un objet en cours : il est déjà là, posé
+	# une partie chargée avec un objet en cours : il est là, posé, dès la création du guichet
 	Game.current_job = saved
-	await get_tree().process_frame
-	await get_tree().process_frame
-	_check("partie chargée avec un objet en cours : il est sur le bureau, posé", desk.visible and desk.item_id == 16
-			and desk.position.is_equal_approx(desk._rest()))
+	var fresh := DeskBrokenItem.new()
+	counter.add_child(fresh)
+	_check("partie chargée avec un objet en cours : il est sur le bureau, posé", fresh.visible and fresh.item_id == 16
+			and fresh._view.broken and fresh.position.is_equal_approx(DeskBrokenItem.SPOT))
+	fresh.queue_free()
 	Game.current_job = {}
-	await get_tree().process_frame
-	await get_tree().process_frame
-	_check("travail effacé sans signal : il s'en va quand même", desk._leaving or not desk.visible)
 
 
 ## Attend que le tampon paraisse (au plus 1 s).

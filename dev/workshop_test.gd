@@ -109,8 +109,7 @@ func _new_gestures(view: WorkshopView) -> void:
 	# trop loin devant, ou à côté, l'aiguille ne coud rien ; d'un seul trait le long de la déchirure, toute la couture
 	await _fresh_job(14)
 	var sew := view._gesture as RepairRecoudre
-	_check("recoudre : le geste est « suivre la déchirure »", sew != null and sew.has_method("path_for")
-			and String((sew.get_script() as Script).get_global_name()) == "RepairRecoudre")
+	_check("recoudre : le geste est « suivre la déchirure »", sew != null)
 	if sew != null:
 		var far: PackedVector2Array = sew.path_for(3)
 		_mouse(view, true, far[4])
@@ -144,12 +143,7 @@ func _new_gestures(view: WorkshopView) -> void:
 		var strokes := 0
 		while not sew.is_complete() and strokes < 12:
 			strokes += 1
-			var pts: PackedVector2Array = sew.path_for(sew.next_target())
-			_mouse(view, true, pts[0])
-			for k in range(1, pts.size()):
-				for s in 6:
-					_move(view, pts[k - 1].lerp(pts[k], float(s + 1) / 6.0))
-			_mouse(view, false, _last)
+			_gesture_step(view, sew, RepairData.RECOUDRE)
 		_check("recoudre : la couture se fait étape par étape, une pièce par trait", sew.is_complete() and sew.done == sew.n
 				and strokes == sew.n and bool(Game.current_job.get("assembled", false)), "%d sur %d en %d traits" % [sew.done, sew.n, strokes])
 		_check("recoudre : aucun faux pas pour une couture bien suivie", bool(Game.current_job.get("clean", false)))
