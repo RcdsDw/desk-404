@@ -77,8 +77,7 @@ func _process(delta: float) -> void:
 
 ## Relit le niveau (achat, réincarnation, chargement, contraste) : texte, taille de la zone, bulle d'aide.
 func _refresh() -> void:
-	# la pancarte d'un mini-jeu (Archives, Direction) se pose au même endroit : l'annotation lui laisse la place
-	var on: bool = Game.is_unlocked(index) and not (get_parent() != null and get_parent().get("sign_ready") == true)
+	var on: bool = Game.is_unlocked(index)
 	var n := Game.levels[index]
 	_level = n   # un niveau changé sans achat (réincarnation, chargement) ne fait jamais tomber de tampon
 	var key := "%s|%d|%d" % [on, n, Access.version]

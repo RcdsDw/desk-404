@@ -332,7 +332,6 @@ func _build_building() -> void:
 		var row := FloorRow.new()
 		box.add_child(row)
 		row.setup(i)
-		row.minigame_requested.connect(func(kind: String) -> void: _open("Formulaires" if kind == "formulaires" else "Fiche"))   # mini-jeux
 		_rows[i] = row
 
 	# Améliorations : par catégorie, avec un petit titre

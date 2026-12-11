@@ -12,7 +12,7 @@ signal pressed
 
 ## Ligne de sol de l'objet sur le plateau, en son milieu : entre la fiche de l'âme (x ≤ 340) et la pile de papiers
 ## (x ≥ 420), un peu en avant comme la loupe. Il ne cache ni les papiers, ni la loupe, ni la sonnette, ni l'âme, ni sa
-## bulle. (Le prototype des reçus, ReceiptTray, éteint, empilerait les siens au même endroit.) C'est l'origine du nœud :
+## bulle. (Les reçus, ReceiptTray, sont en éventail sur le devant du plateau, x 583..647.) C'est l'origine du nœud :
 ## l'objet y tombe, y rebondit et s'y gonfle.
 const SPOT := Vector2(376.0, 422.0)
 const SIDE := 56.0          # côté de l'image à l'écran : l'objet à l'échelle de la tasse et de la sonnette

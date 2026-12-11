@@ -52,8 +52,8 @@ func _ready() -> void:
 	var forms_pile: Control = signs.pile("formulaires")
 	var row: FloorRow = main._rows[Game.F_DIRECTION]
 	var arow: FloorRow = main._rows[Game.F_ARCHIVES]
-	_check("plus de signe sur les lignes des étages", row.minigame_kind() == "" and arow.minigame_kind() == ""
-			and row._sign == null and arow._sign == null)
+	_check("plus de signe sur les lignes des étages", row.get("_sign") == null and arow.get("_sign") == null
+			and not row.has_signal("minigame_requested") and not arow.has_signal("minigame_requested"))
 	_check("les deux piles sont sur la façade du guichet, au-dessus de la plaque", fiche != null and forms_pile != null
 			and fiche.position == MinigameSigns.rect_of("fiche").position and MinigameSigns.rect_of("fiche").end.y <= 484.0
 			and MinigameSigns.rect_of("formulaires").end.y <= 484.0 and MinigameSigns.rect_of("fiche").position.y >= 447.0

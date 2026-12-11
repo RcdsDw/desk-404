@@ -5,7 +5,7 @@ extends Node
 ##   émotion, Bourse : il choisit en salle d'attente l'âme demandée (ou la mieux cotée) quand il y en a une ;
 ##   nuit : les âmes de nuit passent selon le vrai tirage (SpiritRoster, poids de nuit de Game.soul_weight) ;
 ##   papillon : il le raccompagne la nuit venue ; formulaires, archives : il joue le mini-jeu quand l'enseigne est là
-##   (toutes les 15 âmes, FloorRow.SIGN_EVERY), ce qui lui prend ~30 s de guichet ;
+##   (toutes les 15 âmes, Game.SIGN_EVERY), ce qui lui prend ~30 s de guichet ;
 ##   capsules : il en ouvre 95 % au lieu de 70 % tant qu'une commande en demande ;
 ##   sans erreur, Rythme, Affinité, réparations : son jeu ordinaire (erreurs ; il pose un fragment toutes les 3 s, le
 ##   stagiaire assembleur aussi quand il l'a).
@@ -48,7 +48,7 @@ var _job_item: int = 0
 var _capsule_at: float = -1.0
 var _emo_rng := RandomNumberGenerator.new()
 var _queue: Array[int] = []           # émotions de la salle d'attente
-var _toward := {"formulaires": 0, "fiche": 0}   # âmes servies depuis la dernière enseigne (FloorRow)
+var _toward := {"formulaires": 0, "fiche": 0}   # âmes servies depuis le dernier signe de chaque sorte
 var _moth_done: bool = false          # papillon déjà raccompagné cette nuit
 var _night_since: float = -1.0
 # mesure (voir l'en-tête)
@@ -232,7 +232,7 @@ func _mark(metrics: Array) -> void:
 ## Les mini-jeux qu'un joueur joue pour sa commande ; renvoie le temps de guichet pris.
 func _play_for_order() -> float:
 	var kind := _order_kind()
-	if kind in ["formulaires", "fiche"] and int(_toward[kind]) >= FloorRow.SIGN_EVERY:
+	if kind in ["formulaires", "fiche"] and int(_toward[kind]) >= Game.SIGN_EVERY:
 		_toward[kind] = 0
 		Game.minigame_reward(kind, randf_range(0.55, 1.0) if kind == "formulaires" else 1.0)
 		return MINIGAME_TIME

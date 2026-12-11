@@ -4,7 +4,7 @@ extends Control
 ## remarque manuscrite du guichetier quand elle est servie.
 
 const CARD_W := 320.0
-const MAX_H := 206.0             # posée en (24, 160) : le bas reste à y ≤ 366, au-dessus du chat de bureau
+const MAX_H := 206.0             # posée en Counter.CARD_POS (18, 238) : le bas reste à y ≤ 444
 const PAD := 14.0
 const MIN_FS := 14               # aucun texte de la fiche sous 14 px
 const STAMP_FS := 18
