@@ -98,6 +98,7 @@ func _tick_story(delta: float) -> void:
 func _next_scene() -> void:
 	if _busy:
 		return
+	Audio.sfx("paper")   # la page se tourne (au clic ou à la touche du joueur, comme l'ouverture passée)
 	if _scene_i + 1 < _story.size():
 		_busy = true
 		var tw := create_tween()
@@ -215,6 +216,8 @@ func _advance(pos: Vector2) -> void:
 				_choose("director")
 		S.CREDITS:
 			if _credits_end:
+				if not _busy:
+					Audio.sfx("paper")   # le générique se referme
 				_leave()
 
 

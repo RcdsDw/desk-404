@@ -206,7 +206,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		Game.buy_amount = nxt
 		for b in _amount_buttons:
 			b.button_pressed = b.text == _amount_label(nxt)
-		Audio.sfx("click")
+		Audio.sfx("stylo")   # le lot choisi s'entoure au stylo
 	elif _overlays.has(action) and (not _nav.has(action) or (_nav[action] as Button).visible):
 		var settings: Overlay = _overlays[SETTINGS_KEY]
 		if action != SETTINGS_KEY and settings.visible and (_overlays[action] as Overlay).visible:
@@ -372,7 +372,7 @@ func _build_building() -> void:
 			ubox.add_child(row)
 			row.setup(e["id"])
 			_upgrade_rows.append(row)
-	_select_tab("Immeuble")
+	_select_tab("Immeuble", true)
 
 
 var _gear_clicks: int = 0
@@ -389,13 +389,14 @@ func _make_scroll() -> ScrollContainer:
 	return sc
 
 
-func _select_tab(key: String) -> void:
+func _select_tab(key: String, quiet: bool = false) -> void:
 	if key == _tab and _tab_buttons.has(key) and (_tab_buttons[key] as Button).button_pressed and _floor_scroll != null and key == "Immeuble":
 		_building_clicks += 1
 		if _building_clicks % 4 == 0:
 			_eggs.trigger("building_title", Vector2(980.0, 60.0))
 	_tab = key
-	Audio.sfx("click")
+	if not quiet:   # (pas au montage de la scène : un onglet ne claque pas tout seul à l'arrivée de la partie)
+		Audio.sfx("onglet")
 	_floor_scroll.visible = key == "Immeuble"
 	_upgrade_scroll.visible = key == "Améliorations"
 	for b in _amount_buttons:
@@ -514,7 +515,7 @@ func _amount_button(amount: int, x: float, group: ButtonGroup) -> void:
 	b.button_pressed = Game.buy_amount == amount
 	b.pressed.connect(func() -> void:
 		Game.buy_amount = amount
-		Audio.sfx("click"))
+		Audio.sfx("stylo"))   # le lot choisi s'entoure au stylo
 
 
 # --- Navigation et écrans ----------------------------------------------------------
@@ -803,9 +804,13 @@ func _tiroirs_build_nav() -> void:
 ## Un clic sur un onglet du bas : « Guichet » (ou l'onglet déjà ouvert) referme l'écran, les autres ouvrent le leur.
 func _tiroirs_nav_pressed(key: String) -> void:
 	if key == "Guichet" or (_overlays[key] as Overlay).visible:
+		var shut := false   # un écran refermé fait son bruit de papier ; sinon, l'onglet répond quand même
 		for k: String in _overlays:
 			if k != SETTINGS_KEY and (_overlays[k] as Overlay).visible:
 				(_overlays[k] as Overlay).close()
+				shut = true
+		if not shut:
+			Audio.sfx("onglet")
 	else:
 		_open(key)
 	_tiroirs_sync_nav()

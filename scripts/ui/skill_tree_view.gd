@@ -153,7 +153,7 @@ func _on_key(event: InputEvent) -> void:
 			var t := int(id.substr(4))
 			if t != _branch:
 				_branch = t
-				Audio.sfx("click")
+				Audio.sfx("onglet")
 		else:
 			Audio.sfx("buy" if Game.buy_skill(id.substr(5)) else "error")
 	queue_redraw()
@@ -185,7 +185,7 @@ func _gui_input(event: InputEvent) -> void:
 			if t != _branch:
 				_branch = t
 				_hover_id = ""
-				Audio.sfx("click")
+				Audio.sfx("onglet")
 			return
 		var id := _node_at(mb.position)
 		if id == "":

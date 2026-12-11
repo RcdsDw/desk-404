@@ -109,7 +109,7 @@ func _gui_input(event: InputEvent) -> void:
 				if t != _tab:
 					_tab = t
 					_scroll = 0.0
-					Audio.sfx("paper")
+					Audio.sfx("onglet")
 					queue_redraw()
 			else:
 				return
@@ -126,7 +126,7 @@ func _gui_input(event: InputEvent) -> void:
 				if _tab_rect(i).has_point(event.position) and _tab != i:
 					_tab = i
 					_scroll = 0.0
-					Audio.sfx("paper")
+					Audio.sfx("onglet")
 
 
 func _draw() -> void:

@@ -127,7 +127,7 @@ func _close_detail() -> void:
 	_open = -1
 	_close_hover = false
 	_scroll = 0.0
-	Audio.sfx("click")
+	Audio.sfx("paper")   # la fiche se replie comme elle s'est ouverte
 
 
 ## Clavier : flèches entre les fiches restaurées, Entrée / Espace ouvre ; détail ouvert : ↑ ↓ font défiler, Entrée referme.
@@ -190,10 +190,7 @@ func _gui_input(event: InputEvent) -> void:
 		if _open >= 0:
 			# fermeture : « Refermer », ou un clic franchement hors du panneau (marge de 14 px : le bord et son contour tremblé ne ferment pas)
 			if _close_rect().has_point(mb.position) or not DETAIL_RECT.grow(14.0).has_point(mb.position):
-				_open = -1
-				_close_hover = false
-				_scroll = 0.0
-				Audio.sfx("click")
+				_close_detail()
 			return
 		for i: int in DossiersData.DOSSIERS.size():
 			if _card_rect(i).has_point(mb.position) and _done(i):

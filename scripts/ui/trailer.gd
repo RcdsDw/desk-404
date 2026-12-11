@@ -537,6 +537,8 @@ func _input(event: InputEvent) -> void:
 
 ## Passe la bande-annonce : le papier recouvre le jeu, puis la partie démarre.
 func skip() -> void:
+	if not _ending:
+		Audio.sfx("paper")   # le papier revient sur le bureau
 	_finish(true)
 
 
