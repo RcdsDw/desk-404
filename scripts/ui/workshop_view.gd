@@ -26,13 +26,14 @@ const BENCH_RECT := Rect2(24.0, 80.0, 784.0, 396.0)
 const SCATTER_RECT := Rect2(8.0, 80.0, 816.0, 390.0)
 const BAR_RECT := Rect2(150.0, 484.0, 532.0, 24.0)
 # Messages de l'établi. Les montants de Poussière portent l'icône ({pn}) ; la phrase sans montant garde le nom, suivi de l'icône.
-const WAIT_TEXT := "Le stagiaire assembleur attend : il lui faut {pn} %s pour la colle (tu as {pn} %s). Pose les fragments toi-même ou sers d'autres âmes."
+# Pendant une réparation, le guichet attend avec l'âme (aucune autre à servir) : la Poussière vient des réparations finies.
+const WAIT_TEXT := "Le stagiaire assembleur attend : il lui faut {pn} %s pour la colle (tu as {pn} %s). Répare-le toi-même : la colle fera avec."
 const GLUE_TEXT := "Réparation en cours : la colle consomme {pn} −%s /s. À la fin : {pn} +%s."
 ## En-tête quand la Poussière manque (même règle que `Game._repair_funded`) : la colle ne consomme plus rien et recolle
 ## DRY_SLOWDOWN fois moins vite. SLOW_TEXT, sous la barre, dit pourquoi et comment en sortir.
 const DRY_TEXT := "Colle à sec : elle ne te coûte plus rien, mais elle prend son temps. À la fin : {pn} +%s."
 const DRY_SLOWDOWN := 4.0   # Game._tick_repair : recollage au quart de vitesse sans Poussière
-const SLOW_TEXT :="Pas assez de Poussière de nostalgie {pn} : la colle sèche, recollage au ralenti (4× plus lent). Sers des âmes pour en gagner."
+const SLOW_TEXT :="Pas assez de Poussière de nostalgie {pn} : la colle sèche, recollage au ralenti (4× plus lent). La réparation finie t'en rapportera."
 const GLUE := Color("#a3a7c0")
 const MASK_R := 104.0          # rayon de la zone occupée par l'objet dans le carré (px)
 const MIN_AREA_FRAC := 0.5     # aire minimale d'un fragment, en fraction de la part moyenne (SQ² / n)
@@ -103,6 +104,7 @@ var _shine: Polygon2D = null   # le reflet qui traverse l'objet réparé
 var _pops: Array = []          # éclats d'un morceau posé : [position, instant]
 var _clock: float = 0.0        # horloge réelle (éclats, tampon), même en mouvements réduits
 var _done_gain: String = ""    # Poussière gagnée par la réparation qui vient de finir
+var _done_prime: String = ""   # et sa prime d'Éther si elle a été faite à la main (mini-jeu de l'Atelier)
 var _stamped: bool = false     # le tampon de fin a claqué (son joué une fois)
 var _hits: Array = []       # [Rect2, id] des icônes de monnaie dessinées : leur nom s'affiche au survol
 ## L'image agrandie sort d'un SubViewport transparent : ses couleurs sont déjà multipliées par l'alpha. Les fragments la
@@ -184,6 +186,8 @@ func _on_repair_finished(job: Dictionary, summary: Dictionary) -> void:
 	_stamped = false
 	var gain: BigNum = summary.get("pn", null)
 	_done_gain = "" if gain == null else "{pn} +" + gain.format()
+	var prime: BigNum = summary.get("ee", null)
+	_done_prime = "" if prime == null or prime.is_zero() else "{ee} +" + prime.format()
 	_make_shine()
 	Audio.sfx("ting")
 
@@ -1080,9 +1084,7 @@ func _pieces_loose() -> bool:
 
 ## Nom de l'objet en cours (objets ordinaires et objets de dossier).
 func _item_name() -> String:
-	if _item_id >= 0 and _item_id < ItemsData.ITEMS.size():
-		return String(ItemsData.ITEMS[_item_id]["name"])
-	return Typewriter.strip_marks(str(DossiersData.by_id(_item_id).get("item_name", "")))   # jamais de crochets à l'écran
+	return RepairData.item_name(_item_id)
 
 
 ## Les étapes du geste, en pastilles : dorées quand elles sont faites.
@@ -1241,7 +1243,7 @@ func _draw_pops() -> void:
 ## petits éclats naissent là où il passe.
 func _draw_glue() -> void:
 	var c := SQ_ORIGIN + Vector2(SQ, SQ) * 0.5
-	var tool_name := RepairData.crew_tool(_variant)
+	var tool_name := String(RepairData.CREW_TOOL.get(_variant, ""))
 	if tool_name != "":
 		var at := c + Vector2(62.0, 48.0)
 		if not Access.reduced_motion:
@@ -1255,7 +1257,8 @@ func _draw_glue() -> void:
 
 
 ## La fin : des éclats autour de l'objet, le tampon qui s'abat sur lui comme CLASSÉ (grand et penché, posé en 0,2 s en
-## dépassant un peu), et la Poussière gagnée qui monte vers le compteur. En mouvements réduits : mêmes informations,
+## dépassant un peu), et la Poussière gagnée qui monte vers le compteur, avec dessous la prime d'Éther d'une réparation
+## faite à la main. En mouvements réduits : mêmes informations,
 ## sur place (le tampon et le gain apparaissent sans bouger).
 func _draw_sparkles() -> void:
 	var t := _fx_t
@@ -1282,12 +1285,16 @@ func _draw_sparkles() -> void:
 		var a := out * clampf(age / (0.15 if Access.reduced_motion else 0.06), 0.0, 1.0)
 		if a > 0.02:
 			_stamp_plate(word, center, 30, a, tilt, zoom)
-	if _done_gain != "" and t >= 0.9:
-		var g := clampf((t - 0.9) / 1.2, 0.0, 1.0)
+	# la Poussière gagnée, puis la prime d'Éther d'une réparation faite à la main, juste dessous
+	for row: Array in [[_done_gain, 0.9, 0.0], [_done_prime, 1.25, 34.0]]:
+		var t0 := float(row[1])
+		if String(row[0]) == "" or t < t0:
+			continue
+		var g := clampf((t - t0) / 1.2, 0.0, 1.0)
 		var rise := 0.0 if Access.reduced_motion else 30.0 * (1.0 - (1.0 - g) * (1.0 - g))
-		var ga := clampf((t - 0.9) / 0.2, 0.0, 1.0) * out
-		CurrencyIcons.text(_fx, _done_gain, Vector2(SQ_ORIGIN.x, SQ_ORIGIN.y + 8.0 - rise), 24, Color(Access.accent_col, ga),
-				HORIZONTAL_ALIGNMENT_CENTER, SQ, Ui.title, null, 0.0, 5, Color(Sketch.CREAM, ga))
+		var ga := clampf((t - t0) / 0.2, 0.0, 1.0) * out
+		CurrencyIcons.text(_fx, String(row[0]), Vector2(SQ_ORIGIN.x, SQ_ORIGIN.y + 8.0 + float(row[2]) - rise), 24,
+				Color(Access.accent_col, ga), HORIZONTAL_ALIGNMENT_CENTER, SQ, Ui.title, null, 0.0, 5, Color(Sketch.CREAM, ga))
 
 
 ## Le tampon de fin : un cadre et un mot à l'encre de tampon, posés sur l'objet. Aucune plaque derrière : un liseré clair

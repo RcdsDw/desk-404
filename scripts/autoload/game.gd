@@ -564,22 +564,30 @@ func start_job(item_id: int, fragments: int, emotion: int, dossier: int) -> void
 		"item_id": item_id, "fragments": fragments, "emotion": emotion, "dossier": dossier,
 		"placed": 0, "assembled": false, "progress": 0.0,
 		"clean": true,   # Mains Douces : tous les fragments posés à la main, sans faux pas (jusqu'ici)
+		"hand": 0, "slips": 0,   # mini-jeu de l'Atelier : étapes faites à la main, faux pas (repair_quality)
 	}
 	_auto_t = 0.0
 	job_started.emit(current_job)
 	fire("first_job")
 
 
-## Mains Douces : un fragment lâché hors de sa place, ou posé par le stagiaire assembleur. La réparation n'est plus « propre ».
+## Un faux pas : un fragment lâché hors de sa place, un geste qui se promène sans rien réparer. La réparation n'est plus
+## « propre » (Mains Douces) et la prime de l'Atelier baisse (repair_quality).
 func job_slip() -> void:
 	if has_job():
 		current_job["clean"] = false
+		current_job["slips"] = int(current_job.get("slips", 0)) + 1
 
 
-func job_piece_placed() -> void:
+## Un fragment posé ou une étape du geste faite, à la main (souris ou clavier) ou par le stagiaire assembleur.
+func job_piece_placed(by_hand: bool = true) -> void:
 	if not has_job():
 		return
 	current_job["placed"] = int(current_job["placed"]) + 1
+	if by_hand:
+		current_job["hand"] = int(current_job.get("hand", 0)) + 1
+	else:
+		current_job["clean"] = false   # posé par le stagiaire, pas à la main : plus de bonus Mains Douces
 	if int(current_job["placed"]) >= int(current_job["fragments"]):
 		current_job["assembled"] = true
 
@@ -614,6 +622,14 @@ func repair_pn_cost(job: Dictionary) -> BigNum:
 ## PN gagnés nets par réparation (gain de fin − PN consommés), pour l'affichage.
 func repair_pn_net(job: Dictionary) -> BigNum:
 	return repair_pn_gain(job).sub(repair_pn_cost(job))
+
+
+## Qualité de la réparation, mini-jeu de l'Atelier (décision du 11 déc. 2026) : la part des étapes faites à la main, chaque
+## faux pas comptant comme une étape ratée (à la main / (étapes + faux pas)). Ce que pose le stagiaire assembleur ne
+## compte pas : seul, il ne touche pas la prime.
+static func repair_quality(job: Dictionary) -> float:
+	var tries := int(job.get("fragments", 0)) + int(job.get("slips", 0))
+	return clampf(float(job.get("hand", 0)) / float(tries), 0.0, 1.0) if tries > 0 else 0.0
 
 
 func repair_duration(job: Dictionary) -> float:
@@ -661,8 +677,7 @@ func _tick_auto_assemble(delta: float) -> void:
 	_auto_t += delta
 	if _auto_t >= delay:
 		_auto_t = 0.0
-		current_job["clean"] = false   # un fragment posé par le stagiaire n'est pas posé à la main (Mains Douces)
-		job_piece_placed()
+		job_piece_placed(false)
 		job_piece_auto.emit(current_job)
 
 
@@ -689,6 +704,8 @@ func _finish_repair() -> void:
 	var dossier := int(job.get("dossier", -1))
 	var gain := repair_pn_gain(job)
 	add_pn(gain)
+	# mini-jeu de l'Atelier : réparée à la main, elle verse ses 40 s de production (au taux d'avant le bonus « Restauré »)
+	var prime: BigNum = minigame_reward("reparation", repair_quality(job))["ee"]
 	jobs_done += 1
 	if jobs_done in [10, 50]:
 		fire("repairs_%d" % jobs_done)
@@ -711,7 +728,7 @@ func _finish_repair() -> void:
 		buff_left = 20.0
 	buff_left *= stat("buff_time_mult")   # dossier d'Arthur : « Restauré » dure plus longtemps
 	invalidate()
-	repair_finished.emit(job, {"pn": gain, "dossier": dossier, "clean": bool(job.get("clean", false))})
+	repair_finished.emit(job, {"pn": gain, "dossier": dossier, "clean": bool(job.get("clean", false)), "ee": prime})
 
 
 # --- Guichet -----------------------------------------------------------------
@@ -1271,6 +1288,9 @@ func from_dict(d: Dictionary) -> void:
 			"placed": int(job.get("placed", 0)), "assembled": bool(job.get("assembled", false)),
 			"progress": float(job.get("progress", 0.0)),
 			"clean": bool(job.get("clean", false)),   # inconnu dans les anciennes sauvegardes : pas de bonus Mains Douces
+			# mini-jeu de l'Atelier, absents avant le 11 déc. 2026 : un travail encore propre a tout posé à la main
+			"hand": int(job.get("hand", int(job.get("placed", 0)) if bool(job.get("clean", false)) else 0)),
+			"slips": int(job.get("slips", 0)),
 		}
 		# l'âme qui reviendra chercher l'objet réparé : son personnage et la graine de sa fiche (écrits par `Counter`) ;
 		# absents des anciennes sauvegardes, le comptoir tire alors un personnage de l'émotion

@@ -7,6 +7,7 @@ extends Node
 ## (consommation, ou colle à sec quand la Poussière manque) et longueur de la phrase de colle à sec.
 ## Variantes (RepairData) : chaque objet a sa variante ; chaque geste (recoudre, polir, remonter, défroisser) fait une
 ## étape à la souris = une pièce, le reste au clavier, sans faux pas ; se promener sans rien réparer est un faux pas.
+## Gestes retenus le 11 déc. 2026 : recoudre en suivant la déchirure, défroisser au fer.
 ## Lancer : godot --headless --path . res://dev/workshop_test.tscn
 
 var _fails: int = 0
@@ -55,11 +56,12 @@ func _move(view: WorkshopView, pos: Vector2) -> void:
 func _gesture_step(view: WorkshopView, g: RepairGesture, vn: String) -> void:
 	var c := g.target_pos(0)
 	match vn:
-		RepairData.RECOUDRE:   # un clic sur chaque trou suivant : PER points de couture font une étape
-			for k in RepairRecoudre.PER:
-				var h := g.target_pos(g.next_target())
-				_mouse(view, true, h)
-				_mouse(view, false, h)
+		RepairData.RECOUDRE:   # on suit la déchirure, du bout de la couture jusqu'au repère suivant
+			var pts: PackedVector2Array = (g as RepairRecoudre).path_for(g.next_target())
+			_mouse(view, true, pts[0])
+			for k in range(1, pts.size()):
+				_move(view, pts[k])
+			_mouse(view, false, _last)
 		RepairData.POLIR:      # de petits cercles sur la tache
 			_mouse(view, true, c)
 			for k in 120:
@@ -103,30 +105,55 @@ func _new_gestures(view: WorkshopView) -> void:
 	_check("en-tête sans consigne : deux mots par matière, sans compteur écrit", not String(RepairData.WORK_TITLE[RepairData.RECOUDRE]).contains("%"),
 			String(RepairData.WORK_TITLE[RepairData.RECOUDRE]))
 
-	# recoudre : un point de couture = une demi-étape ; d'un seul trait en glissant, toute la couture se fait
+	# recoudre (« suivre la déchirure », choisi le 11 déc. 2026) : un clic au bout de la couture coud une demi-étape ;
+	# trop loin devant, ou à côté, l'aiguille ne coud rien ; d'un seul trait le long de la déchirure, toute la couture
 	await _fresh_job(14)
 	var sew := view._gesture as RepairRecoudre
-	_check("recoudre : geste créé", sew != null)
+	_check("recoudre : le geste est « suivre la déchirure »", sew != null)
 	if sew != null:
+		var far: PackedVector2Array = sew.path_for(3)
+		_mouse(view, true, far[4])
+		_move(view, far[8])
+		_mouse(view, false, far[8])
+		_check("recoudre : on ne saute pas au bout de la déchirure", sew.done == 0 and sew.prog[0] < 0.01, "%.2f" % sew.prog[0])
 		var h0 := sew.target_pos(0)
 		_mouse(view, true, h0)
 		_mouse(view, false, h0)
-		_check("recoudre : un point = une demi-étape, pas encore une pièce", sew.stitch_count() == 1 and sew.done == 0
-				and int(Game.current_job.get("placed", 0)) == 0, "points=%d fait=%d" % [sew.stitch_count(), sew.done])
-		_check("recoudre : la cible suit le fil (trou suivant)", sew.target_pos(0).distance_to(h0) > 10.0)
+		_check("recoudre : un clic au bout de la couture = une demi-étape, pas encore une pièce", is_equal_approx(sew.prog[0], 0.5)
+				and sew.done == 0 and int(Game.current_job.get("placed", 0)) == 0, "%.2f fait=%d" % [sew.prog[0], sew.done])
+		_check("recoudre : la cible suit la couture", sew.target_pos(0).distance_to(h0) > 10.0)
+		_check("recoudre : la déchirure se referme derrière l'aiguille, reste ouverte devant",
+				sew._open_at(sew._idx(0.05)) == 0.0 and sew._open_at(sew._idx(0.5)) == 1.0)
 		_mouse(view, true, Vector2(40.0, 420.0))
 		_mouse(view, false, Vector2(40.0, 420.0))
-		_check("recoudre : un clic à côté ne coud rien", sew.stitch_count() == 1)
-		var from := sew.target_pos(sew.next_target())
-		_mouse(view, true, from)
-		var guard := 0
-		while not sew.is_complete() and guard < 20:
-			guard += 1
-			_move(view, sew.target_pos(sew.next_target()))
+		_check("recoudre : un clic à côté ne coud rien", is_equal_approx(sew.prog[0], 0.5))
+		# d'un seul trait, de l'aiguille au bout de la déchirure
+		var u0: float = sew._front
+		_mouse(view, true, sew.target_pos(sew.next_target()))
+		for k in 41:
+			_move(view, sew.position + sew._path[sew._idx(lerpf(u0, 1.0, float(k) / 40.0))])
 		_mouse(view, false, _last)
-		_check("recoudre : d'un seul trait, toute la couture", sew.is_complete() and sew.stitch_count() == 4 * RepairRecoudre.PER
-				and bool(Game.current_job.get("assembled", false)), "points=%d" % sew.stitch_count())
+		_check("recoudre : d'un seul trait, toute la couture", sew.is_complete() and is_equal_approx(sew._front, 1.0)
+				and bool(Game.current_job.get("assembled", false)), "fait=%d" % sew.done)
 		_check("recoudre : d'un trait, sans faux pas", bool(Game.current_job.get("clean", false)))
+	# recoudre étape par étape : chaque étape est un trait de la couture jusqu'au repère suivant
+	await _fresh_job(14)
+	sew = view._gesture as RepairRecoudre
+	if sew != null:
+		var strokes := 0
+		while not sew.is_complete() and strokes < 12:
+			strokes += 1
+			_gesture_step(view, sew, RepairData.RECOUDRE)
+		_check("recoudre : la couture se fait étape par étape, une pièce par trait", sew.is_complete() and sew.done == sew.n
+				and strokes == sew.n and bool(Game.current_job.get("assembled", false)), "%d sur %d en %d traits" % [sew.done, sew.n, strokes])
+		_check("recoudre : aucun faux pas pour une couture bien suivie", bool(Game.current_job.get("clean", false)))
+	# le stagiaire assembleur coud une étape : elle compte, et la couture avance jusqu'au repère
+	await _fresh_job(14)
+	sew = view._gesture as RepairRecoudre
+	if sew != null:
+		sew.auto_step()
+		_check("recoudre : une étape faite par le stagiaire", sew.done == 1 and sew.next_target() == 1
+				and is_equal_approx(sew._front, 1.0 / float(sew.n)), "front=%.2f" % sew._front)
 
 	# polir : les taches sont sur l'objet ; un clic frotte un peu ; frotter ailleurs que sur une tache ne fait rien
 	await _fresh_job(4)
@@ -192,9 +219,11 @@ func _new_gestures(view: WorkshopView) -> void:
 				and int(Game.current_job.get("placed", 0)) == 1, "%.2f" % iron.prog[0])
 		_check("défroisser : sans faux pas", bool(Game.current_job.get("clean", false)))
 		# stagiaire assembleur : il fait l'étape suivante sans la recompter
-		Game.job_piece_placed()
+		Game.job_piece_placed(false)
 		view._on_piece_auto(Game.current_job)
 		_check("défroisser : le stagiaire assembleur lisse un pli de plus", iron.done == 2 and int(Game.current_job.get("placed", 0)) == 2)
+		_check("défroisser : le pli du stagiaire ne compte pas comme fait à la main (prime de l'Atelier)",
+				int(Game.current_job.get("hand", -1)) == 1, "à la main : %d" % int(Game.current_job.get("hand", -1)))
 
 	# en-tête : le nom de l'objet, y compris pour un objet de dossier (sans crochets de mots clés)
 	await _fresh_job(100)
@@ -263,6 +292,7 @@ func _new_gestures(view: WorkshopView) -> void:
 	_check("fin : la réparation est finie, la vue le montre", not Game.has_job() and view._state == WorkshopView.State.DONE
 			and Game.jobs_done == jobs0 + 1)
 	_check("fin : le gain affiché est celui de Game", view._done_gain == "{pn} +" + gain.format(), view._done_gain)
+	_check("fin : tout posé à la main, la prime d'Éther s'affiche sous le gain", view._done_prime.begins_with("{ee} +"), view._done_prime)
 	_check("fin : le buff de production est celui de Game (×2, 20 s)", is_equal_approx(Game.buff_mult_val, 2.0) and Game.buff_left > 18.0
 			and Game.buff_left <= 20.0, "×%.0f %.1f s" % [Game.buff_mult_val, Game.buff_left])
 	_check("fin, mouvements réduits : l'objet ne tourne pas et ne grossit pas", is_zero_approx(view._frags_root.rotation)
@@ -275,70 +305,6 @@ func _new_gestures(view: WorkshopView) -> void:
 	Access.reduced_motion = rm
 	await _wait(WorkshopView.DONE_DUR)
 	_check("fin : l'établi est rendu, vide", view._state == WorkshopView.State.EMPTY and view._seams == null and view._shine == null)
-
-
-## 10) Prototypes du 10 déc. au soir : d'autres gestes pour recoudre et pour défroisser, derrière RepairData.proto.
-func _proto_gestures(view: WorkshopView) -> void:
-	_check("prototypes : éteints par défaut", RepairData.proto == "")
-	for art_name: String in ["dictionnaire", "main_plate_nue", "pli_bosse"]:
-		_check("image peinte présente : %s" % art_name, RepairGesture.art(art_name) != null and RepairGesture.PIVOT.has(art_name))
-	for pr: Array in [["suivre", 14, "RepairRecoudreSuivre"], ["repriser", 14, "RepairRecoudreRepriser"],
-			["main", 3, "RepairDefroisserMain"], ["presse", 3, "RepairDefroisserPresse"]]:
-		var pn := String(pr[0])
-		RepairData.proto = pn
-		await _fresh_job(int(pr[1]))
-		var g: RepairGesture = view._gesture
-		var cls := "" if g == null else String((g.get_script() as Script).get_global_name())
-		_check("prototype %s : c'est bien son geste" % pn, cls == String(pr[2]), cls)
-		if g == null or not g.has_method("path_for"):
-			continue
-		# à la souris : on suit le trajet de chaque étape (la presse : on se pose et on tient)
-		var slips0 := int(Game.current_job.get("slips", 0))
-		var guard := 0
-		var half_seen := false
-		while not g.is_complete() and guard < 12:
-			guard += 1
-			var i := g.next_target()
-			var pts: PackedVector2Array = g.call("path_for", i)
-			_mouse(view, true, pts[0])
-			for k in range(1, pts.size()):
-				for s in 6:
-					_move(view, pts[k - 1].lerp(pts[k], float(s + 1) / 6.0))
-			if pts.size() == 1:
-				await _wait(0.3)
-				half_seen = half_seen or (g.prog[i] > 0.2 and g.prog[i] < 1.0)
-				await _wait(0.6)
-			_mouse(view, false, _last)
-		_check("prototype %s : le geste se finit à la souris, étape par étape" % pn, g.is_complete() and g.done == g.n
-				and bool(Game.current_job.get("assembled", false)), "%d sur %d en %d gestes" % [g.done, g.n, guard])
-		_check("prototype %s : aucun faux pas pour un geste bien fait" % pn, int(Game.current_job.get("slips", 0)) == slips0)
-		if pn == "presse":
-			_check("prototype presse : un appui trop court ne suffit pas, il faut tenir", half_seen)
-		# au clavier : choisir, valider, autant de fois qu'il y a d'étapes
-		await _fresh_job(int(pr[1]))
-		for k in 10:
-			view._on_key(_enter())
-		_check("prototype %s : le geste se finit au clavier" % pn, view._gesture != null and view._gesture.is_complete())
-		# le stagiaire assembleur fait une étape : elle compte, sans rien casser
-		await _fresh_job(int(pr[1]))
-		view._gesture.auto_step()
-		_check("prototype %s : une étape faite par le stagiaire" % pn, view._gesture.done == 1 and view._gesture.next_target() == 1)
-	# « suivre » : loin de la déchirure, ou trop loin devant la couture, l'aiguille ne coud rien
-	RepairData.proto = "suivre"
-	await _fresh_job(14)
-	var gs := view._gesture as RepairRecoudreSuivre
-	var far: PackedVector2Array = gs.path_for(3)
-	_mouse(view, true, far[4])
-	_move(view, far[8])
-	_mouse(view, false, far[8])
-	_check("prototype suivre : on ne saute pas au bout de la déchirure", gs.done == 0 and gs.prog[0] < 0.01, "%.2f" % gs.prog[0])
-	var st: PackedVector2Array = gs.path_for(0)
-	_mouse(view, true, st[0])
-	_mouse(view, false, st[0])
-	_check("prototype suivre : un clic au bout de la couture coud une demi-étape", is_equal_approx(gs.prog[0], 0.5), "%.2f" % gs.prog[0])
-	RepairData.proto = ""
-	await _fresh_job(14)
-	_check("sans prototype : le geste du jeu revient", String((view._gesture.get_script() as Script).get_global_name()) == "RepairRecoudre")
 
 
 func _ready() -> void:
@@ -482,7 +448,6 @@ func _ready() -> void:
 	_check("mouvements réduits : le geste ne bouge pas tout seul", is_equal_approx(gp.t, t0), "t=%.2f" % gp.t)
 	Access.reduced_motion = rm0
 	await _new_gestures(view)
-	await _proto_gestures(view)
 	Game.current_job = {}
 	Game.job_cancelled.emit()
 	main.queue_free()
