@@ -103,6 +103,7 @@ var _shine: Polygon2D = null   # le reflet qui traverse l'objet réparé
 var _pops: Array = []          # éclats d'un morceau posé : [position, instant]
 var _clock: float = 0.0        # horloge réelle (éclats, tampon), même en mouvements réduits
 var _done_gain: String = ""    # Poussière gagnée par la réparation qui vient de finir
+var _done_prime: String = ""   # et sa prime d'Éther si elle a été faite à la main (mini-jeu de l'Atelier)
 var _stamped: bool = false     # le tampon de fin a claqué (son joué une fois)
 var _hits: Array = []       # [Rect2, id] des icônes de monnaie dessinées : leur nom s'affiche au survol
 ## L'image agrandie sort d'un SubViewport transparent : ses couleurs sont déjà multipliées par l'alpha. Les fragments la
@@ -184,6 +185,8 @@ func _on_repair_finished(job: Dictionary, summary: Dictionary) -> void:
 	_stamped = false
 	var gain: BigNum = summary.get("pn", null)
 	_done_gain = "" if gain == null else "{pn} +" + gain.format()
+	var prime: BigNum = summary.get("ee", null)
+	_done_prime = "" if prime == null or prime.is_zero() else "{ee} +" + prime.format()
 	_make_shine()
 	Audio.sfx("ting")
 
@@ -1255,7 +1258,8 @@ func _draw_glue() -> void:
 
 
 ## La fin : des éclats autour de l'objet, le tampon qui s'abat sur lui comme CLASSÉ (grand et penché, posé en 0,2 s en
-## dépassant un peu), et la Poussière gagnée qui monte vers le compteur. En mouvements réduits : mêmes informations,
+## dépassant un peu), et la Poussière gagnée qui monte vers le compteur, avec dessous la prime d'Éther d'une réparation
+## faite à la main. En mouvements réduits : mêmes informations,
 ## sur place (le tampon et le gain apparaissent sans bouger).
 func _draw_sparkles() -> void:
 	var t := _fx_t
@@ -1282,12 +1286,16 @@ func _draw_sparkles() -> void:
 		var a := out * clampf(age / (0.15 if Access.reduced_motion else 0.06), 0.0, 1.0)
 		if a > 0.02:
 			_stamp_plate(word, center, 30, a, tilt, zoom)
-	if _done_gain != "" and t >= 0.9:
-		var g := clampf((t - 0.9) / 1.2, 0.0, 1.0)
+	# la Poussière gagnée, puis la prime d'Éther d'une réparation faite à la main, juste dessous
+	for row: Array in [[_done_gain, 0.9, 0.0], [_done_prime, 1.25, 34.0]]:
+		var t0 := float(row[1])
+		if String(row[0]) == "" or t < t0:
+			continue
+		var g := clampf((t - t0) / 1.2, 0.0, 1.0)
 		var rise := 0.0 if Access.reduced_motion else 30.0 * (1.0 - (1.0 - g) * (1.0 - g))
-		var ga := clampf((t - 0.9) / 0.2, 0.0, 1.0) * out
-		CurrencyIcons.text(_fx, _done_gain, Vector2(SQ_ORIGIN.x, SQ_ORIGIN.y + 8.0 - rise), 24, Color(Access.accent_col, ga),
-				HORIZONTAL_ALIGNMENT_CENTER, SQ, Ui.title, null, 0.0, 5, Color(Sketch.CREAM, ga))
+		var ga := clampf((t - t0) / 0.2, 0.0, 1.0) * out
+		CurrencyIcons.text(_fx, String(row[0]), Vector2(SQ_ORIGIN.x, SQ_ORIGIN.y + 8.0 + float(row[2]) - rise), 24,
+				Color(Access.accent_col, ga), HORIZONTAL_ALIGNMENT_CENTER, SQ, Ui.title, null, 0.0, 5, Color(Sketch.CREAM, ga))
 
 
 ## Le tampon de fin : un cadre et un mot à l'encre de tampon, posés sur l'objet. Aucune plaque derrière : un liseré clair

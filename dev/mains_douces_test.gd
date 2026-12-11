@@ -2,7 +2,8 @@ extends Node
 ## Mains Douces (headless) : une réparation dont tous les fragments ont été posés à la main sans faux pas rapporte 10 %
 ## de Poussière en plus par niveau. Un fragment lâché loin de sa place est un faux pas ; un simple clic sans le bouger
 ## n'en est pas un ; poser au clavier compte comme à la main ; un fragment posé par le stagiaire assembleur ne compte pas
-## comme posé à la main.
+## comme posé à la main. Les mêmes comptes servent à la prime d'Éther de l'Atelier (Game.repair_quality) : les faux pas
+## la baissent, le stagiaire n'y compte pas.
 ## Lancer : godot --headless --path . res://dev/mains_douces_test.tscn
 
 var _fails: int = 0
@@ -60,6 +61,7 @@ func _ready() -> void:
 	_check("un travail neuf est propre", bool(Game.current_job["clean"]))
 	Game.job_slip()
 	_check("un faux pas le salit", not bool(Game.current_job["clean"]))
+	_check("le faux pas est compté (il baisse la prime de l'Atelier)", int(Game.current_job.get("slips", 0)) == 1)
 	Game.current_job = {}
 
 	# 2) l'Atelier : lâcher loin, cliquer sans bouger, poser au clavier
@@ -115,6 +117,8 @@ func _ready() -> void:
 	Game.repair_finished.disconnect(cb)
 	_check("réparation finie, propre, avec le bonus", sum.size() == 1 and bool(sum[0].get("clean", false))
 			and absf((sum[0]["pn"] as BigNum).to_float() - expected) < 0.01)
+	_check("faite à la main : la prime d'Éther de l'Atelier est versée", sum.size() == 1 and sum[0].get("ee") is BigNum
+			and not (sum[0]["ee"] as BigNum).is_zero())
 	_check("la Poussière gagnée est la bonne", Game.pn.to_float() > pn0 - Game.repair_pn_cost({"fragments": 4, "dossier": -1}).to_float())
 
 	# 3) le stagiaire assembleur pose seul : ce n'est plus « à la main »
@@ -128,6 +132,8 @@ func _ready() -> void:
 		await _wait(0.1)
 	_check("le stagiaire a posé un fragment", int(Game.current_job.get("placed", 0)) >= 1)
 	_check("un fragment posé par le stagiaire : pas de bonus Mains Douces", not bool(Game.current_job["clean"]))
+	_check("ni compté comme fait à la main (prime de l'Atelier), ni comme un faux pas",
+			int(Game.current_job.get("hand", -1)) == 0 and int(Game.current_job.get("slips", -1)) == 0)
 	Game.equipment.erase("stagiaire_assembleur")
 	Game.invalidate()
 

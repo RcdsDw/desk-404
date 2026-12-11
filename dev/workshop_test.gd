@@ -225,9 +225,11 @@ func _new_gestures(view: WorkshopView) -> void:
 				and int(Game.current_job.get("placed", 0)) == 1, "%.2f" % iron.prog[0])
 		_check("défroisser : sans faux pas", bool(Game.current_job.get("clean", false)))
 		# stagiaire assembleur : il fait l'étape suivante sans la recompter
-		Game.job_piece_placed()
+		Game.job_piece_placed(false)
 		view._on_piece_auto(Game.current_job)
 		_check("défroisser : le stagiaire assembleur lisse un pli de plus", iron.done == 2 and int(Game.current_job.get("placed", 0)) == 2)
+		_check("défroisser : le pli du stagiaire ne compte pas comme fait à la main (prime de l'Atelier)",
+				int(Game.current_job.get("hand", -1)) == 1, "à la main : %d" % int(Game.current_job.get("hand", -1)))
 
 	# en-tête : le nom de l'objet, y compris pour un objet de dossier (sans crochets de mots clés)
 	await _fresh_job(100)
@@ -296,6 +298,7 @@ func _new_gestures(view: WorkshopView) -> void:
 	_check("fin : la réparation est finie, la vue le montre", not Game.has_job() and view._state == WorkshopView.State.DONE
 			and Game.jobs_done == jobs0 + 1)
 	_check("fin : le gain affiché est celui de Game", view._done_gain == "{pn} +" + gain.format(), view._done_gain)
+	_check("fin : tout posé à la main, la prime d'Éther s'affiche sous le gain", view._done_prime.begins_with("{ee} +"), view._done_prime)
 	_check("fin : le buff de production est celui de Game (×2, 20 s)", is_equal_approx(Game.buff_mult_val, 2.0) and Game.buff_left > 18.0
 			and Game.buff_left <= 20.0, "×%.0f %.1f s" % [Game.buff_mult_val, Game.buff_left])
 	_check("fin, mouvements réduits : l'objet ne tourne pas et ne grossit pas", is_zero_approx(view._frags_root.rotation)

@@ -227,7 +227,7 @@ func _test_view() -> void:
 	await _wait(0.5)
 	_check("fragments créés", view._frags.size() == 4, "fragments=%d" % view._frags.size())
 	var before: float = view._crew._kick_at
-	Game.job_piece_placed()                  # comme le stagiaire assembleur : Game compte la pièce, puis la vue la pose
+	Game.job_piece_placed(false)             # comme le stagiaire assembleur : Game compte la pièce, puis la vue la pose
 	view._on_piece_auto(Game.current_job)
 	await _wait(0.2)
 	_check("un fragment posé dans la vue fait sursauter la rangée", view._crew._kick_at > before and view._crew._placed == 1,
