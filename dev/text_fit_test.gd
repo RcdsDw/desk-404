@@ -324,35 +324,32 @@ func _ui_checks() -> void:
 			bad += 1
 			print("DÉBORD en-tête du carnet (sous le tampon): ", head)
 	print("mots de merci: %d, petit bleu %d ligne(s) au plus, tampon du carnet à x=%.0f" % [ThanksData.count(), slip_lines, stamp_left])
-	# 11) étiqueteuse (objets du tapis et de dossier), dans chacun de ses styles (ItemView.ETIQUETTES) : lettres de 14 px au
-	#     moins (la craie : Caveat 18 px), jamais réduites, deux lignes au plus, chaque ligne dans sa largeur de texte, aucun
-	#     mot perdu ; la place de l'étiquette sur le tapis : a11y_test
+	# 11) étiqueteuse (objets du tapis et de dossier), l'étiquette kraft : lettres de 14 px au moins, jamais réduites, deux
+	#     lignes au plus, chaque ligne dans la largeur de texte de l'étiquette (KRAFT_WRAP), aucun mot perdu ; la même
+	#     étiquette pend sous l'objet dans la pince (HangingTag : même dessin, mêmes lignes). La place de l'étiquette sur le
+	#     tapis : a11y_test ; dans la pince : pince_test
 	var etiq_names: Array = []
 	for it: Dictionary in ItemsData.ITEMS:
 		etiq_names.append(String(it["name"]))
 	for d: Dictionary in DossiersData.DOSSIERS:
 		etiq_names.append(Typewriter.strip_marks(String(d["item_name"])))
-	for style: String in ItemView.ETIQUETTES:
-		var font := ItemView.etiquette_font(style)
-		var fs := ItemView.etiquette_fs(style)
-		var wrap := ItemView.etiquette_wrap(style)
-		var etiq_wide := 0.0
-		var etiq_two := 0
-		for nm: String in etiq_names:
-			var tl := ItemView.etiquette_lines(style, nm)
-			var wide := 0.0
-			for ln: String in tl:
-				wide = maxf(wide, font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
-			etiq_wide = maxf(etiq_wide, wide)
-			if tl.size() == 2:
-				etiq_two += 1
-			if tl.size() > 2 or wide > wrap or " ".join(tl) != Typewriter.nbsp(nm):
-				bad += 1
-				print("DÉBORD étiqueteuse « %s » : %s → %s" % [style, nm, tl])
-		if fs < 14:
+	var etiq_wide := 0.0
+	var etiq_two := 0
+	for nm: String in etiq_names:
+		var tl := ItemView.etiquette_lines(nm)
+		var wide := 0.0
+		for ln: String in tl:
+			wide = maxf(wide, body.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, ItemView.LABEL_FS).x)
+		etiq_wide = maxf(etiq_wide, wide)
+		if tl.size() == 2:
+			etiq_two += 1
+		if tl.size() > 2 or wide > ItemView.KRAFT_WRAP or " ".join(tl) != Typewriter.nbsp(nm):
 			bad += 1
-			print("ÉTIQUETEUSE « %s » : lettres sous 14 px" % style)
-		print("étiqueteuse « %s » : %d noms, %d sur deux lignes, texte le plus large %.1f px (≤ %.0f), lettres %d px" % [style, etiq_names.size(), etiq_two, etiq_wide, wrap, fs])
+			print("DÉBORD étiqueteuse : %s → %s" % [nm, tl])
+	if ItemView.LABEL_FS < 14:
+		bad += 1
+		print("ÉTIQUETEUSE : lettres sous 14 px")
+	print("étiqueteuse (kraft) : %d noms, %d sur deux lignes, texte le plus large %.1f px (≤ %.0f), lettres %d px" % [etiq_names.size(), etiq_two, etiq_wide, ItemView.KRAFT_WRAP, ItemView.LABEL_FS])
 	# 12) dossiers scellés : le numéro tapé (pire numéro) et la note au crayon tiennent dans la zone unie de la chemise kraft
 	#     (124 px de large, laissés sans fibre ni ficelle par chemise_scellee.py)
 	var widest_num := 0.0
