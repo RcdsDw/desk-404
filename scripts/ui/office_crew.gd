@@ -30,7 +30,7 @@ extends Control
 ## fiche, le tapis ni la poire ; seul le pot de colle se pose tout près de l'âme, entre elle et la fiche.
 ## Deux plans, comme les marques : « fond » (au mur, derrière l'âme : enfant de Background) et « devant » (la façade du
 ## guichet : enfant de Counter). Un troisième, « coin » (enfant de RoomCorner) : les décos d'étage du coin que découvre
-## le registre replié, posées en nacelle (au mur) ou à pied (ils entrent par la droite, le long du tapis) ; tant que le
+## le registre replié, posées en nacelle (au mur) ou à pied (ils entrent par la droite, devant le paillasson) ; tant que le
 ## coin est caché, leur déco attend dans la file (`in_view`) et les autres passent devant.
 ## [decor] (12 déc. 2026) Les pièces du décor qui arrivent en cours de partie (DecorPieces, table DecorPiecesData) font
 ## la même file que les marques (`place_piece`) : accrochées au mur depuis la nacelle, descendues au bout de deux cordes
@@ -38,7 +38,7 @@ extends Control
 ## qui sortent de derrière le registre, seulement quand il est ouvert), tenues à bout de bras par un stagiaire qui monte
 ## de derrière le guichet (« debout »). La pièce portée est l'image même de la pièce, qui suit ses porteurs
 ## (DecorPieces.lift). Pas d'horloge à épousseter ni de plante à arroser tant qu'elles ne sont pas là. Dans le coin du
-## registre replié : la fontaine et le portemanteau entrent sur deux crânes par la droite, le long du tapis (dessinés par
+## registre replié : la fontaine et le portemanteau entrent sur deux crânes par la droite, devant le paillasson (dessinés par
 ## ce plan pendant qu'on les porte : ils passent devant les décos des étages), le tableau de liège en nacelle, le
 ## paillasson à pied, au balai.
 ## Rien n'est dessiné tant que personne n'est là ; pendant une action, quelques dizaines de
@@ -84,8 +84,8 @@ const ROPE_SPEED := 40.0
 const STAND_LIFT := 58.0
 const STAND_PUSH := 8.0
 ## [decor] Les gros meubles du coin découvert par le registre replié (la fontaine, le portemanteau) : les porteurs
-## quittent le tapis à droite de CORNER_LANE_X (plus à gauche, la caisse des objets perdus et le tunnel des réserves
-## cachent le sol), s'arrêtent à CORNER_FRONT px devant le bas de son image et le posent en CORNER_DROP s ; en chemin,
+## quittent leur passage devant le paillasson à droite de CORNER_LANE_X (plus à gauche, la caisse des objets perdus
+## cache le sol), s'arrêtent à CORNER_FRONT px devant le bas de son image et le posent en CORNER_DROP s ; en chemin,
 ## le bas de l'image est à CORNER_LIFT px au-dessus de leurs pieds (son ombre au sol comprise : le meuble sur les crânes).
 const CORNER_LANE_X := 1024.0
 const CORNER_FRONT := 6.0
@@ -723,7 +723,7 @@ static func _dismiss(s: Dictionary) -> void:
 				_cut(a, t)
 				_go(a, door, "walk", "balai")
 		"walk":
-			# [coin] à pied dans le coin : chacun repart vers la droite, d'où il est venu, en longeant le tapis
+			# [coin] à pied dans le coin : chacun repart vers la droite, d'où il est venu, en repassant devant le paillasson
 			var right: Vector2 = s["door"]
 			# [decor] un meuble pas encore posé repart avec ses porteurs, de nouveau sur leurs crânes ; ils repassent à
 			# droite de la caisse des objets perdus (`lane_x`)
@@ -963,7 +963,8 @@ static func _corner_show(e: Dictionary, crew: Array) -> Dictionary:
 
 
 ## [coin] À pied, dans le coin : il entre par la droite (`FloorMarksData.CORNER_DOOR`, hors de l'écran, sous la languette
-## du registre replié), longe le tapis puis va jusqu'à `at` ; il travaille `work` secondes tourné vers `face`, recule
+## du registre replié), passe devant le paillasson, au-dessus de la trappe (on le voit en entier), puis va jusqu'à
+## `at` ; il travaille `work` secondes tourné vers `face`, recule
 ## d'un pas sans se retourner, est content, et repart par où il est venu. Le second, s'il y en a un, suit avec un carton
 ## qu'il tend pendant le travail, un peu en retrait.
 static func _walk_show(at: Vector2, crew: Array, pose: String, work: float, prop: String, face: float) -> Dictionary:
@@ -1045,9 +1046,9 @@ static func _carry_show(id: String, crew: Array) -> Dictionary:
 
 
 ## [decor] Portée sur le crâne, à deux ou trois, dans le coin découvert par le registre replié (la fontaine, le
-## portemanteau) : ils entrent par la droite le long du tapis (FloorMarksData.CORNER_DOOR), le meuble sur la tête,
-## quittent le tapis à droite de la caisse des objets perdus (CORNER_LANE_X), vont jusque devant sa place, le posent en
-## baissant les bras, sont contents sur place (un pas en arrière les mettrait sur la caisse ou derrière la trappe) et
+## portemanteau) : ils entrent par la droite devant le paillasson (FloorMarksData.CORNER_DOOR), le meuble sur la tête,
+## tournent vers le fond à droite de la caisse des objets perdus (CORNER_LANE_X), vont jusque devant sa place, le posent en
+## baissant les bras, sont contents sur place (un pas en arrière mettrait ceux de la fontaine sur la caisse) et
 ## repartent par où ils sont venus. Le meuble porté passe devant les décos des étages du coin (c'est ce plan qui le
 ## dessine, `_draw_cargo`) ; posé, il retourne derrière elles.
 static func _corner_carry_show(id: String, crew: Array) -> Dictionary:
@@ -1056,7 +1057,7 @@ static func _corner_carry_show(id: String, crew: Array) -> Dictionary:
 	var half := float(n - 1) * 0.5 * CARRY_GAP
 	var door: Vector2 = FloorMarksData.CORNER_DOOR
 	var dest := Vector2(r.get_center().x, r.end.y + CORNER_FRONT)   # les pieds du milieu de l'équipe, le meuble posé
-	var turn := maxf(dest.x, CORNER_LANE_X)                         # où ils quittent le tapis pour aller vers le fond
+	var turn := maxf(dest.x, CORNER_LANE_X)                         # où ils quittent leur passage pour aller vers le fond
 	var slow := WALK * CARRY_WALK
 	var high := -CORNER_LIFT - r.size.y                             # le meuble sur leurs crânes
 	var actors: Array = []

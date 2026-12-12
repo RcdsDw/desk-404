@@ -713,10 +713,13 @@ def _mat_front(X):
 # Les décos des étages, du fond vers l'avant (l'ordre où le jeu les pose les unes sur les autres). Pour chacune :
 #   name, fn (le dessin, par palier), tiers (niveaux de l'étage où elle apparaît, puis change), index (l'étage, indice
 #   de Game.levels), anchor (le point d'où elle grandit quand elle apparaît), show (« nacelle » : au mur ou au plafond,
-#   la nacelle descend dans le coin ; « pied » : ils entrent par la droite le long du tapis), at (nacelle : le milieu du
+#   la nacelle descend dans le coin ; « pied » : ils entrent par la droite, devant le paillasson), at (nacelle : le milieu du
 #   dessus de sa planche ; à pied : les pieds de celui qui pose), face (1 : tourné vers la droite), pose (son geste),
 #   crew (combien de stagiaires).
-LANE_Y = 552.0                  # à pied, les stagiaires longent le tapis, juste derrière sa rive arrière (y 567,5)
+# À pied, les stagiaires passent devant le paillasson (son bord avant à y 470), au-dessus du capot de la trappe (le haut
+# de son image à y 505) : on les voit en entier. (Jusqu'au 12 déc. 2026, ils longeaient le tapis à y 552, derrière la
+# trappe : on ne voyait que le haut de leur crâne ; l'utilisateur : « on corrige pour les squelettes ».)
+LANE_Y = 492.0
 DOOR_X = 1310.0                 # ils entrent et sortent par la droite (sous la languette, puis hors de l'écran)
 # (12 déc. 2026, le coin recomposé autour de la porte de sortie : le distributeur à droite du miroir, le chariot à droite
 # de la fontaine, le bouquet et le coussin lune sur le paillasson ; le chapeau attend le portemanteau, le bouquet et le

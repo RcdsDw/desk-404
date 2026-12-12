@@ -16,7 +16,7 @@ extends RefCounted
 ##            (RoomCorner : ses pièces attendent qu'il se voie pour que leur équipe vienne).
 ##   "show"   comment elle arrive :
 ##            « porte »   portée à deux ou trois, à bout de bras (les gros meubles) : derrière le guichet, de la droite
-##                        (seulement registre ouvert : ils sortent de derrière lui), ou le long du tapis dans le coin ;
+##                        (seulement registre ouvert : ils sortent de derrière lui), ou devant le paillasson dans le coin ;
 ##            « nacelle » accrochée au mur depuis la nacelle, qui descend du plafond (`at` : milieu du dessus de la
 ##                        planche ; `pose`, `face` : le geste et le sens) ;
 ##            « treuil »  descendue au bout de deux cordes sous la nacelle, sur un meuble (`at` : là où la planche s'arrête) ;

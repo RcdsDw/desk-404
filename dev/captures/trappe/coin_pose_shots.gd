@@ -1,8 +1,9 @@
 extends Node
 ## Captures (agent trappe, 12 déc. 2026 ; outil de dev : OUVRE UNE FENÊTRE, à lancer seulement dans un écran virtuel) :
-## le registre replié pour de vrai, la pose de deux décos du coin par les stagiaires, qui entrent par la droite et longent
-## le tapis derrière la trappe des réserves (coin_captures cache la colonne d'une façon qui ne marche plus depuis que le
-## registre se replie : ses nœuds sont sous « Registre/Colonne »).
+## le registre replié pour de vrai, la pose de deux décos du coin par les stagiaires, qui entrent par la droite et
+## passent devant le paillasson, au-dessus de la trappe des réserves (coin_captures cache la colonne d'une façon qui ne
+## marche plus depuis que le registre se replie : ses nœuds sont sous « Registre/Colonne »). Les meubles du décor sont
+## là d'emblée (le bouquet se pose sur le paillasson).
 ##   <préfixe>_<déco>_<n>.png   six moments de la pose (n = 1..6), l'écran entier
 ## Lancer (écran virtuel) : godot --path . res://dev/captures/trappe/coin_pose_shots.tscn -- <dossier> [préfixe]
 
@@ -40,6 +41,7 @@ func _ready() -> void:
 	Access.reduced_motion = false
 	OfficeCrew.enabled = true
 	Background.decor_progress = true
+	DecorPieces.enabled = false   # les meubles là d'emblée : le bouquet attend le paillasson (DecorPiecesData.SUPPORTS)
 	Background.forced_phase = 0.25
 	Game.from_dict({})
 	Game.ee_lifetime = BigNum.from_float(1.0)   # pas d'introduction

@@ -43,7 +43,7 @@ Lecture des notes :
 | 16 | Machine à café | 4 | Les âmes arrivent 6 % plus vite par niveau. | 6 | Garder, mais 4 boosts font la même chose (n° 16, 24, 48, 55). |
 | 17 | Plante grasse | 3 | +5 % de Poussière par niveau ; la plante apparaît sur le bureau. | 6 | Garder pour le décor. L'effet est faible : on pourrait le doubler. |
 | 18 | Tasse fumante | 4 | +4 % de production par niveau ; la tasse apparaît sur le bureau. | 6 | Même remarque que la plante. |
-| 19 | Permis de caresser | 3 | +5 % par niveau à la main ; caresser le chat de l'horloge rapporte des Éclats (toutes les 18 s). | 8 | Garder. La seule récompense qui vient d'un geste dans le décor. |
+| 19 | Permis de caresser | 3 | +5 % par niveau à la main ; caresser le chat du guichet rapporte des Éclats (toutes les 18 s). | 8 | Garder. La seule récompense qui vient d'un geste dans le décor. |
 | 20 | Colle à prise rapide | 5 | Réparations 20 % plus rapides par niveau. | 6 | Garder, mais 4 boosts font la même chose (n° 20, 38, 59, 72). |
 | 21 | Colle diluée | 4 | La colle consomme 12 % de Poussière en moins par niveau. | 4 | Même effet que le n° 35 : fusionner les deux. |
 | 22 | Stagiaire assembleur | 3 | Un squelette pose seul les fragments : un toutes les 12 s, puis 7 s, puis 3,5 s. | 8 | Garder. Il automatise le mini-jeu, et on le voit. |

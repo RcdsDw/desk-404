@@ -14,7 +14,7 @@ Bible de référence pour les rédacteurs. Tout texte joueur est en français. D
 4. **La chaleur passe par un détail concret** (une habitude, une manie, un objet), jamais par un adjectif d'émotion. Les âmes sont attachantes et repartent contentes. Le personnel du bureau s'aime bien, sous les notes de service.
 5. **Les quatre émotions restent** (Joie, Regret, Fierté, Espoir). « Regret » veut dire petit regret comique (un pied de trop dans un alexandrin, une minute de retard), jamais un vrai chagrin.
 6. **L'écriture.** Phrases courtes, concrètes, au présent dès que possible ; le joueur est tutoyé. Une bonne chute vaut mieux que trois calembours. Jamais d'explication de la blague, de question rhétorique, de formule creuse ou « poétique », de triade, de points d'exclamation en série.
-7. **Le chat noir qui dort sur l'horloge est la vedette.** Toujours paisible. Jamais une blague à ses dépens, jamais un mot sur la mort d'un chat ou d'un animal de compagnie, nulle part. Pas de dédicace. Une âme animale n'a pas de cause de décès sur sa fiche : elle a sa « plus belle bêtise ».
+7. **Le chat noir qui dort sur le guichet est la vedette.** (Il dormait sur l'horloge jusqu'au 12 déc. 2026 ; l'horloge arrive désormais en cours de partie.) Toujours paisible. Jamais une blague à ses dépens, jamais un mot sur la mort d'un chat ou d'un animal de compagnie, nulle part. Pas de dédicace. Une âme animale n'a pas de cause de décès sur sa fiche : elle a sa « plus belle bêtise ».
 8. **Les explications** disent quoi faire en peu de mots, dans la voix du bureau, avec un sourire. Pas de touche du clavier, pas de parenthèse d'aide, pas d'abréviation de monnaie.
 9. **Ce qui ne change pas** : la trame (§5 et §6), les noms arrêtés et les secrets à garder jusqu'au coffre (§9), l'horloge à 4h04, le temps jamais chiffré.
 
@@ -336,7 +336,7 @@ Chaque émotion a ses familles favorites : Joie, la blague, la consigne, la ques
 - **Coffre (`vault_ready`, `ending_*`)** : chaque collègue a sa note de fin, courte, drôle et chaude. Après la porte, on fête un départ ; après le fauteuil, on salue un nouveau Directeur et on lui garde le sourire.
 - **Cycles (`cosmic_*`)** : notes signées « Vous », écrites par le joueur devenu Directeur : passives, polies, avec une tendresse mal cachée.
 
-Règles communes : ≤ 170 caractères ; le joueur est tutoyé (le « vous » ne s'adresse qu'au personnel, comme le « Ne dites rien. » de la déléguée) ; une mécanique se dit en peu de mots avec son chiffre ou son tampon (« Rythme », « Affinité », « Bourse ») ; jamais de nom de touche ; rien sur le chat de l'horloge.
+Règles communes : ≤ 170 caractères ; le joueur est tutoyé (le « vous » ne s'adresse qu'au personnel, comme le « Ne dites rien. » de la déléguée) ; une mécanique se dit en peu de mots avec son chiffre ou son tampon (« Rythme », « Affinité », « Bourse ») ; jamais de nom de touche ; rien sur le chat du guichet.
 
 ### 3 exemples par registre (≤ 170 car.)
 

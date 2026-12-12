@@ -39,7 +39,7 @@ const GLOWS := {"atelier": [Vector2(358.0, 413.0), 34.0, Color(0.76, 0.68, 0.95)
 ## Le coin de la pièce que découvre le registre replié (coin_attente.py, 11 déc. 2026) : à chaque étage acheté, une
 ## déco de plus dans le coin d'attente (plan « coin », de x = 880 au bord droit). Par déco : étage, ancre, paliers,
 ## place de l'image de chaque palier, et comment les stagiaires la posent : « nacelle » (au mur ou au plafond : `at`,
-## le milieu du dessus de la planche) ou « pied » (ils entrent par la droite le long du tapis : `at`, les pieds de
+## le milieu du dessus de la planche) ou « pied » (ils entrent par la droite, devant le paillasson : `at`, les pieds de
 ## celui qui pose), tournés vers `face` (1 : la droite), leur geste (`pose`), combien ils sont (`crew`). Du fond vers
 ## l'avant : le jeu les pose dans cet ordre, les unes sur les autres.
 const CORNER := {
@@ -54,5 +54,6 @@ const CORNER := {
 }
 ## Lueurs de nuit des décos du coin [centre, rayon, couleur] : le voyant du distributeur, le coussin lune.
 const CORNER_GLOWS := {"coin_accueil": [Vector2(959.4, 191.0), 16.0, Color(1.00, 0.85, 0.55)], "coin_reves": [Vector2(1097.2, 453.0), 26.0, Color(1.00, 0.92, 0.66)]}
-## À pied, dans le coin : les stagiaires entrent et sortent par la droite (x), le long du tapis (y).
-const CORNER_DOOR := Vector2(1310, 552)
+## À pied, dans le coin : les stagiaires entrent et sortent par la droite (x), devant le paillasson, au-dessus de la
+## trappe (y) : on les voit en entier.
+const CORNER_DOOR := Vector2(1310, 492)

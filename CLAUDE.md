@@ -575,7 +575,10 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   de sortie). Rien dans la zone de la porte de sortie (x 985..1135, y 135..440), sous la trappe (x ≥ 1150, y ≥ 440) ni
   sous la languette.
   - Décos d'étage : `FloorMarksData.CORNER` (une par étage, huit), plan « coin » de FloorMarks ; OfficeCrew les fait poser
-    en nacelle ou à pied (porte `CORNER_DOOR` (1310, 552), hors écran à droite), une équipe à la fois, règles « quiet ».
+    en nacelle ou à pied (porte `CORNER_DOOR` (1310, 492), hors écran à droite), une équipe à la fois, règles « quiet ».
+    À pied, ils passent devant le paillasson, au-dessus du capot de la trappe (haut de son image à y 505) : on les voit
+    en entier (avant le 12 déc. 2026, à y 552, on ne voyait que le haut de leur crâne). `coin_test` et
+    `decor_progressif_test` vérifient qu'aucun pied ne passe derrière la trappe.
     Elles repartent de zéro à la réincarnation, comme les marques. Coin caché à l'achat : `RoomCorner.wait_for_view`
     (vrai, défaut) la fait attendre dans la file, les autres poses passent devant ; faux, elle paraît d'un coup.
     `FloorMarks.LINKED` : `coin_tubes` suit la marque Tubes de la pièce, sans poseur. Lueurs de nuit : `CORNER_GLOWS`.
@@ -795,8 +798,8 @@ lire tout ça ») :
 5. Quatre émotions : Joie, Regret, Fierté, Espoir. « Regret » est un petit regret comique, jamais un chagrin.
 6. Phrases courtes, concrètes, au présent ; le joueur est tutoyé. Une bonne chute vaut mieux que trois calembours. Jamais
    d'explication de la blague, de question rhétorique, de formule creuse ou « poétique », de triade, de points d'exclamation en série.
-7. Le chat noir qui dort sur le guichet (sur l'horloge jusqu'au 12 déc. 2026 : plusieurs textes le disent encore, à
-   corriger avec l'accord de l'utilisateur) : toujours paisible, en vedette, jamais une blague à ses dépens ; aucun mot, nulle part dans le
+7. Le chat noir qui dort sur le guichet (sur l'horloge jusqu'au 12 déc. 2026 ; ses textes, la fin et le générique disent
+   « le guichet » depuis, avec l'accord de l'utilisateur) : toujours paisible, en vedette, jamais une blague à ses dépens ; aucun mot, nulle part dans le
    jeu, sur la mort d'un chat ou d'un animal de compagnie ; aucun texte ajouté à son sujet sans l'accord de l'utilisateur. Ses
    répliques au clic restent rares, douces et drôles.
 8. Explications (consignes, descriptions d'achat) : ce que ça fait, en peu de mots, chiffre compris, dans la voix du bureau, avec un
@@ -969,8 +972,8 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
     des capsules, « ! ») passe devant le bas du fantôme qui patiente ; le stagiaire de la plaque passe devant le tampon
     Affinité ; le « ? » du fantôme qui patiente sur le côté chevauche le pot de la plante et un fil vertical le traverse
     (x ≈ 852, placement de `StoryBench`) ; le haut des objets du tapis remonte jusqu'à y ≈ 555-563, juste sous la carte de
-    pointage (qui passe devant) ; les stagiaires du coin, qui entrent par la droite, longent le tapis derrière la trappe
-    des réserves : de x 1048 à 1280, on ne voit que le haut de leur tête au-dessus du capot.
+    pointage (qui passe devant) ; la marque de l'Atelier (pot de colle) touche l'objet brisé qui attend sur le bureau
+    (laissé tel quel, choix de l'utilisateur du 12 déc. 2026 ; `recus_test` le liste sans échec).
   - L'étiquette pendue : la remontée dans la pince est courte (0,16 s, ≈ 23 px), on la voit surtout pendre pendant
     l'envol ; une image derrière la pince ouverte au lâcher. Silhouette du kraft sur la bande du tapis : 2,29:1 (3:1 non
     atteint ; les lettres, elles, à 4,77:1).

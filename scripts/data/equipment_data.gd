@@ -88,7 +88,7 @@ const ITEMS := [
 		"effects": [{"stat": "prod_mult", "mode": "mul", "per_level": 1.08}]},
 	{"id": "chat", "category": "bureau", "name": "Permis de caresser",
 		"bonus": ["Récompense des âmes +5 % par niveau", "Caresser le chat rapporte des Éclats d'Éther"],
-		"desc": "Chaque âme servie à la main rapporte 5 % de plus par niveau. Caresser le chat de l'horloge rapporte des Éclats d'Éther.",
+		"desc": "Chaque âme servie à la main rapporte 5 % de plus par niveau. Caresser le chat du guichet rapporte des Éclats d'Éther.",
 		"max_level": 3, "cost_base": 3000.0, "cost_r": 5.5, "unlock_at": 700.0,
 		"effects": [{"stat": "reward_mult", "mode": "mul", "per_level": 1.05}]},
 	{"id": "colle_rapide", "category": "atelier", "name": "Colle à prise rapide",

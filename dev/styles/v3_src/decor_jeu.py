@@ -126,7 +126,7 @@ ARM_STYLES = {
 ARM_STYLE = os.environ.get("DESK404_BRAS", "actuel")
 ARM_X = 440.0
 ARM_Y0, ARM_CLAW0, ARM_DROP = ARM_STYLES[ARM_STYLE]
-Z_COL = mix(INK, WALL, 0.35)                  # les « z » du chat de l'horloge
+Z_COL = mix(INK, WALL, 0.35)                  # les « z » du chat du guichet
 
 
 def kz(Z):
@@ -301,7 +301,7 @@ def clock(S, shadow=True):
     return g
 
 
-CAT_POSES = ("dort", "yeux", "patte", "langue")   # images du chat de l'horloge (chat, chat_yeux, chat_patte, chat_langue)
+CAT_POSES = ("dort", "yeux", "patte", "langue")   # images du chat du guichet (chat, chat_yeux, chat_patte, chat_langue)
 
 
 def cat(S, halo=True, pose="dort", with_tail=True):
@@ -630,7 +630,7 @@ def cloud_shaded(kind=0):
     return at(cloud(kind, "#d9d2e8"), 0, 1.6) + cloud(kind)
 
 
-# ------------------------------------------------------------------ le chat de l'horloge : ses « z »
+# ------------------------------------------------------------------ le chat du guichet : ses « z »
 def zed(size=22.0):
     """Un « z » de sommeil (Caveat), à la couleur de ceux de la planche ; ancré en bas à gauche."""
     return text(0, 0, "z", size, "Caveat", fill=Z_COL)
@@ -1329,7 +1329,7 @@ def back(S, sky=True):
 
 def purchases(S, arm_drop=0.0, steam_on=True):
     """Tout ce que les achats ajoutent, en place (pour les planches) : plante de bureau, tasse et vapeur, bras de saisie ;
-    le bouton rond est toujours là. (Le chat, lui, est le chat noir de l'horloge : acheté, on peut le caresser.)"""
+    le bouton rond est toujours là. (Le chat, lui, est le chat noir du guichet : acheté, on peut le caresser.)"""
     g = at(succulent(S), *SUCCULENT) + at(mug(S), *MUG)
     if steam_on:
         g += at(steam(S), MUG[0] - 3, MUG[1] - 25) + at(steam(S), MUG[0] + 4, MUG[1] - 27)

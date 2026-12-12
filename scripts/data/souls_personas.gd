@@ -30,7 +30,7 @@ const LABEL_ANTIC := "Plus belle bêtise"
 
 const PERSONAS := {
 	# ───────────────────────────── Joie ─────────────────────────────
-	"chat": {"emotion": 0, "animal": true, "fem": false, "age": [12, 19],   # le roux : le chat noir, lui, dort sur l'horloge
+	"chat": {"emotion": 0, "animal": true, "fem": false, "age": [12, 19],   # le roux : le chat noir, lui, dort sur le guichet
 		"names": ["Caramel", "Abricot", "Safran", "Potiron", "Nougat", "Biscuit", "Rouquin", "Clafoutis"],
 		"jobs": ["Chat de radiateur", "Chat de clavier, à plein temps", "Inspecteur des cartons", "Chat de rebord de fenêtre"],
 		"deaths": [

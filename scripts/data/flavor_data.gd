@@ -60,7 +60,7 @@ const UPGRADES := {
 	},
 	"chat": {
 	 "name": "Permis de caresser",
-	 "desc": "Chaque âme servie à la main rapporte 5 % de plus par niveau. Caresser le chat de l'horloge rapporte des Éclats d'Éther.",
+	 "desc": "Chaque âme servie à la main rapporte 5 % de plus par niveau. Caresser le chat du guichet rapporte des Éclats d'Éther.",
 	 "flavor": "Délivré en trois exemplaires, tamponné deux fois. La Direction n'a pas d'objection."
 	},
 	"colle_rapide": {
@@ -401,23 +401,23 @@ const EGGS := {
 	],
 	"ghost_cat": [
 	 "Il dort. Il a décidé que le monde pouvait se débrouiller sans lui. Il a raison.",
-	 "Il dort sur l'horloge. Résultat : l'heure ne bouge plus. Merci, monsieur le chat.",
+	 "Il dort sur le guichet. Résultat : l'heure ne bouge plus. Merci, monsieur le chat.",
 	 "Il a ouvert un œil, a jugé que tu pouvais rester, et s'est rendormi. Honneur rare.",
 	 "Il ronronne si fort que les dossiers se rangent tout seuls. Presque.",
 	 "Il te salue d'un battement de moustache. C'est presque un câlin.",
 	 "Il rêve d'un poisson énorme qui se laisse faire. Il sourit dans son sommeil.",
-	 "Il refuse de se pousser. C'est l'horloge qui s'est adaptée.",
+	 "Il refuse de se pousser. C'est le guichet qui s'est adapté.",
 	 "Meilleur employé du bureau : zéro réclamation, mille siestes.",
 	 "Il a rendez-vous avec une sieste importante. Il ne la manquerait pour rien au monde.",
-	 "Sa queue pend et indique l'heure à sa façon : « bientôt le déjeuner ».",
+	 "Sa queue, posée devant lui, indique l'heure à sa façon : « bientôt le déjeuner ».",
 	 "Il rêve qu'il chasse des dossiers. Il les attrape tous et n'en fait rien.",
 	 "Tu as dérangé le roi du bureau. Il t'accorde un ronron. Prends-le, c'est rare.",
 	 "Il a vérifié ses moustaches : toutes en place. La journée peut commencer. Dans six heures.",
 	 "Un chat noir qui passe, c'est la poisse. Un chat noir qui dort, c'est un porte-bonheur.",
 	 "Il fait la sieste avec tant de talent que l'horloge en est jalouse.",
 	 "Son bilan de compétences : dormir, ronronner, surveiller les mouches. Excellent partout.",
-	 "Pause café du chat : il dort sur l'horloge. Pause déjeuner du chat : idem.",
-	 "Chat noir, horloge blanche, sieste en noir et blanc. Très chic.",
+	 "Pause café du chat : il dort sur le guichet. Pause déjeuner du chat : idem.",
+	 "Chat noir, guichet clair, sieste en noir et blanc. Très chic.",
 	 "Écoute bien : il ronronne en 4/4. Un chat qui a le sens du rythme.",
 	 "Il a décidé qu'aujourd'hui était un jour à ne rien faire. Comme hier. Et demain.",
 	 "Il a le meilleur poste de l'immeuble : vue sur tout, aucune responsabilité."

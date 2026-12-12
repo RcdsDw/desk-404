@@ -12,7 +12,7 @@ extends Node
 ## absente ; la note de service s'écarte d'une pièce qui arrive ; l'horloge arrive tôt et amène sa note de service
 ## (start_b) ; toutes les images chargées d'avance ; le chat se caresse dès le début ; le coin du registre replié : ses
 ## meubles hors de la zone nue de la porte de sortie, de la trappe et de la languette, la fontaine portée à deux par la
-## droite (sans passer sur la caisse des objets perdus) et posée juste à sa place, le coussin lune qui attend le paillasson
+## droite (sans passer sur la caisse des objets perdus ni derrière la trappe) et posée juste à sa place, le coussin lune qui attend le paillasson
 ## puis vient avec son équipe.
 ## Lancer : godot --headless --path . res://dev/decor_progressif_test.tscn
 
@@ -388,7 +388,7 @@ func _ready() -> void:
 	_check("70 âmes, registre replié : deux stagiaires entrent dans le coin avec la fontaine", not s13.is_empty()
 		and String(s13.get("name", "")) == "piece:fontaine" and String(s13["plane"]) == "coin" and (s13["actors"] as Array).size() == 2,
 		str(OfficeCrew.journal))
-	var st13 := {"drawn": 0, "shown_early": false, "stray": []}
+	var st13 := {"drawn": 0, "shown_early": false, "stray": [], "behind": []}
 	_run(45.0, func() -> void:
 		if s13.is_empty() or not OfficeCrew.busy() or not is_same(OfficeCrew._shows[0], s13):
 			return
@@ -400,6 +400,8 @@ func _ready() -> void:
 				st13["drawn"] = int(st13["drawn"]) + 1
 		for a: Dictionary in s13["actors"]:
 			var f := OfficeCrew._feet_at(a, t)
+			if f.x > TrappeData.RECT.position.x - 10.0 and f.x < 1290.0 and f.y >= TrappeData.RECT.position.y:
+				(st13["behind"] as Array).append(f)
 			if f.y > 436.0 and f.x < 990.0:
 				(st13["stray"] as Array).append(f))
 	var fn: TextureRect = coin._nodes["fontaine"]
@@ -407,6 +409,8 @@ func _ready() -> void:
 		int(st13["drawn"]) > 100 and not bool(st13["shown_early"]), "%d pas" % int(st13["drawn"]))
 	_check("les porteurs ne passent ni sur la caisse des objets perdus ni dans le tunnel", (st13["stray"] as Array).is_empty(),
 		str((st13["stray"] as Array).slice(0, 3)))
+	_check("on voit les porteurs en entier : aucun ne passe derrière la trappe des réserves", (st13["behind"] as Array).is_empty(),
+		str((st13["behind"] as Array).slice(0, 3)))
 	_check("la fontaine est posée, juste à sa place, et ses porteurs sont repartis", DecorPieces.shown("fontaine") and fn.visible
 		and fn.position.is_equal_approx(DecorPieces.rect_of("fontaine").position) and not OfficeCrew.busy())
 

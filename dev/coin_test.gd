@@ -10,7 +10,8 @@ extends Node
 ## 3. une déco par étage : au début, le seul distributeur de tickets (Guichet d'Accueil) ; quatre étages, quatre ; huit,
 ##    huit ;
 ## 4. coin caché : une déco gagnée attend dans la file des stagiaires (son garde-fou retenu) et la marque de la pièce
-##    passe devant ; le coin découvert, son équipe entre (à pied, par la droite) et la pose, puis ressort par la droite ;
+##    passe devant ; le coin découvert, son équipe entre (à pied, par la droite, devant le paillasson : jamais derrière
+##    la trappe, on les voit en entier) et la pose, puis ressort par la droite ;
 ##    coin visible : la marque de la pièce, puis la déco du coin (en nacelle), une équipe à la fois ;
 ##    `RoomCorner.wait_for_view` faux : coin caché, elle paraît d'un coup, sans personne ;
 ## 5. la suite des tubes dans le coin paraît avec la marque des Tubes, posée par la même équipe (pas de poseur à elle) ;
@@ -109,6 +110,21 @@ func _play_show() -> Array:
 			at_cue = _feet_at(s, float(s["cue_t"]))
 		OfficeCrew._direct(0.05)
 	return [at_cue, s]
+
+
+## Les pieds des stagiaires de l'action à pied `s` qui passent derrière la trappe des réserves (dans sa largeur, plus
+## bas que le haut de son image : on ne verrait que le haut de leur crâne), relevés le long de leurs trajets.
+func _behind_trappe(s: Dictionary) -> Array:
+	var out: Array = []
+	for a: Dictionary in s["actors"]:
+		for g: Array in a["segs"]:
+			if String(g[4]) == "none":
+				continue
+			for k in 11:
+				var p: Vector2 = (g[2] as Vector2).lerp(g[3], float(k) / 10.0)
+				if p.x > TrappeData.RECT.position.x - 10.0 and p.x < 1290.0 and p.y >= TrappeData.RECT.position.y:
+					out.append(p)
+	return out
 
 
 ## Vrai si, à la fin de l'action à pied `s`, tous sont sortis par la droite, hors de l'écran.
@@ -280,6 +296,8 @@ func _ready() -> void:
 			far = far and f.x > 900.0 and f.x < TAB.position.x - 20.0
 		_check(feet.size() == 2 and far, "deux stagiaires au travail, loin de la languette %s" % [feet])
 		_check(_out_right(r[1]), "ils ressortent par la droite, hors de l'écran")
+		var hid := _behind_trappe(r[1])
+		_check(hid.is_empty(), "on les voit en entier : personne ne passe derrière la trappe des réserves %s" % [hid.slice(0, 3)])
 	_check(not FloorMarks.waiting("coin_tri") and tri.visible, "la caisse des objets perdus est posée")
 
 	# … coin visible : la marque de la pièce, puis la déco du coin en nacelle, une équipe à la fois

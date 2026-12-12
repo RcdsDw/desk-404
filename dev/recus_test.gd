@@ -138,8 +138,8 @@ func _layout() -> void:
 	_check(unexpected == 0, "disposition : rien ne se recouvre hors des contacts annoncés (%d), toutes les marques posées" % [hits - unexpected])
 	_check(ReceiptTray.ZONE.encloses(Rect2(ReceiptTray.PILE_POS - ReceiptTray.SHEET * 0.5, ReceiptTray.SHEET)),
 			"disposition : la zone cliquable couvre le premier reçu")
-	# la marque de l'Atelier (pot de colle) contre ce que main a posé sur le plateau le 11 déc. : à trancher par
-	# l'utilisateur (rapport de l'agent bureau), donc listé sans compter comme un échec
+	# la marque de l'Atelier (pot de colle) contre ce que main a posé sur le plateau le 11 déc. : laissé tel quel,
+	# choix de l'utilisateur du 12 déc. 2026 (« pour le pot non ») ; listé sans compter comme un échec
 	var desk_main := {"l'objet brisé qui attend": olds["l'objet brisé qui attend sur le bureau"], "la chemise (son dessin)": DossierFolder.HIT}
 	for t in range(1, FloorMarksData.TIER_COUNT + 1):
 		var ra := _mark_used("atelier", t)
@@ -147,7 +147,7 @@ func _layout() -> void:
 			var rb: Rect2 = desk_main[b]
 			if ra.intersects(rb):
 				var o := ra.intersection(rb)
-				print("  À TRANCHER : la marque « atelier » (palier %d) %s  ×  %s %s : %.0f × %.0f px" % [t, ra, b, rb, o.size.x, o.size.y])
+				print("  LAISSÉ TEL QUEL : la marque « atelier » (palier %d) %s  ×  %s %s : %.0f × %.0f px" % [t, ra, b, rb, o.size.x, o.size.y])
 
 
 ## Ce que la pile, la carte et le gros tampon recouvrent, annoncé : le gros tampon et son encreur, images à part depuis le

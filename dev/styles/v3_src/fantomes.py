@@ -33,7 +33,7 @@ def clos_rond(x, y, r, col, sw=2.6):
 
 # ============================================================ animaux
 def g_chat(S, yeux="base"):
-    # Chat roux tigré. Le chat noir est réservé à celui qui dort sur l'horloge : il n'y en a aucun parmi les clients.
+    # Chat roux tigré. Le chat noir est réservé à celui qui dort sur le guichet : il n'y en a aucun parmi les clients.
     b = Body(wh=60, hh=54, H=168, keys=[(105, 64), (168, 70)], k=2.15, hem=[(1, 13), (1, 15), (1, 13), (1, 15)])
     col, dark, cream, pink = "#efb679", "#cf8748", "#fbeeda", "#e9a3a5"
     back = ear_tri(-33, 14, 36, 42, -6, col, pink) + ear_tri(33, 14, 36, 42, 6, col, pink)

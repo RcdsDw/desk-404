@@ -100,7 +100,7 @@ const SCENES := [
 		"lines": [
 			"Dans le coffre, le tampon RETARD EXCUSÉ. Il n'a jamais été en réparation. « Cela aussi a été décidé. Par moi. »",
 			"Tu tamponnes le coin du mot. Pour une fois, elle n'était pas en retard. C'est pour toutes les autres fois.",
-			"L'horloge murale, jamais remontée, avance d'un coup. 14h12. Le chat, dessus, ne se réveille même pas. Au fond, la porte s'entrouvre.",
+			"L'horloge murale, jamais remontée, avance d'un coup. 14h12. Le chat, sur le guichet, ne se réveille même pas. Au fond, la porte s'entrouvre.",
 			"Monsieur Quint se lève. Il tient son fauteuil par le dossier, comme on avance une chaise.",
 			"« Vous avez l'habitude des clés. La porte vous est ouverte aussi. » Il tamponne ton formulaire : RETARD EXCUSÉ.",
 		],
@@ -154,7 +154,7 @@ const CREDITS := [
 	{"role": "Éclairage du guichet", "name": "Une lampe, jamais éteinte"},
 	{"role": "Ampoule du guichet", "name": "Ne figure toujours pas au budget"},
 	{"role": "Horloge murale", "name": "4h04. Elle y tient."},
-	{"role": "Sur l'horloge, pendant tout le service", "name": "Le chat"},
+	{"role": "Sur le guichet, pendant tout le service", "name": "Le chat"},
 	{"role": "Machine à café", "name": "Accepte les âmes, refuse les euros"},
 	{"role": "Ont bien voulu attendre", "name": "Arthur Pendelton, Elena Rostova, Barnabé"},
 	{"role": "Sans se plaindre, ou presque", "name": "Octave Marlin, Léo, Ines Valcourt"},

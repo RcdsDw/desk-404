@@ -871,7 +871,7 @@ def export():
           "## Le coin de la pièce que découvre le registre replié (coin_attente.py, 11 déc. 2026) : à chaque étage acheté, une",
           "## déco de plus dans le coin d'attente (plan « coin », de x = 880 au bord droit). Par déco : étage, ancre, paliers,",
           "## place de l'image de chaque palier, et comment les stagiaires la posent : « nacelle » (au mur ou au plafond : `at`,",
-          "## le milieu du dessus de la planche) ou « pied » (ils entrent par la droite le long du tapis : `at`, les pieds de",
+          "## le milieu du dessus de la planche) ou « pied » (ils entrent par la droite, devant le paillasson : `at`, les pieds de",
           "## celui qui pose), tournés vers `face` (1 : la droite), leur geste (`pose`), combien ils sont (`crew`). Du fond vers",
           "## l'avant : le jeu les pose dans cet ordre, les unes sur les autres.",
           "const CORNER := {"]
@@ -885,7 +885,8 @@ def export():
           "## Lueurs de nuit des décos du coin [centre, rayon, couleur] : le voyant du distributeur, le coussin lune.",
           "const CORNER_GLOWS := {%s}" % ", ".join('"%s": [Vector2(%.1f, %.1f), %.1f, Color(%.2f, %.2f, %.2f)]' % (
               k, v[0][0], v[0][1], v[1], v[2][0], v[2][1], v[2][2]) for k, v in ca.GLOWS.items()),
-          "## À pied, dans le coin : les stagiaires entrent et sortent par la droite (x), le long du tapis (y).",
+          "## À pied, dans le coin : les stagiaires entrent et sortent par la droite (x), devant le paillasson, au-dessus de la",
+          "## trappe (y) : on les voit en entier.",
           "const CORNER_DOOR := Vector2(%s, %s)" % (N(ca.DOOR_X), N(ca.LANE_Y)),
           ""]
     with open(DATA_GD, "w") as fh:

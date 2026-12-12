@@ -3,7 +3,7 @@ extends Control
 ## Ambiance vivante et discrète, à poser par-dessus le décor (position 0,0, zone gauche 880×720) :
 ## poussière dans le cône de la lampe du guichet (plus visible quand elle éclaire fort, le soir et la nuit) et, très
 ## rarement, un papillon de nuit ou une feuille de papier qui traverse la pièce.
-## (L'horloge, le chat qui dort dessus et la lampe sont des images du décor : voir Background.)
+## (L'horloge, le chat qui dort sur le guichet et la lampe sont des images du décor : voir Background.)
 
 const DUST_COUNT := 25
 const DUST_TOP := Vector2(446.0, 80.0)   # sous l'abat-jour de la lampe du guichet
