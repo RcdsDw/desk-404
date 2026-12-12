@@ -1,8 +1,10 @@
 class_name DossierFolder
 extends Control
-## Le prochain Dossier Prioritaire, visible avant qu'il arrive : une chemise de carton kraft posée sur la pile de papiers
-## du guichet. Elle se remplit à mesure que les âmes sont servies (une feuille glissée de plus, puis deux, trois ; presque
-## pleine, elle est nouée et cachetée de cire), sans rien dire de qui sera dedans ni quand : ni nom, ni numéro, ni chiffre.
+## Le prochain Dossier Prioritaire, visible avant qu'il arrive : une chemise de carton kraft posée sur la pile de
+## formulaires du petit classeur ([decor] depuis le 12 déc. 2026 : la pile a quitté le guichet, le chat dort à sa place ;
+## pas de petit classeur, pas de chemise). Elle se remplit à mesure que les âmes sont servies (une feuille glissée de
+## plus, puis deux, trois ; presque pleine, elle est nouée et cachetée de cire), sans rien dire de qui sera dedans ni
+## quand : ni nom, ni numéro, ni chiffre.
 ## Quand le dossier part au guichet (son âme est en salle d'attente, au guichet ou à l'Atelier), la chemise s'efface ; elle
 ## revient vide une fois le dossier restauré. Rien avant l'Atelier (il faut l'Atelier pour qu'un dossier arrive), rien
 ## quand les quinze dossiers sont restaurés.
@@ -11,12 +13,12 @@ extends Control
 ## `Game.DOSSIER_PITY` ensuite), en cinq états : < 20 %, < 40 %, < 60 %, < 80 %, puis cachetée. Un dossier peut aussi
 ## arriver plus tôt, par chance (`rare_soul_chance`) : la chemise part alors à moitié pleine.
 ## Images : art/directeur/chemise_0..4.png (source dev/styles/v3_src/chemise_dossier.py), au double de la taille du jeu,
-## toutes dans le même cadre `FRAME`. Enfant de `Counter`, posée juste après le devant du décor : la flaque de la lampe
-## l'éclaire, les objets, la fiche d'âme et le tapis passent devant ; teintée selon l'heure. Fondu (pas de mouvement)
-## entre deux états ; mouvements réduits : changement net.
+## toutes dans le même cadre `FRAME`. Enfant de `Counter`, posée juste après le devant du décor : les objets, la fiche
+## d'âme et le tapis passent devant ; teintée selon l'heure. Fondu (pas de mouvement) entre deux états ; mouvements
+## réduits : changement net.
 
-const FRAME := Rect2(414.0, 378.0, 108.0, 40.0)     # cadre des images, en pixels du jeu
-const HIT := Rect2(424.0, 386.0, 92.0, 29.0)        # zone de survol (infobulle) : la chemise et ses feuilles
+const FRAME := Rect2(758.0, 268.0, 84.0, 30.0)      # cadre des images, en pixels du jeu
+const HIT := Rect2(764.0, 269.0, 70.0, 32.0)        # zone de survol (infobulle) : la chemise et ses feuilles
 const TEX := "res://art/directeur/chemise_%d.png"
 const STATES := 5
 const FADE := 0.35
@@ -42,6 +44,8 @@ func _init() -> void:
 static func wanted_state(counter: Node) -> int:
 	if Game.levels[Game.F_WORKSHOP] < 1:
 		return -1
+	if not DecorPieces.shown("classeur_petit"):
+		return -1   # [decor] sa pile de formulaires est sur le petit classeur, qui arrive en cours de partie
 	var nxt := DossiersData.next_undone(Game.dossiers_done)
 	if nxt.is_empty():
 		return -1

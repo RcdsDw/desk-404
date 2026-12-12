@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """Desk 404 · la chemise du prochain Dossier Prioritaire -> art/directeur/chemise_0.png … chemise_4.png.
 
-Une chemise de carton kraft posée sur la pile de papiers du guichet, vue comme la pile (de face, un peu d'en haut : la
-face du dessus est un parallélogramme dont le bord du fond est décalé vers la droite). Elle se remplit à mesure que les
-âmes sont servies (`DossierFolder`, cinq états) :
+Une chemise de carton kraft posée sur la pile de formulaires du petit classeur (depuis le 12 déc. 2026 : la pile a quitté
+le guichet, le chat dort à sa place), vue comme la pile (un peu d'en haut, à droite du point de fuite : la face du dessus
+est un parallélogramme dont le bord de devant est décalé vers la droite). Elle se remplit à mesure que les âmes sont
+servies (`DossierFolder`, cinq états) :
     0  vide : les deux rabats l'un sur l'autre ;
     1  une feuille glissée dedans, qui dépasse à droite ;
     2  deux feuilles ;
@@ -13,8 +14,8 @@ Rien d'écrit : l'étiquette est vierge, rien ne dit qui sera dedans. Lumière e
 : export_decor.py efface de art/decor/ toute image qu'il n'a pas produite.
 
 Le cadre des cinq images est le même (`FRAME`, en pixels du jeu, comme `DossierFolder.FRAME`) : le jeu les pose telles
-quelles à leur place. Le haut de la chemise ne monte jamais au-dessus de y = 386 (la jauge de patience de l'âme s'arrête à
-384,5).
+quelles à leur place. Le dessin est fait à la taille de l'ancienne chemise du guichet, dans son repère (`P`, `F`), puis
+réduit d'un bloc (`SC`) et posé sur la pile (`ORIGIN`) : traits, cachet et épaisseurs gardent leurs proportions.
 
 Usage :
     python3 chemise_dossier.py              écrit les cinq images dans art/directeur/
@@ -31,20 +32,25 @@ from kit import *   # noqa: E402,F401
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(REPO, "art", "directeur")
 K = 2                              # pixels d'image par pixel du jeu (DecorData.TEX_SCALE)
-FX, FY, W, H = 414, 378, 108, 40   # cadre commun, en pixels du jeu (DossierFolder.FRAME)
+FX, FY, W, H = 758, 268, 84, 30   # cadre commun, en pixels du jeu (DossierFolder.FRAME)
 
-KRAFT = mix(WOOD, OCRE, 0.12)      # carton kraft : plus soutenu que les cartons du décor, la flaque de la lampe l'éclaire
+KRAFT = mix(WOOD, OCRE, 0.12)      # carton kraft : plus soutenu que les cartons du décor
 KRAFT_LIT = tint(KRAFT, 0.08)
 SHEET = CREAM
 WAX = BRICK
 STRING = mix(CREAM, WOOD, 0.25)
 
-# Empreinte de la chemise (sa face du dessous) sur la pile, dans le repère du jeu : bord du fond, puis bord de devant.
-# Pente des côtés : celle de la pile peinte (le bas recule de 0,78 px vers la gauche par pixel descendu).
-BACK_Y, FRONT_Y = 392.5, 408.5
-BACK_X0, WIDTH = 438.0, 68.0
-SKEW = -0.78
+# Empreinte de la chemise (sa face du dessous) sur la pile, dans le repère du dessin (avant la réduction SC) : bord du
+# fond, puis bord de devant. Pente des côtés : celle de la pile du petit classeur (le bas avance de 1,07 px vers la
+# droite par pixel descendu : à droite du point de fuite).
+BACK_Y, FRONT_Y = 0.0, 14.9
+BACK_X0, WIDTH = 0.0, 68.0
+SKEW = 1.07
 THICK = [2.0, 3.0, 3.8, 4.6, 5.0]  # épaisseur de la chemise selon l'état
+# Sur la pile du petit classeur (pieces_decor.PILE, rentrée de 3 à 4 cm) : coin gauche du bord du fond, en pixels du
+# jeu, et réduction du dessin (la profondeur du classeur, plus loin que le guichet).
+ORIGIN = (765.5, 279.9)
+SC = 0.72
 
 
 def P(u, v, t):
@@ -175,7 +181,7 @@ def grain(im, seed):
 
 def draw(state):
     S = Svg(W, H, bg="none")
-    S.add(at(folder(S, state), -FX, -FY))   # dessin en coordonnées du jeu, ramené dans le cadre
+    S.add(at(folder(S, state), ORIGIN[0] - FX, ORIGIN[1] - FY, SC))   # réduit d'un bloc, posé sur la pile, dans le cadre
     return rasterize(S.tostring(K))
 
 
@@ -188,8 +194,6 @@ def export():
         if box is None or box[0] <= 0 or box[1] <= 0 or box[2] >= W * K or box[3] >= H * K:
             sys.exit("chemise %d : le dessin sort de son cadre (%s)." % (state, box))
         top = FY + box[1] / float(K)
-        if top < 385.9:
-            sys.exit("chemise %d : le haut monte à y = %.1f (la jauge de patience s'arrête à 384,5)." % (state, top))
         im.save(os.path.join(OUT, "chemise_%d.png" % state), optimize=True)
         print("chemise_%d : %d × %d px (jeu %d × %d), dessin x %.1f..%.1f, y %.1f..%.1f du jeu" % (
             state, W * K, H * K, W, H, FX + box[0] / K, FX + box[2] / K, top, FY + box[3] / K))

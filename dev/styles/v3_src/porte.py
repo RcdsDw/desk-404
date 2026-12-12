@@ -24,8 +24,9 @@ from decor import poster_perdu
 CAM, ZB = dj.CAM, dj.ZB
 # x0 : X du monde du bord gauche de l'ouverture ; w, h : largeur et hauteur de l'ouverture (cm) ; hinge : côté des gonds
 # (le battant s'ouvre de l'autre côté, celui par où l'âme sort vers la lampe) ; poster : l'affiche est sur le battant.
+# (12 déc. 2026 : la porte est nue ; l'affiche « Perdu ? » arrive en cours de partie, ailleurs : pieces_decor.py)
 SPOTS = {
-    "affiche": dict(x0=-93.0, w=90.0, h=206.0, hinge="droite", poster=True),
+    "affiche": dict(x0=-93.0, w=90.0, h=206.0, hinge="droite", poster=False),
     "fond": dict(x0=-210.0, w=90.0, h=206.0, hinge="droite", poster=False),
     "gauche": dict(x0=-268.0, w=84.0, h=200.0, hinge="gauche", poster=False),
 }

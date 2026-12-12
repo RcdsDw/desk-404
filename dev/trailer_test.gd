@@ -232,6 +232,9 @@ func _full_run(cards: bool, calm: bool) -> void:
 	_glides = 0
 	_last_hand = Vector2.INF
 	_watering = 0.0
+	_clock_seen = false
+	_clock_early = false
+	_hang_started = false
 	var res := await _play(20.0, _watch_frame)
 	var dur: float = res["time"]
 	_check("[%s] se termine seule, en 10 à 15 s" % tag, bool(res["ended"]) and res["skipped"] == false and dur >= 9.5 and dur <= 15.5, "%.1f s" % dur)
@@ -253,8 +256,12 @@ func _full_run(cards: bool, calm: bool) -> void:
 		_check("[%s] la main ne glisse jamais d'un point à l'autre : elle apparaît où elle agit" % tag, _glides == 0, "%d pas" % _glides)
 	else:
 		_check("[%s] la main se déplace d'un geste à l'autre" % tag, _glides > 20, "%d pas" % _glides)
-		_check("[%s] un stagiaire arrive : on le voit arroser la plante avant que le papier ne revienne" % tag,
+		_check("[%s] un stagiaire arrive : on le voit accrocher l'horloge avant que le papier ne revienne" % tag,
 			_watering >= 0.5, "%.2f s" % _watering)
+		_check("[%s] l'horloge paraît au mur avant que le papier ne revienne" % tag, _clock_seen, "")
+	_check("[%s] la pièce de démonstration commence nue : pas d'horloge au mur au départ" % tag, not _clock_early, "")
+	_check("[%s] la nouvelle partie ne garde rien de la démonstration (aucune pièce du décor)" % tag,
+		Game.decor_pieces.is_empty() and not DecorPieces.demo, str(Game.decor_pieces))
 	_after(tag, files0, res)
 	Access.reduced_motion = false
 	Trailer.cartons = true
@@ -264,18 +271,29 @@ var _lines: Array = []
 var _seen: Dictionary = {}       # ligne de carton -> temps passé à l'écran, papier opaque (s)
 var _glides: int = 0
 var _last_hand := Vector2.INF
-var _watering: float = 0.0       # temps pendant lequel on voit le stagiaire arroser la plante, papier ouvert (s)
+var _watering: float = 0.0       # temps pendant lequel on voit le stagiaire accrocher l'horloge, papier ouvert (s)
+var _clock_seen: bool = false     # l'horloge a paru au mur, papier ouvert
+var _clock_early: bool = false    # l'horloge était au mur avant que le stagiaire ne l'accroche
+var _hang_started: bool = false   # le stagiaire de l'horloge est entré
 
 
 ## À chaque image d'une bande-annonce jouée jusqu'au bout : les lignes des cartons montrées (et combien de temps), les
-## petits pas de la main (elle glisse d'un point à l'autre), et le stagiaire qui arrose la plante.
+## petits pas de la main (elle glisse d'un point à l'autre), et le stagiaire qui accroche l'horloge ([decor] 12 déc.
+## 2026 : la pièce de démonstration est nue, c'est la première pièce du décor qu'il apporte).
 func _watch_frame(t: Trailer, _s: float) -> void:
 	for s: Dictionary in OfficeCrew._shows:
-		if String(s.get("name", "")) == "plante" and t._paper_k < 0.99:
-			var keys: Array = (s["nacelle"] as Dictionary)["keys"]
-			var at_plant := float(keys[1][0]) + 0.15   # la nacelle est arrivée, il arrose (OfficeCrew._nacelle_show)
-			if float(s["clock"]) >= at_plant and float(s["clock"]) <= float(keys[2][0]):
-				_watering += get_process_delta_time()
+		if String(s.get("name", "")) == "piece:horloge":
+			_hang_started = true
+			if t._paper_k < 0.99:
+				var keys: Array = (s["nacelle"] as Dictionary)["keys"]
+				var at_clock := float(keys[1][0]) + 0.15   # la nacelle est arrivée, il cloue (OfficeCrew._nacelle_show)
+				if float(s["clock"]) >= at_clock and float(s["clock"]) <= float(keys[2][0]):
+					_watering += get_process_delta_time()
+	if Game.decor_pieces.has("horloge"):
+		if not _hang_started and not Access.reduced_motion:
+			_clock_early = true
+		if t._paper_k < 0.99:
+			_clock_seen = true
 	for line: String in t._card_lines:
 		if not _lines.has(line):
 			_lines.append(line)

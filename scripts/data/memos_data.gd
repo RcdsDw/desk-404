@@ -5,7 +5,7 @@ extends RefCounted
 
 const MEMOS := [
 	{"id": "start_a", "trigger": "start", "from": "La Direction", "text": "Bienvenue, stagiaire. Tes Éclats d'Éther ouvrent des étages à l'Immeuble. Le stage est à durée indéterminée. Le café, lui, à durée déterminée."},
-	{"id": "start_b", "trigger": "start", "from": "Service Qualité", "text": "Avis : l'horloge indique 4h04. Elle n'est pas en panne, elle a pris position. Tes Éclats d'Éther se dépensent à l'Immeuble."},
+	{"id": "start_b", "trigger": "decor_horloge", "from": "Service Qualité", "text": "Avis : l'horloge indique 4h04. Elle n'est pas en panne, elle a pris position. Tes Éclats d'Éther se dépensent à l'Immeuble."},
 	{"id": "idle_return_a", "trigger": "idle_return", "from": "Service Qualité", "text": "Retour constaté. Les étages n'ont rien produit sans toi : ils appellent ça de la loyauté. La lampe du guichet est restée allumée : elle appelle ça son métier."},
 	{"id": "idle_return_b", "trigger": "idle_return", "from": "Capsule", "text": "Retour détecté. Production en ton absence : zéro. Chaise du guichet : gardée. Durée comptée par Capsule. Capsule ne dira pas combien. Pshhh."},
 	{"id": "souls_10_a", "trigger": "souls_10", "from": "La Direction", "text": "10 âmes servies. Ce n'est pas un exploit, c'est un début de statistique. La Direction a tout de même sorti le bon stylo pour l'écrire."},

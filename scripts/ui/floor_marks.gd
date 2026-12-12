@@ -159,6 +159,9 @@ static func note_x(x: float, w: float, bottom: float) -> float:
 				var r: Rect2 = fm.get_global_transform() * ((entry(name)["rects"] as Array)[t - 1] as Rect2)
 				if r.position.y < bottom:
 					busy.append(r.grow_individual(NOTE_GAP, 0.0, NOTE_GAP, 0.0))
+	for r: Rect2 in DecorPieces.fresh_rects():   # [decor] une pièce du décor qui arrive, elle aussi
+		if r.position.y < bottom and r.position.x < NOTE_MAX_X:
+			busy.append(r.grow_individual(NOTE_GAP, 0.0, NOTE_GAP, 0.0))
 	var left := x
 	var right := x
 	for r: Rect2 in busy:

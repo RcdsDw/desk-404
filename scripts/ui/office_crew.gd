@@ -32,6 +32,12 @@ extends Control
 ## guichet : enfant de Counter). Un troisième, « coin » (enfant de RoomCorner) : les décos d'étage du coin que découvre
 ## le registre replié, posées en nacelle (au mur) ou à pied (ils entrent par la droite, le long du tapis) ; tant que le
 ## coin est caché, leur déco attend dans la file (`in_view`) et les autres passent devant.
+## [decor] (12 déc. 2026) Les pièces du décor qui arrivent en cours de partie (DecorPieces, table DecorPiecesData) font
+## la même file que les marques (`place_piece`) : accrochées au mur depuis la nacelle, descendues au bout de deux cordes
+## sur un meuble (« treuil »), portées sur le crâne à deux ou trois derrière le guichet (« porte » : les gros meubles,
+## qui sortent de derrière le registre, seulement quand il est ouvert), tenues à bout de bras par un stagiaire qui monte
+## de derrière le guichet (« debout »). La pièce portée est l'image même de la pièce, qui suit ses porteurs
+## (DecorPieces.lift). Pas d'horloge à épousseter ni de plante à arroser tant qu'elles ne sont pas là.
 ## Rien n'est dessiné tant que personne n'est là ; pendant une action, quelques dizaines de
 ## rectangles texturés par image. La nuit, la pièce les teinte. Mouvements réduits : aucune action, les marques se
 ## posent seules.
@@ -60,6 +66,20 @@ const CAPSULE_X := Vector2(767.0, 825.0)
 const CAPSULE_MARGIN := 1.5
 ## [coin] L'outil en main pour chaque geste, dans le coin découvert par le registre replié (rien pour visser ou poser).
 const CORNER_TOOLS := {"hammer": "marteau", "polish": "chiffon", "dust": "plumeau"}
+## [decor] Les gros meubles portés derrière le guichet : les pieds des porteurs (cachés par le guichet : on voit leurs
+## crânes et leurs bras levés), le dessous du meuble au-dessus de leurs pieds (posé sur leurs crânes), leur pas, et
+## l'écart entre deux porteurs. Ils sortent de derrière le registre, à droite de x = 880.
+const CARRY_Y := 404.0
+const CARRY_LIFT := 60.0
+const CARRY_WALK := 0.7
+const CARRY_GAP := 36.0
+## [decor] Le treuil : la pièce pend d'abord à HANG px sous la planche, puis les cordes filent à ROPE_SPEED px/s.
+const HANG := 14.0
+const ROPE_SPEED := 40.0
+## [decor] Le stagiaire qui monte de derrière le guichet, une pièce sur le crâne : le dessous de la pièce au-dessus de
+## ses pieds, et le petit coup qui la plaque à sa place.
+const STAND_LIFT := 58.0
+const STAND_PUSH := 8.0
 
 ## Le seul réglage : allumé ou éteint.
 static var enabled: bool = true
@@ -77,7 +97,7 @@ static var quiet: String = ""
 
 static var _planes: Dictionary = {}      # plan -> OfficeCrew vivant
 static var _shows: Array = []            # l'action en cours (une seule équipe à la fois)
-static var _queue: Array = []            # les marques qui attendent leur équipe : {mark, rect}, dans l'ordre
+static var _queue: Array = []            # les marques qui attendent leur équipe : {mark, rect} ([decor] ou {piece}), dans l'ordre
 static var _calm: float = 0.0            # calme restant avant qu'une équipe puisse entrer (s)
 static var _moth_out: bool = false       # le papillon de nuit est là (autour de la lampe ou guidé)
 static var _bench_busy: bool = false     # le fantôme d'un dossier patiente devant les classeurs (StoryBench)
@@ -199,6 +219,7 @@ func _process(delta: float) -> void:
 		if _rd_acc >= maxf(Sketch.redraw_interval, 0.033) or not _drawn:
 			_rd_acc = 0.0
 			modulate = Background.room_tint
+			_carry_cargo()   # [decor] la pièce portée suit ses porteurs, à la cadence de leur dessin
 			queue_redraw()
 	elif _drawn:
 		queue_redraw()
@@ -250,6 +271,8 @@ static func _direct(delta: float) -> void:
 		if float(s["clock"]) >= float(s["dur"]):
 			_shows.remove_at(i)
 			_calm = maxf(_calm, TEAM_GAP)
+			if s.has("piece") and not bool(s.get("placed", false)):
+				DecorPieces.drop(String(s["piece"]))   # [decor] repartie sans la poser : la pièce attend l'équipe suivante
 		else:
 			i += 1
 	_hold_marks()
@@ -275,6 +298,30 @@ static func _direct(delta: float) -> void:
 	var qi := 0
 	while qi < _queue.size():
 		var q: Dictionary = _queue[qi]
+		if q.has("piece"):
+			# [decor] une pièce du décor : la même file, les mêmes règles
+			var id := String(q["piece"])
+			if not DecorPieces.waiting(id):   # un chargement l'a posée entre-temps
+				_queue.remove_at(qi)
+				continue
+			if not piece_in_view(id):
+				if String(DecorPieces.entry(id)["plane"]) == "coin" and not RoomCorner.wait_for_view:
+					_queue.remove_at(qi)
+					DecorPieces.placed(id, false)
+				else:
+					qi += 1   # le coin est caché, ou un gros meuble attend que le registre soit ouvert
+				continue
+			_queue.remove_at(qi)
+			var crew_show := _piece_show(id, false)
+			if crew_show.is_empty():
+				DecorPieces.placed(id)
+				continue
+			if in_capsule_column(crew_show) and not capsule_clear(float(crew_show["dur"])):
+				_queue.insert(qi, q)
+				_calm = 0.25
+				return
+			_begin("piece:" + id, crew_show)
+			return
 		var m := String(q["mark"])
 		if not FloorMarks.waiting(m):   # une réincarnation a pu la retirer entre-temps
 			_queue.remove_at(qi)
@@ -324,6 +371,19 @@ static func in_view(mark: String) -> bool:
 	return String(FloorMarks.entry(mark).get("plane", "")) != "coin" or Background.corner_shown
 
 
+## [decor] Vrai si l'équipe de la pièce `id` peut venir maintenant : celles du coin quand il se voit ; les gros meubles
+## portés derrière le guichet quand il ne se voit pas (ils sortent de derrière le registre ouvert) ; rien sur le petit
+## classeur ni sur sa plante quand le fantôme d'un dossier patiente devant (StoryBench).
+static func piece_in_view(id: String) -> bool:
+	var e := DecorPieces.entry(id)
+	if String(e.get("plane", "")) == "coin":
+		return Background.corner_shown
+	if String(e.get("show", "")) == "porte" and Background.corner_shown:
+		return false
+	var r := DecorPieces.rect_of(id)
+	return not (_bench_busy and r.end.x > 770.0 and r.end.y > 280.0)
+
+
 ## Vrai si l'action `s` passe en nacelle dans la colonne où tombent les capsules (planche, bras et outil compris).
 static func in_capsule_column(s: Dictionary) -> bool:
 	if not s.has("nacelle"):
@@ -353,7 +413,7 @@ func _on_capsule_dropped() -> void:
 ## Fait entrer l'équipe `s` (une petite action ou la pose de la marque `name`).
 static func _begin(name: String, s: Dictionary) -> void:
 	s["name"] = name
-	if not s.has("mark"):
+	if not s.has("mark") and not s.has("piece"):
 		_last = name
 	journal.append([name, (s["actors"] as Array).size()])
 	_shows.append(s)
@@ -362,10 +422,15 @@ static func _begin(name: String, s: Dictionary) -> void:
 ## Les marques confiées aux stagiaires (en file ou en cours de pose) attendent leur équipe : leur garde-fou repart.
 static func _hold_marks() -> void:
 	for q: Dictionary in _queue:
-		FloorMarks.hold(String(q["mark"]))
+		if q.has("piece"):
+			DecorPieces.hold(String(q["piece"]))   # [decor]
+		else:
+			FloorMarks.hold(String(q["mark"]))
 	for s: Dictionary in _shows:
 		if s.has("mark") and not bool(s.get("placed", false)):
 			FloorMarks.hold(String(s["mark"]))
+		if s.has("piece") and not bool(s.get("placed", false)):
+			DecorPieces.hold(String(s["piece"]))   # [decor]
 
 
 ## Mouvements réduits : plus personne ne bouge. L'action en cours s'arrête net, les marques qu'on posait ou qui
@@ -374,9 +439,14 @@ static func _release_all() -> void:
 	for s: Dictionary in _shows:
 		if s.has("mark") and not bool(s.get("placed", false)):
 			FloorMarks.placed(String(s["mark"]), false)
+		if s.has("piece") and not bool(s.get("placed", false)):
+			DecorPieces.placed(String(s["piece"]), false)   # [decor]
 	_shows.clear()
 	for q: Dictionary in _queue:
-		FloorMarks.placed(String(q["mark"]), false)
+		if q.has("piece"):
+			DecorPieces.placed(String(q["piece"]), false)   # [decor]
+		else:
+			FloorMarks.placed(String(q["mark"]), false)
 	_queue.clear()
 
 
@@ -391,13 +461,16 @@ static func play(name: String) -> bool:
 
 ## La petite action `name`, prête à entrer ({} si elle n'existe pas ou si son plan n'est pas là).
 static func _ambient_show(name: String) -> Dictionary:
+	if DecorPiecesData.AMBIENT.has(name) and not DecorPieces.shown(String(DecorPiecesData.AMBIENT[name])):
+		return {}   # [decor] pas d'horloge à épousseter ni de plante à arroser tant qu'elles ne sont pas là
 	var who: int = _pick(1)[0]
 	var s := {}
 	match name:
 		"plante":
-			s = _nacelle_show(779.0, 252.0, [who], "water", 3.2, "arrosoir", 1.0, 0.0)
+			# [decor] la plante est au fond à droite du petit classeur depuis le 12 déc. 2026 (la chemise devant elle)
+			s = _nacelle_show(807.0, 252.0, [who], "water", 3.2, "arrosoir", 1.0, 0.0)
 		"horloge":
-			# à droite de l'horloge, sous la queue du chat : la nacelle descend doucement
+			# à droite de l'horloge : la nacelle descend doucement
 			s = _nacelle_show(331.0, 228.0, [who], "dust", 2.8, "plumeau", -1.0, 0.0, 78.0)
 		"tuyau":
 			s = _nacelle_show(788.0, 66.0, [who], "hammer", 2.3, "marteau", 1.0, 0.0)
@@ -424,10 +497,70 @@ static func place_mark(mark: String, _floor_index: int, _tier: int, rect: Rect2)
 		FloorMarks.placed(mark)
 		return
 	for q: Dictionary in _queue:
-		if String(q["mark"]) == mark:
+		if String(q.get("mark", "")) == mark:
 			q["rect"] = rect
 			return
 	_queue.append({"mark": mark, "rect": rect})
+
+
+## [decor] Une pièce du décor est gagnée (DecorPieces) : elle prend sa place dans la file. Faux si personne ne peut la
+## poser (stagiaires éteints, plan absent) : elle apparaît alors d'elle-même.
+static func place_piece(id: String) -> bool:
+	var e := DecorPieces.entry(id)
+	if not enabled or e.is_empty() or not _planes.has("fond") or not _planes.has(String(e["plane"])):
+		return false
+	for q: Dictionary in _queue:
+		if String(q.get("piece", "")) == id:
+			return true
+	_queue.append({"piece": id})
+	return true
+
+
+## [decor] La bande-annonce : l'équipe de la pièce `id` entre tout de suite, sans passer par la file (`quick` : la
+## nacelle descend plus vite et le geste est plus court). Faux si elle ne peut pas venir.
+static func place_now(id: String, quick: bool = false) -> bool:
+	var s := _piece_show(id, quick)
+	if s.is_empty():
+		return false
+	DecorPieces.expect(id)
+	_begin("piece:" + id, s)
+	return true
+
+
+## [decor] L'équipe qui posera la pièce `id`, prête à entrer ({} si son plan n'est pas là). Le geste vient de la table
+## (DecorPiecesData : « show », « crew », « at », « pose », « face ») ; la pièce n'apparaît qu'une fois posée.
+static func _piece_show(id: String, quick: bool) -> Dictionary:
+	var e := DecorPieces.entry(id)
+	if e.is_empty() or not _planes.has(String(e["plane"])):
+		return {}
+	var crew := _pick(clampi(int(e.get("crew", 1)), 1, 3))
+	var at: Vector2 = e.get("at", Vector2.ZERO)
+	var pose := String(e.get("pose", "hammer"))
+	var face := float(e.get("face", 1.0))
+	var prop := String(CORNER_TOOLS.get(pose, ""))
+	var s := {}
+	match String(e.get("show", "nacelle")):
+		"porte":
+			s = _carry_show(id, crew)
+		"treuil":
+			s = _hoist_show(id, crew, at)
+		"debout":
+			s = _stand_show(id, int(crew[0]), face)
+		"pied":
+			s = _walk_show(at, crew, pose, 2.0, prop, face)
+		_:
+			s = _nacelle_show(at.x, at.y, crew, pose, 1.0 if quick else 2.4, prop, face, 13.0, HOIST * (1.7 if quick else 1.0))
+	if s.is_empty():
+		return {}
+	s["plane"] = String(e["plane"])
+	s["piece"] = id
+	var pop := not s.has("cargo")   # ce qu'on accroche grandit à sa place ; ce qu'on porte est posé net
+	var done := func() -> void:
+		s["placed"] = true
+		DecorPieces.placed(id, pop)
+		OfficeCrew._sound("crew_set")
+	(s["cues"] as Array).append([float(s["cue_t"]), done, false])
+	return s
 
 
 ## L'équipe d'une marque entre, pour poser le dessin qui va en `rect`. Au plafond et au mur, ils descendent en nacelle ;
@@ -515,6 +648,8 @@ static func _dismiss(s: Dictionary) -> void:
 	s["cues"] = []
 	if s.has("mark") and not bool(s.get("placed", false)):
 		_queue.push_front({"mark": s["mark"], "rect": s["rect"]})
+	if s.has("piece") and not bool(s.get("placed", false)):
+		_queue.push_front({"piece": s["piece"]})   # [decor] la pièce repart avec eux et attend l'équipe suivante
 	var door := Vector2(DOOR_X, FLOOR_Y)
 	var actors: Array = s["actors"]
 	var end := t
@@ -523,11 +658,28 @@ static func _dismiss(s: Dictionary) -> void:
 			# la nacelle remonte d'où elle est ; on s'y tient, outil en main
 			var nc: Dictionary = s["nacelle"]
 			var y := _nacelle_y(nc, t)
-			end = t + maxf(0.05, (y - TOP_Y) / HOIST)
-			nc["keys"] = [[t, y], [end, TOP_Y]]
+			var top := float(nc.get("top", TOP_Y))   # [decor] (treuil : plus haut, la pièce pend dessous)
+			end = t + maxf(0.05, (y - top) / HOIST)
+			nc["keys"] = [[t, y], [end, top]]
 			for a: Dictionary in actors:
 				var now := _cut(a, t)
 				_stay(a, end - t, "ride", String(now[2]), float(now[3]))
+			if s.has("cargo") and not bool(s.get("placed", false)):
+				# [decor] treuil : les cordes remontent la pièce sous la planche pendant que la nacelle remonte
+				var c: Dictionary = s["cargo"]
+				c["drop"] = [t, end, _cargo_rel(c, t).y, float((c["rel0"] as Vector2).y)]
+		"carry":
+			# [decor] les porteurs se relèvent s'ils posaient, et repartent à droite, le meuble sur la tête
+			var lead: Vector2 = _cut(actors[0], t)[0]
+			var walk_y := float(s["walk_y"])
+			var dx := float(s["exit_x"]) - lead.x
+			for a: Dictionary in actors:
+				var now := _cut(a, t)
+				var p: Vector2 = now[0]
+				var prop := String(now[2])
+				if p.y > walk_y + 0.5:
+					_go(a, Vector2(p.x, walk_y), "climb", prop, CLIMB * 1.5, -1.0)
+				_go(a, Vector2(p.x + dx, walk_y), "head_walk" if prop == "charge" else "walk", prop, WALK * CARRY_WALK)
 		"ladder":
 			var l: Dictionary = s["ladder"]
 			var a: Dictionary = actors[0]
@@ -663,15 +815,15 @@ static func _until(a: Dictionary, t: float, pose: String, prop: String = "", fac
 ## En nacelle (plan « fond ») : elle descend du plafond jusqu'à `y` (dessus de la planche) autour de `x`, les stagiaires
 ## `crew` travaillent `work` secondes dans la pose `pose`, la nacelle recule de `back` px, ils sont contents, ils remontent.
 static func _nacelle_show(x: float, y: float, crew: Array, pose: String, work: float, prop: String, face: float,
-		back: float, speed: float = HOIST) -> Dictionary:
+		back: float, speed: float = HOIST, top: float = TOP_Y) -> Dictionary:
 	var n := crew.size()
-	var down := (y - TOP_Y) / speed
+	var down := (y - top) / speed
 	var t_work := down + 0.15
 	var t_done := t_work + work
 	var t_back := t_done + (0.35 if back > 0.0 else 0.0)
 	var t_up := t_back + (1.15 if back > 0.0 else 0.5)
-	var dur := t_up + (y + back - TOP_Y) / HOIST
-	var keys := [[0.0, TOP_Y], [down, y], [t_done, y], [t_back, y + back], [t_up, y + back], [dur, TOP_Y]]
+	var dur := t_up + (y + back - top) / HOIST
+	var keys := [[0.0, top], [down, y], [t_done, y], [t_back, y + back], [t_up, y + back], [dur, top]]
 	var actors: Array = []
 	for i in n:
 		var a := _actor(int(crew[i]), Vector2((float(i) - float(n - 1) * 0.5) * SLOT * size_k, 0.0))
@@ -687,7 +839,7 @@ static func _nacelle_show(x: float, y: float, crew: Array, pose: String, work: f
 		_until(a, dur, "ride", held, f)
 		actors.append(a)
 	var s := {"kind": "nacelle", "plane": "fond", "clock": 0.0, "dur": dur, "actors": actors, "cues": [], "cue_t": t_done,
-		"nacelle": {"x": x, "n": n, "keys": keys}}
+		"nacelle": {"x": x, "n": n, "keys": keys, "top": top}}
 	if back > 0.0:
 		s["cheer_t"] = t_back + 0.1
 	_sound_cues(s, pose, t_work, work)
@@ -833,6 +985,130 @@ static func _walk_show(at: Vector2, crew: Array, pose: String, work: float, prop
 	return s
 
 
+# ---------------------------------------------------------------- [decor] les pièces du décor qu'on apporte
+
+## [decor] Portée sur le crâne, à deux ou trois (un gros meuble) : ils sortent de derrière le registre (à droite de
+## x = 880), le meuble sur la tête, longent le mur derrière le guichet (on voit leurs crânes et leurs bras levés), le
+## descendent à sa place en s'accroupissant derrière le guichet, se relèvent, sont contents et repartent à droite.
+static func _carry_show(id: String, crew: Array) -> Dictionary:
+	var r := DecorPieces.rect_of(id)
+	var n := crew.size()
+	var half := float(n - 1) * 0.5 * CARRY_GAP
+	var start := 880.0 + maxf(r.size.x * 0.5, half + 22.0) + 4.0   # tout le monde caché derrière le registre
+	var dest := r.get_center().x
+	var drop := r.end.y - (CARRY_Y - CARRY_LIFT)   # de combien ils descendent pour la poser
+	var actors: Array = []
+	var t_set := 0.0
+	var t_cheer := 0.0
+	for i in n:
+		var dx := float(i) * CARRY_GAP - half
+		var a := _actor(int(crew[i]), Vector2(start + dx, CARRY_Y))
+		_go(a, Vector2(dest + dx, CARRY_Y), "head_walk", "charge", WALK * CARRY_WALK)
+		_stay(a, 0.25, "hold", "charge", -1.0)
+		_go(a, Vector2(dest + dx, CARRY_Y + drop), "climb", "charge", CLIMB, -1.0)
+		t_set = float(a["t"])
+		_stay(a, 0.2, "ride", "", -1.0)
+		_go(a, Vector2(dest + dx, CARRY_Y), "climb", "", CLIMB * 1.5, -1.0)
+		t_cheer = float(a["t"])
+		_stay(a, 1.05, "cheer", "", -1.0)
+		_go(a, Vector2(start + dx, CARRY_Y), "walk", "")
+		actors.append(a)
+	var lead := Vector2(dest - half, CARRY_Y + drop)   # les pieds du premier porteur quand le meuble est posé
+	var s := {"kind": "carry", "plane": "fond", "clock": 0.0, "dur": float((actors[0] as Dictionary)["t"]), "actors": actors,
+		"cues": [], "cue_t": t_set, "cheer_t": t_cheer, "walk_y": CARRY_Y, "exit_x": start - half,
+		"cargo": {"on": "actor", "rel": r.position - lead}}
+	_sound_cues(s, "carry", 0.0, 0.0)
+	return s
+
+
+## [decor] Descendue au bout de deux cordes (sur un meuble) : la nacelle descend du plafond, la pièce pendue dessous,
+## s'arrête en `at` (le milieu du dessus de sa planche) ; les stagiaires font filer les cordes jusqu'à ce que la pièce
+## soit posée, les cordes remontent, la nacelle recule un peu, ils sont contents, elle remonte.
+static func _hoist_show(id: String, crew: Array, at: Vector2) -> Dictionary:
+	var r := DecorPieces.rect_of(id)
+	var e := DecorPieces.entry(id)
+	var rel0 := Vector2(r.position.x - at.x, HANG)   # la pièce sous la planche, au départ
+	var rel1 := r.position - at                       # à sa place
+	var lower := maxf(0.3, (rel1.y - rel0.y) / ROPE_SPEED)
+	var top := TOP_Y - HANG - r.size.y - 6.0          # elle part d'assez haut pour que la pièce pendue ne se voie pas
+	var s := _nacelle_show(at.x, at.y, crew, "screw", lower + 0.7, "", float(e.get("face", 1.0)), 13.0, HOIST, top)
+	var t_work := float((((s["nacelle"] as Dictionary)["keys"] as Array)[1] as Array)[0]) + 0.15
+	var t_set := t_work + lower
+	s["cue_t"] = t_set
+	s["cargo"] = {"on": "plank", "rel": rel0, "rel0": rel0, "drop": [t_work, t_set, rel0.y, rel1.y],
+		"hook": float(e.get("hook", 0.0)), "retract": [t_set + 0.2, t_set + 0.7]}
+	return s
+
+
+## [decor] À bout de bras (l'affiche sur le grand classeur) : un stagiaire monte de derrière le guichet juste dessous, la
+## pièce sur le crâne, la plaque à sa place d'un petit coup, baisse les bras, est content et redescend.
+static func _stand_show(id: String, who: int, face: float) -> Dictionary:
+	var r := DecorPieces.rect_of(id)
+	var x := r.get_center().x
+	var high := r.end.y + STAND_LIFT                          # ses pieds quand la pièce est à sa place
+	var low := DecorData.CUT + r.size.y + STAND_LIFT + 8.0    # caché derrière le guichet, la pièce aussi
+	var a := _actor(who, Vector2(x, low))
+	_go(a, Vector2(x, high + STAND_PUSH), "climb", "charge", CLIMB * 1.5, face)
+	_stay(a, 0.3, "hold", "charge", face)
+	_go(a, Vector2(x, high), "climb", "charge", 24.0, face)
+	var t_done := float(a["t"])
+	_stay(a, 0.35, "ride", "", face)
+	var t_cheer := float(a["t"])
+	_stay(a, 1.05, "cheer", "", face)
+	_go(a, Vector2(x, low), "climb", "", CLIMB * 1.5, face)
+	var s := {"kind": "popup", "plane": "fond", "clock": 0.0, "dur": float(a["t"]), "actors": [a], "cues": [], "cue_t": t_done,
+		"low": Vector2(x, low), "cheer_t": t_cheer, "cargo": {"on": "actor", "rel": r.position - Vector2(x, high)}}
+	_sound_cues(s, "screw", 0.0, 0.0)
+	return s
+
+
+## [decor] La place de la pièce portée (le coin haut gauche de son image) par rapport à ce qui la porte (les pieds du
+## premier porteur, ou le milieu du dessus de la planche), à l'instant `t`.
+static func _cargo_rel(c: Dictionary, t: float) -> Vector2:
+	var rel: Vector2 = c["rel"]
+	if c.has("drop"):
+		var d: Array = c["drop"]
+		var u := clampf((t - float(d[0])) / maxf(0.001, float(d[1]) - float(d[0])), 0.0, 1.0)
+		rel.y = lerpf(float(d[2]), float(d[3]), u * u * (3.0 - 2.0 * u))
+	return rel
+
+
+## [decor] Le décalage, depuis sa place, de la pièce que porte l'équipe `s` à l'instant `t` (Vector2.INF : posée).
+static func _cargo_offset(s: Dictionary, t: float) -> Vector2:
+	if bool(s.get("placed", false)):
+		return Vector2.INF
+	var c: Dictionary = s["cargo"]
+	var base := Vector2.ZERO
+	if String(c["on"]) == "plank":
+		var nc: Dictionary = s["nacelle"]
+		base = Vector2(float(nc["x"]), _nacelle_y(nc, t))
+	else:
+		base = _feet_at((s["actors"] as Array)[0], t)
+	return base + _cargo_rel(c, t) - DecorPieces.rect_of(String(s["piece"])).position
+
+
+## [decor] Les pieds de l'acteur `a` à l'instant `t`.
+static func _feet_at(a: Dictionary, t: float) -> Vector2:
+	var segs: Array = a["segs"]
+	if segs.is_empty():
+		return a["p"]
+	for g: Array in segs:
+		if t < float(g[1]):
+			if t <= float(g[0]):
+				return g[2]
+			return (g[2] as Vector2).lerp(g[3], (t - float(g[0])) / maxf(0.001, float(g[1]) - float(g[0])))
+	return (segs[segs.size() - 1] as Array)[3]
+
+
+## [decor] Les pièces portées par les équipes de ce plan suivent leurs porteurs (à chaque dessin).
+func _carry_cargo() -> void:
+	for s: Dictionary in _shows:
+		if String(s["plane"]) == plane and s.has("cargo") and s.has("piece"):
+			var off := _cargo_offset(s, float(s["clock"]))
+			if off != Vector2.INF:
+				DecorPieces.lift(String(s["piece"]), off)
+
+
 # ---------------------------------------------------------------- le dessin
 
 static func _texture(part: String) -> Texture2D:
@@ -866,6 +1142,8 @@ func _draw() -> void:
 		var base := Vector2.ZERO
 		if s.has("nacelle"):
 			base = _draw_nacelle(s["nacelle"], t)
+			if s.has("cargo") and s.has("piece") and String((s["cargo"] as Dictionary)["on"]) == "plank":
+				_draw_ropes(s, t)   # [decor] treuil : les cordes de la pièce qui pend sous la planche
 		var carried := true
 		_grounded = String(s["kind"]) == "walk"   # [coin] à pied sur le carrelage du coin : leur ombre les suit partout
 		if s.has("ladder"):
@@ -915,6 +1193,43 @@ func _draw_nacelle(nc: Dictionary, t: float) -> Vector2:
 			_part("corde", Transform2D(0.0, Vector2(k, k), 0.0, Vector2(p.x + sg * half, top)))
 	_part("nacelle_%d" % n, Transform2D(0.0, Vector2(k, k), 0.0, p))
 	return p
+
+
+## [decor] Les deux cordes du treuil, de sous la planche à la pièce qui pend (attachées à `hook` de sa hauteur) ; la
+## pièce posée, elles remontent.
+func _draw_ropes(s: Dictionary, t: float) -> void:
+	var c: Dictionary = s["cargo"]
+	var nc: Dictionary = s["nacelle"]
+	var r := DecorPieces.rect_of(String(s["piece"]))
+	var y_plank := _nacelle_y(nc, t)
+	var rel := _cargo_rel(c, t)
+	var hook := float(c["hook"]) * r.size.y
+	var end_y := y_plank + rel.y + hook
+	if bool(s.get("placed", false)):
+		var rt: Array = c["retract"]
+		var u := clampf((t - float(rt[0])) / maxf(0.001, float(rt[1]) - float(rt[0])), 0.0, 1.0)
+		if u >= 1.0:
+			return
+		end_y = lerpf(r.position.y + hook, y_plank + 6.0, u * u * (3.0 - 2.0 * u))
+	var cx := float(nc["x"]) + rel.x + r.size.x * 0.5
+	var dx := minf(r.size.x * 0.3, 16.0)
+	for sg: float in [-1.0, 1.0]:
+		_rope(Vector2(cx + sg * dx, y_plank + 5.0), end_y)
+
+
+## [decor] Une corde droite de `from` jusqu'à la hauteur `to_y` : des tronçons de la corde de la nacelle, le dernier coupé.
+func _rope(from: Vector2, to_y: float) -> void:
+	if to_y - from.y < 1.0:
+		return
+	var tex := _texture("corde")
+	var sz: Vector2 = (OfficeCrewData.PARTS["corde"]["size"] as Vector2) * size_k
+	var px := tex.get_size()
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	var y := from.y
+	while y < to_y - 0.5:
+		var seg := minf(sz.y, to_y - y)
+		draw_texture_rect_region(tex, Rect2(from.x - sz.x * 0.5, y, sz.x, seg), Rect2(0.0, 0.0, px.x, px.y * seg / sz.y))
+		y += seg
 
 
 ## Un stagiaire : `who` (InternRoster.INTERNS), pieds en `feet`, dans la pose `pose` depuis `u` secondes (sur `d`),
@@ -1043,6 +1358,12 @@ func _puppet(who: int, feet: Vector2, pose: String, u: float, d: float, prop: St
 			prop_pos = Vector2(-37.5, -90.0)
 			ar = Vector2(150.0, -15.0)
 			al = Vector2(150.0, -15.0)
+		"charge":
+			# [decor] une pièce du décor posée sur le crâne (c'est DecorPieces qui la dessine) : les deux mains levées
+			# pour la tenir ; rien d'autre à dessiner
+			ar = Vector2(150.0, -15.0)
+			al = Vector2(150.0, -15.0)
+			prop = ""
 		"arrosoir":
 			prop_flip = -1.0   # le bec du côté où il regarde
 		"balai":

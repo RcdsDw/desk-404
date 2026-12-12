@@ -1,6 +1,8 @@
 class_name ClockCat
 extends Control
-## Le chat noir de l'horloge (style V3), le seul chat du jeu : il dort sur la corniche, respire et rêve en « z ».
+## Le chat noir (style V3), le seul chat du jeu : il dort sur le guichet, sous la lampe, respire et rêve en « z ».
+## ([decor] 12 déc. 2026 : il dormait sur l'horloge, qui arrive maintenant en cours de partie ; le nom est resté.
+## Enfant de Counter, juste après le devant du décor : la flaque de la lampe passe sur lui, l'âme et le reste devant.)
 ## Caressé (Counter, une fois le chat acheté), il se tasse d'aise et ronronne sans se réveiller. Quand on tape « chat »
 ## (Background.cat_groom), il ouvre ses yeux jaunes, fait sa toilette (la patte à la bouche, trois coups de langue) et
 ## se rendort en douceur.
@@ -157,7 +159,7 @@ func _draw() -> void:
 		if a > 0.0:
 			draw_texture_rect(Background.tex(String(l[0])), at, false, Color(tint, a))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# ses « z » : ils montent de sa tête vers le soupirail en grandissant (en place si les mouvements sont réduits) ;
+	# ses « z » : ils montent de sa tête, en haut à droite, en grandissant (en place si les mouvements sont réduits) ;
 	# réveillé, il n'en a plus
 	var zs: Array = DecorData.Z_SPOTS
 	for k in 3:
