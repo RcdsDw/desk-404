@@ -327,9 +327,9 @@ func _draw_card(ci: CanvasItem) -> void:
 	_box_shapes()
 	# carte pleine : les cases et leurs dix coups de tampon pâlissent sous « Validé », qui se lit seul
 	var faded := _full_t > 0.0
-	ci.draw_multiline(_ring_pts, Color(ink, 0.15 if faded else 0.4), 1.3)
+	ci.draw_multiline(_ring_pts, Color(ink, 0.08 if faded else 0.4), 1.3)
 	if shown > 0:
-		var mark_a := 0.3 if faded else 0.9
+		var mark_a := 0.14 if faded else 0.9
 		var stamped := PackedVector2Array()
 		var dots := PackedVector2Array()
 		for i in shown:

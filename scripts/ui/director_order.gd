@@ -67,10 +67,11 @@ const CORNER := Vector2(45.0, 458.0)
 ## La carte de pointage, couchée (76 × 41), sous l'étiquette, à la même ficelle (ReceiptTray la dessine ici).
 const CARD := Rect2(7.0, 524.0, 76.0, 41.0)
 ## Les cases du texte, en coordonnées de l'étiquette (ligne de base en bas de case, -4 px) : le titre sous l'œillet, la
-## consigne, la barre à gauche du compte (un écart net entre les deux), la prime.
+## consigne, la barre à gauche du compte (un écart net entre les deux), la prime. Mesuré sur capture (×5) : la queue du
+## « g » de la consigne finit 2 px au-dessus des chiffres du compte, la barre 2 px au-dessus de l'icône de la prime.
 const CELLS := {
-	"title": Rect2(4.0, 12.0, 72.0, 16.0), "label": Rect2(4.0, 28.0, 72.0, 17.0),
-	"bar": Rect2(6.0, 46.0, 23.0, 7.0), "progress": Rect2(35.0, 42.0, 41.0, 14.0), "prime": Rect2(4.0, 54.0, 72.0, 16.0),
+	"title": Rect2(4.0, 12.0, 72.0, 16.0), "label": Rect2(4.0, 25.0, 72.0, 16.0),
+	"bar": Rect2(6.0, 44.0, 23.0, 7.0), "progress": Rect2(35.0, 42.0, 41.0, 14.0), "prime": Rect2(4.0, 54.0, 72.0, 16.0),
 }
 ## Le mot du tampon d'une commande remplie, au rouge des tampons (choisi le 11 déc. 2026, au lieu de « HONORÉE »).
 const STAMP_WORD := "EXAUCÉE"
