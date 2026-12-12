@@ -2,7 +2,8 @@
 """Desk 404 · export du décor V3 vers le jeu : le sous-sol (décor A recomposé par `decor_jeu`), son cycle jour/nuit.
 
 Chaque morceau est rendu sur fond transparent au double de la taille du jeu (1 px du jeu = 2 px d'image), rogné, puis :
-  art/decor/*.png                         les images (le fond opaque est coupé en deux à y = 388 : l'âme passe entre)
+  art/decor/*.png                         les images (le fond opaque est coupé en deux à y = 388 : l'âme passe entre ;
+                                          le coin que découvre le registre replié, de x = 880 à 1280 : coin_attente.py)
   scripts/art/decor_data.gd               table GDScript GÉNÉRÉE : place de chaque image, géométrie et cycle du décor
   dev/styles/planche_v3_decor_cycle.png   les quatre moments de la journée, composés comme le jeu les compose
 
@@ -280,6 +281,10 @@ def export_all():
     # déco du bureau (variante C) : le feu follet sous la cloche, que le jeu fait respirer
     if dj.DECO == "C":
         floating("deco_lueur", dj.wisp, 548, size=(60, 60), origin=(30.0, 30.0))
+    # -- le coin de la pièce que découvre le registre replié (coin_attente.py, 11 déc. 2026) : la pièce prolongée et le
+    # coin d'attente fixe, rendus sur 1280 px
+    import coin_attente
+    coin_attente.export_room(sys.modules[__name__])
     # la variante « b » d'une pièce flottante porte son propre nom pour le jeu
     for a, b in (("bouton_b", "bouton_enfonce"), ("bras_pince_b", "bras_pince_serree")):
         os.replace(os.path.join(OUT, a + ".png"), os.path.join(OUT, b + ".png"))
