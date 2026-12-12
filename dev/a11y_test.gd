@@ -338,22 +338,24 @@ func contrast() -> void:
 	pair("après", "Archives : « Trouvée » 15 px, rouge des tampons", Access.stamp_col, flat(Sketch.WHITE), 15)
 	pair("après", "Compétences : « COMPLET » 14 px, rouge des tampons", Access.stamp_col, flat(Sketch.PAPER), 14)
 	# la commande du Directeur, au coin du guichet : l'étiquette vert d'eau (DirectorOrder.PAPER) prend la teinte de la
-	# pièce, l'encre du texte reste pleine ; son titre imprimé (vert sombre), la consigne, le compte et la prime à l'encre,
-	# EXAUCÉE au rouge des tampons (l'encre du tampon prend la teinte avec le papier) ; de jour, de nuit, en contraste élevé
+	# pièce, un peu relevée la nuit (DirectorOrder.tint_of), l'encre du texte reste pleine ; son titre imprimé (vert
+	# sombre), la consigne, le compte et la prime à l'encre, EXAUCÉE au rouge des tampons (l'encre du tampon prend la
+	# teinte avec le papier) ; la carte de pointage, pendue dessous, prend la même teinte ; de jour, de nuit, en contraste
+	# élevé
 	var night_room: Color = (DecorData.MOMENTS["nuit"] as Dictionary)["room"]
 	for hc: bool in [false, true]:
 		Access.high_contrast = hc
 		Access._apply()
 		var mode := ", contraste élevé" if hc else ""
 		for moment: String in ["jour", "nuit"]:
-			var light := Color(night_room, 1.0) if moment == "nuit" else Color.WHITE
+			var light := DirectorOrder.tint_of(night_room) if moment == "nuit" else DirectorOrder.tint_of(Color.WHITE)
 			var tag_bg := shaded(Access.paper(DirectorOrder.PAPER) * light, 0.6)
 			var printed: Color = Access.ink_col if hc else DirectorOrder.PRINT
 			pair("après", "Commande : titre « Commande » %d px, vert imprimé (%s%s)" % [DirectorOrder.FS_HEAD, moment, mode], printed, tag_bg, DirectorOrder.FS_HEAD)
 			pair("après", "Commande : consigne, compte, prime 14 px à l'encre (%s%s)" % [moment, mode], Access.ink_col, tag_bg, 14)
-			pair("après", "Commande remplie : « %s » %d px, rouge des tampons (%s%s)" % [DirectorOrder.stamp_word, DirectorOrder.FS_STAMP, moment, mode],
+			pair("après", "Commande remplie : « %s » %d px, rouge des tampons (%s%s)" % [DirectorOrder.STAMP_WORD, DirectorOrder.FS_STAMP, moment, mode],
 					Access.stamp_col * light, tag_bg, DirectorOrder.FS_STAMP)
-			# la carte de pointage, à côté : « Validé » au rouge des tampons sur la carte crème, teintée comme la pièce
+			# la carte de pointage, dessous : « Validé » au rouge des tampons sur la carte crème, teintée comme l'étiquette
 			pair("après", "Carte de pointage : « Validé » 15 px, rouge des tampons (%s%s)" % [moment, mode],
 					Access.stamp_col * light, flat(Access.paper(Sketch.CREAM) * light), 15)
 		# un seul rouge (11 déc. 2026) : les mots en rouge de la bulle de l'âme, le « ? » des Dossiers Prioritaires (26 px,

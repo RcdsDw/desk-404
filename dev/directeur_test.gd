@@ -96,8 +96,8 @@ func _test_texts() -> void:
 					je.append("%s/%d" % [kind, v])
 				if not ("Prime :" in text and CurrencyIcons.has_token(text)):
 					unfit.append("%s/%d sans prime" % [kind, v])
-				# les cases de l'étiquette du coin, dans la disposition du jeu (commande_place_test vérifie les deux)
-				var cells: Dictionary = DirectorOrder.cells_of()
+				# les cases de l'étiquette du coin (commande_place_test vérifie aussi la barre, le tampon, la carte)
+				var cells: Dictionary = DirectorOrder.CELLS
 				var label := DirectorOrders.label_text(order)
 				var dot := DirectorOrder.DOT_W if emo >= 0 else 0.0
 				if Ui.body.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > (cells["label"] as Rect2).size.x - dot:
@@ -115,7 +115,7 @@ func _test_texts() -> void:
 	_check("fiche : titre, compte et prime tiennent ; infobulle en toutes lettres", unfit.is_empty(), ", ".join(unfit))
 	var prime := DirectorOrders.prime_text({"ee": BigNum.from_float(1.0e15), "pn": BigNum.zero(), "tk": 0})
 	_check("la prime tient sur la fiche à 14 px, icône comprise",
-			CurrencyIcons.width(prime, 14) <= (DirectorOrder.cells_of()["prime"] as Rect2).size.x, prime)
+			CurrencyIcons.width(prime, 14) <= (DirectorOrder.CELLS["prime"] as Rect2).size.x, prime)
 	_check("« d'Espoir », « de Joie »", OrdersData.fill("{de_emo}", 1, 3) == "d'Espoir" and OrdersData.fill("{de_emo}", 1, 0) == "de Joie")
 
 
@@ -420,12 +420,10 @@ func _test_screen() -> void:
 		if c is DirectorOrder:
 			slip = c
 	var counter: Counter = main._counter
-	# la place de la fiche : au coin du guichet, avec la carte de pointage (DirectorOrder.coin, « ficelle » par défaut) ;
-	# chaque disposition est vérifiée en détail par commande_place_test ; ici, celle du jeu
-	var coin := DirectorOrder.coin
-	var home := DirectorOrder.rect_of()
-	_check("la fiche est au coin du guichet, devant sa façade (« %s »)" % coin, slip != null and DirectorOrder.place == "coin"
-			and slip.get_index() > counter.get_index())
+	# la place de la fiche : au coin du guichet, pendue à son clou au-dessus de la carte de pointage (vérifiée en détail par
+	# commande_place_test)
+	var home := DirectorOrder.RECT
+	_check("la fiche est au coin du guichet, devant sa façade", slip != null and slip.get_index() > counter.get_index())
 	_check("hors d'une vraie partie, aucune commande n'arrive", not Game.orders.has_order() and not slip.visible)
 	Game.orders.souls_left = 0
 	DirectorOrder.force_live = true
@@ -441,13 +439,10 @@ func _test_screen() -> void:
 	_memos.clear()
 	await _wait(0.1)
 	_check("elle arrive", Game.orders.has_order() and slip.visible)
-	if coin == "ficelle":
-		_check("elle glisse le long de la ficelle, d'en haut", slip.position.y < home.position.y - 5.0, "y %.0f" % slip.position.y)
-	else:
-		_check("elle se pose sous la carte, un rien plus grande", slip.scale.x > 1.001, "échelle %.3f" % slip.scale.x)
+	_check("elle descend sur son clou, d'un rien plus haut", slip.position.y < home.position.y - 0.5, "y %.1f" % slip.position.y)
 	await _wait(DirectorOrder.DROP_TIME + 0.2)
 	var r := Rect2(slip.position, slip.size)
-	_check("posée à sa place (« %s »)" % coin, r.is_equal_approx(home) and slip.scale.is_equal_approx(Vector2.ONE), "%s" % [r])
+	_check("posée à sa place", r.is_equal_approx(home) and slip.scale.is_equal_approx(Vector2.ONE), "%s" % [r])
 	_check("au coin du guichet, entre la fiche de l'âme, l'aimant du Tri et le tapis",
 			r.position.x >= 0.0 and r.end.x <= 88.0 and r.position.y >= 451.0 and r.end.y <= 567.0, "%s" % [r])
 	_check("infobulle : la consigne en toutes lettres", "Commande de la Direction" in slip.tooltip_text and not "{" in slip.tooltip_text)
@@ -471,7 +466,7 @@ func _test_screen() -> void:
 		_:
 			Game.orders._advance()
 	await _wait(0.4)
-	_check("remplie : la fiche est tamponnée « %s »" % DirectorOrder.stamp_word, slip._honored and slip._stamp_k > 0.9 and slip.visible, kind)
+	_check("remplie : la fiche est tamponnée « %s »" % DirectorOrder.STAMP_WORD, slip._honored and slip._stamp_k > 0.9 and slip.visible, kind)
 	await _wait(DirectorOrder.HOLD_DONE + 0.8)
 	_check("puis elle repart", not slip.visible)
 

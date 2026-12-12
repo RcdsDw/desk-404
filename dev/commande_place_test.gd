@@ -1,20 +1,22 @@
 extends Node
 ## La commande du Directeur au coin du guichet, avec la carte de pointage (choix de l'utilisateur du 11 déc. 2026 : « au
-## coin mais avec la carte de pointage, j'aime pas sur le registre et sur le classeur au fond »). Deux dispositions
-## (`DirectorOrder.coin`) : « ficelle » (par défaut : l'étiquette enfilée sur la ficelle de la carte, la carte couchée
-## dessous) et « agrafee » (la carte en haut, la commande agrafée dessous). Pour chacune : l'étiquette et la carte tiennent
-## dans le coin (entre la fiche de l'âme et le tapis, à gauche de l'aimant du Tri), ne cachent rien de ce qui compte (ni
-## l'âme, ni sa bulle, ni sa fiche, ni le tapis, ni la poire, ni les marques des étages à tous les paliers, au pixel
-## dessiné près, ni les reçus, les capsules, les signes, ni rien de ce qui se clique) ; entre elles, rien ne se recouvre
-## mal (ficelle : un écart ; agrafee : la fiche ne couvre que le bas de la carte, sous ses cases). Leurs textes tiennent
-## dans leurs cases à 14 px au moins, pour toutes les sortes de commandes ; EXAUCÉE et « Validé » tiennent, penchés. En
-## jeu : la fiche se pose à sa place, devant la façade du guichet et la carte, sous les écrans, prend la teinte de la pièce,
-## la carte est à la place de la disposition ; l'étiquette se balance sans jamais toucher l'aimant ; remplie, elle se
-## tamponne, puis s'en va ; en mouvements réduits, elle paraît sans bouger. Les places d'essai (en tête ou en pied du
-## registre, sur le classeur de droite) sont retirées.
+## coin mais avec la carte de pointage, j'aime pas sur le registre et sur le classeur au fond ») : l'étiquette pendue par
+## son œillet à un clou de la façade, la carte couchée dessous, à une ficelle nouée au même clou. Une seule disposition
+## (la « ficelle », recommandée et gardée le 12 déc. 2026 ; la commande agrafée sous la carte est retirée).
+## L'étiquette, le clou et la carte tiennent dans le coin (entre la fiche de l'âme et le tapis, à gauche de l'aimant du
+## Tri), ne cachent rien de ce qui compte (ni l'âme, ni sa bulle, ni sa fiche, même la plus haute et penchée, ni le tapis,
+## ni la poire, ni les marques des étages à tous les paliers, au pixel dessiné près, ni les reçus, les capsules, les
+## signes, ni rien de ce qui se clique) ; entre eux, un écart ; les primes qui s'envolent (commande remplie, carte pleine)
+## ne passent ni sur l'étiquette, ni sur la carte, ni sur la fiche de l'âme. Les textes tiennent dans leurs cases à 14 px
+## au moins, pour toutes les sortes de commandes, la barre nettement à gauche du compte ; EXAUCÉE et « Validé » tiennent,
+## penchés. En jeu : la fiche se pose à sa place, devant la façade du guichet et la carte, sous les écrans, prend la
+## teinte de la pièce (relevée la nuit, la carte aussi) ; elle se balance sans jamais toucher l'aimant ni monter jusqu'à
+## la fiche de l'âme ; remplie, elle se tamponne, puis s'en va ; en mouvements réduits, elle paraît sans bouger.
 ## Lancer : godot --headless --path . res://dev/commande_place_test.tscn
 
 const CORNER_ZONE := Rect2(0.0, 451.0, 88.0, 116.0)   # le coin : x < 88 (l'aimant du Tri), 451 ≤ y < 567 (le tapis)
+const NAIL_R := 2.6                                    # le clou (DirectorOrder.nail)
+const FICHE_TILT := -0.025                             # SoulCard._draw : la fiche de l'âme est penchée de tant
 
 var _bad: int = 0
 
@@ -35,22 +37,12 @@ func _ready() -> void:
 	await get_tree().process_frame
 	SaveManager.set_process(false)
 	Narrator.set_process(false)
-	var was_coin := DirectorOrder.coin
-	_check(DirectorOrder.place == "coin" and DirectorOrder.coin == "ficelle" and ReceiptTray.place_carte == "coin",
-			"par défaut : la commande au coin du guichet, enfilée sur la ficelle de la carte de pointage, au coin elle aussi")
-	_check(DirectorOrder.COINS.size() == 2 and DirectorOrder.COINS.has("ficelle") and DirectorOrder.COINS.has("agrafee"),
-			"deux dispositions : « ficelle » et « agrafee »")
-	_check(DirectorOrder.stamp_word == "EXAUCÉE", "remplie, le tampon dit « EXAUCÉE »")
-	for c: String in DirectorOrder.COINS:
-		DirectorOrder.coin = c
-		_geometry(c)
-		_texts(c)
-	for c: String in DirectorOrder.COINS:
-		DirectorOrder.coin = c
-		await _in_game(c, false)
-	DirectorOrder.coin = "ficelle"
-	await _in_game("ficelle", true)
-	DirectorOrder.coin = was_coin
+	_check(DirectorOrder.STAMP_WORD == "EXAUCÉE", "remplie, le tampon dit « EXAUCÉE »")
+	_geometry()
+	_primes()
+	_texts()
+	await _in_game(false)
+	await _in_game(true)
 	Background.forced_phase = -1.0
 	print("PROBLÈMES: %d" % _bad)
 	SaveManager.delete_save()
@@ -118,55 +110,118 @@ func _hits(r: Rect2, zones: Dictionary) -> Array[String]:
 	return out
 
 
-func _geometry(c: String) -> void:
-	var r := DirectorOrder.rect_of(c)
-	var card := DirectorOrder.card_rect_of(c)
+## Un rectangle en polygone.
+static func _poly(r: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+
+
+## La fiche de l'âme la plus haute (SoulCard.MAX_H), penchée comme SoulCard la dessine, son trait compris (1 px).
+static func _fiche_poly() -> PackedVector2Array:
+	var xf := Transform2D(FICHE_TILT, Counter.CARD_POS + Vector2(SoulCard.CARD_W * 0.5, 0.0))
+	var r := Rect2(-SoulCard.CARD_W * 0.5, 0.0, SoulCard.CARD_W, SoulCard.MAX_H).grow(1.0)
+	var out := PackedVector2Array()
+	for p: Vector2 in _poly(r):
+		out.append(xf * p)
+	return out
+
+
+## Le point le plus bas de la fiche de l'âme la plus haute, entre x0 et x1 (son bord du bas est une droite penchée).
+static func _fiche_low(x0: float, x1: float) -> float:
+	var poly := _fiche_poly()
+	var a: Vector2 = poly[3]   # coin bas gauche
+	var b: Vector2 = poly[2]   # coin bas droit
+	var low := -INF
+	for x: float in [clampf(x0, a.x, b.x), clampf(x1, a.x, b.x)]:
+		low = maxf(low, lerpf(a.y, b.y, (x - a.x) / (b.x - a.x)))
+	return low
+
+
+func _geometry() -> void:
+	var r := DirectorOrder.RECT
+	var card := DirectorOrder.CARD
 	var fp := ReceiptTray.footprint()
 	var card_fp: Rect2 = fp["carte"]
-	_check(card.is_equal_approx(ReceiptTray.card_rect()), "« %s » : la carte de pointage est à la place de la disposition (%s)" % [c, card])
+	var nail := Rect2(DirectorOrder.CORNER - Vector2.ONE * NAIL_R, Vector2.ONE * NAIL_R * 2.0)
 	_check(CORNER_ZONE.encloses(r) and r.size.x >= 70.0 and r.size.y >= 60.0,
-			"« %s » : l'étiquette tient dans le coin du guichet, assez grande (%s)" % [c, r])
-	_check(CORNER_ZONE.encloses(card_fp), "« %s » : la carte (cartes validées derrière comprises) tient dans le coin (%s)" % [c, card_fp])
+			"l'étiquette tient dans le coin du guichet, assez grande (%s)" % [r])
+	_check(CORNER_ZONE.encloses(card_fp), "la carte (cartes validées derrière comprises) tient dans le coin (%s)" % [card_fp])
+	_check(DirectorOrder.CORNER.is_equal_approx(r.position + DirectorOrder.EYE) and CORNER_ZONE.encloses(nail),
+			"le clou est dans l'œillet de l'étiquette, dans le coin, sous le bord du plateau (%s)" % [DirectorOrder.CORNER])
 	var zones := _room_zones()
 	var hits := _hits(r, zones)
-	_check(hits.is_empty(), "« %s » : l'étiquette ne cache rien de ce qui compte%s" % [c, "" if hits.is_empty() else " | " + " ; ".join(hits)])
+	_check(hits.is_empty(), "l'étiquette ne cache rien de ce qui compte%s" % ["" if hits.is_empty() else " | " + " ; ".join(hits)])
 	hits = _hits(card_fp, zones)
-	_check(hits.is_empty(), "« %s » : la carte ne cache rien de ce qui compte%s" % [c, "" if hits.is_empty() else " | " + " ; ".join(hits)])
+	_check(hits.is_empty(), "la carte ne cache rien de ce qui compte%s" % ["" if hits.is_empty() else " | " + " ; ".join(hits)])
+	# la fiche de l'âme, même la plus haute et penchée : ni l'étiquette, ni le clou, ni la carte ne la touchent
+	var fiche := _fiche_poly()
+	for pair: Array in [["l'étiquette", r], ["le clou", nail], ["la carte", card_fp]]:
+		var rr: Rect2 = pair[1]
+		var low := _fiche_low(rr.position.x, rr.end.x)
+		_check(Geometry2D.intersect_polygons(fiche, _poly(rr)).is_empty(),
+				"la fiche de l'âme la plus haute ne touche pas %s (son bas au-dessus : y %.1f ; %s commence en y %.1f)" % [pair[0], low, pair[0], rr.position.y])
 	# les cases de la carte : toutes dedans, et jamais sous l'étiquette
 	var boxes := Rect2(card.position + Vector2(float(ReceiptTray.COIN_COLS[0]), float(ReceiptTray.COIN_ROWS[0])), Vector2.ZERO)
 	boxes = boxes.expand(card.position + Vector2(float(ReceiptTray.COIN_COLS[4]), float(ReceiptTray.COIN_ROWS[1]))).grow(ReceiptTray.COIN_RING + 1.0)
-	_check(card.encloses(boxes) and not boxes.intersects(r), "« %s » : les dix cases (%s) sont dans la carte, aucune sous l'étiquette" % [c, boxes])
+	_check(card.encloses(boxes) and not boxes.intersects(r), "les dix cases (%s) sont dans la carte, aucune sous l'étiquette" % [boxes])
 	var pin := Vector2(card.get_center().x, card.position.y + ReceiptTray.COIN_PIN_Y)
 	_check(is_equal_approx(pin.x, DirectorOrder.CORNER.x) and is_equal_approx(r.get_center().x, DirectorOrder.CORNER.x),
-			"« %s » : la ficelle descend droit du clou à l'épingle de la carte, l'étiquette centrée dessus" % c)
-	if c == "ficelle":
-		_check(r.end.y + 2.0 <= card.position.y and r.position.y < card.position.y,
-				"« ficelle » : l'étiquette au-dessus de la carte, un écart entre les deux (%.0f px)" % (card.position.y - r.end.y))
-		_check(pin.y > r.end.y, "« ficelle » : l'épingle de la carte n'est pas sous l'étiquette")
-	else:
-		var over := card.intersection(r)
-		_check(card.position.y < r.position.y and over.size.y <= 3.5 and over.position.y >= boxes.end.y,
-				"« agrafee » : la carte en haut, la fiche agrafée ne couvre que le bas de la carte, sous ses cases (%.1f px)" % over.size.y)
-	# la prime de la carte pleine monte à droite de la carte (la commande au-dessus, « Validé » sur toute la carte)
-	var gain := Vector2(card.end.x + 26.0, card.get_center().y + 8.0)
-	_check(not r.has_point(gain) and gain.x - 22.0 >= card.end.x - 10.0 and gain.x < Background.PANEL_X,
-			"« %s » : la prime de la carte pleine part à droite de la carte (%s)" % [c, gain])
+			"la ficelle descend droit du clou à l'épingle de la carte, l'étiquette centrée dessus")
+	_check(r.end.y + 2.0 <= card.position.y and r.position.y < card.position.y,
+			"l'étiquette au-dessus de la carte, un écart entre les deux (%.0f px)" % (card.position.y - r.end.y))
+	_check(pin.y - ReceiptTray.COIN_PIN_R > r.end.y, "l'épingle de la carte n'est pas sous l'étiquette")
+
+
+## Les primes qui s'envolent : celle d'une commande remplie (à droite de l'étiquette, deux lignes au plus) et celle d'une
+## carte pleine (à droite de la carte), sur tout leur trajet et au plus large montant : ni sur l'étiquette, ni sur la
+## carte, ni sur la fiche de l'âme (la plus haute), ni sur l'âme ou le bandeau, et dans la pièce. Ce qu'elles survolent
+## un instant (le décor, l'aimant du Tri) est seulement listé.
+func _primes() -> void:
+	var r := DirectorOrder.RECT
+	var card_fp: Rect2 = ReceiptTray.footprint()["carte"]
+	var fiche := _fiche_poly()
+	var fs := DirectorOrder.FLOAT_FS
+	var o := float(DirectorOrder.FLOAT_OUTLINE) * 0.5
+	var w := CurrencyIcons.width("{ee} +888.8Qa", fs) + 2.0 * o
+	var start := r.position + DirectorOrder.PRIME_AT - Vector2(o, o)
+	var order_path := Rect2(start - Vector2(0.0, DirectorOrder.PRIME_RISE), Vector2(w, Ui.body.get_height(fs) + 2.0 * o + DirectorOrder.PRIME_RISE + 36.0))
+	# la prime de la carte (ReceiptTray._draw) : l'icône centrée à 0,6 fs à gauche du montant, le liseré de 5 px, 26 px de montée
+	var gfs := 20
+	var g := ReceiptTray.gain_pos()
+	var left := g.x - gfs * 1.1 - 1.0
+	var right := g.x + Ui.body.get_string_size("888.8Qa", HORIZONTAL_ALIGNMENT_LEFT, -1, gfs).x + 2.5
+	var top := minf(g.y - gfs * 0.84, g.y - Ui.body.get_ascent(gfs)) - 2.5 - 26.0
+	var card_path := Rect2(left, top, right - left, g.y + Ui.body.get_descent(gfs) + 2.5 - top)
+	var keep := {
+		"l'étiquette": r, "la carte": card_fp,
+		"l'âme": Rect2(Counter.SPIRIT_REST, SpiritView.BOX), "le bandeau des monnaies": Rect2(0.0, 0.0, Hud.MAX_RIGHT, Hud.BOTTOM),
+	}
+	for pair: Array in [["la prime de la commande", order_path], ["la prime de la carte pleine", card_path]]:
+		var p: Rect2 = pair[1]
+		var hits := _hits(p, keep)
+		if not Geometry2D.intersect_polygons(fiche, _poly(p)).is_empty():
+			hits.append("la fiche de l'âme")
+		_check(hits.is_empty() and p.position.x >= 0.0 and p.end.x <= Background.PANEL_X,
+				"%s (trajet %s) ne passe sur rien de ce qu'on lit%s" % [pair[0], p, "" if hits.is_empty() else " | " + " ; ".join(hits)])
+		var over := _hits(p, _room_zones())
+		print("      %s survole un instant : %s" % [pair[0], ", ".join(PackedStringArray(over)) if not over.is_empty() else "rien"])
 
 
 ## Les textes de chaque sorte de commande tiennent dans leurs cases, à 14 px au moins ; les cases dans l'étiquette, sous
-## l'œillet ou l'agrafe, la barre à gauche du compte.
-func _texts(c: String) -> void:
-	var cells: Dictionary = DirectorOrder.cells_of(c)
-	var r := DirectorOrder.rect_of(c)
+## l'œillet, la barre nettement à gauche du compte.
+func _texts() -> void:
+	var cells: Dictionary = DirectorOrder.CELLS
+	var r := DirectorOrder.RECT
 	var inside := true
 	for k: String in ["title", "label", "bar", "progress", "prime"]:
 		inside = inside and cells.has(k) and Rect2(Vector2.ZERO, r.size).grow(0.5).encloses(cells[k] as Rect2)
-	_check(inside, "« %s » : cinq cases (titre, consigne, barre, avancement, prime), dans l'étiquette" % c)
+	_check(inside, "cinq cases (titre, consigne, barre, avancement, prime), dans l'étiquette")
 	if not inside:
 		return
 	var title: Rect2 = cells["title"]
-	_check(title.position.y >= (12.0 if c == "ficelle" else 7.0), "« %s » : le titre sous l'œillet ou le bandeau de l'agrafe" % c)
-	_check((cells["bar"] as Rect2).end.x + 2.0 <= (cells["progress"] as Rect2).position.x, "« %s » : la barre à gauche du compte" % c)
+	_check(title.position.y >= DirectorOrder.EYE.y + 5.0, "le titre sous l'œillet")
+	var bar: Rect2 = cells["bar"]
+	var pr: Rect2 = cells["progress"]
+	var gap := INF
 	var bad: Array[String] = []
 	if Ui.title.get_string_size("Commande", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > title.size.x:
 		bad.append("titre")
@@ -185,29 +240,33 @@ func _texts(c: String) -> void:
 			var dot := DirectorOrder.DOT_W if emo >= 0 else 0.0
 			if Ui.body.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + dot > lw:
 				bad.append("consigne « %s »" % label)
-			var prog := DirectorOrder.progress_for(order)
-			if Ui.body.get_string_size(prog, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > pw:
-				bad.append("avancement « %s »" % prog)
+			for prog: String in [DirectorOrder.progress_for(order), "%d / %d" % [goal, goal]]:
+				if Ui.body.get_string_size(prog, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > pw:
+					bad.append("avancement « %s »" % prog)
+				# comme il est écrit (aligné à droite dans sa case, réduit au besoin) : son début, loin de la barre
+				var pfs := Sketch.fit_size(Ui.body, prog, DirectorOrder.FS_PROGRESS, pr.size.x, 14)
+				gap = minf(gap, pr.end.x - Ui.body.get_string_size(prog, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs).x - bar.end.x)
 			var prime := DirectorOrders.prime_text(order)
 			if CurrencyIcons.width(prime, 14) > mw:
 				bad.append("prime « %s »" % prime)
-	_check(bad.is_empty(), "« %s » : titre, consignes, avancements et primes tiennent à 14 px%s" % [c, "" if bad.is_empty() else " | " + ", ".join(bad)])
+	_check(bad.is_empty(), "titre, consignes, avancements et primes tiennent à 14 px%s" % ["" if bad.is_empty() else " | " + ", ".join(bad)])
+	_check(gap >= 4.0, "la barre est nettement à gauche du compte, même le plus long (écart %.1f px)" % gap)
 	# EXAUCÉE, penché : dans l'étiquette, sous le titre ; « Validé », penché : dans la carte
-	var st := DirectorOrder.stamp_extent(DirectorOrder.stamp_word, c)
+	var st := DirectorOrder.stamp_extent(DirectorOrder.STAMP_WORD)
 	_check(Rect2(Vector2.ZERO, r.size).encloses(st) and st.position.y >= title.end.y - 1.0,
-			"« %s » : « %s » tient dans l'étiquette, sous le titre (%s)" % [c, DirectorOrder.stamp_word, st])
-	var card := DirectorOrder.card_rect_of(c)
+			"« %s » tient dans l'étiquette, sous le titre (%s)" % [DirectorOrder.STAMP_WORD, st])
+	var card := DirectorOrder.CARD
 	var vw := Ui.title.get_string_size("Validé", HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 18.0
 	var a := absf(ReceiptTray.COIN_VALID_ANGLE)
 	var ext := Vector2(vw * cos(a) + 27.0 * sin(a), vw * sin(a) + 27.0 * cos(a))
 	var valid := Rect2(card.get_center() - ext * 0.5, ext)
-	_check(card.encloses(valid) and not valid.intersects(r), "« %s » : « Validé » tient dans la carte, hors de l'étiquette (%s)" % [c, valid])
+	_check(card.encloses(valid) and not valid.intersects(r), "« Validé » tient dans la carte, hors de l'étiquette (%s)" % [valid])
 
 
 # --- En jeu -----------------------------------------------------------------------------------------------------------
 
-func _in_game(c: String, reduced: bool) -> void:
-	var tag := "« %s »%s" % [c, ", mouvements réduits" if reduced else ""]
+func _in_game(reduced: bool) -> void:
+	var tag := "en jeu%s" % [", mouvements réduits" if reduced else ""]
 	Background.forced_phase = 0.75   # la nuit : la fiche prend la teinte de la pièce
 	Game.from_dict({"levels": [20, 10, 8, 4, 0, 0, 0, 0], "ee": BigNum.from_float(1.0e6).to_save(),
 			"ee_lifetime": BigNum.from_float(1.0e7).to_save(), "events_fired": ["start", "floor_3"]})
@@ -236,25 +295,34 @@ func _in_game(c: String, reduced: bool) -> void:
 	var counter: Counter = main._counter
 	_check(slip.get_index() > counter.get_index() and slip.get_index() > tray.get_index() and slip.get_index() < first_overlay,
 			tag + " : devant la façade du guichet et la carte, sous les écrans")
-	_check(ReceiptTray.card_rect().is_equal_approx(DirectorOrder.card_rect_of(c)), tag + " : la carte à la place de la disposition")
+	_check(tray._card_layer.get_parent() == tray, tag + " : la carte de pointage est dessinée avec la pile de reçus, sous l'étiquette")
 	var scroll: ScrollContainer = main._floor_scroll
 	var base := Rect2(scroll.position, scroll.size)
 	Game.orders.issue("emotion")
-	# l'arrivée : l'étiquette glisse le long de la ficelle et se balance ; son coin le plus loin ne touche pas l'aimant
+	# l'arrivée : l'étiquette descend sur son clou en paraissant et se balance ; son coin le plus loin ne touche pas
+	# l'aimant, et dès qu'elle se voit (à moitié), elle ne monte jamais sur la fiche de l'âme, même la plus haute
+	var fiche := _fiche_poly()
 	var far := 0.0
+	var touch := ""
 	var t := 0.0
 	while t < DirectorOrder.DROP_TIME + DirectorOrder.SWING_TIME + 0.4:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 		if slip.visible:
-			var xf := slip.get_global_transform()
-			for p: Vector2 in [Vector2.ZERO, Vector2(slip.size.x, 0.0), slip.size, Vector2(0.0, slip.size.y)]:
-				far = maxf(far, (xf * p).x)
+			var poly: PackedVector2Array = slip.get_global_transform() * slip._outline()
+			for p: Vector2 in poly:
+				far = maxf(far, p.x)
+			if touch.is_empty() and slip.self_modulate.a >= 0.5 and not Geometry2D.intersect_polygons(fiche, poly).is_empty():
+				touch = " | à %.2f s : en y %.1f, penchée de %.3f" % [t, slip.position.y, slip.rotation]
 	_check(far < 88.0, tag + " : en arrivant, l'étiquette ne touche pas l'aimant du Tri (x ≤ %.1f)" % far)
+	_check(touch.is_empty(), tag + " : en arrivant, l'étiquette ne monte pas sur la fiche de l'âme" + touch)
 	var r := Rect2(slip.position, slip.size)
-	_check(slip.visible and r.is_equal_approx(DirectorOrder.rect_of(c)) and is_zero_approx(slip.rotation),
+	_check(slip.visible and r.is_equal_approx(DirectorOrder.RECT) and is_zero_approx(slip.rotation),
 			tag + " : posée à sa place, d'aplomb (%s)" % [r])
-	_check(slip.paper_tint().is_equal_approx(Background.room_tint), tag + " : la nuit, la teinte de la pièce (%s)" % [slip.paper_tint()])
+	var night := DirectorOrder.tint_of(Background.room_tint)
+	_check(slip.paper_tint().is_equal_approx(night) and night.get_luminance() > Background.room_tint.get_luminance(),
+			tag + " : la nuit, la teinte de la pièce, un peu relevée (%s)" % [slip.paper_tint()])
+	_check(tray._card_layer.modulate.is_equal_approx(night), tag + " : la carte de pointage, la même teinte (%s)" % [tray._card_layer.modulate])
 	var list := Rect2(scroll.position, scroll.size)
 	_check(list.is_equal_approx(base), tag + " : la liste des étages ne bouge pas")
 	if reduced:
@@ -266,7 +334,7 @@ func _in_game(c: String, reduced: bool) -> void:
 	Game.orders.active["count"] = int(Game.orders.active["goal"]) - 1
 	Game.orders._advance()
 	await _wait(0.5)
-	_check(slip._honored and slip.visible and slip._stamp_k > 0.99, tag + " : remplie, tamponnée « %s »" % DirectorOrder.stamp_word)
+	_check(slip._honored and slip.visible and slip._stamp_k > 0.99, tag + " : remplie, tamponnée « %s »" % DirectorOrder.STAMP_WORD)
 	await _wait(DirectorOrder.HOLD_DONE + 1.2)
 	_check(not slip.visible and is_zero_approx(slip.rotation), tag + " : puis elle s'en va")
 	Access.reduced_motion = was_reduced

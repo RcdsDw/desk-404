@@ -413,7 +413,7 @@ func _test_layout() -> void:
 	_check("le panier, ses capsules et son « ! » ne cachent rien (%d éléments)" % guard.size(), hits.is_empty(), ", ".join(hits))
 	# à trancher (rapport) : ce qui est derrière le plateau et que le panier recouvre forcément en partie
 	var ghost := Rect2(StoryBench.FEET - SpiritView.FEET * StoryBench.SCALE, SpiritView.BOX * StoryBench.SCALE)
-	for pair: Array in [["la commande du Directeur", DirectorOrder.rect_of()], ["le fantôme qui patiente (sa plus grande boîte)", ghost]]:
+	for pair: Array in [["la commande du Directeur", DirectorOrder.RECT], ["le fantôme qui patiente (sa plus grande boîte)", ghost]]:
 		var r: Rect2 = pair[1]
 		if all.intersects(r):
 			var o := all.intersection(r)
