@@ -417,9 +417,11 @@ static func wrap_tip(text: String, width: float = TIP_WIDTH) -> String:
 # petite phrase drôle ». Plus de longue description dans la bulle : sous le bonus, au plus une petite phrase du bureau,
 # sur une seule ligne, à l'encre douce (Access.soft_col). Elle vient du champ `quip` des données (FloorsData,
 # EquipmentData, SkillsData) ; un achat sans phrase n'a que son bonus. Les descriptions (`desc`) restent dans les
-# données : la fiche du bas des compétences et les rangées des Améliorations les écrivent.
+# données : la fiche du bas des compétences les écrit. Les Améliorations (12 déc., suite) : la petite phrase est écrite
+# sur la rangée, sous le nom, à la place de la description (UpgradeRow.quip_lines) ; leur bulle ne dit que le bonus.
 
-## Réglage : la petite phrase sous le bonus. Faux : la bulle ne dit que le bonus.
+## Réglage : la petite phrase sous le bonus (et sur les rangées des Améliorations). Faux : la bulle ne dit que le bonus,
+## la rangée que le nom.
 static var tip_quip: bool = true
 
 ## Écart entre le bonus et la petite phrase (px), en plus de l'interligne.

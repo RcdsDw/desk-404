@@ -4,11 +4,12 @@ extends RefCounted
 ## category : "tapis", "guichetier", "bureau" ou "atelier". Effets : même format que les compétences (stats du contrat).
 ## `unlock_at` : EE cumulés à partir desquels l'amélioration apparaît dans la liste.
 ## `bonus` (11 déc. 2026) : ce que donne l'amélioration, en une ligne courte lisible d'un coup d'œil ; la bulle de la
-## ligne l'écrit en rouge, puis `quip`. Les chiffres sont ceux des effets (dev/ui_test).
-## `quip` (12 déc. 2026, facultatif) : la petite phrase du bureau sous le bonus (Ui.quip_of, réglage Ui.tip_quip), une
-## seule ligne de bulle, 45 caractères au plus (dev/text_fit_test). Le Permis de caresser n'en a pas : rien de nouveau
-## sur le chat sans l'accord de l'utilisateur. Les anciennes phrases d'ambiance (FlavorData.UPGRADES « flavor ») ne
-## s'affichent plus.
+## ligne l'écrit en rouge, seul. Les chiffres sont ceux des effets (dev/ui_test).
+## `quip` (12 déc. 2026, facultatif) : la petite phrase du bureau, écrite sur la rangée sous le nom, à l'encre douce
+## (UpgradeRow.quip_lines, réglage Ui.tip_quip) : une seule ligne de UpgradeRow.QUIP_W px à 14 px, 45 caractères au plus
+## (dev/text_fit_test). Le Permis de caresser n'en a pas : rien de nouveau sur le chat sans l'accord de l'utilisateur.
+## `desc` ne s'affiche plus (12 déc. 2026 : « les descriptions sur les améliorations, en ouvert c'est suffisant »), ni
+## les anciennes phrases d'ambiance (FlavorData.UPGRADES « flavor »).
 
 const CATEGORIES := [
 	{"id": "tapis", "name": "Le tapis"},
@@ -20,7 +21,7 @@ const CATEGORIES := [
 const ITEMS := [
 	{"id": "moteur_vitesse", "category": "tapis", "name": "Moteur du tapis",
 		"bonus": "Vitesse du tapis +25 % par niveau",
-		"quip": "Garanti jusqu'au premier objet envolé.",
+		"quip": "Garanti jusqu'au premier envol.",
 		"desc": "Le tapis tenu défile 25 % plus vite par niveau, et il démarre et s'arrête plus vite.",
 		"max_level": 4, "cost_base": 25.0, "cost_r": 3.0, "unlock_at": 0.0,
 		"effects": [{"stat": "belt_speed_mult", "mode": "mul", "per_level": 1.25}, {"stat": "belt_accel", "mode": "add", "per_level": 1.25}]},
@@ -50,7 +51,7 @@ const ITEMS := [
 		"effects": [{"stat": "arm_level", "mode": "add", "per_level": 1.0}]},
 	{"id": "formulaire", "category": "guichetier", "name": "Formulaire de réclamation",
 		"bonus": "Première erreur de chaque âme pardonnée",
-		"quip": "Toute réclamation est rangée avec soin.",
+		"quip": "Toute plainte est classée avec soin.",
 		"desc": "La première erreur de chaque âme est classée sans suite : ni patience ni récompense perdues.",
 		"max_level": 1, "cost_base": 500.0, "cost_r": 1.0, "unlock_at": 150.0,
 		"effects": [{"stat": "forgive_first", "mode": "add", "per_level": 1.0}]},
@@ -62,7 +63,7 @@ const ITEMS := [
 		"effects": [{"stat": "reward_mult", "mode": "mul", "per_level": 1.06}]},
 	{"id": "encrier", "category": "guichetier", "name": "Encrier à débit rapide",
 		"bonus": "Plafond du Rythme +1 par niveau",
-		"quip": "Cette encre tache. C'est un compliment.",
+		"quip": "Ça tache. C'est un compliment.",
 		"desc": "Sers des âmes coup sur coup : le tampon « Rythme » multiplie la récompense. Chaque niveau le laisse monter d'un cran.",
 		"max_level": 2, "cost_base": 800.0, "cost_r": 4.5, "unlock_at": 250.0,
 		"effects": [{"stat": "combo_max", "mode": "add", "per_level": 1.0}]},
@@ -80,7 +81,7 @@ const ITEMS := [
 		"effects": [{"stat": "plant_pn", "mode": "add", "per_level": 0.10}]},
 	{"id": "mug", "category": "bureau", "name": "Tasse fumante",
 		"bonus": "Production +8 % par niveau",
-		"quip": "Elle fume au bureau. Personne ne dit rien.",
+		"quip": "Elle fume au bureau. Nul ne dit rien.",
 		"desc": "Tout l'immeuble sent le café : les étages produisent 8 % de plus par niveau.",
 		"max_level": 4, "cost_base": 200.0, "cost_r": 3.0, "unlock_at": 100.0,
 		"effects": [{"stat": "prod_mult", "mode": "mul", "per_level": 1.08}]},
@@ -91,7 +92,7 @@ const ITEMS := [
 		"effects": [{"stat": "reward_mult", "mode": "mul", "per_level": 1.05}]},
 	{"id": "colle_rapide", "category": "atelier", "name": "Colle à prise rapide",
 		"bonus": "Vitesse de réparation +20 % par niveau",
-		"quip": "Le temps de dire « ça tient ». Ça tient.",
+		"quip": "À peine dit « ça tient », ça tient.",
 		"desc": "Les réparations de l'Atelier vont 20 % plus vite par niveau : l'objet et l'âme repartent plus tôt.",
 		"max_level": 5, "cost_base": 5000.0, "cost_r": 3.8, "unlock_at": 2500.0,
 		"effects": [{"stat": "repair_speed_mult", "mode": "mul", "per_level": 1.2}]},

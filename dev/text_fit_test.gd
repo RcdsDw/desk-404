@@ -159,15 +159,24 @@ func _ui_checks() -> void:
 	if CurrencyIcons.width(worst_prod, 17) > 196.0:
 		bad += 1
 		print("DÉBORD ligne de production d'étage: ", worst_prod)
-	# 3) améliorations : nom + description + interligne tiennent dans la ligne (124 px) ; bouton ≥ 32 px
+	# 3) améliorations : nom + petite phrase + interligne tiennent dans la ligne (12 déc. 2026 : plus de description, la
+	#    rangée raccourcie) ; la petite phrase sur UNE ligne de UpgradeRow.QUIP_W px, avant le bouton ; bouton ≥ 32 px
+	var widest_row_quip := 0.0
 	for e: Dictionary in EquipmentData.ITEMS:
 		var row := UpgradeRow.new()
 		row.setup(String(e["id"]))
-		var h := 26.0 + row._name_lines.size() * UpgradeRow.LINE + 2.0 + row._desc_lines.size() * UpgradeRow.LINE
+		var ql := row.quip_lines()
+		var h := 26.0 + row._name_lines.size() * UpgradeRow.LINE + 2.0 + ql.size() * UpgradeRow.LINE
 		if h > UpgradeRow.ROW_SIZE.y - 8.0:
 			bad += 1
 			print("DÉBORD amélioration ", e["id"], ": ", snappedf(h, 1.0), " px pour ", UpgradeRow.ROW_SIZE.y - 8.0)
+		var qw := body.get_string_size(Typewriter.nbsp(String(e.get("quip", ""))), HORIZONTAL_ALIGNMENT_LEFT, -1, UpgradeRow.QUIP_FS).x
+		widest_row_quip = maxf(widest_row_quip, qw)
+		if ql.size() > 1 or qw > UpgradeRow.QUIP_W or 14.0 + qw > UpgradeRow.BTN.position.x - 4.0:
+			bad += 1
+			print("DÉBORD petite phrase de la rangée %s : %d ligne(s), %.0f px (une ligne de %.0f)" % [e["id"], ql.size(), qw, UpgradeRow.QUIP_W])
 		row.free()
+	print("petites phrases des rangées d'amélioration : la plus large %.0f px (une ligne de %.0f, %d px)" % [widest_row_quip, UpgradeRow.QUIP_W, UpgradeRow.QUIP_FS])
 	if UpgradeRow.BTN.size.y < 32.0 or FloorRow.BTN.size.y < 32.0:
 		bad += 1
 		print("ZONE CLIQUABLE < 32 px (achat)")

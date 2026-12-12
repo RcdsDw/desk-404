@@ -3,10 +3,13 @@ extends Node
 ## le haut du registre (le bouton Menu, de jour, de nuit, en contraste élevé, avec l'anneau de focus), la languette du
 ## registre replié quand un objet attend l'Atelier, et le prototype « Tiroirs » (éteint) pour vérifier qu'il tient.
 ## OUVRE UNE FENÊTRE : sous écran virtuel uniquement (`~/d404/xrun.sh`).
-## Arguments (après `--`) : out=<dossier> quoi=bulles,menu,languette,tiroirs tag=<préfixe des fichiers>.
+## Arguments (après `--`) : out=<dossier> quoi=bulles,menu,languette,tiroirs,liste tag=<préfixe des fichiers>.
 ## Les bulles sont les vraies infobulles du jeu : la souris est posée sur la ligne (événements passés à la fenêtre) et
 ## Godot ouvre la bulle après son délai. `quip=0|1` : le réglage `Ui.tip_quip` (sans effet sur une version qui ne l'a pas).
-## `amelioration=<id>` (défaut mug) et `competence=<id>` (défaut registre_objets) : les bulles prises.
+## `amelioration=<id>` (défaut mug) et `competence=<id>` (défaut registre_objets) : les bulles prises ; `survol_y=<px>`
+## (défaut 30, sur le nom) : la hauteur du survol dans la rangée de l'amélioration.
+## `liste` : l'onglet Améliorations entier, une prise par fenêtre de défilement (liste_<phase>_<n>_<défilement>.png, à
+## recoller) ; `phases=jour,nuit,contraste` (défaut : les trois).
 
 var _main: Control
 var _fold: Node
@@ -88,6 +91,8 @@ func _ready() -> void:
 		await _menu()
 	if "languette" in parts:
 		await _languette()
+	if "liste" in parts:
+		await _liste()
 	get_tree().quit()
 
 
@@ -148,7 +153,7 @@ func _bubbles() -> void:
 			up = r
 	(_main._upgrade_scroll as ScrollContainer).ensure_control_visible(up)
 	await _wait(0.4)
-	ok = await _hover(up.global_position + Vector2(70.0, 30.0))
+	ok = await _hover(up.global_position + Vector2(70.0, float(_arg("survol_y", "30"))))
 	print("  bulle de l'amélioration : ", ok)
 	await _shot("bulle_amelioration")
 	await _away()
@@ -243,3 +248,44 @@ func _tiroirs() -> void:
 	await _wait(0.3)
 	await _shot("tiroirs_haut_focus")
 	_main._menu_button.release_focus()
+
+
+# ---------------------------------------------------------------- l'onglet Améliorations entier
+
+## La liste des Améliorations de haut en bas : une prise par fenêtre de défilement, le défilement réel dans le nom du
+## fichier (le montage recolle les morceaux). Toutes les catégories (l'Atelier compris), une amélioration au maximum
+## (l'Étiqueteuse), des achetables et des trop chères (4 000 Éclats en caisse).
+func _liste() -> void:
+	print("--- liste des améliorations")
+	Game.set_process(false)   # la caisse ne bouge pas d'une prise à l'autre
+	Game.equipment["etiqueteuse"] = 1
+	Game.ee = BigNum.from_float(4000.0)
+	_main._select_tab("Améliorations", true)
+	await _wait(0.8)
+	var sc: ScrollContainer = _main._upgrade_scroll
+	var phases := _arg("phases", "jour,nuit,contraste").split(",")
+	for m: Array in [["jour", 0.2, false], ["nuit", 0.68, false], ["contraste", 0.2, true]]:
+		if not String(m[0]) in phases:
+			continue
+		Background.forced_phase = float(m[1])
+		await _hc(bool(m[2]))
+		await _wait(0.8)
+		var bar := sc.get_v_scroll_bar()
+		var top := 0
+		var k := 0
+		while true:
+			sc.scroll_vertical = top
+			await _wait(0.4)
+			await _shot("liste_%s_%d_%d" % [m[0], k, sc.scroll_vertical])
+			var vmax := int(bar.max_value - bar.page)
+			if sc.scroll_vertical >= vmax or k > 8:
+				break
+			top = mini(top + int(sc.size.y), vmax)
+			k += 1
+		print("  %s : %d prises, liste de %d px" % [m[0], k + 1, int(bar.max_value)])
+		sc.scroll_vertical = 0
+	await _hc(false)
+	Background.forced_phase = 0.2
+	_main._select_tab("Immeuble", true)
+	await _wait(0.3)
+	Game.set_process(true)

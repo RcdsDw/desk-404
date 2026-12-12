@@ -292,7 +292,7 @@ func contrast() -> void:
 	var sage_btn := Sketch.SAGE.lerp(Sketch.CREAM, 0.35)
 	pair("avant", "Amélioration : description 14 px INK_SOFT", Sketch.INK_SOFT, cream_card, 14, false, "upgrade_row.gd")
 	pair("avant", "Amélioration : coût inabordable STAMP sur gris", Sketch.STAMP, shaded(Sketch.PAPER_DARK, 0.6), 18, false, "upgrade_row.gd")
-	pair("après", "Amélioration : description SOFT", SOFT, cream_plain, 14)
+	pair("après", "Amélioration : petite phrase SOFT", SOFT, cream_plain, 14)
 	pair("après", "Amélioration : « Niveau x / y » INK sur vert", ink, shaded(sage_btn.lightened(0.15), 0.0, false), 15)
 	pair("après", "Amélioration : coût achetable INK sur vert", ink, shaded(sage_btn.lightened(0.15), 0.0, false), 18)
 	pair("après", "Amélioration : coût inabordable ALERT sur crème-gris", ALERT, shaded(Sketch.PAPER_DARK.lerp(Sketch.CREAM, 0.3), 0.0, false), 18)
@@ -451,7 +451,7 @@ func papier_contrast() -> void:
 		var ochre_low := _tinted(shaded(Papier.buy_fill(true, 0.0), 0.9), t)   # la ligne du prix, au bas du bouton
 		var dull := _tinted(flat(Papier.buy_fill(false, 0.0)), t)
 		pair("après", p + "nom, production (INK)", _tint(Access.ink_col, t), sheet, 16)
-		pair("après", p + "nom court, niveau, effet (SOFT)", _tint(Access.soft_col, t), sheet, 14)
+		pair("après", p + "nom court, niveau, petite phrase (SOFT)", _tint(Access.soft_col, t), sheet, 14)
 		pair("après", p + "« Acheter » 15 px sur l'ocre (et survol)", _tint(Papier.btn_ink(), t), ochre, 15)
 		pair("après", p + "prix abordable sur l'ocre, bas du bouton", _tint(Papier.btn_ink(), t), ochre_low, 17)
 		# trop cher : « Acheter » (15 px aux améliorations) et le prix, à l'encre délavée sur le papier terne
@@ -804,7 +804,7 @@ func sizes() -> void:
 		["soul_card.gd", "en-tête de fiche", 14, "corrigé (était 12)"],
 		["soul_card.gd", "texte de la fiche (min)", SoulCard.MIN_FS, "corrigé (était 12)"],
 		["memo_slip.gd", "expéditeur", 14, "corrigé (était 13)"],
-		["upgrade_row.gd", "description", UpgradeRow.DESC_FS, "interligne 15 → 18 px"],
+		["upgrade_row.gd", "petite phrase", UpgradeRow.QUIP_FS, "interligne 15 → 18 px"],
 	]
 	for s: Array in small:
 		print("  ok    %-16s %-26s %d px  %s" % [s[0], s[1], s[2], s[3]])
@@ -831,7 +831,7 @@ func sizes() -> void:
 		["mot de service (17 px / pas 21)", MemoSlip.LH / MemoSlip.FS],
 		["fiche, corps 16 px (hauteur×0,92)", Ui.body.get_height(16) * 0.92 / 16.0],
 		["fiche, remarque Caveat 20 px (×%.2f)" % SoulCard.HAND_LH, Ui.hand.get_height(20) * SoulCard.HAND_LH / 20.0],
-		["amélioration (14 px / pas 18)", UpgradeRow.LINE / UpgradeRow.DESC_FS],
+		["amélioration (14 px / pas 18)", UpgradeRow.LINE / UpgradeRow.QUIP_FS],
 		["étiquette d'objet (14 px / pas 17)", 17.0 / 14.0],
 		["étiqueteuse, kraft (14 px / pas %.0f)" % ItemView.ETIQ_LINE, ItemView.ETIQ_LINE / float(ItemView.LABEL_FS)],
 	]
@@ -843,19 +843,19 @@ func sizes() -> void:
 		for ln: String in Typewriter.wrap(Ui.body, String(m["text"]), MemoSlip.FS, MemoSlip.W - 28.0):
 			maxc = maxi(maxc, ln.length())
 	print("  longueur de ligne max : mot de service %d car., fiche ~%d car. (≤ 60-70)" % [maxc, int((SoulCard.CARD_W - 28.0) / 6.5)])
-	# lignes cachées : descriptions d'amélioration sur plus de 3 lignes
+	# lignes cachées : le nom et la petite phrase d'une amélioration (12 déc. 2026 : plus de description) dans la rangée
 	var cut := 0
 	for e: Dictionary in EquipmentData.ITEMS:
 		var flav: Dictionary = FlavorData.UPGRADES.get(e["id"], {})
-		var desc := String(flav.get("desc", e["desc"]))
+		var quip := String(e.get("quip", ""))
 		var nm := String(flav.get("name", e["name"]))
 		var nl := Typewriter.wrap(Ui.title, nm, UpgradeRow.NAME_FS, 188.0).size()
-		var dl := Typewriter.wrap(Ui.body, desc, UpgradeRow.DESC_FS, 192.0).size()
-		var bottom := 26.0 + nl * UpgradeRow.LINE + 2.0 + dl * UpgradeRow.LINE
-		if bottom > UpgradeRow.ROW_SIZE.y - 6.0:
+		var ql := Typewriter.wrap(Ui.body, quip, UpgradeRow.QUIP_FS, UpgradeRow.QUIP_W).size() if quip != "" else 0
+		var bottom := 26.0 + nl * UpgradeRow.LINE + 2.0 + ql * UpgradeRow.LINE
+		if bottom > UpgradeRow.ROW_SIZE.y - 6.0 or ql > 1:
 			cut += 1
-			print("  amélioration « %s » : %d lignes de nom + %d de description, bas à y=%.0f > %.0f" % [nm, nl, dl, bottom, UpgradeRow.ROW_SIZE.y - 6.0])
-	print("  descriptions d'amélioration qui débordent de la ligne : %d / %d" % [cut, EquipmentData.ITEMS.size()])
+			print("  amélioration « %s » : %d lignes de nom + %d de petite phrase, bas à y=%.0f > %.0f" % [nm, nl, ql, bottom, UpgradeRow.ROW_SIZE.y - 6.0])
+	print("  rangées d'amélioration qui débordent (nom, petite phrase sur une ligne) : %d / %d" % [cut, EquipmentData.ITEMS.size()])
 	if cut > 0:
 		overlap_problems += cut
 	# cibles cliquables

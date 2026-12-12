@@ -111,8 +111,9 @@ func _check(name: String, cond: bool, detail: String = "") -> void:
 ## bonus, qu'on puisse le lire en un seul coup d'œil, et mets le bonus écrit en rouge sur le hover »). La bulle d'une
 ## ligne : le bonus (court, en rouge), puis, depuis le 12 déc. 2026, la petite phrase de l'achat (`quip`, une ligne, à
 ## l'encre douce) au lieu de la description ; rien que le bonus avec Ui.tip_quip éteint, ou pour un achat sans phrase
-## (le Permis de caresser). Le prochain palier d'un étage est dans sa bulle, plus sur la ligne. Sur une icône de
-## monnaie : son nom, bulle ordinaire ; sur le bouton d'achat : rien.
+## (le Permis de caresser). Une amélioration (12 déc., suite) : la petite phrase est écrite sur sa rangée, à la place de
+## la description, et sa bulle ne dit que le bonus. Le prochain palier d'un étage est dans sa bulle, plus sur la ligne.
+## Sur une icône de monnaie : son nom, bulle ordinaire ; sur le bouton d'achat : rien.
 func _infobulles() -> void:
 	print("\n=== INFOBULLES ===")
 	Game.from_dict({})
@@ -171,21 +172,25 @@ func _infobulles() -> void:
 	_check("palier franchi : la bulle passe au suivant", row0.tip_bonus().has("Production ×1,3 au niveau 30"), " | ".join(row0.tip_bonus()))
 	_check("palier franchi : le coup de tampon tombe toujours", tier != null and tier.visible)
 
-	# 2) améliorations : bonus (données) puis la petite phrase, rien d'autre (plus de description ni de phrase d'ambiance
-	# de FlavorData) ; le Permis de caresser n'a que son bonus (rien de nouveau sur le chat sans l'accord de l'utilisateur)
+	# 2) améliorations : la bulle ne dit que le bonus (données), en rouge ; la petite phrase est sur la rangée, sous le
+	# nom, sur une ligne (plus de description ni de phrase d'ambiance de FlavorData) ; le Permis de caresser : son nom
+	# seul (rien de nouveau sur le chat sans l'accord de l'utilisateur)
 	for ur: UpgradeRow in _main._upgrade_rows:
 		var e := EquipmentData.by_id(ur.id)
 		var tip := ur.get_tooltip(Vector2(60.0, 30.0))
 		var quip := String(e.get("quip", ""))
-		var want := String(e.get("bonus", "")) + ("" if quip == "" else "\n" + quip)
-		_check("amélioration %s : la bulle, c'est le bonus puis la petite phrase" % ur.id, String(e.get("bonus", "")) != ""
-				and (quip != "") == (ur.id != "chat") and tip == want, tip)
+		_check("amélioration %s : la bulle, c'est le bonus seul" % ur.id, String(e.get("bonus", "")) != ""
+				and tip == String(e["bonus"]) and (quip == "" or not quip in tip), tip)
 		var card: Object = ur._make_custom_tooltip(tip)
-		_check("amélioration %s : bonus en rouge, petite phrase sur une ligne" % ur.id, card is Ui.TipCard
+		_check("amélioration %s : bonus en rouge, pas de petite phrase dans la bulle" % ur.id, card is Ui.TipCard
 				and (card as Ui.TipCard).bonus_col.is_equal_approx(Access.stamp_col)
-				and (card as Ui.TipCard).quip_lines.size() == (0 if quip == "" else 1))
+				and (card as Ui.TipCard).bonus_lines == PackedStringArray([Typewriter.nbsp(String(e["bonus"]))])
+				and (card as Ui.TipCard).quip_lines.is_empty())
 		if card != null:
 			card.free()
+		_check("amélioration %s : la petite phrase sur la rangée, une ligne (le Permis de caresser : rien)" % ur.id,
+				(quip != "") == (ur.id != "chat")
+				and ur.quip_lines() == (PackedStringArray() if quip == "" else PackedStringArray([Typewriter.nbsp(quip)])), str(ur.quip_lines()))
 	_check("amélioration : sur le bouton d'achat, pas de bulle", (_main._upgrade_rows[0] as UpgradeRow).get_tooltip(UpgradeRow.BTN.get_center()) == "")
 
 	# 3) compétences : la même bulle sur chaque case (variante « bulle ») ; la fiche du bas garde le bonus, puis la
@@ -238,7 +243,13 @@ func _infobulles() -> void:
 	for c: Object in [c0, c1, c2]:
 		if c != null:
 			c.free()
+	var row_quips := 0
+	for ur: UpgradeRow in _main._upgrade_rows:
+		row_quips += ur.quip_lines().size()
+	_check("Ui.tip_quip éteint : les rangées des Améliorations n'écrivent que le nom", row_quips == 0, "%d ligne(s)" % row_quips)
+	var key_off := u0._state_key()
 	Ui.tip_quip = true
+	_check("le réglage rallumé : la rangée se redessine (sa signature change)", u0._state_key() != key_off and not u0.quip_lines().is_empty())
 	SkillTreeView.tip_mode = before_mode
 	view.queue_free()
 

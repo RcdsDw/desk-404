@@ -116,14 +116,15 @@ static func paint_upgrade(row: UpgradeRow) -> void:
 	var sz := UpgradeRow.ROW_SIZE
 	var btn := UpgradeRow.BTN
 	row.draw_line(Vector2(0.0, sz.y - 1.5), Vector2(sz.x, sz.y - 1.5), Color(Sketch.INK, 0.32), 1.2, true)
-	# le nom et l'effet : mêmes places et tailles qu'aujourd'hui (dev/text_fit_test)
+	# le nom, puis la petite phrase sur une ligne à l'encre douce (12 déc. 2026 : plus de longue description ; rien sous le
+	# nom si l'amélioration n'a pas de phrase ou si Ui.tip_quip est éteint) ; dev/text_fit_test
 	var y := 26.0
 	for ln: String in row._name_lines:
 		row.draw_string(Ui.title, Vector2(14.0, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, UpgradeRow.NAME_FS, ink)
 		y += UpgradeRow.LINE
 	y += 2.0
-	for ln: String in row._desc_lines:
-		row.draw_string(Ui.body, Vector2(14.0, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, UpgradeRow.DESC_FS, soft)
+	for ln: String in row.quip_lines():
+		row.draw_string(Ui.body, Vector2(14.0, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, UpgradeRow.QUIP_FS, soft)
 		y += UpgradeRow.LINE
 
 	# le niveau, au-dessus du bouton : « 2 / 8 » écrit, et les bâtons du registre, dès le niveau 0

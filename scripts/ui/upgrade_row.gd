@@ -1,13 +1,18 @@
 class_name UpgradeRow
 extends Control
-## Une ligne de la liste des améliorations : nom drôle, effet, niveau et bouton d'achat (en Éclats d'Éther).
+## Une ligne de la liste des améliorations : nom drôle, petite phrase, niveau et bouton d'achat (en Éclats d'Éther).
+## 12 déc. 2026 : « les descriptions sur les améliorations, en ouvert c'est suffisant ». Plus de longue description sur
+## la rangée : sous le nom, la petite phrase de l'achat (EquipmentData « quip ») sur une ligne, à l'encre douce, ou rien
+## (pas de phrase, ou réglage Ui.tip_quip éteint) ; la bulle ne dit que le bonus, en rouge. La rangée raccourcit : c'est
+## le bouton (y 30..88) qui donne sa hauteur, 12 px dessous comme aux étages.
 
 signal bought(id: String)
 
-const ROW_SIZE := Vector2(364.0, 132.0)
+const ROW_SIZE := Vector2(364.0, 100.0)
 const BTN := Rect2(212.0, 30.0, 140.0, 58.0)
 const NAME_FS := 15
-const DESC_FS := 14
+const QUIP_FS := 14
+const QUIP_W := 192.0            # la petite phrase tient sur une ligne de cette largeur, avant le bouton (dev/text_fit_test)
 const LINE := 18.0               # interligne ≥ 1,2 × la taille (15 px → 18 px)
 # Couleurs du texte : celles d'Access (encre brune, texte secondaire brun, coût inabordable en brique sombre, + contour
 # fin du bouton comme second indice), mesurées par dev/a11y_test sur la carte crème et son ombre intérieure.
@@ -18,8 +23,7 @@ var _hover_t: float = 0.0
 var _acc: float = 0.0
 var _key: String = ""
 var _name: String = ""
-var _desc: String = ""
-var _desc_lines: PackedStringArray = PackedStringArray()
+var _quip_lines: PackedStringArray = PackedStringArray()
 var _name_lines: PackedStringArray = PackedStringArray()
 var _hits: Array = []   # [Rect2, id] de l'icône de monnaie du bouton : son nom s'affiche au survol
 
@@ -32,12 +36,12 @@ func setup(equip_id: String) -> void:
 	var data: Dictionary = EquipmentData.by_id(id)
 	var flav: Dictionary = FlavorData.UPGRADES.get(id, {})
 	_name = String(flav.get("name", data["name"]))
-	_desc = String(flav.get("desc", data["desc"]))
-	# la bulle : le bonus, court, en rouge (EquipmentData « bonus »), puis la petite phrase (EquipmentData « quip »,
-	# Ui.TipCard) ; la description reste écrite sur la rangée
+	# la bulle : le bonus seul, court, en rouge (EquipmentData « bonus », Ui.TipCard) ; la petite phrase est écrite sur
+	# la rangée, sous le nom (la description `desc` ne s'affiche plus)
 	tooltip_text = _tip()
 	_name_lines = Typewriter.wrap(Ui.title, _name, NAME_FS, 188.0)
-	_desc_lines = Typewriter.wrap(Ui.body, _desc, DESC_FS, 192.0)
+	var quip := String(data.get("quip", ""))
+	_quip_lines = Typewriter.wrap(Ui.body, quip, QUIP_FS, QUIP_W) if quip != "" else PackedStringArray()
 	visibility_changed.connect(func() -> void: _hover_btn = false)   # pas de survol « collé » quand la ligne se cache
 
 
@@ -61,12 +65,12 @@ func _process(delta: float) -> void:
 			queue_redraw()
 
 
-## Signature de ce qui est affiché : niveau, achetable, coût, réglages d'accessibilité.
+## Signature de ce qui est affiché : niveau, achetable, coût, réglages d'accessibilité, petite phrase (Ui.tip_quip).
 func _state_key() -> String:
 	var data: Dictionary = EquipmentData.by_id(id)
 	var lvl := Game.equip_level(id)
 	var cost := "" if lvl >= int(data["max_level"]) else Game.equip_cost(id).format()
-	return "%d|%s|%s|%d" % [lvl, Game.can_buy_equip(id), cost, Access.version]
+	return "%d|%s|%s|%d|%s" % [lvl, Game.can_buy_equip(id), cost, Access.version, Ui.tip_quip]
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -89,8 +93,7 @@ func _notification(what: int) -> void:
 
 
 ## Sur l'icône de monnaie du bouton : son nom ; sur le reste du bouton d'achat : rien (une bulle cacherait le prix au
-## moment d'acheter) ; ailleurs : la bulle de l'amélioration, bonus puis petite phrase (relue à chaque survol :
-## Ui.tip_quip).
+## moment d'acheter) ; ailleurs : la bulle de l'amélioration, son bonus seul (la petite phrase est sur la rangée).
 func _get_tooltip(at_position: Vector2) -> String:
 	var currency := CurrencyIcons.tooltip_at(_hits, at_position)
 	if currency != "":
@@ -101,12 +104,12 @@ func _get_tooltip(at_position: Vector2) -> String:
 	return tooltip_text
 
 
-## La bulle dessinée : le bonus en rouge, puis la petite phrase (Ui.TipCard). Le nom d'une monnaie garde la bulle
-## ordinaire.
+## La bulle dessinée : le bonus en rouge, seul (Ui.TipCard, sans petite phrase : elle est déjà sur la rangée). Le nom
+## d'une monnaie garde la bulle ordinaire.
 func _make_custom_tooltip(for_text: String) -> Object:
 	if for_text == "" or for_text != _tip():
 		return null
-	return Ui.TipCard.new(tip_bonus(), Ui.quip_of(EquipmentData.by_id(id)))
+	return Ui.TipCard.new(tip_bonus())
 
 
 ## Le bonus de l'amélioration, en une ligne courte (EquipmentData « bonus »).
@@ -116,7 +119,13 @@ func tip_bonus() -> PackedStringArray:
 
 
 func _tip() -> String:
-	return Ui.tip_text(tip_bonus(), Ui.quip_of(EquipmentData.by_id(id)))
+	return Ui.tip_text(tip_bonus(), "")
+
+
+## La petite phrase écrite sous le nom (EquipmentData « quip ») : une ligne de QUIP_W px, à l'encre douce. Rien si
+## l'amélioration n'en a pas (le Permis de caresser : son nom seul) ou si le réglage Ui.tip_quip est éteint.
+func quip_lines() -> PackedStringArray:
+	return _quip_lines if Ui.tip_quip else PackedStringArray()
 
 
 func _draw() -> void:
@@ -137,8 +146,8 @@ func _draw() -> void:
 		draw_string(Ui.title, Vector2(14.0, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FS, ink)
 		y += LINE
 	y += 2.0
-	for k in _desc_lines.size():
-		draw_string(Ui.body, Vector2(14.0, y), _desc_lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1, DESC_FS, soft)
+	for ln: String in quip_lines():
+		draw_string(Ui.body, Vector2(14.0, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, QUIP_FS, soft)
 		y += LINE
 	var can := Game.can_buy_equip(id)
 	# le niveau sort du bouton : une case par niveau (lilas = acquis) et « Niv. 2 / 8 » écrit, sur le métal
