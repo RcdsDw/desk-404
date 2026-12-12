@@ -13,7 +13,8 @@ extends Node
 ##    image, rien ne paraît ni ne disparaît dans la partie visible du tapis (hors de la découpe ou sous le registre, on ne
 ##    voit rien), tous les objets avancent ensemble, l'objet attendu reste sur sa case, la pince finit sa prise ;
 ## 4. mouvements réduits : la découpe est au rideau dès que le coin se voit, à la même image, et la boucle allongée ;
-## 5. jeu en pause pendant un repli (le registre glisse encore) : la découpe le suit quand même.
+## 5. jeu en pause pendant un repli (le registre glisse encore) : la découpe le suit quand même ;
+## 6. registre replié : un objet découvert (entre x 880 et le rideau) se prend d'un clic ; un objet dans la trappe, non.
 ## Lancer : godot --headless --path . res://dev/tapis_replie_test.tscn
 
 const ItemFlight := preload("res://scripts/ui/item_flight.gd")
@@ -77,6 +78,7 @@ func _ready() -> void:
 	await _claw_under_folds()
 	await _reduced_motion()
 	await _paused_fold()
+	await _click_uncovered()
 
 	_c.demo_hold = false
 	Access.reduced_motion = was_motion
@@ -642,4 +644,60 @@ func _paused_fold() -> void:
 	get_tree().paused = false
 	_check(_fold.is_folded() and frames > 2 and bad == 0 and end_ok,
 		"jeu en pause pendant le repli (le registre glisse encore) : la découpe suit son bord, la boucle est déjà allongée (%d images, %d écarts)" % [frames, bad])
+	await _open_now()
+
+
+# ---------------------------------------------------------------- 6. un clic sur un objet découvert
+
+## Un clic à la fenêtre du jeu, aux coordonnées du jeu (comme registre_repli_test).
+func _click(at: Vector2) -> void:
+	var mv := InputEventMouseMotion.new()
+	mv.position = at
+	mv.global_position = at
+	get_viewport().push_input(mv, true)
+	for down in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = down
+		ev.position = at
+		ev.global_position = at
+		get_viewport().push_input(ev, true)
+
+
+## Registre replié : un objet entre x 880 et le rideau se prend d'un clic, comme ailleurs sur le tapis (ni le registre ni
+## la trappe, derrière le tapis, ne le couvrent) ; un objet tout entier dans la trappe, lui, ne se prend pas.
+func _click_uncovered() -> void:
+	print("--- 6. un clic sur un objet découvert")
+	await _fold_now()
+	_c.demo_hold = false
+	_c._belt_v = 0.0
+	_soul_on_belt()
+	await _frames(2)
+	var got := {}
+	for mid: float in [1000.0, TrappeData.MOUTH_X + Counter.ITEM_W * 0.5 + 4.0]:
+		var v: ItemView = null
+		for i in _c._belt_n:
+			if _c.belt_items[i].visible and _c.belt_items[i].item_id != _c.target_item:
+				v = _c.belt_items[i]
+				break
+		if v == null:
+			_check(false, "un objet du tapis à prendre")
+			return
+		# toute la boucle tournée pour que le milieu de cet objet soit à x `mid`
+		var shift := _c.belt_clip.global_position.x + v.position.x + Counter.ITEM_W * 0.5 - mid
+		for j in _c._belt_n:
+			_c._belt_x[j] = fposmod(_c._belt_x[j] - shift + Counter.ITEM_W, _c._belt_len) - Counter.ITEM_W
+			_c.belt_items[j].position.x = _c._belt_x[j]
+		await _frames(1)
+		var hits := [0]
+		var cb := func() -> void: hits[0] += 1
+		v.pressed.connect(cb)
+		_click(Vector2(mid, _c.belt_clip.global_position.y + 60.0))
+		await _frames(1)
+		v.pressed.disconnect(cb)
+		got[mid] = hits[0]
+	var mids: Array = got.keys()
+	_check(int(got[mids[0]]) == 1 and int(got[mids[1]]) == 0,
+		"registre replié : un objet découvert (son milieu à x %.0f, entre 880 et le rideau) se prend d'un clic, comme ailleurs ; un objet tout entier dans la trappe (milieu à x %.0f) ne se prend pas (%d et %d clics reçus)" % [
+			mids[0], mids[1], got[mids[0]], got[mids[1]]])
 	await _open_now()
