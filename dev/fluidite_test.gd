@@ -3,7 +3,7 @@ extends Node
 ## 1. à la création de la scène du jeu, tout ce que le bureau peut dessiner plus tard est déjà chargé : les pièces des
 ##    dix stagiaires et leurs accessoires (`OfficeCrew.warm`), tous les paliers des marques des étages et des décos du
 ##    coin du registre replié, toutes les images du décor (les ciels des quatre moments compris, le coin et sa trappe),
-##    le battant de la porte des âmes, le tableau de la Bourse ;
+##    le battant de la porte des âmes, les images de la porte de sortie, le tableau de la Bourse ;
 ## 2. pendant vingt secondes du bureau au pire (`bureau_pire_cas.gd` : une équipe de stagiaires toujours au travail, des
 ##    reçus sans cesse ; de jour puis de nuit ; le registre replié, le coin visible et ses décos posées à leur tour),
 ##    aucune de ces images ne se charge en jeu : aucun cache ne grandit ;
@@ -29,7 +29,7 @@ func _check(ok: bool, what: String) -> void:
 static func _caches() -> Dictionary:
 	return {"stagiaires": OfficeCrew._tex.size(), "atelier": InternArt._cache.size(), "marques": FloorMarks._tex.size(),
 		"décor": Background._tex_cache.size(), "porte": SoulDoor._tex_cache.size(), "objets": ItemView._art_cache.size(),
-		"âmes": SpiritView._cache.size()}
+		"âmes": SpiritView._cache.size(), "sortie": ExitDoor._tex_cache.size()}   # [sortie] la porte de sortie
 
 
 func _ready() -> void:
@@ -85,6 +85,8 @@ func _ready() -> void:
 	_check(decor_missing.is_empty(), "les %d images du décor (dont les ciels du soir, de la nuit et de l'aube) sont chargées %s" % [
 		DecorData.PIECES.size(), "" if decor_missing.is_empty() else str(decor_missing)])
 	_check(SoulDoor._tex_cache.get("battant") != null, "le battant de la porte des âmes est chargé avant sa première ouverture")
+	_check(ExitDoor._tex_cache.size() == ExitDoorData.PIECES.size(),
+		"[sortie] les %d images de la porte de sortie sont chargées avant sa première ouverture" % ExitDoorData.PIECES.size())
 	_check(BoardLettres._tex != null and BoardLettres._veil_tex != null, "les images du tableau de la Bourse sont chargées avant qu'il apparaisse")
 
 	# 2. vingt secondes au pire : rien ne se charge en jeu ; le registre replié (le coin se voit, ses équipes y travaillent
@@ -107,7 +109,7 @@ func _ready() -> void:
 			busy += 1
 	var after := _caches()
 	var grew: Array[String] = []
-	for k: String in ["stagiaires", "atelier", "marques", "décor", "porte"]:
+	for k: String in ["stagiaires", "atelier", "marques", "décor", "porte", "sortie"]:
 		if int(after[k]) != int(before[k]):
 			grew.append("%s %d → %d" % [k, before[k], after[k]])
 	_check(drv.placements >= 3 and drv.corner_placements >= 1 and busy > frames / 2,
