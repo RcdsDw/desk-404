@@ -189,6 +189,24 @@ func _column() -> void:
 		lot_ok = lot_ok and Rect2(lb.position, lb.size).is_equal_approx(Papier.amount_rect(i))
 	_check(tag + " : onglets et lot habillés (TopTab, BottomTab, LotCell)", styled)
 	_check(tag + " : lot d'achat à sa place", lot_ok)
+	# --- le bouton Menu (12 déc. 2026, « il mord un peu sur les améliorations ou l'immeuble ») : sur le bureau, au-dessus
+	# du bord de la feuille, sans toucher les onglets du haut, la carte alignée sur le haut de l'onglet ouvert ; son anneau
+	# de focus tient dans sa prise (Papier.MENU_RECT, Papier.MENU_CARD)
+	var menu: Control = _main._menu_button
+	var mr := menu.get_global_rect()
+	var menu_bad: Array[String] = []
+	if not mr.is_equal_approx(Papier.MENU_RECT) or mr.size.x < 32.0 or mr.size.y < 32.0:
+		menu_bad.append("prise %s" % mr)
+	if mr.end.y > Papier.SHEET_TOP - 1.5 or mr.end.x > Papier.SHEET.end.x or mr.position.x < Papier.X0:
+		menu_bad.append("hors du bureau au-dessus de la feuille %s" % mr)
+	for k: String in tabs:
+		if (tabs[k] as Control).get_global_rect().intersects(mr):
+			menu_bad.append("touche l'onglet %s" % k)
+	if not Rect2(Vector2.ZERO, mr.size).encloses(Papier.MENU_CARD.grow(4.5)):
+		menu_bad.append("l'anneau de focus sort de la prise")
+	if not is_equal_approx(mr.position.y + Papier.MENU_CARD.position.y, (tabs["Immeuble"] as Control).global_position.y + 1.0):
+		menu_bad.append("haut de la carte à y %.1f" % (mr.position.y + Papier.MENU_CARD.position.y))
+	_check(tag + " : bouton Menu sur le bureau, au-dessus de la feuille, sans rien chevaucher", menu_bad.is_empty(), ", ".join(menu_bad))
 
 	# --- l'onglet allumé et les pastilles
 	_check(tag + " : « Guichet » allumé au départ", _main._tiroirs_open_key() == "Guichet" and _bottom(nav, "Guichet").open)

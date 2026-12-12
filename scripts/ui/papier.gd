@@ -21,6 +21,13 @@ const X0 := 885.0                       # bord gauche de la colonne (son trait d
 const EDGE_X := 884.0                   # le trait qui sépare la pièce du registre (il se replie avec lui)
 const SHEET_TOP := 46.0                 # haut de la feuille : les onglets du haut s'y fondent
 const SHEET := Rect2(888.0, 46.0, 378.0, 550.0)   # la feuille du registre
+## Le bouton Menu (trois traits, PauseButton), en haut à droite (12 déc. 2026 : « il mord un peu sur les améliorations
+## ou l'immeuble, il n'est pas bien cadré ») : une petite carte posée sur le bureau à côté des onglets, alignée sur le
+## haut de l'onglet ouvert (y 13), toute au-dessus du bord de la feuille (y 46), à 10 px de l'onglet Améliorations (qui
+## finit à x 1202) comme du bord droit de la feuille (x 1266). MENU_RECT : sa prise (zone cliquable, anneau de focus
+## compris, ≥ 32×32) ; MENU_CARD : la carte dessinée, dans le repère du bouton (x 1212..1256, y 13..38 à l'écran).
+const MENU_RECT := Rect2(1206.0, 6.0, 56.0, 38.0)
+const MENU_CARD := Rect2(6.0, 7.0, 44.0, 25.0)
 const OCHRE := Color("#e5c384")         # GOLD éclairci de 30 % vers CREAM : le bouton d'achat abordable
 ## Le bouton quand c'est trop cher : PAPER_DARK éclairci de 65 % vers CREAM, un papier à peine terne où l'encre délavée
 ## (Access.soft_col) garde 4,5:1 sous la teinte de nuit de la colonne (dev/a11y_test).

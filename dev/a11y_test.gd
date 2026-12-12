@@ -861,7 +861,7 @@ func sizes() -> void:
 	# cibles cliquables
 	var targets := {
 		"onglet Immeuble/Améliorations": Vector2(148, 36), "lots d'achat ×1/×10/×100": Vector2(58, 32),
-		"boutons de navigation": Vector2(118, 34), "rouage": Vector2(46, 42), "bouton rond du tapis": Vector2(Counter.BUTTON_RADIUS, Counter.BUTTON_RADIUS) * 2.0,
+		"boutons de navigation": Vector2(118, 34), "rouage": Papier.MENU_RECT.size, "bouton rond du tapis": Vector2(Counter.BUTTON_RADIUS, Counter.BUTTON_RADIUS) * 2.0,
 		"Fermer": Vector2(128, 42), "bouton d'étage": Vector2(134, 54), "bouton d'amélioration": UpgradeRow.BTN.size,
 		"chat noir (caresse)": (DecorData.HOTSPOTS["ghost_cat"] as Rect2).size,
 	}

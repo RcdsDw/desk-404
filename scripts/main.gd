@@ -305,7 +305,7 @@ func _build_building() -> void:
 		add_child(b)
 		_tab_buttons[key] = b
 	_menu_button = PauseButton.new()
-	_menu_button.position = Vector2(1214.0, 9.0)
+	_menu_button.position = Papier.MENU_RECT.position   # au-dessus du bord de la feuille, à côté des onglets
 	_menu_button.tooltip_text = "Menu pause"
 	_menu_button.pressed.connect(func() -> void:
 		_gear_clicks += 1
