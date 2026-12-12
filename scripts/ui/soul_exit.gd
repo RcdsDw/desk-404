@@ -20,10 +20,12 @@ const IN := Vector2(0.4, 0.2)        # passer le seuil et s'effacer dans la lumi
 const FADE := 0.35                   # mouvements réduits : elle s'efface à sa place (comme l'entrée, Counter.DOOR_FADE)
 const LIFT := 44.0                   # la courbe du trajet passe jusqu'à 44 px au-dessus de la ligne droite…
 const BENCH_GAP := 10.0              # … et au moins 10 px au-dessus du fantôme qui patiente sur le côté (son « ? » compris)
+const BENCH_SHRINK := 0.62           # s'il y en a un, elle a sa taille du seuil dès 62 % du trajet (au-dessus de lui)
 const FIT := Vector2(0.78, 0.64)     # au seuil, sa silhouette tient dans 78 % de la largeur de l'ouverture, 64 % de sa hauteur
 const DEEP := Vector2(-3.0, -14.0)   # dans la lumière, elle s'éloigne encore un peu (vers le haut, à l'écran)…
 const DEEP_SCALE := 0.8              # … en rapetissant
 const LEAN := 0.06                   # elle se penche un peu dans sa course (rad)
+const AHEAD := 0.25                  # la porte est grande ouverte 0,25 s avant son arrivée (elle la voit s'ouvrir en approchant)
 const HOLD := 0.25                   # la porte reste ouverte tant qu'elle passe, et encore 0,25 s
 const SEP_X := 882.75                # registre ouvert : le trait de séparation de la pièce (Background), elle passe dessous
 const LIGHT := Color(1.0, 0.98, 0.93)   # la lumière où elle s'efface (crème, celle de la porte)
@@ -62,6 +64,7 @@ var _p2 := Vector2.ZERO              # … dans la lumière
 var _s0: float = 1.0
 var _s1: float = 0.5
 var _s2: float = 0.4
+var _shrink_end: float = 1.0
 var _begun := false
 ## Depuis son départ (s), au pas de son tween (tests, captures).
 var elapsed: float = 0.0
@@ -125,14 +128,16 @@ func _begin() -> void:
 	_p2 = _p1 + DEEP
 	_s2 = _s1 * DEEP_SCALE
 	var h := LIFT / 0.75
-	_arc(h)
-	# le fantôme qui patiente sur le côté : la courbe passe au-dessus de lui (son « ? » compris), sans le toucher
+	_arc(h, h)
+	# le fantôme qui patiente sur le côté : elle rapetisse plus tôt (elle part loin, vers le fond) et la courbe, plus
+	# haute au-dessus de lui, passe au-dessus de sa tête et de son « ? », sans le toucher
 	var b := _bench_box()
 	if b.size.x > 0.0:
-		for _i in 8:
+		_shrink_end = BENCH_SHRINK
+		for _i in 10:
 			var worst := 0.0
-			for j in range(1, 40):
-				var k := float(j) / 40.0
+			for j in range(1, 48):
+				var k := float(j) / 48.0
 				var f := _bez(k)
 				var s := _scale_at(k)
 				if f.x + half_w * s < b.position.x - BENCH_GAP or f.x - half_w * s > b.end.x + BENCH_GAP:
@@ -140,8 +145,8 @@ func _begin() -> void:
 				worst = maxf(worst, f.y + (below - lift) * s + SpiritView.BOB_AMP * s - (b.position.y - BENCH_GAP))
 			if worst <= 0.0:
 				break
-			h += worst / 0.7 + 1.0
-			_arc(h)
+			h += worst / 0.6 + 1.0
+			_arc(h * 0.55, h)
 	_mat = material()
 	g.material = _mat
 	for c: Node in g.find_children("*", "CanvasItem", true, false):
@@ -150,9 +155,10 @@ func _begin() -> void:
 	_begun = true
 
 
-func _arc(h: float) -> void:
-	_c1 = _p0.lerp(_p1, 1.0 / 3.0) + Vector2(0.0, -h)
-	_c2 = _p0.lerp(_p1, 2.0 / 3.0) + Vector2(0.0, -h)
+## La courbe : ses deux points de contrôle, au tiers et aux deux tiers de la ligne droite, relevés de `h1` et `h2`.
+func _arc(h1: float, h2: float) -> void:
+	_c1 = _p0.lerp(_p1, 1.0 / 3.0) + Vector2(0.0, -h1)
+	_c2 = _p0.lerp(_p1, 2.0 / 3.0) + Vector2(0.0, -h2)
 
 
 func _bez(k: float) -> Vector2:
@@ -160,9 +166,10 @@ func _bez(k: float) -> Vector2:
 	return _p0 * (m * m * m) + _c1 * (3.0 * m * m * k) + _c2 * (3.0 * m * k * k) + _p1 * (k * k * k)
 
 
-## Sa taille le long du trajet : elle rapetisse surtout en approchant du mur du fond.
+## Sa taille le long du trajet : elle rapetisse surtout en approchant du mur du fond (plus tôt si un fantôme patiente
+## sur le côté).
 func _scale_at(k: float) -> float:
-	return lerpf(_s0, _s1, smoothstep(0.1, 1.0, k))
+	return lerpf(_s0, _s1, smoothstep(0.1, _shrink_end, k))
 
 
 ## Le fantôme qui patiente sur le côté, à l'écran : sa silhouette et son « ? » (Rect2() s'il n'y en a pas).
@@ -198,8 +205,8 @@ func _step(u: float) -> void:
 		g.modulate.a = 1.0
 		_mat.set_shader_parameter("outside", 1.0)
 		_mat.set_shader_parameter("light", 0.0)
-		if _t_go - t <= ExitDoor.OPEN_TIME + 0.05:
-			ExitDoor.hold_open(HOLD)   # grande ouverte quand elle arrive
+		if _t_go - t <= ExitDoor.OPEN_TIME + AHEAD:
+			ExitDoor.hold_open(HOLD)   # grande ouverte avant qu'elle n'arrive
 	else:
 		# le seuil : le chambranle passe devant elle, elle s'éloigne dans la lumière en blanchissant et s'efface
 		var b := minf((t - _t_go) / _t_in, 1.0)

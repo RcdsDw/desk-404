@@ -6,7 +6,8 @@ extends Control
 ## les décos du coin, les stagiaires et l'âme. La même famille que la porte des âmes (SoulDoor), son reflet : gonds à
 ## gauche (son battant ouvert disparaît derrière le tableau gauche : on ne voit plus que la lumière), une petite plaque
 ## émaillée « SORTIE ». Elle n'est pas peinte dans le fond (le décor garde le mur nu, x 985..1135, y 135..440) : ce nœud
-## la pose toujours, en quatre images d'ExitDoorData (dev/styles/v3_src/export_sortie.py), chargées à sa création :
+## la pose toujours, en quatre images d'ExitDoorData (dev/styles/v3_src/export_sortie.py), chargées à sa création (le
+## masque de l'âme qui s'en va y est préparé aussi, `_warm_mask`) :
 ##   halo     la lumière qui déborde de la porte ouverte (le carrelage devant elle, un voile autour) ;
 ##   lumière  ce qu'on voit par l'ouverture : le seuil, le tableau droit, une clarté crème et or (pas de salle) ;
 ##   battant  le battant fermé, posé tel quel ; quand il pivote, son image en bandes de perspective (comme SoulDoor),
@@ -39,6 +40,9 @@ var _light: TextureRect
 var _leaf: Control
 var _frame: TextureRect
 var _drawn: float = -1.0        # ouverture du battant à son dernier dessin
+var _warm := RID()              # le point qui prépare le masque de l'âme qui s'en va (`_warm_mask`)…
+var _warm_mat: ShaderMaterial
+var _warm_n: int = 0            # … encore dessiné ce nombre d'images
 
 
 func _init() -> void:
@@ -65,6 +69,7 @@ func _ready() -> void:
 	_frame = _piece("cadre")
 	_show(0.0)
 	_apply_tint()
+	_warm_mask()
 
 
 func _enter_tree() -> void:
@@ -74,6 +79,28 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	if current == self:
 		current = null
+	_end_warm()
+
+
+## Le masque de l'âme qui s'en va (SoulExit) préparé avec la scène, comme les images : un point invisible (1 px presque
+## transparent, dans le coin de l'écran) dessiné trois images avec lui, hors des nœuds (le coin peut être caché) ; le
+## pilote compile son shader là, pas au premier départ d'une âme.
+func _warm_mask() -> void:
+	_warm_mat = SoulExit.material()
+	_warm = RenderingServer.canvas_item_create()
+	RenderingServer.canvas_item_set_parent(_warm, get_canvas())
+	RenderingServer.canvas_item_set_material(_warm, _warm_mat.get_rid())
+	RenderingServer.canvas_item_add_rect(_warm, Rect2(0.0, 0.0, 1.0, 1.0), Color(1.0, 1.0, 1.0, 0.004))
+	RenderingServer.canvas_item_add_circle(_warm, Vector2(0.5, 0.5), 0.5, Color(1.0, 1.0, 1.0, 0.004))
+	_warm_n = 3
+
+
+func _end_warm() -> void:
+	if _warm.is_valid():
+		RenderingServer.free_rid(_warm)
+	_warm = RID()
+	_warm_mat = null
+	_warm_n = 0
 
 
 static func _tex(name: String) -> Texture2D:
@@ -114,6 +141,10 @@ func is_held() -> bool:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if _warm_n > 0:
+		_warm_n -= 1
+		if _warm_n == 0:
+			_end_warm()
 	if Access.reduced_motion:
 		_hold_until = -1.0
 		if _k > 0.0:   # (mouvements réduits choisis porte ouverte : elle est fermée, d'un coup)
