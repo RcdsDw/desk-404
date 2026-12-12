@@ -62,13 +62,14 @@ func _layout() -> void:
 		"l'âme (sa plus grande boîte, jusqu'à sa jauge)": Rect2(309.0, 95.0, 260.0, 280.0),
 		"la jauge de patience": Rect2(387.0, 374.0, 104.0, 13.0),
 		"la bulle (trois lignes)": Rect2(Counter.BUBBLE_X, Counter.BUBBLE_Y, Counter.BUBBLE_W, 104.0),
-		"l'affiche « Perdu ? » (sur la porte)": DecorData.HOTSPOTS["poster"],
+		"l'affiche « Perdu ? » (sur le grand classeur)": DecorData.HOTSPOTS["poster"],
 		"le classeur de droite": DecorData.HOTSPOTS["cabinet_right"],
 		"le tampon du bureau": DecorData.HOTSPOTS["stamp"],
 		"la tasse": (DecorData.DESK_HOTSPOTS["desk_mug"] as Array)[1],
 		"le rang des capsules": Rect2(Counter.CAPSULE_REST - Counter.CAPSULE_ZONE * 0.5, Counter.CAPSULE_ZONE),
 		"la poire": Rect2(800.0, 458.0, 80.0, 80.0),
 		"le tapis": Rect2(0.0, 567.0, 880.0, 153.0),
+		"le chat qui dort sur le guichet (queue comprise)": DecorData.HOTSPOTS["ghost_cat"],   # [decor] 12 déc. 2026
 		"l'enseigne GUICHET 404": Rect2(340.0, 484.0, 200.0, 42.0),
 		"la Bourse": BoardLettres.RECT,
 		"le boîtier du bras": DecorData.PIECES["bras_boitier"]["rect"],
@@ -85,9 +86,7 @@ func _layout() -> void:
 		"le fantôme qui patiente (sa plus grande boîte)": Rect2(StoryBench.FEET - SpiritView.FEET * ghost_k, SpiritView.BOX * ghost_k),
 		"l'objet brisé qui attend sur le bureau": Rect2(DeskBrokenItem.SPOT - Vector2(28.0, 48.0), Vector2(56.0, 60.0)),
 		# dessinés dans l'image du bureau (mesurés sur capture, au double)
-		"la sonnette": Rect2(563.0, 386.0, 45.0, 29.5),
 		"la loupe": Rect2(512.0, 402.0, 60.0, 28.0),
-		"le pot à crayons (crayons compris)": Rect2(624.0, 340.0, 30.0, 74.0),
 		"la carte postale": Rect2(283.0, 457.0, 51.0, 38.0),
 		"le bord du plateau": Rect2(0.0, 431.0, 840.0, 17.0),
 	}

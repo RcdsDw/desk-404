@@ -11,7 +11,7 @@ const TIER_COUNT := 4
 ## ancre (le point d'où elle grandit à son arrivée), paliers (niveaux de l'étage où elle apparaît, puis grandit :
 ## réglés par étage, sur des parties mesurées), place de l'image de chaque palier.
 const MARKS := {
-	"tri": {"index": 1, "plane": "devant", "anchor": Vector2(124, 457), "tiers": [1, 15, 35, 55], "rects": [Rect2(102, 453, 49, 67), Rect2(102, 453, 49, 83), Rect2(88, 453, 75, 83), Rect2(88, 453, 75, 101)]},
+	"tri": {"index": 1, "plane": "devant", "anchor": Vector2(302, 452), "tiers": [1, 15, 35, 55], "rects": [Rect2(285, 449, 38, 52), Rect2(285, 449, 38, 65), Rect2(274, 449, 58, 65), Rect2(274, 449, 58, 79)]},
 	"atelier": {"index": 2, "plane": "devant", "anchor": Vector2(358, 423), "tiers": [1, 15, 30, 50], "rects": [Rect2(344, 383, 34, 45), Rect2(344, 383, 72, 48), Rect2(344, 383, 79, 48), Rect2(344, 371, 79, 60)]},
 	"tubes": {"index": 3, "plane": "fond", "anchor": Vector2(880, 57), "tiers": [1, 10, 25, 40], "rects": [Rect2(799, 47, 81, 58), Rect2(642, 20, 238, 85), Rect2(642, 20, 238, 85), Rect2(642, 20, 238, 85)]},
 	"archives": {"index": 4, "plane": "fond", "anchor": Vector2(732, 108), "tiers": [1, 10, 20, 35], "rects": [Rect2(667, 66, 130, 55), Rect2(667, 66, 130, 55), Rect2(662, 59, 135, 62), Rect2(662, 59, 135, 110)]},
