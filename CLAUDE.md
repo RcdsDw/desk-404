@@ -891,7 +891,7 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
   bandeau (le casque retiré) ; un seul rouge vérifié ; l'étiquette kraft seule, qui reste pendue sous l'objet dans la pince
   (§2, §3 ; réponse « comme recommandé » au point 7, absente d'`A-FAIRE.txt`). Corrigé au passage : changer le plein écran
   ou la qualité effaçait le contraste élevé et les mouvements réduits de `display.cfg` (`SaveManager._save_display_cfg`).
-- **Faits le 12 déc. 2026 (après-midi), pas encore publiés** : les retours de jeu de l'utilisateur sur la v0.7.0, par cinq
+- **Faits le 12 déc. 2026 (après-midi), publiés en v0.8.0** : les retours de jeu de l'utilisateur sur la v0.7.0, par cinq
   agents sur des copies privées (branches `agent/bulles`, `agent/sortie`, `agent/papiers`, `agent/trappe`, `agent/decor`,
   parties de main 965a9aa ; brief commun hors dépôt `desk404-wt/BRIEF-RETOURS-12DEC.md`), fusionnées dans
   `chantier/retours` et vérifiées sur les 59 scènes headless : la petite phrase drôle à la place des descriptions et le
@@ -899,7 +899,10 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
   de commande et la carte de pointage peints en gouache et punaisés en pile, les reçus au milieu du plateau avec leur case
   pointillée et le gros tampon qui invite à tamponner (papiers) ; la trappe des réserves au bord droit, le tapis plein
   registre replié, la pince au milieu du bureau (trappe) ; la pièce qui se remplit en cours de partie, le chat sur le
-  guichet, le bureau allégé, le coin recomposé, le chariot des Archives plein (décor).
+  guichet, le bureau allégé, le coin recomposé, le chariot des Archives plein (décor). Puis ses trois réponses du soir
+  (« ok pour le chat, oui change pour le pot non on corrige pour les squelettes ») : les textes du chat disent « le
+  guichet » (seul le lieu change, la fin et le générique compris) ; le pot de colle de l'Atelier reste où il est ; les
+  stagiaires du coin passent au-dessus de la trappe (`CORNER_DOOR` y 492), visibles en entier.
 - **Faits le 11 déc. 2026, publiés en v0.5.0** : les réponses de l'utilisateur aux dix points du 10 déc. (§2 et §3,
   « Ajouts du 11 déc. 2026 » ; §5 ; §6), codées par dix agents sur des copies privées (branches `agent/*` : tapis, bureau,
   atelier, economie, capsule, objets, ames, porte, papier, directeur), fusionnées et vérifiées sur les 49 scènes headless.

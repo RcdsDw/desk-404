@@ -1,44 +1,23 @@
 DESK 404 : CE QUI RESTE À FAIRE
-Mis à jour le 12 déc. 2026 au soir. Tes retours de jeu sur la v0.7.0 sont codés dans la branche « chantier/retours »,
-pas encore publiés : une petite phrase drôle à la place des longues descriptions, le bouton Menu recadré, plus de
-tampon « À RÉPARER » sur la languette, une porte de sortie à droite par où les âmes s'en vont, le bon de commande et
-les reçus refaits avec le tampon qui invite à tamponner, la trappe des réserves au bord droit et le tapis plein
-registre replié, la pince au milieu du bureau, la pièce presque vide au début qui se remplit en cours de partie, le
-chat sur le guichet, le bureau allégé, le chariot des Archives qui n'est plus transparent.
-
-À DÉCIDER
-1. Le chat dort maintenant sur le guichet, mais des textes le mettent encore sur l'horloge. Rien n'est changé sans
-   ton accord. Proposition, seul le lieu change :
-   - « Il dort sur l'horloge. Résultat : l'heure ne bouge plus. Merci, monsieur le chat. »
-     → « Il dort sur le guichet. Résultat : l'heure ne bouge plus. Merci, monsieur le chat. »
-   - « Il refuse de se pousser. C'est l'horloge qui s'est adaptée. »
-     → « Il refuse de se pousser. C'est le guichet qui s'est adapté. »
-   - « Sa queue pend et indique l'heure à sa façon : « bientôt le déjeuner ». »
-     → « Sa queue, posée devant lui, indique l'heure à sa façon : « bientôt le déjeuner ». »
-   - « Pause café du chat : il dort sur l'horloge. Pause déjeuner du chat : idem. »
-     → « Pause café du chat : il dort sur le guichet. Pause déjeuner du chat : idem. »
-   - « Chat noir, horloge blanche, sieste en noir et blanc. Très chic. »
-     → « Chat noir, guichet clair, sieste en noir et blanc. Très chic. »
-   - La fin (texte que tu avais validé le 7 déc.) : « L'horloge murale […] avance d'un coup. 14h12. Le chat, dessus, ne
-     se réveille même pas. » → « Le chat, sur le guichet, ne se réveille même pas. »
-   - Le générique (validé aussi) : « Sur l'horloge, pendant tout le service : Le chat »
-     → « Sur le guichet, pendant tout le service : Le chat ».
-   Autre choix possible : le chat remonte sur l'horloge une fois qu'elle est accrochée, et on ne touche à aucun texte.
-2. Le pot de colle de l'Atelier (la marque de l'étage) touche l'objet brisé qui attend sur le bureau. C'était déjà le
-   cas en v0.7.0. On laisse, ou on décale l'un des deux ?
-3. Les stagiaires qui viennent poser un meuble du coin passent derrière la trappe des réserves : on ne voit que le haut
-   de leur tête quelques secondes. On laisse ?
+Mis à jour le 12 déc. 2026 au soir. Tes retours de jeu sur la v0.7.0 sont publiés en v0.8.0 : une petite phrase drôle
+à la place des longues descriptions, le bouton Menu recadré, plus de tampon « À RÉPARER » sur la languette, une porte
+de sortie à droite par où les âmes s'en vont, le bon de commande et les reçus refaits avec le tampon qui invite à
+tamponner, la trappe des réserves au bord droit et le tapis plein registre replié, la pince au milieu du bureau, la
+pièce presque vide au début qui se remplit en cours de partie, le chat sur le guichet (ses textes le disent aussi), le
+bureau allégé, le chariot des Archives qui n'est plus transparent, les stagiaires du coin qu'on voit en entier. Le pot
+de colle reste où il est.
 
 À ESSAYER EN JOUANT (quand tu veux ; dis-moi ce qui ne va pas)
-4. Tout ce qui est nouveau, sur une partie neuve : la pièce commence presque vide ; l'horloge arrive vers la première
-   minute, les classeurs dans les cinq premières, et le dernier meuble vers deux heures et demie de jeu.
-5. À relire, si tu veux : les 42 petites phrases (champ « quip » dans scripts/data/floors_data.gd, equipment_data.gd et
+1. Tout ce qui est nouveau, sur une partie neuve : la pièce commence presque vide ; l'horloge arrive vers la première
+   minute, les classeurs dans les cinq premières, et le dernier meuble vers deux heures et demie de jeu. Ta partie en
+   cours, elle, montre d'un coup tout ce qu'elle a déjà gagné.
+2. À relire, si tu veux : les 42 petites phrases (champ « quip » dans scripts/data/floors_data.gd, equipment_data.gd et
    skills_data.gd ; le Permis de caresser n'en a pas, sa bulle dit en rouge que caresser le chat rapporte des Éclats
    d'Éther), et les sept répliques du fantôme qui patiente sur le côté (scripts/ui/story_bench.gd, LINES).
-6. Le registre qui se replie : il se range en un tiers de seconde, revient en un quart, attend trois dixièmes de seconde
+3. Le registre qui se replie : il se range en un tiers de seconde, revient en un quart, attend trois dixièmes de seconde
    après ton geste. S'il te gêne : Réglages, « Registre toujours ouvert ». Et les sons des interfaces et du registre.
 
 À FAIRE SUR TON PC WINDOWS (avec ton accord : une fenêtre muette s'ouvre ≈ 2 min)
-7. La mesure de fluidité : `fps_bureau -- duree=30`, puis `replie=1` (registre replié, coin visible) et `off=1` pour
-   comparer (voir CLAUDE.md §1). Sous l'écran virtuel de WSL, la nouvelle version fait comme la v0.7.0 (57 images/s en
-   moyenne registre ouvert, 60 replié, au pire cas), mais seul ton PC dit vrai.
+4. La mesure de fluidité : `fps_bureau -- duree=30`, puis `replie=1` (registre replié, coin visible) et `off=1` pour
+   comparer (voir CLAUDE.md §1). Sous l'écran virtuel de WSL, la v0.8.0 fait comme la v0.7.0 (57 images/s en moyenne
+   registre ouvert, 60 replié, au pire cas), mais seul ton PC dit vrai.
