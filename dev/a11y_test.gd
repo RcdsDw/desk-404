@@ -968,11 +968,19 @@ func settings() -> void:
 	Access.reduced_motion = false
 	Access.load_settings()
 	var ok2 := Access.high_contrast and Access.reduced_motion
+	# changer l'affichage (plein écran, qualité) réécrit le même fichier : l'accessibilité doit y rester (12 déc. 2026)
+	SaveManager.display_path = Access.path
+	SaveManager._save_display_cfg()
+	SaveManager.display_path = SaveManager.DISPLAY_PATH
+	Access.high_contrast = false
+	Access.reduced_motion = false
+	Access.load_settings()
+	var ok3 := Access.high_contrast and Access.reduced_motion
 	Access.set_high_contrast(false)
 	Access.set_reduced_motion(false)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Access.path))
-	print("  défauts désactivés : %s | persistance user://display.cfg (écriture puis relecture) : %s" % [ok1, ok2])
-	if not (ok1 and ok2):
+	print("  défauts désactivés : %s | persistance user://display.cfg (écriture puis relecture) : %s | gardée après un réglage d'affichage : %s" % [ok1, ok2, ok3])
+	if not (ok1 and ok2 and ok3):
 		overlap_problems += 1
 
 

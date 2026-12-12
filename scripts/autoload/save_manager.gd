@@ -24,6 +24,8 @@ const REFUND_V2_RULES := {"ames_patientes": [1.0, 1.6, 0]}
 ## Ce que la dernière migration a rendu (pour la note de service) : {"ee": float, "pn": float, "se": int}, vide sinon.
 var last_refund: Dictionary = {}
 const DISPLAY_PATH := "user://display.cfg"
+## Où `_save_display_cfg` écrit : DISPLAY_PATH ; les tests le détournent (comme `Access.path`).
+var display_path: String = DISPLAY_PATH
 
 ## Secondes écoulées depuis la dernière sauvegarde, au dernier chargement. Ne sert qu'à la note de service du retour
 ## (`idle_return`) : il n'y a aucun gain hors ligne.
@@ -85,12 +87,14 @@ func cycle_quality() -> void:
 
 func _save_display_cfg() -> void:
 	var cfg := ConfigFile.new()
+	# on garde les autres sections du fichier (« access » : contraste élevé, mouvements réduits ; Access.save_settings)
+	cfg.load(display_path)
 	cfg.set_value("display", "fullscreen", is_fullscreen())
 	if quality_user:
 		cfg.set_value("display", "quality", quality)
 	if _bake_cfg != null:
 		cfg.set_value("display", "bake", _bake_cfg)
-	cfg.save(DISPLAY_PATH)
+	cfg.save(display_path)
 
 
 func toggle_fullscreen() -> void:
