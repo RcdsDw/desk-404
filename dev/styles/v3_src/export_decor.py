@@ -745,9 +745,14 @@ def main(argv):
         write_data(hotspots(), soul_scales())
         print("chat :", ", ".join("%s %s" % (k, PIECES[k]["rect"]) for k in PIECES if k.startswith("chat")))
         return
-    if "--pieces" in argv:
-        # seulement les pièces qui arrivent en cours de partie (pieces_decor.py), puis la table (le reste n'est pas rendu)
+    if "--pieces" in argv or "--coin" in argv:
+        # seulement les pièces qui arrivent en cours de partie (pieces_decor.py), puis la table (le reste n'est pas rendu) ;
+        # --coin : d'abord le fond du coin du registre replié (coin_attente.export_room : coin_fond, coin_raccord,
+        # coin_tunnel ; remettre ensuite par git ce qui n'a pas à changer)
         read_pieces()
+        if "--coin" in argv:
+            import coin_attente
+            coin_attente.export_room(sys.modules[__name__])
         import pieces_decor
         pieces_decor.export(sys.modules[__name__])
         write_data(hotspots(), soul_scales())

@@ -111,6 +111,34 @@ def cadre_carte(S):
     return g + at(dj.postcard(S, pin=False), cx, cy + 0.5, s)
 
 
+# ------------------------------------------------------------------ le coin du registre replié (plan « coin »)
+# Les meubles du coin d'attente (coin_attente.py), autour de la porte de sortie : rognés à x = 880 (le décor du jeu est
+# à gauche). Les décos d'étage qui s'y posent les attendent (DecorPiecesData.SUPPORTS).
+def _coin(fn):
+    import coin_attente as ca
+    return lambda S: ca.clip_corner(S, fn(S))
+
+
+def fontaine(S):
+    import coin_attente as ca
+    return _coin(ca.fountain)(S)
+
+
+def liege(S):
+    import coin_attente as ca
+    return _coin(ca.board)(S)
+
+
+def portemanteau(S):
+    import coin_attente as ca
+    return _coin(ca.coat_rack)(S)
+
+
+def paillasson(S):
+    import coin_attente as ca
+    return _coin(ca.rug)(S)
+
+
 # ------------------------------------------------------------------ la table des dessins
 # id : nom de l'image (art/decor/<id>.png) ; draw : le dessin à sa place ; seed : graine du grain ; plane : « fond » ou
 # « coin ». (L'ordre ne compte pas ici : le jeu les empile dans l'ordre de decor_pieces_data.gd.)
@@ -124,6 +152,10 @@ PIECES = [
     dict(id="affiche", draw=affiche, seed=565, plane="fond"),
     dict(id="boite_cles", draw=boite_cles, seed=566, plane="fond"),
     dict(id="cadre_carte", draw=cadre_carte, seed=567, plane="fond"),
+    dict(id="fontaine", draw=fontaine, seed=568, plane="coin"),
+    dict(id="liege", draw=liege, seed=569, plane="coin"),
+    dict(id="portemanteau", draw=portemanteau, seed=570, plane="coin"),
+    dict(id="paillasson", draw=paillasson, seed=571, plane="coin"),
 ]
 
 

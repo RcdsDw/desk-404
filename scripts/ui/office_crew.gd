@@ -37,7 +37,10 @@ extends Control
 ## sur un meuble (« treuil »), portées sur le crâne à deux ou trois derrière le guichet (« porte » : les gros meubles,
 ## qui sortent de derrière le registre, seulement quand il est ouvert), tenues à bout de bras par un stagiaire qui monte
 ## de derrière le guichet (« debout »). La pièce portée est l'image même de la pièce, qui suit ses porteurs
-## (DecorPieces.lift). Pas d'horloge à épousseter ni de plante à arroser tant qu'elles ne sont pas là.
+## (DecorPieces.lift). Pas d'horloge à épousseter ni de plante à arroser tant qu'elles ne sont pas là. Dans le coin du
+## registre replié : la fontaine et le portemanteau entrent sur deux crânes par la droite, le long du tapis (dessinés par
+## ce plan pendant qu'on les porte : ils passent devant les décos des étages), le tableau de liège en nacelle, le
+## paillasson à pied, au balai.
 ## Rien n'est dessiné tant que personne n'est là ; pendant une action, quelques dizaines de
 ## rectangles texturés par image. La nuit, la pièce les teinte. Mouvements réduits : aucune action, les marques se
 ## posent seules.
@@ -80,6 +83,14 @@ const ROPE_SPEED := 40.0
 ## ses pieds, et le petit coup qui la plaque à sa place.
 const STAND_LIFT := 58.0
 const STAND_PUSH := 8.0
+## [decor] Les gros meubles du coin découvert par le registre replié (la fontaine, le portemanteau) : les porteurs
+## quittent le tapis à droite de CORNER_LANE_X (plus à gauche, la caisse des objets perdus et le tunnel des réserves
+## cachent le sol), s'arrêtent à CORNER_FRONT px devant le bas de son image et le posent en CORNER_DROP s ; en chemin,
+## le bas de l'image est à CORNER_LIFT px au-dessus de leurs pieds (son ombre au sol comprise : le meuble sur les crânes).
+const CORNER_LANE_X := 1024.0
+const CORNER_FRONT := 6.0
+const CORNER_DROP := 0.5
+const CORNER_LIFT := 54.0
 
 ## Le seul réglage : allumé ou éteint.
 static var enabled: bool = true
@@ -537,11 +548,11 @@ static func _piece_show(id: String, quick: bool) -> Dictionary:
 	var at: Vector2 = e.get("at", Vector2.ZERO)
 	var pose := String(e.get("pose", "hammer"))
 	var face := float(e.get("face", 1.0))
-	var prop := String(CORNER_TOOLS.get(pose, ""))
+	var prop := String(e.get("prop", CORNER_TOOLS.get(pose, "")))
 	var s := {}
 	match String(e.get("show", "nacelle")):
 		"porte":
-			s = _carry_show(id, crew)
+			s = _corner_carry_show(id, crew) if String(e["plane"]) == "coin" else _carry_show(id, crew)
 		"treuil":
 			s = _hoist_show(id, crew, at)
 		"debout":
@@ -714,17 +725,29 @@ static func _dismiss(s: Dictionary) -> void:
 		"walk":
 			# [coin] à pied dans le coin : chacun repart vers la droite, d'où il est venu, en longeant le tapis
 			var right: Vector2 = s["door"]
+			# [decor] un meuble pas encore posé repart avec ses porteurs, de nouveau sur leurs crânes ; ils repassent à
+			# droite de la caisse des objets perdus (`lane_x`)
+			var loaded := s.has("cargo") and not bool(s.get("placed", false))
+			if loaded:
+				var c: Dictionary = s["cargo"]
+				c["drop"] = [t, t + 0.3, _cargo_rel(c, t).y, float(c["high"])]
+			var lane_x := float(s.get("lane_x", -INF))
 			for a: Dictionary in actors:
 				var now := _cut(a, t)
 				if String(now[1]) == "none":
 					_stay(a, 0.01, "none")   # il n'était pas encore entré
 					continue
 				var p: Vector2 = now[0]
-				var prop := String(now[2])
-				var gait := "carry" if prop == "carton" else "walk"
+				var prop := "charge" if loaded else String(now[2])
+				var gait := "carry" if prop == "carton" else ("head_walk" if prop == "charge" else "walk")
+				var speed := WALK * CARRY_WALK if loaded else WALK
+				var ax := lane_x + float(a.get("dx", 0.0))
+				if p.x < ax - 0.5:
+					_go(a, Vector2(ax, p.y), gait, prop, speed)
+					p = a["p"]
 				if absf(p.y - right.y) > 0.5:
-					_go(a, Vector2(p.x, right.y), gait, prop)
-				_go(a, right, gait, prop)
+					_go(a, Vector2(p.x, right.y), gait, prop, speed)
+				_go(a, right, gait, prop, speed)
 	for a: Dictionary in actors:
 		end = maxf(end, float(a["t"]))
 	s["dur"] = end
@@ -1021,6 +1044,56 @@ static func _carry_show(id: String, crew: Array) -> Dictionary:
 	return s
 
 
+## [decor] Portée sur le crâne, à deux ou trois, dans le coin découvert par le registre replié (la fontaine, le
+## portemanteau) : ils entrent par la droite le long du tapis (FloorMarksData.CORNER_DOOR), le meuble sur la tête,
+## quittent le tapis à droite de la caisse des objets perdus (CORNER_LANE_X), vont jusque devant sa place, le posent en
+## baissant les bras, sont contents sur place (un pas en arrière les mettrait sur la caisse ou derrière la trappe) et
+## repartent par où ils sont venus. Le meuble porté passe devant les décos des étages du coin (c'est ce plan qui le
+## dessine, `_draw_cargo`) ; posé, il retourne derrière elles.
+static func _corner_carry_show(id: String, crew: Array) -> Dictionary:
+	var r := DecorPieces.rect_of(id)
+	var n := crew.size()
+	var half := float(n - 1) * 0.5 * CARRY_GAP
+	var door: Vector2 = FloorMarksData.CORNER_DOOR
+	var dest := Vector2(r.get_center().x, r.end.y + CORNER_FRONT)   # les pieds du milieu de l'équipe, le meuble posé
+	var turn := maxf(dest.x, CORNER_LANE_X)                         # où ils quittent le tapis pour aller vers le fond
+	var slow := WALK * CARRY_WALK
+	var high := -CORNER_LIFT - r.size.y                             # le meuble sur leurs crânes
+	var actors: Array = []
+	var t_lift := 0.0
+	var t_set := 0.0
+	var t_cheer := 0.0
+	for i in n:
+		var dx := float(i) * CARRY_GAP - half
+		var a := _actor(int(crew[i]), door + Vector2(dx + half, 0.0))
+		a["dx"] = dx
+		_go(a, Vector2(turn + dx, door.y), "head_walk", "charge", slow)
+		_go(a, Vector2(turn + dx, dest.y), "head_walk", "charge", slow, -1.0)
+		if turn > dest.x + 0.5:
+			_go(a, Vector2(dest.x + dx, dest.y), "head_walk", "charge", slow)
+		_stay(a, 0.25, "hold", "charge", -1.0)
+		t_lift = float(a["t"])
+		_stay(a, CORNER_DROP, "hold", "", -1.0)
+		t_set = float(a["t"])
+		_stay(a, 0.3, "ride", "", -1.0)
+		t_cheer = float(a["t"])
+		_stay(a, 1.05, "cheer", "", -1.0)
+		if turn > dest.x + 0.5:
+			_go(a, Vector2(turn + dx, dest.y), "walk", "")
+		_go(a, Vector2(turn + dx, door.y), "walk", "", WALK, 1.0)
+		_go(a, door + Vector2(dx + half, 0.0), "walk", "")
+		actors.append(a)
+	var dur := 0.0
+	for c: Dictionary in actors:
+		dur = maxf(dur, float(c["t"]))
+	var rel := r.position - Vector2(dest.x - half, dest.y)   # depuis les pieds du premier porteur, le meuble posé
+	var s := {"kind": "walk", "plane": "coin", "clock": 0.0, "dur": dur, "actors": actors, "cues": [], "cue_t": t_set,
+		"cheer_t": t_cheer, "door": door, "lane_x": turn,
+		"cargo": {"on": "actor", "rel": rel, "high": high, "drop": [t_lift, t_set, high, rel.y], "drawn": true}}
+	_sound_cues(s, "carry", 0.0, 0.0)
+	return s
+
+
 ## [decor] Descendue au bout de deux cordes (sur un meuble) : la nacelle descend du plafond, la pièce pendue dessous,
 ## s'arrête en `at` (le milieu du dessus de sa planche) ; les stagiaires font filer les cordes jusqu'à ce que la pièce
 ## soit posée, les cordes remontent, la nacelle recule un peu, ils sont contents, elle remonte.
@@ -1104,6 +1177,8 @@ static func _feet_at(a: Dictionary, t: float) -> Vector2:
 func _carry_cargo() -> void:
 	for s: Dictionary in _shows:
 		if String(s["plane"]) == plane and s.has("cargo") and s.has("piece"):
+			if bool((s["cargo"] as Dictionary).get("drawn", false)):
+				continue   # dans le coin, c'est ce plan qui la dessine (`_draw_cargo`)
 			var off := _cargo_offset(s, float(s["clock"]))
 			if off != Vector2.INF:
 				DecorPieces.lift(String(s["piece"]), off)
@@ -1144,6 +1219,8 @@ func _draw() -> void:
 			base = _draw_nacelle(s["nacelle"], t)
 			if s.has("cargo") and s.has("piece") and String((s["cargo"] as Dictionary)["on"]) == "plank":
 				_draw_ropes(s, t)   # [decor] treuil : les cordes de la pièce qui pend sous la planche
+		if s.has("cargo") and bool((s["cargo"] as Dictionary).get("drawn", false)):
+			_draw_cargo(s, t)   # [decor] le meuble porté dans le coin, derrière ses porteurs
 		var carried := true
 		_grounded = String(s["kind"]) == "walk"   # [coin] à pied sur le carrelage du coin : leur ombre les suit partout
 		if s.has("ladder"):
@@ -1163,6 +1240,17 @@ func _draw() -> void:
 							(g[2] as Vector2).distance_squared_to(g[3]) > 1.0)
 					break
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## [decor] Le meuble que porte l'équipe `s` dans le coin, à l'instant `t` : dessiné ici, derrière ses porteurs et devant
+## les décos des étages du coin (qu'il croise en chemin) ; rien une fois posé (DecorPieces le montre à sa place).
+func _draw_cargo(s: Dictionary, t: float) -> void:
+	var off := _cargo_offset(s, t)
+	if off == Vector2.INF:
+		return
+	var r := DecorPieces.rect_of(String(s["piece"]))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	draw_texture_rect(Background.tex(String(s["piece"])), Rect2(r.position + off, r.size), false)
 
 
 ## La nacelle à l'instant `t` : ses cordes jusqu'au plafond, sa planche. Renvoie le milieu du dessus de la planche.

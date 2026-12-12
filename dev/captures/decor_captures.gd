@@ -8,6 +8,8 @@ extends Node
 ##            le guichet en entier : bureau_<jour|nuit>.png (×1)
 ##   pose     une équipe qui apporte un meuble (le grand classeur, à trois, derrière le guichet) : six moments,
 ##            pose_<n>.png (n = 1..6, écran entier)
+##   coin     la fontaine portée à deux dans le coin du registre replié : six moments, pose_coin_<n>.png (le coin,
+##            x 880..1280) ; puis le coin à la fin de l'histoire, de jour et de nuit : coin_<jour|nuit>.png
 ## Les étapes viennent du rythme mesuré au bot (dev/decor_rythme, quatre graines ; minutes de joueur ≈ minutes du bot × 1,5).
 
 const STAGES := [
@@ -22,6 +24,7 @@ const STAGES := [
 const MOMENTS := {"jour": 0.25, "nuit": 0.75}
 const CAT_CROP := Rect2i(380, 330, 240, 130)       # le chat, l'âme au-dessus, la plaque dessous
 const DESK_CROP := Rect2i(0, 160, 880, 420)        # le guichet en entier : les classeurs, le plateau, la façade
+const CORNER_CROP := Rect2i(880, 0, 400, 720)      # le coin que découvre le registre replié
 
 var _out := ""
 var _main: Node = null
@@ -70,6 +73,8 @@ func _ready() -> void:
 				await _desk()
 			"pose":
 				await _carry()
+			"coin":
+				await _corner()
 	Background.forced_phase = -1.0
 	SaveManager.delete_save()
 	get_tree().quit()
@@ -165,5 +170,44 @@ func _carry() -> void:
 		while OfficeCrew.busy() and is_same(OfficeCrew._shows[0], s) and float(s["clock"]) < float(times[k]):
 			await get_tree().process_frame
 		await _shot("pose_%d" % (k + 1))
+	while OfficeCrew.busy():
+		await get_tree().process_frame
+
+
+## Deux stagiaires apportent la fontaine dans le coin (registre replié), puis le portemanteau ; enfin le coin à la fin
+## de l'histoire.
+func _corner() -> void:
+	await _corner_carry("fontaine", 60, 70, "pose_coin", true)
+	await _corner_carry("portemanteau", 599, 600, "pose_portemanteau", false)
+	for mo: String in MOMENTS:
+		await _open(STAGES[STAGES.size() - 1], float(MOMENTS[mo]), true)
+		await _shot("coin_%s" % mo, CORNER_CROP)
+
+
+## La pièce `id` du coin apportée par son équipe : la partie à `before` âmes (tout ce qui est gagné est là), registre
+## replié, puis `after` âmes ; six moments (`six`) ou trois : <prefix>_<n>.png.
+func _corner_carry(id: String, before: int, after: int, prefix: String, six: bool) -> void:
+	var st: Array = STAGES[1].duplicate()
+	st[1] = before
+	await _open(st, 0.25, true)
+	OfficeCrew._shows.clear()
+	OfficeCrew._queue.clear()
+	OfficeCrew._calm = 0.0
+	Game.souls_served = after
+	var waited := 0.0
+	while not (OfficeCrew.busy() and String((OfficeCrew._shows[0] as Dictionary).get("name", "")) == "piece:" + id) and waited < 30.0:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	if not OfficeCrew.busy():
+		print("pas d'équipe pour ", id)
+		return
+	var s: Dictionary = OfficeCrew._shows[0]
+	var dur := float(s["dur"])
+	var cue := float(s["cue_t"])
+	var times := [dur * 0.12, dur * 0.3, cue - 1.4, cue - 0.3, cue + 0.6, dur * 0.8] if six else [dur * 0.2, cue - 0.6, cue + 0.6]
+	for k in times.size():
+		while OfficeCrew.busy() and is_same(OfficeCrew._shows[0], s) and float(s["clock"]) < float(times[k]):
+			await get_tree().process_frame
+		await _shot("%s_%d" % [prefix, k + 1], CORNER_CROP)
 	while OfficeCrew.busy():
 		await get_tree().process_frame

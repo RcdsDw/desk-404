@@ -150,6 +150,8 @@ static func placed(id: String, pop: bool = true) -> void:
 			Game.fire("decor_" + id, true)
 	for dp: DecorPieces in _all:
 		dp._reveal(id, pop and fresh)
+	if fresh:
+		FloorMarks.support_placed(id)   # les décos des étages qui se posent dessus (le chapeau, le bouquet) viennent à leur tour
 
 
 ## Les stagiaires portent la pièce `id` : elle est à `off` px de sa place (elle suit ses porteurs, à leur cadence).

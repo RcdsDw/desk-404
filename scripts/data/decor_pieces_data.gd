@@ -21,7 +21,8 @@ extends RefCounted
 ##                        planche ; `pose`, `face` : le geste et le sens) ;
 ##            « treuil »  descendue au bout de deux cordes sous la nacelle, sur un meuble (`at` : là où la planche s'arrête) ;
 ##            « debout »  un stagiaire monte de derrière le guichet et la pose à bout de bras (`at` : ses pieds) ;
-##            « pied »    (coin) posée à pied (`at` : les pieds de celui qui pose).
+##            « pied »    (coin) posée à pied (`at` : les pieds de celui qui pose ; `prop` : l'outil, s'il n'est pas
+##                        celui du geste).
 ##   "crew"   le nombre de stagiaires (1 à 3).
 ##   "when"   ce qui la fait venir, une seule condition suffit : ["ames", n] (âmes servies, toutes vies comprises),
 ##            ["etage", i] (l'étage i acheté au moins une fois), ["dossiers", n] (dossiers restaurés),
@@ -35,9 +36,9 @@ const PIECES := {
 	"horloge": {"plane": "fond", "show": "nacelle", "crew": 1, "at": Vector2(331.0, 228.0), "pose": "hammer", "face": -1.0,
 		"when": [["ames", 3]], "label": "l'horloge, arrêtée à 4 h 04"},
 	"boite_cles": {"plane": "fond", "show": "nacelle", "crew": 1, "at": Vector2(172.0, 216.0), "pose": "screw", "face": 1.0,
-		"when": [["etage", 1], ["ames", 110]], "label": "la boîte à clés (un crochet vide)"},
+		"when": [["ames", 120]], "label": "la boîte à clés (un crochet vide)"},
 	"cadre_carte": {"plane": "fond", "show": "nacelle", "crew": 1, "at": Vector2(779.0, 166.0), "pose": "hammer", "face": 1.0,
-		"when": [["etage", 2], ["ames", 220]], "label": "la carte postale encadrée"},
+		"when": [["dossiers", 8], ["ames", 800]], "label": "la carte postale encadrée"},
 	"classeur_petit": {"plane": "fond", "show": "porte", "crew": 2,
 		"when": [["ames", 12]], "label": "le petit classeur et sa pile de formulaires"},
 	"plante_classeur": {"plane": "fond", "show": "treuil", "crew": 1, "at": Vector2(837.0, 119.0),
@@ -47,9 +48,19 @@ const PIECES := {
 	"cartons": {"plane": "fond", "show": "treuil", "crew": 2, "at": Vector2(688.0, 106.0),
 		"when": [["ames", 60]], "after": "classeur_grand", "label": "deux cartons d'archives"},
 	"carton": {"plane": "fond", "show": "treuil", "crew": 1, "at": Vector2(735.0, 106.0),
-		"when": [["ames", 150]], "after": "cartons", "label": "le petit carton"},
+		"when": [["ames", 200]], "after": "cartons", "label": "le petit carton"},
 	"affiche": {"plane": "fond", "show": "debout", "crew": 1, "at": Vector2(758.0, 378.0), "pose": "reach", "face": -1.0,
 		"when": [["ames", 80]], "after": "classeur_grand", "label": "l'affiche « Perdu ? » (la fiche perdue)"},
+	# --- le coin du registre replié (plan « coin ») : rien dans la zone nue de la porte de sortie (x 985 à 1135, jusqu'à
+	# y 440), ni sous la trappe (x ≥ 1150, y ≥ 440) ; dessin : coin_attente.py
+	"fontaine": {"plane": "coin", "show": "porte", "crew": 2,
+		"when": [["ames", 70]], "label": "la fontaine à eau"},
+	"liege": {"plane": "coin", "show": "nacelle", "crew": 1, "at": Vector2(929.0, 160.0), "pose": "hammer", "face": 1.0,
+		"when": [["ames", 150]], "label": "le tableau de liège et ses papiers punaisés"},
+	"paillasson": {"plane": "coin", "show": "pied", "crew": 1, "at": Vector2(1066.0, 478.0), "pose": "sweep", "face": -1.0,
+		"prop": "balai", "when": [["etage", 4], ["ames", 300]], "label": "le paillasson devant la porte de sortie"},
+	"portemanteau": {"plane": "coin", "show": "porte", "crew": 2,
+		"when": [["dossiers", 6], ["ames", 600]], "label": "le portemanteau et son manteau"},
 }
 
 ## Les curiosités du décor (zones de DecorData.HOTSPOTS) qui sont sur une pièce : elles ne répondent que quand la pièce
@@ -61,5 +72,6 @@ const HOTSPOTS := {"clock": "horloge", "plant_wall": "plante_classeur", "cabinet
 const PROTECTED := {"affiche": "poster"}
 ## Les petites actions des stagiaires (OfficeCrew.AMBIENT) qui vont à une pièce : pas de pièce, pas d'action.
 const AMBIENT := {"plante": "plante_classeur", "horloge": "horloge"}
-## Les décos d'étage du coin posées sur une pièce (FloorMarksData.CORNER) : elles attendent que la pièce soit là.
-const SUPPORTS := {}
+## Les décos d'étage du coin posées sur une pièce (FloorMarksData.CORNER) : elles attendent que la pièce soit là, puis
+## leur équipe vient (FloorMarks). Déco -> pièce.
+const SUPPORTS := {"coin_direction": "portemanteau", "coin_reves": "paillasson", "coin_amours": "paillasson"}

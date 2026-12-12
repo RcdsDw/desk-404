@@ -59,6 +59,10 @@ func _ready() -> void:
 	SaveManager.set_process(false)
 	var was_reduced := Access.reduced_motion
 	Access.reduced_motion = false
+	# [decor] les pièces du décor là d'emblée (le chapeau, le bouquet et le coussin du coin s'y posent) ; le décor qui
+	# arrive en cours de partie a son test : dev/decor_progressif_test
+	var was_pieces := DecorPieces.enabled
+	DecorPieces.enabled = false
 	var nt: int = FloorMarksData.TIER_COUNT
 	var tiers: Array = FloorMarksData.MARKS["tri"]["tiers"]   # les paliers du Tri, qui sert aux essais d'achat
 
@@ -261,6 +265,7 @@ func _ready() -> void:
 	OfficeCrew.enabled = crew_was
 	main.queue_free()
 	await _wait(0.2)
+	DecorPieces.enabled = was_pieces
 	SaveManager.delete_save()
 	print("PROBLÈMES: ", _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
