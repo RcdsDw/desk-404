@@ -29,7 +29,10 @@ extends Control
 ## guichet (tout ce qui est sous `DecorData.CUT` est caché par le meuble). Rien ne passe devant l'âme, sa bulle, sa
 ## fiche, le tapis ni la poire ; seul le pot de colle se pose tout près de l'âme, entre elle et la fiche.
 ## Deux plans, comme les marques : « fond » (au mur, derrière l'âme : enfant de Background) et « devant » (la façade du
-## guichet : enfant de Counter). Rien n'est dessiné tant que personne n'est là ; pendant une action, quelques dizaines de
+## guichet : enfant de Counter). Un troisième, « coin » (enfant de RoomCorner) : les décos d'étage du coin que découvre
+## le registre replié, posées en nacelle (au mur) ou à pied (ils entrent par la droite, le long du tapis) ; tant que le
+## coin est caché, leur déco attend dans la file (`in_view`) et les autres passent devant.
+## Rien n'est dessiné tant que personne n'est là ; pendant une action, quelques dizaines de
 ## rectangles texturés par image. La nuit, la pièce les teinte. Mouvements réduits : aucune action, les marques se
 ## posent seules.
 
@@ -55,6 +58,8 @@ const TEAM_GAP := 0.8
 ## (CapsuleTray) : une nacelle n'y descend pas si une capsule doit tomber avant qu'elle soit remontée (marge comprise).
 const CAPSULE_X := Vector2(767.0, 825.0)
 const CAPSULE_MARGIN := 1.5
+## [coin] L'outil en main pour chaque geste, dans le coin découvert par le registre replié (rien pour visser ou poser).
+const CORNER_TOOLS := {"hammer": "marteau", "polish": "chiffon", "dust": "plumeau"}
 
 ## Le seul réglage : allumé ou éteint.
 static var enabled: bool = true
@@ -87,13 +92,15 @@ var plane: String = "fond"
 var _drawn: bool = false
 var _scan_t: float = 0.0
 var _rd_acc: float = 0.0
+var _grounded: bool = false   # l'action dessinée se fait à pied sur le sol du coin (ombre toujours là)
 
 
 func _init(p: String = "fond") -> void:
 	plane = p
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	size = Vector2(880.0, 720.0)
-	clip_contents = true   # rien ne déborde sur la colonne de droite
+	# rien ne déborde sur la colonne de droite ; le coin découvert par le registre replié va jusqu'au bord de l'écran
+	size = Vector2(1280.0 if p == "coin" else 880.0, 720.0)
+	clip_contents = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
@@ -265,19 +272,31 @@ static func _direct(delta: float) -> void:
 	if _calm > 0.0:
 		_calm -= delta
 		return
-	while not _queue.is_empty():
-		var q: Dictionary = _queue.pop_front()
+	var qi := 0
+	while qi < _queue.size():
+		var q: Dictionary = _queue[qi]
 		var m := String(q["mark"])
-		if FloorMarks.waiting(m):   # une réincarnation a pu la retirer entre-temps
-			# elle a pu gagner un palier en attendant : l'équipe vient poser le dessin le plus récent
-			var tier := FloorMarks.tier_of(m, int(Game.levels[int((FloorMarksData.MARKS[m] as Dictionary)["index"])]))
-			var team := _placement_show(m, FloorMarks.rect_of(m, tier) if tier >= 1 else (q["rect"] as Rect2))
-			if in_capsule_column(team) and not capsule_clear(float(team["dur"])):
-				_queue.push_front(q)   # une capsule va tomber dans la colonne de la nacelle : la marque attend son passage
-				_calm = 0.25           # (et on regarde de nouveau dans un quart de seconde, pas à chaque image)
-				return
-			_begin(m, team)
+		if not FloorMarks.waiting(m):   # une réincarnation a pu la retirer entre-temps
+			_queue.remove_at(qi)
+			continue
+		if not in_view(m):
+			# [coin] le coin est caché (registre ouvert) : sa déco attend qu'il se découvre, les autres passent devant
+			if RoomCorner.wait_for_view:
+				qi += 1
+			else:
+				_queue.remove_at(qi)
+				FloorMarks.placed(m, false)
+			continue
+		_queue.remove_at(qi)
+		# elle a pu gagner un palier en attendant : l'équipe vient poser le dessin le plus récent
+		var tier := FloorMarks.tier_of(m, int(Game.levels[int(FloorMarks.entry(m)["index"])]))
+		var team := _placement_show(m, FloorMarks.rect_of(m, tier) if tier >= 1 else (q["rect"] as Rect2))
+		if in_capsule_column(team) and not capsule_clear(float(team["dur"])):
+			_queue.insert(qi, q)   # une capsule va tomber dans la colonne de la nacelle : la marque attend son passage
+			_calm = 0.25           # (et on regarde de nouveau dans un quart de seconde, pas à chaque image)
 			return
+		_begin(m, team)
+		return
 	_next_in -= delta
 	if _next_in > 0.0:
 		return
@@ -297,6 +316,12 @@ static func _direct(delta: float) -> void:
 			continue   # une capsule va tomber par là : une autre petite action
 		_begin(pick, s)
 		return
+
+
+## [coin] Vrai si l'équipe de la marque `mark` peut venir la poser maintenant : toujours dans la pièce du guichet ; dans
+## le coin découvert par le registre replié, seulement quand il se voit (`Background.corner_shown`).
+static func in_view(mark: String) -> bool:
+	return String(FloorMarks.entry(mark).get("plane", "")) != "coin" or Background.corner_shown
 
 
 ## Vrai si l'action `s` passe en nacelle dans la colonne où tombent les capsules (planche, bras et outil compris).
@@ -394,7 +419,7 @@ static func _ambient_show(name: String) -> Dictionary:
 ## Une marque gagne un palier : des stagiaires viendront la poser. Elle prend sa place dans la file (une seule équipe à
 ## la fois, rien pendant un mini-jeu) ; `_direct` fait entrer son équipe dès que la pièce est libre et calme.
 static func place_mark(mark: String, _floor_index: int, _tier: int, rect: Rect2) -> void:
-	var e: Dictionary = FloorMarksData.MARKS[mark]
+	var e := FloorMarks.entry(mark)
 	if not enabled or not _planes.has(String(e["plane"])):
 		FloorMarks.placed(mark)
 		return
@@ -414,11 +439,16 @@ static func _start_placement(mark: String, rect: Rect2) -> void:
 
 ## L'équipe qui posera `mark` en `rect`, prête à entrer.
 static func _placement_show(mark: String, rect: Rect2) -> Dictionary:
-	var pl := String((FloorMarksData.MARKS[mark] as Dictionary)["plane"])
+	var e := FloorMarks.entry(mark)
+	var pl := String(e["plane"])
 	var n := 1 if rect.size.x <= 70.0 else (2 if rect.size.x <= 140.0 else 3)
+	if pl == "coin":
+		n = clampi(int(e.get("crew", 1)), 1, 2)   # [coin] l'équipe que la table donne à chaque déco
 	var crew := _pick(n)
 	var s := {}
-	if pl == "fond":
+	if pl == "coin":
+		s = _corner_show(e, crew)
+	elif pl == "fond":
 		# au mur comme au plafond : la nacelle s'arrête devant la marque, un stagiaire cloue, les autres tiennent
 		var x := clampf(rect.get_center().x, 300.0 + float(n) * 16.0, 866.0 - float(n) * 16.0)
 		var y := clampf(rect.end.y + 8.0, 84.0, 122.0)
@@ -529,6 +559,20 @@ static func _dismiss(s: Dictionary) -> void:
 			if t < float(((a["segs"] as Array)[0] as Array)[1]):   # il arrivait encore : demi-tour, il balaiera une autre fois
 				_cut(a, t)
 				_go(a, door, "walk", "balai")
+		"walk":
+			# [coin] à pied dans le coin : chacun repart vers la droite, d'où il est venu, en longeant le tapis
+			var right: Vector2 = s["door"]
+			for a: Dictionary in actors:
+				var now := _cut(a, t)
+				if String(now[1]) == "none":
+					_stay(a, 0.01, "none")   # il n'était pas encore entré
+					continue
+				var p: Vector2 = now[0]
+				var prop := String(now[2])
+				var gait := "carry" if prop == "carton" else "walk"
+				if absf(p.y - right.y) > 0.5:
+					_go(a, Vector2(p.x, right.y), gait, prop)
+				_go(a, right, gait, prop)
 	for a: Dictionary in actors:
 		end = maxf(end, float(a["t"]))
 	s["dur"] = end
@@ -728,6 +772,67 @@ static func _sweep_show(who: int) -> Dictionary:
 	return s
 
 
+## [coin] L'équipe d'une déco du coin découvert par le registre replié (une fiche de `FloorMarksData.CORNER`) : en
+## nacelle pour ce qui va au mur (elle descend du plafond du coin ; `at` : le milieu du dessus de sa planche), à pied
+## pour ce qui se pose par terre ou sur un siège (`at` : les pieds de celui qui pose). Geste `pose`, tourné vers `face`.
+static func _corner_show(e: Dictionary, crew: Array) -> Dictionary:
+	var at: Vector2 = e["at"]
+	var pose := String(e.get("pose", "hammer"))
+	var face := float(e.get("face", 1.0))
+	var prop := String(CORNER_TOOLS.get(pose, ""))
+	if String(e.get("show", "")) == "nacelle":
+		var s := _nacelle_show(at.x, at.y, crew, pose, 2.4, prop, face, 13.0)
+		s["plane"] = "coin"
+		return s
+	return _walk_show(at, crew, pose, 2.0, prop, face)
+
+
+## [coin] À pied, dans le coin : il entre par la droite (`FloorMarksData.CORNER_DOOR`, hors de l'écran, sous la languette
+## du registre replié), longe le tapis puis va jusqu'à `at` ; il travaille `work` secondes tourné vers `face`, recule
+## d'un pas sans se retourner, est content, et repart par où il est venu. Le second, s'il y en a un, suit avec un carton
+## qu'il tend pendant le travail, un peu en retrait.
+static func _walk_show(at: Vector2, crew: Array, pose: String, work: float, prop: String, face: float) -> Dictionary:
+	var door: Vector2 = FloorMarksData.CORNER_DOOR
+	var a := _actor(int(crew[0]), door)
+	_go(a, Vector2(at.x, door.y), "walk", prop)
+	if absf(at.y - door.y) > 0.5:
+		_go(a, at, "walk", prop)
+	_stay(a, 0.25, "ride", prop, face)
+	var t_work := float(a["t"])
+	_stay(a, work, pose, prop, face)
+	var t_done := float(a["t"])
+	var back := at + Vector2(-face * 14.0, 0.0)
+	_go(a, back, "walk", prop, WALK * 0.5, face)
+	var t_cheer := float(a["t"])
+	_stay(a, 1.05, "cheer", prop, face)
+	if absf(back.y - door.y) > 0.5:
+		_go(a, Vector2(back.x, door.y), "walk", prop)
+	_go(a, door, "walk", prop)
+	var actors: Array = [a]
+	if crew.size() > 1:
+		var spot := at + Vector2(-face * 46.0, 0.0)
+		var b := _actor(int(crew[1]), door)
+		_stay(b, 0.55, "none")
+		_go(b, Vector2(spot.x, door.y), "carry", "carton")
+		if absf(spot.y - door.y) > 0.5:
+			_go(b, spot, "carry", "carton")
+		_until(b, t_work, "hold", "carton", face)
+		_stay(b, work, "reach", "carton", face)
+		_until(b, t_cheer, "hold", "carton", face)
+		_stay(b, 1.05, "cheer", "carton", face)
+		if absf(spot.y - door.y) > 0.5:
+			_go(b, Vector2(spot.x, door.y), "carry", "carton")
+		_go(b, door, "carry", "carton")
+		actors.append(b)
+	var dur := 0.0
+	for c: Dictionary in actors:
+		dur = maxf(dur, float(c["t"]))
+	var s := {"kind": "walk", "plane": "coin", "clock": 0.0, "dur": dur, "actors": actors, "cues": [], "cue_t": t_done,
+		"cheer_t": t_cheer, "door": door}
+	_sound_cues(s, pose, t_work, work)
+	return s
+
+
 # ---------------------------------------------------------------- le dessin
 
 static func _texture(part: String) -> Texture2D:
@@ -762,6 +867,7 @@ func _draw() -> void:
 		if s.has("nacelle"):
 			base = _draw_nacelle(s["nacelle"], t)
 		var carried := true
+		_grounded = String(s["kind"]) == "walk"   # [coin] à pied sur le carrelage du coin : leur ombre les suit partout
 		if s.has("ladder"):
 			var l: Dictionary = s["ladder"]
 			carried = t < float(l["t_set"]) or t >= float(l["t_take"])
@@ -918,6 +1024,8 @@ func _puppet(who: int, feet: Vector2, pose: String, u: float, d: float, prop: St
 			al = Vector2(156.0, -8.0)
 			hop = 0.8 * absf(sin(u * 5.0))
 	tilt += quirk_tilt(me, pose, u)
+	if _grounded:
+		shadow = true
 	match prop:
 		"carton":
 			if pose == "reach" or pose == "cheer":

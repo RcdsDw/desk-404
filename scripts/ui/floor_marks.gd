@@ -9,8 +9,10 @@ extends Control
 ## palier est franchi.
 ## Deux plans : « fond » (au mur, derrière l'âme : enfant de Background) et « devant » (sur le guichet : enfant de Counter).
 ## Un troisième, « coin » (11 déc. 2026) : le coin de la pièce que découvre le registre replié (enfant de RoomCorner),
-## une déco par étage (table `FloorMarksData.CORNER`) ; tant que le coin est caché (`Background.corner_shown` faux), ses
-## décos apparaissent d'un coup, sans poseur.
+## une déco par étage (table `FloorMarksData.CORNER`). Une déco gagnée coin caché (`Background.corner_shown` faux : on
+## achète registre ouvert) attend qu'il se découvre pour que son stagiaire vienne la poser (`RoomCorner.wait_for_view` ;
+## faux : elle apparaît d'un coup). La suite des tubes dans le coin (`LINKED`) n'a pas de poseur : elle paraît avec la
+## marque des Tubes de la pièce, posée par la même équipe.
 ## Ce qui bouge, lentement et loin du jeu : le mobile se balance (6 s), une capsule traverse le second tube (5 s, de
 ## temps en temps). Mouvements réduits : rien ne bouge. La nuit : la pièce teinte les marques, la colle et la lune luisent.
 ##
@@ -30,6 +32,9 @@ const FRESH_TIME := 3.0
 const NOTE_GAP := 6.0
 const NOTE_MIN_X := 326.0
 const NOTE_MAX_X := 878.0
+## Les décos du coin qui prolongent une marque de la pièce (déco -> marque) : elles paraissent avec elle, au même palier
+## au plus, sans poseur à elles (la suite des tubes de verre, qui arrive de la gauche à x 880).
+const LINKED := {"coin_tubes": "tubes"}
 
 ## Qui pose les marques. Un Callable `func(mark: String, floor_index: int, tier: int, rect: Rect2) -> void` :
 ##   mark         le nom de la marque (une clé de FloorMarksData.MARKS : « tri », « atelier », « tubes »…) ;
@@ -116,6 +121,14 @@ static func waiting(mark: String) -> bool:
 		if fm._pending.has(mark):
 			return true
 	return false
+
+
+## Le palier affiché en ce moment de la marque `mark` (0 : pas de dessin), -1 si aucun plan ne la porte.
+static func shown_tier(mark: String) -> int:
+	for fm: FloorMarks in _all:
+		if fm._shown.has(mark):
+			return int(fm._shown[mark])
+	return -1
 
 
 ## La place et la taille à l'écran (pixels du jeu, repère global) du dessin de la marque `mark` au palier `tier`
@@ -240,11 +253,17 @@ func _on_bought(_i: int) -> void:
 
 ## Met chaque marque au palier de son étage. `bought` : l'appel vient d'un achat. Un palier gagné par un achat est
 ## confié au poseur (`placer`) s'il y en a un, sinon il apparaît avec un petit sursaut ; tout le reste (chargement,
-## réincarnation, mouvements réduits) est posé net.
+## réincarnation, mouvements réduits) est posé net. Une déco du coin gagnée coin caché attend qu'il se découvre (le poseur
+## la garde dans sa file), ou paraît d'un coup (`RoomCorner.wait_for_view` faux) ; une déco liée (`LINKED`) ne dépasse
+## jamais le palier affiché de sa marque.
 func _sync(bought: bool) -> void:
 	for name: String in _nodes:
 		var e := entry(name)
 		var t := tier_of(name, int(Game.levels[int(e["index"])])) if Background.decor_progress else 0
+		if LINKED.has(name):
+			var lead := shown_tier(String(LINKED[name]))
+			if lead >= 0:
+				t = mini(t, lead)
 		var was: int = _tiers[name]
 		if t == was:
 			continue
@@ -253,16 +272,29 @@ func _sync(bought: bool) -> void:
 			_fresh[name] = FRESH_TIME
 		if _pending.has(name) and t > 0:
 			continue   # une pose est en cours pour cette marque : à « posée », elle prendra le dessin le plus récent
-		if bought and t > was and not Access.reduced_motion:
-			# le coin caché (registre ouvert) : personne ne vient poser ce qu'on ne verrait pas
-			if placer.is_valid() and (plane != "coin" or Background.corner_shown):
+		if bought and t > was and not Access.reduced_motion and not LINKED.has(name):
+			var hidden := plane == "coin" and not Background.corner_shown
+			if placer.is_valid() and not (hidden and not RoomCorner.wait_for_view):
 				_pending[name] = place_timeout
 				placer.call(name, int(e["index"]), t, get_global_transform() * ((e["rects"] as Array)[t - 1] as Rect2))
 			else:
-				_reveal(name, true)
+				_reveal(name, not hidden)
 		else:
 			_reveal(name, false)
 	_tint()
+
+
+## La marque `lead` d'un autre plan vient de prendre son dessin : les décos qui la prolongent ici (`LINKED`) le prennent
+## avec elle, avec le même sursaut.
+func _follow(lead: String, pop: bool) -> void:
+	for name: String in _nodes:
+		if String(LINKED.get(name, "")) != lead:
+			continue
+		var t := tier_of(name, int(Game.levels[int(entry(name)["index"])])) if Background.decor_progress else 0
+		t = mini(t, maxi(shown_tier(lead), 0))
+		if t != int(_tiers[name]):
+			_tiers[name] = t
+			_reveal(name, pop)
 
 
 ## Montre le dessin du palier courant de la marque `name`. `pop` : une marque neuve grandit depuis son ancre, une
@@ -273,6 +305,9 @@ func _reveal(name: String, pop: bool) -> void:
 	if _pops.has(name) and (_pops[name] as Tween).is_valid():
 		(_pops[name] as Tween).kill()
 	_apply(name)
+	for fm: FloorMarks in _all:
+		if fm != self:
+			fm._follow(name, pop)   # [coin] la suite des tubes dans le coin paraît avec eux
 	if not pop or Access.reduced_motion or int(_shown[name]) <= was:
 		return
 	var n: TextureRect = _nodes[name]

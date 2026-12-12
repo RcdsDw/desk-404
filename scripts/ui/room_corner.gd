@@ -7,10 +7,15 @@ extends Control
 ##     tapis roulant, et le coin d'attente : trois sièges, un tableau de liège, une fontaine à eau, un portemanteau, un
 ##     petit tapis) et son raccord fondu sur le décor (`coin_raccord`, x 856..880 : aucune couture ne se voit) ;
 ##   - à chaque étage acheté, une déco de plus (FloorMarks, plan « coin », table `FloorMarksData.CORNER`), posée par les
-##     stagiaires (OfficeCrew, plan « coin ») quand le coin se voit, d'un coup sinon.
+##     stagiaires (OfficeCrew, plan « coin ») quand le coin se voit (`wait_for_view`) ;
+##   - par-dessus, la trappe des réserves (`coin_tunnel`, x 880..962) : un capot posé sur le tapis, d'où sortent les
+##     objets. Le jeu les rogne toujours à x = 880 (`Counter.belt_clip`, la boucle du tapis ne change pas) : le flanc
+##     gauche du capot est sur le rayon de vue de x = 880, les objets passent derrière lui. À sa droite, le tapis vide
+##     continue jusqu'au bord ; Counter y fait défiler les joints (`DecorData.CORNER_BELT_X0`).
 ## Rien n'est redessiné : des images posées comme des nœuds, teintées à l'heure de la pièce par Background. Rien
-## d'important sous la languette du registre replié (les 48 px de droite) ; aucune information de jeu n'est seulement
-## ici (le coin est caché quand le registre est ouvert).
+## d'important sous la languette du registre replié (x 1232..1280 : un bout de mur, de tapis, un pied du portemanteau),
+## rien de cliquable dans tout le coin ; aucune information de jeu n'est seulement ici (le coin est caché quand le
+## registre est ouvert).
 ##
 ## POINT D'ACCROCHE pour le registre replié : `Background.corner_shown`. Faux (par défaut) : le registre est ouvert, il
 ## couvre le coin ; on ne le dessine pas, le trait de séparation de la pièce est là et les décos du coin apparaissent
@@ -19,8 +24,14 @@ extends Control
 
 const X0 := 880.0
 
+## Une déco d'étage gagnée coin caché (on achète registre ouvert : presque toujours) attend qu'il se découvre, et son
+## stagiaire vient alors la poser. Faux : elle paraît d'un coup, sans personne. Chargement, réincarnation, mouvements
+## réduits : posées net dans les deux cas.
+static var wait_for_view: bool = true
+
 var _fond: TextureRect
 var _raccord: TextureRect
+var _tunnel: TextureRect
 
 
 func _ready() -> void:
@@ -44,6 +55,7 @@ func _ready() -> void:
 		var crew := OfficeCrew.new("coin")
 		crew.position = Vector2(-X0, 0.0)
 		box.add_child(crew)
+	_tunnel = _image("coin_tunnel")   # devant les décos et les stagiaires : ils sont derrière le tapis
 	visible = Background.corner_shown
 	set_tint(Background.room_tint)
 
@@ -53,10 +65,11 @@ func _process(_delta: float) -> void:
 		visible = Background.corner_shown
 
 
-## La teinte de l'heure (Background, à chaque mise à jour de la sienne) : le fond du coin et son raccord.
+## La teinte de l'heure (Background, à chaque mise à jour de la sienne) : le fond du coin, son raccord, la trappe.
 func set_tint(c: Color) -> void:
 	_fond.modulate = c
 	_raccord.modulate = c
+	_tunnel.modulate = c
 
 
 func _image(name: String) -> TextureRect:

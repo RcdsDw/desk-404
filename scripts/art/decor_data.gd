@@ -27,6 +27,7 @@ const PIECES := {
 	"ciel_soir": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
 	"coin_fond": {"rect": Rect2(880.0, 0.0, 400.0, 720.0)},
 	"coin_raccord": {"rect": Rect2(856.0, 0.0, 24.0, 388.0)},
+	"coin_tunnel": {"rect": Rect2(880.0, 458.0, 119.0, 234.0)},
 	"etoiles_a": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
 	"etoiles_b": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
 	"flaque": {"rect": Rect2(279.0, 388.0, 334.0, 46.0)},
@@ -85,6 +86,9 @@ const BELT_STEP := 63.034
 ## Couleur des joints par tranches, du fond de la bande à l'avant [y haut, y bas, couleur] : celle de la planche, mêlée
 ## au reflet de la bande à cette hauteur (sur la planche, les joints sont sous le reflet ; en jeu, par-dessus).
 const BELT_SEAM_BANDS := [[586.5, 597.83, Color(0.6, 0.58, 0.631, 0.55)], [597.83, 609.17, Color(0.624, 0.608, 0.655, 0.55)], [609.17, 620.5, Color(0.651, 0.639, 0.678, 0.55)], [620.5, 631.83, Color(0.667, 0.655, 0.694, 0.55)], [631.83, 643.16, Color(0.671, 0.659, 0.698, 0.55)], [643.16, 654.5, Color(0.678, 0.667, 0.702, 0.55)], [654.5, 665.83, Color(0.682, 0.671, 0.706, 0.55)], [665.83, 677.16, Color(0.69, 0.678, 0.71, 0.55)]]
+## Le coin du registre replié (coin_attente.py) : à droite de la trappe des réserves (coin_tunnel), le tapis vide, où le
+## jeu fait défiler les joints jusqu'au bord de l'écran quand le coin se voit.
+const CORNER_BELT_X0 := 961.6
 
 ## Zones cliquables du décor (curiosités), au plus près de ce qui est dessiné.
 const HOTSPOTS := {

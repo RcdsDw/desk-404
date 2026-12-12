@@ -283,6 +283,60 @@ def corner_room(S):
     return g + fixed(S)
 
 
+# ------------------------------------------------------------------ la trappe des réserves, sur le tapis
+# Le jeu rogne les objets du tapis à x = 880 (`Counter.belt_clip`) et les fait revenir par là : ce bord ne bouge pas, le
+# jeu non plus. Quand le coin se voit, les objets sortent de la trappe des réserves, un capot posé sur le tapis juste à
+# droite. Son flanc gauche (ouvert) suit le rayon de vue X = 0,4 · Z : vu de la caméra, il est de profil et son bord est
+# exactement la verticale x = 880, à toutes les hauteurs. Un objet coupé à 880 passe donc derrière le capot, sans
+# rien à poser devant lui. Une image à part (`coin_tunnel`), au-dessus des décos et des stagiaires du coin : le capot est
+# devant eux. À sa droite, le tapis vide continue jusqu'au bord ; le jeu y fait défiler les joints (CORNER_BELT_X0).
+TUNNEL = dict(zf=191.0, zb=244.0, h=90.0, xr=101.9)     # devant, fond, hauteur, côté droit (cm) : haut de la face y 548
+TUNNEL_COL = tint(dj.FRAME, 0.2)
+TUNNEL_SW = 3.0
+
+
+def tunnel_xl(Z):
+    """Le flanc gauche du capot à la profondeur Z : sur un rayon de vue, son cerne commence à x = 880 tout juste."""
+    return (X0 + TUNNEL_SW / 2.0 - CAM.vx) / CAM.f * Z + CAM.cx
+
+
+def tunnel_x1():
+    """Le bord droit du capot à l'écran, cerne compris : la bande vide du tapis reprend là."""
+    return round(P(TUNNEL["xr"], 0, TUNNEL["zf"])[0] + TUNNEL_SW / 2.0, 1)
+
+
+def tunnel(S):
+    """La trappe des réserves : un capot de métal peint (le sarcelle du tapis, plus clair) qui enjambe le tapis, de face
+    et par-dessus (son flanc gauche est de profil, son flanc droit tourné vers le mur) ; une plaque « RÉSERVE », deux
+    boulons, un voyant ocre. Une ombre douce sur le tapis, à sa droite (la lumière vient de la gauche)."""
+    t = TUNNEL
+    zf, zb, h, xr = t["zf"], t["zb"], t["h"], t["xr"]
+    bx0, bx1, bz0, bz1, bh = dj.BELT_WORLD
+    xrb = xr + tunnel_xl(zb) - tunnel_xl(zf)     # le flanc droit, parallèle au gauche : un capot de largeur égale
+    g = path(CAM.quad([(xr - 2, bh, bz0), (xr + 16, bh, bz0 + 4), (xr + 16 + xrb - xr, bh, bz1), (xrb - 2, bh, bz1)]),
+             fill=SHADOW, opacity=".16", filter="url(#soft3)")
+    top = CAM.quad([(tunnel_xl(zf), h, zf), (xr, h, zf), (xrb, h, zb), (tunnel_xl(zb), h, zb)])
+    g += face(S, top, tint(TUNNEL_COL, 0.4), TUNNEL_SW)
+    # la face avant descend jusque sur la rive avant du tapis (ses rivets restent visibles dessous)
+    yb = bh + 3.0
+    front = CAM.quad([(tunnel_xl(zf), yb, zf), (xr, yb, zf), (xr, h, zf), (tunnel_xl(zf), h, zf)])
+    g += face(S, front, TUNNEL_COL, TUNNEL_SW, dark=0.16)
+    a, b = P(tunnel_xl(zf), yb + 2.5, zf), P(xr, yb + 2.5, zf)
+    g += line(a[0] + 2, a[1], b[0] - 2, b[1], stroke=dj.RUBBER, sw=3, opacity=".55")   # le joint de caoutchouc du bas
+    x, y, w, _ = CAM.fr(tunnel_xl(zf), xr, 0, h, zf)
+    # un liseré clair sous l'arête du haut, la lumière d'en haut
+    g += line(x + 3, y + 4, x + w - 3, y + 4, stroke=WHITE, sw=2, opacity=".35")
+    # la plaque « RÉSERVE », vissée
+    pw, ph = 58.0, 19.0
+    px, py = x + (w - pw) / 2.0 + 1.0, y + 26.0
+    g += vol(S, rr_d(px, py, pw, ph, 4), CREAM, sw=2.0, dx=2, dy=2, t=0.14)
+    g += text(px + pw / 2.0, py + ph / 2.0 + 3.6, "RÉSERVE", 10.5, "Special Elite", anchor="middle")
+    for bx_ in (x + 9.0, x + w - 9.0):
+        g += circle(bx_, py + ph + 22.0, 2.6, fill=tint(TUNNEL_COL, 0.55), stroke=INK, sw=1.3)
+    g += circle(x + w / 2.0, py + ph + 22.0, 3.6, fill=OCRE, stroke=INK, sw=1.4) + circle(x + w / 2.0 - 1.0, py + ph + 21.0, 1.1, fill=WHITE, opacity=".8")
+    return clip_corner(S, g)
+
+
 # ------------------------------------------------------------------ les décos des étages, dans le coin
 # Chacune est dessinée à sa place dans la scène (pixels du jeu) ; `tier` : son palier (1, ou 2 pour les tubes).
 TEAL_DISP = tint(TEAL, 0.12)
@@ -671,8 +725,9 @@ MARKS_COIN = (
          face=1.0, pose="reach", crew=1),
     dict(name="coin_amours", fn=bouquet, tiers=(1,), index=6, anchor=(1002.0, 366.0), show="pied", at=_seat_front(0),
          face=-1.0, pose="reach", crew=1),
+    # la nacelle à gauche du portemanteau (pas devant le manteau), son chiffon sur le bord du chapeau : on le voit
     dict(name="coin_direction", fn=director_hat, tiers=(1,), index=7, anchor=(1199.0, 182.0), show="nacelle",
-         at=(1192.0, 214.0), face=1.0, pose="polish", crew=1),
+         at=(1166.0, 230.0), face=1.0, pose="polish", crew=1),
     dict(name="coin_archives", fn=archive_cart, tiers=(1,), index=4, anchor=(1152.0, 477.0), show="pied", at=(1078.0, 482.0),
          face=1.0, pose="screw", crew=2),
     dict(name="coin_tri", fn=lost_box, tiers=(1,), index=1, anchor=(950.0, 491.0), show="pied", at=(1004.0, 502.0),
@@ -688,7 +743,8 @@ def export_room(ed):
       coin_fond.png     opaque, de x = 880 au bord droit, toute la hauteur ;
       coin_raccord.png  la bande de BLEND px juste à gauche (x 856..880), de plus en plus opaque vers la droite, sur le
                         haut du fond du décor (sous y = CUT, le guichet la cache) : les deux grains de papier s'y mêlent,
-                        aucune couture ne se voit à x = 880.
+                        aucune couture ne se voit à x = 880 ;
+      coin_tunnel.png   la trappe des réserves, sur le tapis (transparente, rognée) : le jeu la pose devant les décos.
     `ed` : le module export_decor (dessin, grain, table des images)."""
     import os
     from PIL import Image
@@ -710,3 +766,5 @@ def export_room(ed):
     rac.putalpha(ramp)
     rac.save(os.path.join(ed.OUT, "coin_raccord.png"), optimize=True)
     ed.PIECES["coin_raccord"] = {"rect": (X0 - BLEND, 0.0, BLEND, float(ed.CUT))}
+    tun = ed.draw(tunnel, w=int(W), h=ed.H)
+    ed.save("coin_tunnel", tun, ed.snap(ed.bbox(tun)), 4060)

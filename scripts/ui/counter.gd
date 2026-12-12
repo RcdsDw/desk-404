@@ -149,6 +149,7 @@ var _belt_loop_on: bool = false
 var _bubble_drawn: bool = false
 var _dyn_acc: float = 0.0          # PERF : cadence de la couche dynamique à l'arrêt
 var _dyn_holding: bool = false
+var _dyn_corner: bool = false      # [coin] le coin du registre replié se voyait au dernier dessin (joints jusqu'à 1280)
 var _decor_acc: float = 0.0        # PERF : cadence du décor animé (plante, mug, chat)
 var _was_holding: bool = false
 ## Bas du mot de service (0 = pas de mot affiché) : la bulle de l'âme se place en dessous, jamais dessus.
@@ -433,7 +434,8 @@ func _process(delta: float) -> void:
 	# à l'arrêt (cas courant d'un idle) on la rafraîchit à 10 Hz (tampons d'état, compte à rebours, bourse).
 	_dyn_acc += delta
 	var holding_now := _is_holding()
-	if _belt_v != 0.0 or _arm_drop > 0.0 or holding_now != _dyn_holding or _dyn_acc >= 0.1 or absf(_gauge_k - _gauge_drawn) > 0.002:
+	if _belt_v != 0.0 or _arm_drop > 0.0 or holding_now != _dyn_holding or _dyn_acc >= 0.1 or absf(_gauge_k - _gauge_drawn) > 0.002 \
+			or Background.corner_shown != _dyn_corner:
 		_dyn_acc = 0.0
 		_dyn_holding = holding_now
 		_dyn_layer.queue_redraw()
@@ -2135,6 +2137,11 @@ func _paint_dynamic(ci: CanvasItem) -> void:
 	_gauge_drawn = _gauge_k
 	_paint_gauge(ci, _gauge_k)
 	_paint_belt_seams(ci, tint)
+	# [coin] le registre replié découvre la suite du tapis : à droite de la trappe des réserves (coin_tunnel), il est vide
+	# (les objets passent toujours derrière la trappe à x = 880) et ses joints défilent jusqu'au bord de l'écran
+	_dyn_corner = Background.corner_shown
+	if _dyn_corner:
+		_paint_belt_seams(ci, tint, DecorData.CORNER_BELT_X0, 1280.0)
 	_paint_arm(ci)
 	_paint_status(ci)
 	# Ni étiquette « Avancer » sous le bouton ni consigne écrite : l'utilisateur les a fait retirer (4 déc. 2026). La
@@ -2184,18 +2191,24 @@ func _paint_gauge(ci: CanvasItem, frac: float) -> void:
 
 ## Joints de la bande du tapis : ils fuient vers le point de fuite et défilent avec elle (même calcul que export_decor.py).
 ## Chacun est peint par tranches (DecorData.BELT_SEAM_BANDS) : la couleur des joints de la planche, mêlée au reflet de la
-## bande à cette hauteur, comme s'ils étaient dessous. `tint` : la teinte de l'heure.
-func _paint_belt_seams(ci: CanvasItem, tint: Color) -> void:
+## bande à cette hauteur, comme s'ils étaient dessous. `tint` : la teinte de l'heure. `x_lo`, `x_hi` : la bande visible
+## (le guichet ; ou, registre replié, le tapis vide du coin), toujours sur le même réseau de joints.
+func _paint_belt_seams(ci: CanvasItem, tint: Color, x_lo: float = DecorData.BELT_X0, x_hi: float = DecorData.BELT_X1) -> void:
 	var v := DecorData.VANISH
 	var y0 := DecorData.BELT_SEAM_TOP
 	var y1 := DecorData.BELT_SEAM_BOTTOM
-	var x_lo := DecorData.BELT_X0
-	var x_hi := DecorData.BELT_X1
 	var k := 1.0 / (DecorData.BELT_LINE - v.y)
 	var segs := PackedVector2Array()
 	var cols := PackedColorArray()
-	for i in range(-3, 17):
-		var xl := x_lo + i * DecorData.BELT_STEP + _belt_phase
+	# les joints qui croisent la bande x_lo..x_hi quelque part entre y0 et y1 (sur BELT_LINE : de xl_lo à xl_hi)
+	var f0 := (y0 - v.y) * k
+	var f1 := (y1 - v.y) * k
+	var xl_lo := v.x + minf((x_lo - v.x) / f0, (x_lo - v.x) / f1)
+	var xl_hi := v.x + maxf((x_hi - v.x) / f0, (x_hi - v.x) / f1)
+	var i0 := floori((xl_lo - DecorData.BELT_X0 - _belt_phase) / DecorData.BELT_STEP)
+	var i1 := ceili((xl_hi - DecorData.BELT_X0 - _belt_phase) / DecorData.BELT_STEP)
+	for i in range(i0, i1 + 1):
+		var xl := DecorData.BELT_X0 + i * DecorData.BELT_STEP + _belt_phase
 		var a := Vector2(v.x + (xl - v.x) * (y0 - v.y) * k, y0)
 		var b := Vector2(v.x + (xl - v.x) * (y1 - v.y) * k, y1)
 		# rognés à la bande visible

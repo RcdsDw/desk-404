@@ -2,8 +2,9 @@ extends Node
 ## Le pire cas du bureau, pour les mesures de fluidité (`fps_bureau`, `frame_bench`, `perf_bench`) : un nœud à ajouter
 ## à la scène du jeu (enfant de main), jamais dans le jeu lui-même. Toutes les marques des étages sont à leur dernier
 ## palier (`state()`) ; une équipe de stagiaires est toujours au travail : la pose d'une marque, chacune à son tour (la
-## nacelle à trois au plafond, à deux au mur, l'escabeau devant la façade, celui qui monte de derrière le guichet ;
-## marques éteintes, leurs petites actions l'une après l'autre) ; des reçus arrivent sans cesse et sont tamponnés
+## nacelle à trois au plafond, à deux au mur, l'escabeau devant la façade, celui qui monte de derrière le guichet ; le
+## registre replié (`Background.corner_shown`), les décos du coin aussi ; marques éteintes, leurs petites actions l'une
+## après l'autre) ; des reçus arrivent sans cesse et sont tamponnés
 ## aussitôt (des reçus en vol à chaque instant, la carte validée toutes les cinq secondes). Ce que main pose aussi sur le
 ## guichet depuis le 11 déc. est là, au plus chargé : trois capsules qui attendent, un objet brisé sur le plateau (un
 ## autre dès qu'il est réparé), les signes des deux mini-jeux, une commande du Directeur, le fantôme du prochain dossier
@@ -15,6 +16,7 @@ const RECEIPT_EVERY := 0.5
 const STAMP_EVERY := 0.5
 
 var placements: int = 0   # poses de marques lancées
+var corner_placements: int = 0   # … dont les décos du coin du registre replié
 var stamps: int = 0       # reçus tamponnés
 var _k: int = 0
 var _t_receipt: float = 0.0
@@ -65,9 +67,22 @@ func tick(delta: float) -> void:
 	if OfficeCrew.enabled and not OfficeCrew.busy() and OfficeCrew.quiet == "":
 		if Background.decor_progress:
 			var marks: Array = FloorMarksData.MARKS.keys()
+			if Background.corner_shown:
+				# [coin] le registre replié : une déco du coin après chaque marque de la pièce (sauf la suite des tubes,
+				# posée avec eux)
+				var room := marks.duplicate()
+				marks.clear()
+				var corner: Array = FloorMarksData.CORNER.keys().filter(func(c: String) -> bool: return not FloorMarks.LINKED.has(c))
+				for i in maxi(room.size(), corner.size()):
+					if i < room.size():
+						marks.append(room[i])
+					if i < corner.size():
+						marks.append(corner[i])
 			var m := String(marks[_k % marks.size()])
-			OfficeCrew._start_placement(m, FloorMarks.rect_of(m, FloorMarksData.TIER_COUNT))
+			OfficeCrew._start_placement(m, FloorMarks.rect_of(m, (FloorMarks.entry(m)["rects"] as Array).size()))
 			placements += 1
+			if FloorMarksData.CORNER.has(m):
+				corner_placements += 1
 		else:
 			# marques éteintes (fps_bureau off=marques) : leurs petites actions, l'une après l'autre (sauf la plante,
 			# le fantôme patiente dessous)

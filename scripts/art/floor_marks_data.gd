@@ -48,11 +48,11 @@ const CORNER := {
 	"coin_atelier": {"index": 2, "plane": "coin", "anchor": Vector2(906, 152), "tiers": [1], "rects": [Rect2(880, 156, 61, 71)], "show": "nacelle", "at": Vector2(909, 224), "face": 1.0, "pose": "hammer", "crew": 1},
 	"coin_reves": {"index": 5, "plane": "coin", "anchor": Vector2(1061, 366), "tiers": [1], "rects": [Rect2(1020, 311, 68, 100)], "show": "pied", "at": Vector2(1053, 437), "face": 1.0, "pose": "reach", "crew": 1},
 	"coin_amours": {"index": 6, "plane": "coin", "anchor": Vector2(1002, 366), "tiers": [1], "rects": [Rect2(969, 329, 48, 113)], "show": "pied", "at": Vector2(994, 437), "face": -1.0, "pose": "reach", "crew": 1},
-	"coin_direction": {"index": 7, "plane": "coin", "anchor": Vector2(1199, 182), "tiers": [1], "rects": [Rect2(1170, 167, 60, 132)], "show": "nacelle", "at": Vector2(1192, 214), "face": 1.0, "pose": "polish", "crew": 1},
+	"coin_direction": {"index": 7, "plane": "coin", "anchor": Vector2(1199, 182), "tiers": [1], "rects": [Rect2(1170, 167, 60, 132)], "show": "nacelle", "at": Vector2(1166, 230), "face": 1.0, "pose": "polish", "crew": 1},
 	"coin_archives": {"index": 4, "plane": "coin", "anchor": Vector2(1152, 477), "tiers": [1], "rects": [Rect2(1103, 341, 129, 140)], "show": "pied", "at": Vector2(1078, 482), "face": 1.0, "pose": "screw", "crew": 2},
 	"coin_tri": {"index": 1, "plane": "coin", "anchor": Vector2(950, 491), "tiers": [1], "rects": [Rect2(896, 378, 122, 119)], "show": "pied", "at": Vector2(1004, 502), "face": -1.0, "pose": "hammer", "crew": 2},
 }
 ## Lueurs de nuit des décos du coin [centre, rayon, couleur] : le voyant du distributeur, le coussin lune.
-const CORNER_GLOWS := {"coin_accueil": [Vector2(1122.1, 191.0), 16.0, Color(1, 0.8, 0.6)], "coin_reves": [Vector2(1040.4, 331.0), 26.0, Color(1, 0.9, 0.7)]}
+const CORNER_GLOWS := {"coin_accueil": [Vector2(1122.1, 191.0), 16.0, Color(1.00, 0.85, 0.55)], "coin_reves": [Vector2(1040.4, 331.0), 26.0, Color(1.00, 0.92, 0.66)]}
 ## À pied, dans le coin : les stagiaires entrent et sortent par la droite (x), le long du tapis (y).
 const CORNER_DOOR := Vector2(1310, 552)
