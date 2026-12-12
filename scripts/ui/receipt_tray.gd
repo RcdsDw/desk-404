@@ -295,8 +295,8 @@ func _flying() -> bool:
 	return false
 
 
-## La teinte de l'heure change lentement : la pile la prend comme le bureau, la carte comme la commande du Directeur qui
-## pend au-dessus (`DirectorOrder.tint_of`) (modulate, sans redessin). Le contraste élevé change le papier et les traits :
+## La teinte de l'heure change lentement : la pile la prend comme le bureau, la carte comme la commande du Directeur
+## punaisée au-dessus (`DirectorOrder.tint_of`) (modulate, sans redessin). Le contraste élevé change le papier et les traits :
 ## là, les trois dessins sont refaits.
 func _sync_look(force: bool) -> void:
 	var tint := Background.room_tint

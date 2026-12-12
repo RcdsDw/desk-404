@@ -81,7 +81,7 @@ func _layout() -> void:
 		"la porte de la salle d'attente": DoorData.FRAME,
 		"le signe de la fiche égarée": MinigameSigns.rect_of("fiche"),
 		"le signe des formulaires": MinigameSigns.rect_of("formulaires"),
-		# (au coin du guichet, pendue au même clou, au-dessus de la carte ; commande_place_test vérifie le coin en détail)
+		# (au coin du guichet, punaisée au-dessus de la carte ; commande_place_test vérifie le coin en détail)
 		"la commande du Directeur": DirectorOrder.RECT,
 		# (appelé, il s'avance un instant de 24 px vers le guichet : il passe alors devant le bord de la carte)
 		"le fantôme qui patiente (sa plus grande boîte)": Rect2(StoryBench.FEET - SpiritView.FEET * ghost_k, SpiritView.BOX * ghost_k),
@@ -111,7 +111,7 @@ func _layout() -> void:
 				names.append(a2)
 				print("  CHEVAUCHEMENT : %s %s  ×  %s %s" % [a, ra, a2, news[a2]])
 	print("  disposition : %d éléments neufs contre %d (marques à tous les paliers, décor, interface, ajouts de main)" % [news.size(), olds.size()])
-	# la pile et la carte ne touchent que ce qui est annoncé pour elles (KNOWN : la pile au pied du tampon)
+	# la pile, la carte et le gros tampon ne touchent que ce qui est annoncé pour eux (KNOWN)
 	var unexpected := 0
 	for n: String in names:
 		if not n in KNOWN:
@@ -276,8 +276,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_layout()
 	_room_margins()
-	# allumé par défaut : la pile est posée sur le bureau, devant le tampon, et la carte pendue au coin du guichet, devant
-	# sa façade (avec la pile) ; éteint : aucune pile
+	# allumé par défaut : la pile est posée sur le bureau, à gauche du tampon, et la carte punaisée au coin du guichet,
+	# devant sa façade (avec la pile) ; éteint : aucune pile
 	_check(ReceiptTray.enabled, "le prototype est allumé par défaut")
 	Background.forced_phase = 0.75   # la nuit : la pile et la carte prennent la teinte de la pièce
 	var main: Node = load("res://scenes/main.tscn").instantiate()

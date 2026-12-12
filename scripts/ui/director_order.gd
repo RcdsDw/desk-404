@@ -86,12 +86,12 @@ const STAMP_WORD := "EXAUCÉE"
 static var force_live: bool = false
 
 
-## La teinte du papier de l'étiquette et de la carte sous la teinte `room` de la pièce : la même, un peu relevée la nuit.
+## La teinte du papier du bon et de la carte sous la teinte `room` de la pièce : la même, un peu relevée la nuit.
 static func tint_of(room: Color) -> Color:
 	return Color(room.lerp(Color.WHITE, NIGHT_LIFT), 1.0)
 
 
-## L'avancement tel qu'il est écrit sur l'étiquette (« 12 / 40 » : l'unité est dans la consigne et l'infobulle).
+## L'avancement tel qu'il est écrit sur le bon (« 12 / 40 » : l'unité est dans la consigne et l'infobulle).
 static func progress_for(order: Dictionary) -> String:
 	return "%d / %d" % [int(order.get("count", 0)), int(order.get("goal", 0))]
 
@@ -104,7 +104,7 @@ static func ratio_of(order: Dictionary) -> float:
 
 ## Le tampon d'une commande remplie, sous le titre, au milieu de ce qui s'efface sous lui (la consigne, la barre, le compte
 ## et la prime, qui s'envole) ; `stamp_extent` donne ce qu'il couvre une fois penché (dev/text_fit_test : dans
-## l'étiquette, sous le titre).
+## le bon, sous le titre).
 static func stamp_center() -> Vector2:
 	var title: Rect2 = CELLS["title"]
 	return Vector2(RECT.size.x * 0.5, (title.end.y + RECT.size.y) * 0.5)
@@ -132,7 +132,7 @@ var _drawn_bar: float = -1.0          # valeur de `_bar_k` au dernier dessin
 var _bar_tw: Tween
 var _swing_t: float = -1.0            # temps depuis le début du balancement (< 0 : immobile)
 var _swing_a: float = 0.0             # son ampleur au départ
-var _drop: float = 1.0:               # 0 : pas encore là (au-dessus de son clou), 1 : pendue
+var _drop: float = 1.0:               # 0 : pas encore là (au-dessus de sa punaise), 1 : posé
 	set(value):
 		_drop = value
 		_place_node()
@@ -145,7 +145,7 @@ var _acc_version: int = -1
 func _init() -> void:
 	position = RECT.position
 	size = RECT.size
-	pivot_offset = EYE   # elle pivote autour de son clou
+	pivot_offset = EYE   # il pivote autour de sa punaise
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	focus_mode = Control.FOCUS_ALL
@@ -181,8 +181,8 @@ func _restack() -> void:
 	_place_node()
 
 
-## Pose le nœud selon `_drop` (0 : pas encore là, 1 : pendue) : l'étiquette descend sur son clou en paraissant (de LIFT
-## pixels ; à moitié visible, elle est déjà sous la fiche de l'âme). Le nœud ne fait que bouger : rien n'est redessiné.
+## Pose le nœud selon `_drop` (0 : pas encore là, 1 : posé) : le bon descend sur sa punaise en paraissant (de LIFT
+## pixels, sans jamais toucher la fiche de l'âme). Le nœud ne fait que bouger : rien n'est redessiné.
 func _place_node() -> void:
 	var k := clampf(_drop, 0.0, 1.0)
 	var ease_k := 1.0 - pow(1.0 - k, 3.0)   # elle ralentit en se posant
@@ -214,7 +214,7 @@ func _process(delta: float) -> void:
 			_tint_seen = tint
 			_acc_version = Access.version
 			redraw = true
-	# l'étiquette se balance autour de son clou, de moins en moins (le nœud tourne : pas de redessin)
+	# le bon frémit autour de sa punaise, de moins en moins (le nœud tourne : pas de redessin)
 	if _swing_t >= 0.0:
 		_swing_t += delta
 		if _swing_t >= SWING_TIME or Access.reduced_motion:
@@ -227,7 +227,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
-## Un balancement amorti de l'étiquette (à son arrivée, quand le compte avance) ; rien en mouvements réduits.
+## Un balancement amorti du bon (à son arrivée, quand le compte avance) ; rien en mouvements réduits.
 func _swing(amount: float) -> void:
 	if Access.reduced_motion:
 		return
@@ -316,7 +316,7 @@ func _show(order: Dictionary, fall: bool) -> void:
 	if _tw:
 		_tw.kill()
 	if fall:
-		# elle descend sur son clou et se balance
+		# il descend sur sa punaise et frémit
 		_drop = 0.0
 		_tw = create_tween()
 		_tw.tween_property(self, "_drop", 1.0, DROP_TIME * 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
@@ -328,7 +328,7 @@ func _show(order: Dictionary, fall: bool) -> void:
 	queue_redraw()
 
 
-## La fiche s'en va : l'étiquette se décroche de son clou en s'effaçant (mouvements réduits : elle s'efface sur place).
+## Le bon s'en va : il se décroche de sa punaise en s'effaçant (mouvements réduits : il s'efface sur place).
 func _tween_away(tw: Tween) -> void:
 	if Access.reduced_motion:
 		tw.tween_property(self, "modulate:a", 0.0, 0.3)
@@ -349,7 +349,7 @@ func _refresh_tip() -> void:
 	tooltip_text = Ui.wrap_tip(DirectorOrders.tooltip_text(_order) + " Un clic relit la note.") if not _order.is_empty() else ""
 
 
-## La prime s'envole à droite de l'étiquette (EXAUCÉE reste net, la fiche de l'âme au-dessus n'est pas touchée), avec
+## La prime s'envole à droite du bon (EXAUCÉE reste net, la fiche de l'âme au-dessus n'est pas touchée), avec
 ## l'icône de sa monnaie et le liseré crème des gains du guichet.
 func _float_prime(paid: Dictionary) -> void:
 	var parts: Array[String] = []

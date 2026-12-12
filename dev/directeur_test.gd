@@ -96,7 +96,7 @@ func _test_texts() -> void:
 					je.append("%s/%d" % [kind, v])
 				if not ("Prime :" in text and CurrencyIcons.has_token(text)):
 					unfit.append("%s/%d sans prime" % [kind, v])
-				# les cases de l'étiquette du coin (commande_place_test vérifie aussi la barre, le tampon, la carte)
+				# les cases du bon du coin (commande_place_test vérifie aussi la barre, le tampon, la carte)
 				var cells: Dictionary = DirectorOrder.CELLS
 				var label := DirectorOrders.label_text(order)
 				var dot := DirectorOrder.DOT_W if emo >= 0 else 0.0
@@ -439,7 +439,7 @@ func _test_screen() -> void:
 	_memos.clear()
 	await _wait(0.1)
 	_check("elle arrive", Game.orders.has_order() and slip.visible)
-	_check("elle descend sur son clou, d'un rien plus haut", slip.position.y < home.position.y - 0.5, "y %.1f" % slip.position.y)
+	_check("elle descend sur sa punaise, d'un rien plus haut", slip.position.y < home.position.y - 0.5, "y %.1f" % slip.position.y)
 	await _wait(DirectorOrder.DROP_TIME + 0.2)
 	var r := Rect2(slip.position, slip.size)
 	_check("posée à sa place", r.is_equal_approx(home) and slip.scale.is_equal_approx(Vector2.ONE), "%s" % [r])
