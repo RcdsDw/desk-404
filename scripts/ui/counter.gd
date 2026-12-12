@@ -1044,6 +1044,7 @@ func _arm_lift_start() -> void:
 	_arm_drift = 0.0
 	if _arm_carry != null:
 		_arm_drift = maxf(_arm_dx - _belt_v * 0.05, ARM_REACH_L) - _arm_dx
+		ItemFlight.hang(_arm_carry, 1.0, ItemFlight.ARM_UP * _arm_pace())   # [etiquettes] son étiquette quitte le tapis et pend sous lui
 
 
 func _arm_drift_at(u: float) -> void:

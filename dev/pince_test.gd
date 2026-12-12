@@ -6,7 +6,7 @@ extends Node
 ## de l'objet, objet qui glisse et retombe à sa place) ; un objet qui se brise arrête le tapis un court instant ; 160
 ## prises sur 160 tombent sur l'objet (les 75 objets, quatre allures du tapis), et encore après une image anormalement
 ## longue (machine chargée) ; la nuit ; les mouvements réduits (pas de course). L'économie ne change pas (service au même
-## moment).
+## moment). Sous l'étiqueteuse, l'étiquette kraft reste nouée à l'objet emporté et pend sous lui (HangingTag, §11).
 
 const ItemFlight := preload("res://scripts/ui/item_flight.gd")
 
@@ -218,6 +218,230 @@ func _good(seen: Dictionary, tag: String) -> void:
 	if not m.is_empty():
 		_check(absf(float(m["ex"])) <= 3.0, tag + " : à 3 px au plus du milieu de l'objet (%.1f)" % float(m["ex"]))
 	_check(bool(seen["fg"]) and bool(seen["tint"]), tag + " : le câble et la pince passent devant l'objet, à la teinte de la pièce")
+
+
+## Les étiquettes pendues (HangingTag) et leurs ficelles encore dans l'arbre.
+func _tag_nodes() -> int:
+	var n := 0
+	for node in get_tree().root.find_children("*", "", true, false):
+		if node is HangingTag or node is HangingTag.Twine:
+			n += 1
+	return n
+
+
+## Ce que l'étiquette pendue ne doit jamais couvrir : la fiche de l'âme, sa bulle, sa jauge de patience (rectangles dans
+## le repère de l'écran, quand ils sont affichés).
+func _guarded() -> Dictionary:
+	var c := _counter
+	var out := {}
+	if c.card.visible and c.card.modulate.a > 0.05:
+		out["fiche"] = c.card.get_global_rect()
+	if c.bubble_k > 0.02 and c._bubble_text != "" and c._bubble_rect.size.x > 0.0:
+		out["bulle"] = c.get_global_transform() * c._bubble_rect
+	if c.spirit._gauge.visible:
+		out["jauge"] = c.spirit._gauge.get_global_rect()
+	return out
+
+
+## L'étiquette nouée à l'objet d'un geste (`start` : la prise, la glissade ou le don), suivie image par image pendant
+## `secs` s au plus, jusqu'à ce que l'objet et la pince soient au repos. Relevés : "tag" (une étiquette était nouée à la
+## copie), "first" (à la première image, écart à l'étiquette du tapis, px), "hang" et "swing" (les plus grands), "front"
+## (images où elle aurait pu passer devant le câble ou la pince), "jaw" (marge la plus faible sous les mâchoires pendant
+## que la pince porte l'objet, px), "far" (le plus grand écart de son œillet au nœud sous l'objet, rapporté à sa
+## ficelle), "covers" (ce qu'elle a couvert), "last_hang" et "last_rest" (à sa dernière image : posée comme sur le tapis ?).
+func _watch_tag(v: ItemView, start: Callable, secs: float = 2.0) -> Dictionary:
+	var counter := _counter
+	var vx := v.get_global_transform()
+	var belt_poly := PackedVector2Array()
+	for p: Vector2 in v.etiquette_layout().get("poly", PackedVector2Array()):
+		belt_poly.append(vx * p)
+	var r := {"tag": false, "first": INF, "hang": 0.0, "swing": 0.0, "front": 0, "jaw": INF, "far": 0.0, "covers": {},
+		"last_hang": -1.0, "last_rest": false, "tilt": 0.0, "cols": {}, "plain": true}
+	var before := get_tree().get_nodes_in_group("item_flight")
+	start.call()
+	var c: ItemView = null
+	for n in get_tree().get_nodes_in_group("item_flight"):
+		if not before.has(n):
+			c = n
+	var t := 0.0
+	var first := true
+	while t < secs:
+		if c != null and is_instance_valid(c) and not c.is_queued_for_deletion():
+			var tag := HangingTag.of(c)
+			if tag != null:
+				r["tag"] = true
+				var poly := tag.outline_global()
+				if first:
+					var d := INF
+					if poly.size() == belt_poly.size():
+						d = 0.0
+						for i in poly.size():
+							d = maxf(d, poly[i].distance_to(belt_poly[i]))
+					r["first"] = d
+				r["hang"] = maxf(float(r["hang"]), tag.hang)
+				r["swing"] = maxf(float(r["swing"]), absf(tag.swing()))
+				# la tête en bas de la pièce : son inclinaison à l'écran (sans balancement) reste celle de l'étiquette pendue
+				r["tilt"] = maxf(float(r["tilt"]), absf(c.rotation + tag.rotation - tag.swing() * tag.hang))
+				r["last_hang"] = tag.hang
+				r["last_rest"] = tag.position.length() < 0.01 and absf(tag.rotation) < 0.0001
+				r["cols"] = tag._cols
+				# pas de teinte de la pièce (ni sur l'objet, ni sur elle) : seul l'effacement de l'objet la touche
+				var m := c.modulate * tag.modulate * tag.self_modulate
+				if not (is_equal_approx(m.r, 1.0) and is_equal_approx(m.g, 1.0) and is_equal_approx(m.b, 1.0)):
+					r["plain"] = false
+				# derrière le câble et la pince : la copie (son étiquette et sa ficelle avec elle) est posée avant eux
+				var tw_ok := false
+				for n in c.get_children():
+					if n is HangingTag.Twine:
+						tw_ok = n.show_behind_parent
+				if not tw_ok or tag.get_parent() != c:
+					r["front"] = int(r["front"]) + 1
+				if counter._arm_fg_claw != null and is_instance_valid(counter._arm_fg_claw):
+					if c.get_parent() != counter or c.get_index() > counter._arm_fg_claw.get_index() \
+							or c.get_index() > counter._arm_fg_rod.get_index():
+						r["front"] = int(r["front"]) + 1
+				var top := INF
+				var box := Rect2(poly[0], Vector2.ZERO)
+				for p in poly:
+					top = minf(top, p.y)
+					box = box.expand(p)
+				if counter._arm_carry == c:
+					var jaw := counter.get_global_transform() * Vector2(0.0, DecorData.ARM_CLAW0 + DecorData.ARM_DROP * counter._arm_drop + ItemFlight.JAW)
+					r["jaw"] = minf(float(r["jaw"]), top - jaw.y)
+				var eye := tag.get_global_transform() * tag._eye0
+				var tie := c.get_global_transform() * tag._tie
+				var reach := ((tag._eye0 - tag._tie).length() + tag._drop) * maxf(absf(c.scale.x), absf(c.scale.y))
+				r["far"] = maxf(float(r["far"]), eye.distance_to(tie) - reach)
+				var g := _guarded()
+				for k: String in g:
+					if (g[k] as Rect2).intersects(box):
+						r["covers"][k] = int(r["covers"].get(k, 0)) + 1
+			first = false
+		elif _at_rest() and _flights() == 0:
+			break
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	return r
+
+
+## 11 bis. L'étiquette reste nouée à l'objet que la pince emporte (HangingTag, essai du 12 déc. 2026, actif par défaut) :
+## posée d'abord exactement comme sur le tapis (rien ne saute), elle pend sous lui quand il monte, se balance à peine,
+## jamais devant le câble ni la pince ni au-dessus des mâchoires, suit l'objet jusque dans les mains de l'âme et
+## s'efface avec lui ; s'il glisse, elle retombe avec lui à sa place ; un don à la main l'emporte aussi ; la nuit, mêmes
+## couleurs que l'étiquette du tapis (les objets ne prennent pas la teinte de la pièce) ; mouvements réduits : aucun
+## balancement ; rien ne reste derrière. Puis, pour les 75 objets, l'étiquette pendue au plus fort du balancement.
+func _hanging_tags() -> void:
+	var counter := _counter
+	var edge := Counter.ZONE_X + Counter.ZONE_HALF - 1.0
+	_check(HangingTag.enabled, "étiquette pendue : l'essai est actif par défaut")
+	_check(_tag_nodes() == 0, "étiquette pendue : aucune avant le premier geste")
+	# prises : un nom court (une ligne), un nom long (deux lignes)
+	for id: int in [6, 39]:
+		var v := _fresh_soul(edge, id)
+		var lines := ItemView.etiquette_lines(String(ItemsData.ITEMS[id]["name"])).size()
+		var r := await _watch_tag(v, func() -> void:
+			counter._arm_tried = true
+			counter._arm_grab(v))
+		var what := "étiquette pendue, %s (%d ligne%s)" % [ItemsData.ITEMS[id]["name"], lines, "s" if lines > 1 else ""]
+		_check(bool(r["tag"]), what + " : elle reste nouée à l'objet que la pince emporte")
+		_check(float(r["first"]) <= 0.5, what + " : au départ, exactement l'étiquette du tapis (écart %.2f px)" % float(r["first"]))
+		_check(float(r["hang"]) >= 0.99, what + " : elle quitte le tapis et pend sous l'objet (%.2f)" % float(r["hang"]))
+		_check(float(r["swing"]) > 0.005 and float(r["swing"]) <= HangingTag.SWING_MAX + 0.001,
+				what + " : elle se balance, à peine (%.3f rad au plus, borne %.2f)" % [float(r["swing"]), HangingTag.SWING_MAX])
+		_check(float(r["tilt"]) <= HangingTag.HANG_TILT + 0.02, what + " : elle reste lisible, à peine penchée (%.3f rad)" % float(r["tilt"]))
+		_check(int(r["front"]) == 0, what + " : jamais devant le câble ni la pince (%d image(s))" % int(r["front"]))
+		_check(float(r["jaw"]) > 0.0 and float(r["jaw"]) < INF, what + " : toujours sous les mâchoires de la pince (marge %.1f px)" % float(r["jaw"]))
+		_check(float(r["far"]) <= 1.0, what + " : elle suit l'objet, au bout de sa ficelle (écart %.2f px)" % float(r["far"]))
+		_check((r["covers"] as Dictionary).is_empty(), what + " : ne couvre ni la fiche, ni la bulle, ni la jauge %s" % str(r["covers"]))
+		_check(await _settle(1.6) and _tag_nodes() == 0, what + " : partie avec l'objet dans les mains de l'âme, rien ne reste")
+	# raté : l'objet glisse de la pince et retombe à sa place, son étiquette avec lui (posée comme sur le tapis)
+	var vs := _fresh_soul(edge, 41)
+	var rs := await _watch_tag(vs, func() -> void:
+		counter._arm_tried = true
+		counter._arm_miss(vs, true))
+	_check(bool(rs["tag"]) and float(rs["hang"]) > 0.2, "étiquette pendue, glissade : elle quitte le tapis avec l'objet (%.2f)" % float(rs["hang"]))
+	_check(float(rs["last_hang"]) == 0.0 and bool(rs["last_rest"]), "étiquette pendue, glissade : elle retombe avec lui, posée comme sur le tapis")
+	_check(int(rs["front"]) == 0 and float(rs["jaw"]) > 0.0, "étiquette pendue, glissade : jamais devant la pince ni au-dessus des mâchoires (marge %.1f px)" % float(rs["jaw"]))
+	_check(await _settle(1.6) and vs.visible and vs.label_tape and _tag_nodes() == 0, "étiquette pendue, glissade : l'objet et son étiquette de nouveau sur le tapis, rien ne reste")
+	# raté dans le vide : rien ne quitte le tapis
+	var vv := _fresh_soul(edge, 17)
+	await _watch_tag(vv, func() -> void:
+		counter._arm_tried = true
+		counter._arm_miss(vv, false))
+	_check(_tag_nodes() == 0 and vv.visible, "étiquette pendue, raté dans le vide : l'étiquette reste sur le tapis avec l'objet")
+	await _settle(1.2)
+	# don à la main (de loin à gauche, sous la fiche ; de près ; de loin à droite) : l'étiquette part avec l'objet, pendue
+	for x: float in [120.0, edge - 40.0, 780.0]:
+		var vm := _fresh_soul(x, 34)
+		var rm := await _watch_tag(vm, func() -> void: counter._on_item_pressed(vm))
+		_check(bool(rm["tag"]) and float(rm["first"]) <= 0.5 and float(rm["hang"]) >= 0.99,
+				"étiquette pendue, don à la main (x %.0f) : arrachée au tapis sans saut, elle pend sous l'objet qui vole" % x)
+		_check(float(rm["swing"]) <= HangingTag.SWING_MAX + 0.001 and float(rm["far"]) <= 1.0,
+				"étiquette pendue, don à la main (x %.0f) : elle le suit, à peine balancée (%.3f rad)" % [x, float(rm["swing"])])
+		_check((rm["covers"] as Dictionary).is_empty(), "étiquette pendue, don à la main (x %.0f) : ne couvre ni la fiche, ni la bulle, ni la jauge %s" % [x, str(rm["covers"])])
+		_check(await _settle(1.6) and _tag_nodes() == 0, "étiquette pendue, don à la main (x %.0f) : rien ne reste" % x)
+	# la nuit : la même étiquette que sur le tapis (ni les objets ni leurs étiquettes ne prennent la teinte de la pièce)
+	for n in counter.get_tree().root.find_children("*", "", true, false):
+		if n is Background:
+			(n as Background).forced_phase = 0.72
+	await _wait(0.6)
+	var vn := _fresh_soul(edge, 20)
+	var rn := await _watch_tag(vn, func() -> void:
+		counter._arm_tried = true
+		counter._arm_grab(vn))
+	_check(Game.is_night() and bool(rn["tag"]) and rn["cols"] == ItemView.etiquette_colors() and bool(rn["plain"]) and float(rn["jaw"]) > 0.0,
+			"étiquette pendue, la nuit : même kraft et même encre que l'étiquette du tapis, sous les mâchoires")
+	await _settle(1.6)
+	for n in counter.get_tree().root.find_children("*", "", true, false):
+		if n is Background:
+			(n as Background).forced_phase = 0.3
+	# mouvements réduits : la pince se montre fermée sur l'objet, il est aussitôt chez l'âme, son étiquette pendue, immobile
+	Access.reduced_motion = true
+	var vr := _fresh_soul(edge, 39)
+	var rr := await _watch_tag(vr, func() -> void:
+		counter._arm_tried = true
+		counter._arm_grab(vr))
+	Access.reduced_motion = false
+	_check(bool(rr["tag"]) and float(rr["swing"]) == 0.0 and int(rr["front"]) == 0,
+			"étiquette pendue, mouvements réduits : aucun balancement (%.3f rad)" % float(rr["swing"]))
+	_check(await _settle(1.2) and _tag_nodes() == 0, "étiquette pendue, mouvements réduits : rien ne reste")
+	# l'essai éteint : comme avant, l'étiquette disparaît quand la pince prend l'objet
+	HangingTag.enabled = false
+	var vo := _fresh_soul(edge, 39)
+	var ro := await _watch_tag(vo, func() -> void:
+		counter._arm_tried = true
+		counter._arm_grab(vo))
+	HangingTag.enabled = true
+	_check(not bool(ro["tag"]) and _tag_nodes() == 0, "étiquette pendue éteinte (HangingTag.enabled) : l'étiquette disparaît, comme avant")
+	await _settle(1.6)
+	# les 75 objets, étiquette pendue au plus fort du balancement, d'un côté puis de l'autre : toujours sous le point où les
+	# mâchoires se rejoignent, et dans l'écran (objet encore au ras du tapis, au plus bas)
+	var worst_jaw := INF
+	var worst_id := -1
+	var worst_bottom := -INF
+	for id: int in ItemFlight.GRIP:
+		var iv := ItemView.new()
+		iv.item_id = id
+		iv.show_label = true
+		iv.label_tape = true
+		var cp := ItemView.new()
+		cp.item_id = id
+		cp.room_override = iv.room_k()
+		var ht := HangingTag.attach(cp, iv)
+		var jaw_y := ItemFlight.grip_in(iv).y
+		for pose: Vector2 in [Vector2(0.0, 0.0), Vector2(0.5, -10.0), Vector2(0.5, 10.0), Vector2(1.0, -10.0), Vector2(1.0, 10.0)]:
+			ht._phi = pose.y
+			ht.hang = pose.x
+			for p: Vector2 in ht._shape["poly"]:
+				var q := ht.transform * p
+				if q.y - jaw_y < worst_jaw:
+					worst_jaw = q.y - jaw_y
+					worst_id = id
+				worst_bottom = maxf(worst_bottom, Counter.BELT_INNER.position.y - 4.0 + q.y + ItemView.KRAFT_DROP.y)
+		iv.free()
+		cp.free()
+	_check(worst_jaw > 2.0, "étiquette pendue, 75 objets : toujours sous les mâchoires, même au plus fort du balancement (marge %.1f px, objet %d)" % [worst_jaw, worst_id])
+	_check(worst_bottom <= 720.0, "étiquette pendue, 75 objets : dans l'écran (bas à y = %.0f au plus)" % worst_bottom)
 
 
 func _ready() -> void:
@@ -491,6 +715,8 @@ func _ready() -> void:
 	_check(rk < 1.0 and is_equal_approx(float(seen.get("room", -1.0)), rk),
 			"étiqueteuse : la copie dans la pince garde le tassement de l'objet du tapis (%.2f / %.2f)" % [float(seen.get("room", -1.0)), rk])
 	_good(seen, "étiqueteuse")
+	await _settle(1.6)
+	await _hanging_tags()
 	Game.equipment.erase("etiqueteuse")
 	Game.invalidate()
 	counter._apply_labels()
