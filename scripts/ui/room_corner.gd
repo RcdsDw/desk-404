@@ -40,6 +40,7 @@ func _ready() -> void:
 	_raccord = _image("coin_raccord")
 	_fond = _image("coin_fond")
 	_fond.material = Background.opaque_material()
+	add_child(ExitDoor.new())   # [sortie] la porte de sortie des âmes, sur le mur du fond (scripts/ui/exit_door.gd)
 	# les décos des étages et leurs poseurs : rognés au bord gauche du coin (à gauche, c'est le décor du jeu)
 	var box := Control.new()
 	box.position = Vector2(X0, 0.0)
