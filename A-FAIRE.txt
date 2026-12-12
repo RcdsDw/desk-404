@@ -5,12 +5,17 @@ par étage, la commande du Directeur pendue au coin du guichet avec la carte de 
 et l'étiquette kraft seule, qui reste pendue sous l'objet dans la pince. Il ne reste rien à coder ni à décider.
 Les branches « en-cours/… » sont reprises dans main : elles peuvent être supprimées.
 
+À FAIRE SUR TON PC WINDOWS (avec ton accord : une fenêtre muette s'ouvre ≈ 2 min)
+1. La mesure de fluidité, avec le code de la v0.7.0 : `fps_bureau -- duree=30`, puis `replie=1` (registre replié,
+   coin visible) et `off=1` pour comparer (voir CLAUDE.md §1). Sous l'écran virtuel de WSL, le registre replié tient
+   ses 60 images/s (essai de 4 s), mais seul ton PC dit vrai.
+
 À ESSAYER EN JOUANT (quand tu veux ; dis-moi ce qui ne va pas)
-1. Le registre qui se replie. Il se range dès que tu joues dans la pièce (pas avant ton premier achat), revient quand
+2. Le registre qui se replie. Il se range dès que tu joues dans la pièce (pas avant ton premier achat), revient quand
    la souris touche le bord droit ou la languette. Les durées sont à juger en vrai : il se range en un tiers de seconde,
    revient en un quart, attend trois dixièmes de seconde après ton geste. S'il te gêne : Réglages, « Registre toujours
    ouvert ».
-2. Les sons : ceux des interfaces (papier, carton, bois, stylo, craie) et ceux du registre qui se range et revient.
-3. À relire, si tu veux : les descriptions raccourcies des étages, des améliorations et des compétences (une ligne par
+3. Les sons : ceux des interfaces (papier, carton, bois, stylo, craie) et ceux du registre qui se range et revient.
+4. À relire, si tu veux : les descriptions raccourcies des étages, des améliorations et des compétences (une ligne par
    texte : scripts/data/floors_data.gd, equipment_data.gd, skills_data.gd), et les sept répliques du fantôme qui
    patiente sur le côté (scripts/ui/story_bench.gd, LINES).
