@@ -168,10 +168,10 @@ func _ready() -> void:
 	_check(planes_ok and missing.is_empty(), "toutes au plan « coin », une image par palier %s" % ["" if missing.is_empty() else str(missing)])
 	_check(in_tab.is_empty(), "rien sous la languette (x 1232..1280) ni à gauche du coin : décos, stagiaires au travail %s" % [
 		"" if in_tab.is_empty() else str(in_tab)])
-	# [trappe] au bord droit (12 déc.) : la languette n'est dessinée que sur sa partie haute (et le tampon « À RÉPARER »)
+	# [trappe] au bord droit (12 déc.) : la languette n'est dessinée que sur sa partie haute (plus de tampon « À RÉPARER »
+	# depuis le 12 déc., agent bulles)
 	var tun: Rect2 = TrappeData.RECT
-	var tab_drawn := Rect2(TAB.position + PapierLanguette.tab_rect().position, PapierLanguette.tab_rect().size).merge(
-		Rect2(TAB.position + PapierLanguette.fix_rect().position, PapierLanguette.fix_rect().size))
+	var tab_drawn := Rect2(TAB.position + PapierLanguette.tab_rect().position, PapierLanguette.tab_rect().size)
 	_check(is_equal_approx(tun.end.x, 1280.0) and tun.position.x <= TrappeData.MOUTH_X and tun.position.y <= DecorData.BELT_CLIP.position.y
 		and tun.end.y >= DecorData.BELT_CLIP.end.y and not tun.intersects(tab_drawn) and TrappeData.PLATE_RIGHT <= TAB.position.x
 		and absf(TrappeData.FLANK_X - 1160.0) <= 5.0 and TrappeData.MOUTH_X > 1100.0 and TrappeData.MOUTH_X < TrappeData.FLANK_X
