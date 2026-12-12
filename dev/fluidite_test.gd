@@ -110,7 +110,9 @@ func _ready() -> void:
 	for k: String in ["stagiaires", "atelier", "marques", "décor", "porte"]:
 		if int(after[k]) != int(before[k]):
 			grew.append("%s %d → %d" % [k, before[k], after[k]])
-	_check(drv.placements >= 3 and drv.corner_placements >= 1 and busy > frames / 2,
+	# [decor] deux poses au moins : l'aimant du Tri, au milieu de la façade depuis le 12 déc. (x 274), demande 186 px de
+	# plus à l'escabeau, à l'aller et au retour ; sa pose dure 12,5 s au lieu de 7,7, la troisième part juste après
+	_check(drv.placements >= 2 and drv.corner_placements >= 1 and busy > frames / 2,
 		"le pire cas tourne : %d poses de marques (%d dans le coin), une équipe au travail %d %% des images, %d reçus tamponnés" % [
 		drv.placements, drv.corner_placements, roundi(100.0 * busy / maxf(frames, 1.0)), drv.stamps])
 	_check(grew.is_empty(), "vingt secondes au pire, de jour puis de nuit : aucune image du bureau chargée en jeu %s" % [

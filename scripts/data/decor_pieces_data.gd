@@ -29,7 +29,10 @@ extends RefCounted
 ##            ["reparations", n] (objets réparés à l'Atelier), ["fin"] (le coffre ouvert, la fin de l'histoire).
 ##   "after"  (facultatif) la pièce qui doit être là avant elle (le meuble où elle se pose) : elle attend.
 ##   "label"  ce que c'est (tests, captures).
-## Minutes estimées (bot `dev/decor_rythme`, puis × 1,5 pour un joueur) : voir le rapport du 12 déc. 2026.
+## Arrivées mesurées au bot (dev/decor_rythme, quatre graines, 12 déc. 2026), en minutes de bot (pour un joueur, × 1,5
+## environ) : horloge 0,6 ; petit classeur 1,7 ; grand classeur 3,2 ; plante 5,0 ; cartons 7,3 ; fontaine 8,4 (posée
+## quand le coin se voit) ; affiche 9,6 ; boîte à clés 14,3 ; liège 17,8 ; petit carton 23,6 ; paillasson 34 à 40 ;
+## portemanteau 54 à 85 ; carte postale 73 à 111. La fin de l'histoire n'arrive pas en 156 minutes de bot.
 
 const PIECES := {
 	# --- la pièce du guichet (plan « fond »)

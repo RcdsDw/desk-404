@@ -3,6 +3,8 @@ extends Node
 ## uniquement (`~/d404/xrun.sh`). Arguments (après `--`) : out=<dossier> (défaut : build/shots), modes=<liste> parmi :
 ##   temps    la pièce au début d'une partie, vers 10, 30, 60 et 100 minutes de jeu, à la fin de l'histoire ; de jour et
 ##            de nuit ; registre ouvert et replié : temps_<étape>_<jour|nuit>_<ouvert|replie>.png
+##   sansbulle  les mêmes étapes, de jour, registre replié, la bulle de l'âme cachée (elle couvre le haut des classeurs,
+##            où se posent les cartons) : temps_<étape>_jour_replie_sans_bulle.png
 ##   guichet  le chat qui dort sur le guichet, une âme au guichet, de jour et de nuit (écran entier et gros plan ×2), sa
 ##            toilette (yeux ouverts, coup de langue) : chat_<jour|nuit>.png, chat_<jour|nuit>_x2.png, chat_<pose>_x2.png ;
 ##            le guichet en entier : bureau_<jour|nuit>.png (×1)
@@ -69,6 +71,8 @@ func _ready() -> void:
 		match m:
 			"temps":
 				await _times()
+			"sansbulle":
+				await _times_quiet()
 			"guichet":
 				await _desk()
 			"pose":
@@ -127,6 +131,17 @@ func _times() -> void:
 			for fold: bool in [false, true]:
 				await _open(st, float(MOMENTS[mo]), fold)
 				await _shot("temps_%s_%s_%s" % [st[0], mo, "replie" if fold else "ouvert"])
+
+
+## Chaque étape de jour, registre replié, sans la bulle de l'âme (qui cache les cartons posés sur les classeurs).
+func _times_quiet() -> void:
+	for st: Array in STAGES:
+		await _open(st, float(MOMENTS["jour"]), true)
+		var counter: Counter = _main._counter
+		counter.bubble_k = 0.0
+		counter.queue_redraw()
+		await get_tree().process_frame
+		await _shot("temps_%s_jour_replie_sans_bulle" % st[0])
 
 
 func _desk() -> void:
