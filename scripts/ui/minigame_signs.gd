@@ -10,7 +10,7 @@ signal minigame_requested(kind: String)
 
 const KINDS := ["fiche", "formulaires"]
 ## Zones des deux piles (toutes les feuilles comprises), sur la façade entre le bord avant du plateau (y 447) et la
-## plaque (y 484) : la carte postale est à gauche (x ≤ 332), le tampon « Restauré » à droite (x ≥ 597). La fiche s'étale
+## plaque (y 484) : l'aimant du Tri est à gauche (x ≤ 332), le tampon « Restauré » à droite (x ≥ 597). La fiche s'étale
 ## vers la gauche, les formulaires vers la droite : les deux piles restent de part et d'autre du milieu de la plaque.
 const RECTS := {"fiche": Rect2(382.0, 449.0, 56.0, 33.0), "formulaires": Rect2(444.0, 449.0, 54.0, 33.0)}
 const TIPS := {

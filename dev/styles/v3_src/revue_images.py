@@ -74,6 +74,9 @@ PERMIS = {
     "amours_3": "l'ombre douce de l'enveloppe sur la tige de la rose",
     "amours_4": "l'ombre douce de l'enveloppe sur la tige de la rose",
     "archives_4": "le jour fin entre deux boîtes de la seconde planche",
+    # la porte de sortie (art/decor/sortie/, agent sortie, 12 déc. 2026)
+    "halo": "lueur de la porte de sortie ouverte",
+    "cadre": "le seuil de la porte de sortie, adouci au bas de l'image",
 }
 
 JOUR = 400               # le plus grand jour enfermé permis sans raison (pixels de l'image au double : 10 × 10 à l'écran)
@@ -87,6 +90,7 @@ MEUBLES = ("horloge", "boite_cles", "cadre_carte", "classeur_petit", "classeur_p
 JOURS_PERMIS = {
     "vitrage": "la vitre : le ciel se voit au travers",
     "reves_*": "entre deux ficelles du mobile, au-dessus du nuage",
+    "cadre": "l'ouverture de la porte de sortie : le battant et la lumière, images à part, se voient au travers",
 }
 
 

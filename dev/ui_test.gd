@@ -72,7 +72,7 @@ func _ready() -> void:
 	print("Konami: particules=", _main._eggs._particles.size(), " | trouvé=", Game.egg_found("konami"))
 	for ch in "chat":
 		_key(KEY_C, ch.unicode_at(0))
-	# le chat qui traversait l'écran est retiré : « chat » réveille le chat noir de l'horloge (Background.cat_groom)
+	# le chat qui traversait l'écran est retiré : « chat » réveille le chat noir du guichet (Background.cat_groom)
 	print("mot 'chat': plus de chat qui court=", not ("_cat_x" in _main._eggs), " | trouvé=", Game.egg_found("word_chat"))
 	await get_tree().create_timer(1.0).timeout
 

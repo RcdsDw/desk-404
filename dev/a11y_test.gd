@@ -607,7 +607,7 @@ func overlaps() -> void:
 			hit("remarque « %s »" % ln.left(18), Rect2(SoulCard.PAD, y - Ui.hand.get_ascent(fs + 4) - 2.0, tw2, Ui.hand.get_height(fs + 4)), "tampon CLASSÉ", stamp_rect, "(fiche %d)" % i)
 		if overlap_problems > 12:
 			break
-	# la fiche pleine (penchée : coins à ±4 px) ne couvre ni le chat noir de l'horloge (dessin entier, queue comprise) ni
+	# la fiche pleine (penchée : coins à ±4 px) ne couvre ni le chat noir du guichet (dessin entier, queue comprise) ni
 	# le tampon Rythme sur la face du guichet (y ≥ 449)
 	var card_bottom := Counter.CARD_POS.y + 4.0 + SoulCard.MAX_H
 	var card_full := Rect2(Counter.CARD_POS.x - 2.0, Counter.CARD_POS.y - 6.0, SoulCard.CARD_W + 9.0, SoulCard.MAX_H + 12.0)
@@ -616,7 +616,7 @@ func overlaps() -> void:
 	print("  fiche : hauteur max %.0f (limite %.0f), bas à y=%.0f (tampon Rythme ≥ 449), haut à y=%.0f (chat noir ≤ %.0f), police min %d px, en-tête le plus long finit à x=%.0f, tampon x≥%.0f" % [worst_h, SoulCard.MAX_H, card_bottom, Counter.CARD_POS.y - 4.0, cat_full.end.y, minfs, hdr_end, stamp_rect.position.x])
 	if card_full.intersects(cat_full):
 		overlap_problems += 1
-		print("  CHEVAUCHEMENT: la fiche pleine couvre le chat noir de l'horloge")
+		print("  CHEVAUCHEMENT: la fiche pleine couvre le chat noir du guichet")
 	if card_bottom > 449.0:
 		overlap_problems += 1
 		print("  CHEVAUCHEMENT: bas de fiche %.0f > 449 (tampon Rythme)" % card_bottom)
@@ -646,7 +646,7 @@ func overlaps() -> void:
 		worst_bubble = maxf(worst_bubble, bh2)
 		var br := Rect2(Counter.BUBBLE_X, Counter.BUBBLE_Y, Counter.BUBBLE_W, bh2)
 		hit("bulle (%d lignes)" % n, br, "horloge", clock)
-		hit("bulle (%d lignes)" % n, br, "chat de l'horloge", clock_cat)
+		hit("bulle (%d lignes)" % n, br, "chat du guichet", clock_cat)
 		# (l'affiche est à sa place de la planche A, derrière la bulle de l'âme quand elle parle : voulu ; les bulles des
 		# curiosités, elles, ne la couvrent jamais, EasterEggs.PROTECTED)
 		hit("bulle (%d lignes)" % n, br, "lampe", lamp)
@@ -1200,7 +1200,7 @@ func runtime() -> void:
 	print("  aucune touche Konami / « chat » dans les raccourcis : ", not eaten)
 	if eaten:
 		overlap_problems += 1
-	# mouvements réduits : pas de particules (le chat qui courait est retiré : « chat » réveille le chat de l'horloge)
+	# mouvements réduits : pas de particules (le chat qui courait est retiré : « chat » réveille le chat noir du guichet)
 	Access.reduced_motion = true
 	m._eggs._particles.clear()
 	for ch in "chat":

@@ -240,7 +240,7 @@ func _float_reward(ee: BigNum, at: Vector2) -> void:
 	var base := Ui.body.get_ascent(fs)
 	tag.draw.connect(func() -> void:
 		CurrencyIcons.text(tag, s, Vector2(0.0, base), fs, Sketch.INK, HORIZONTAL_ALIGNMENT_LEFT, -1.0, null, null, 0.0, 7))
-	# sur la vitre, sous le compteur du haut et à gauche du chat de l'horloge (on ne cache jamais le chat)
+	# sur la vitre, sous le compteur du haut et à gauche de l'horloge
 	var g: Rect2 = DecorData.GLASS
 	tag.position = Vector2(g.position.x + 2.0, clampf(at.y - 10.0, 175.0, g.end.y - 40.0))
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -11,8 +11,8 @@ extends Control
 ## tampon et par rapport à là où est la fin du bureau ») : rien ne se recouvre, toutes les marques des étages posées, de
 ## jour comme de nuit, ni avec ce que main a posé (chemise du prochain dossier, porte de la salle d'attente, capsules,
 ## signes des mini-jeux, commande du Directeur, fantôme qui patiente, objet brisé) : recus_test le vérifie. Les reçus
-## s'étalent en éventail au milieu du plateau, à gauche de l'encreur (à 13 px au moins de lui, à 8 px du bord de devant ;
-## la sonnette et le pot à crayons n'y sont plus) ; le gros tampon (`DeskStamp`, à part : il bouge) saute sur le reçu du
+## s'étalent en éventail au milieu du plateau, à gauche de l'encreur (à 13 px au moins de lui, à 8 px du bord de devant),
+## à droite du chat qui dort sur le guichet ; le gros tampon (`DeskStamp`, à part : il bouge) saute sur le reçu du
 ## dessus à chaque coup. Ce qui dit qu'il y a à tamponner, sans un mot (« on rajoute un petit truc qui nous dit qu'il faut
 ## le faire ») : une case pointillée, au rouge des tampons, sur le reçu du dessus (fixe : c'est le signe des mouvements
 ## réduits), et le tampon qui, de temps en temps, se soulève vers les reçus et tapote le plateau (`DeskStamp.waiting`).

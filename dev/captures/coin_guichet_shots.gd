@@ -6,7 +6,7 @@ extends Node
 ## Arguments (après `--`) : out=<dossier> (défaut : build/shots), hc=1 (contraste élevé), reduit=1 (mouvements réduits),
 ## moments=jour,nuit.
 
-const CROP := Rect2i(0, 380, 240, 220)   # le coin : la fiche de l'âme au-dessus, l'aimant du Tri à droite, le tapis dessous
+const CROP := Rect2i(0, 380, 240, 220)   # le coin : la fiche de l'âme au-dessus, le tapis dessous (l'aimant du Tri, à x 274 depuis le 12 déc., n'y est plus)
 
 var _out := ""
 var _prefix := ""

@@ -30,7 +30,7 @@ const ZONE_X := DecorData.ARM_X    # abscisse (écran) devant laquelle le bras a
 const ZONE_HALF := 20.0
 const ITEM_W := 120.0
 const MAX_BELT := 12
-const BUBBLE_X := 532.0          # bulle : x 532..756, y ≥ 112, à droite de l'âme : loin du chat de l'horloge (à gauche)
+const BUBBLE_X := 532.0          # bulle : x 532..756, y ≥ 112, à droite de l'âme : loin de l'horloge (à gauche)
 const BUBBLE_Y := 112.0
 const BUBBLE_W := 224.0
 ## Fiche d'âme (disposition de la planche A) : sous l'horloge et le chat noir (jamais recouverts, même fiche pleine), elle
@@ -2128,7 +2128,8 @@ func _draw() -> void:
 	_draw_bubble()
 
 
-## Le devant du décor, devant l'âme : guichet (plaque « GUICHET 404 », papiers, sonnette, tampon), tapis et ce qui porte le
+## Le devant du décor, devant l'âme : guichet (plaque « GUICHET 404 » ; le gros tampon et son encreur sont à part,
+## DeskStamp, depuis le 12 déc. 2026), tapis et ce qui porte le
 ## bouton.
 ## Une seule image opaque (fond_bas, sous DecorData.CUT) ; la teinte de l'heure est celle de la couche (modulate, dans _process).
 func _paint_static(ci: CanvasItem) -> void:
