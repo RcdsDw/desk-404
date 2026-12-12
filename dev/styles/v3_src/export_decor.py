@@ -520,6 +520,10 @@ def write_data(spots, scales=None):
         rgb = hex2rgb(c)
         bands.append("[%s, %s, %s]" % (gd(round(ya, 2)), gd(round(yb, 2)), col((rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0, dj.SEAM_ALPHA))))
     L.append("const BELT_SEAM_BANDS := [%s]" % ", ".join(bands))
+    import coin_attente
+    L.append("## Le coin du registre replié (coin_attente.py) : à droite de la trappe des réserves (coin_tunnel), le tapis vide, où le")
+    L.append("## jeu fait défiler les joints jusqu'au bord de l'écran quand le coin se voit.")
+    L.append("const CORNER_BELT_X0 := %s" % gd(coin_attente.tunnel_x1()))
     L.append("")
     L.append("## Zones cliquables du décor (curiosités), au plus près de ce qui est dessiné.")
     L.append("const HOTSPOTS := {")
