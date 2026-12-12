@@ -52,6 +52,8 @@ func _layout() -> void:
 		"la pile de reçus": fp["pile"],
 		"la zone de la pile": fp["zone"],
 		"la carte de pointage": fp["carte"],
+		# (images à part depuis le 12 déc., à la place de leur dessin dans le décor)
+		"le gros tampon et son encreur": DeskStamp.PAD_FRAME.merge(Rect2(DeskStamp.REST + DeskStamp.BODY_FRAME.position, DeskStamp.BODY_FRAME.size)),
 		"le tampon Rythme": Counter.stamp_rect("Rythme ×5", Counter.COMBO_POS, fs),
 		"le tampon Affinité": Counter.stamp_rect("Affinité ×7,75", Counter.CHAIN_POS, fs),
 		"le tampon Restauré": Counter.stamp_rect("Restauré ×3  45s", Counter.BUFF_POS, fs),
@@ -84,10 +86,9 @@ func _layout() -> void:
 		# (appelé, il s'avance un instant de 24 px vers le guichet : il passe alors devant le bord de la carte)
 		"le fantôme qui patiente (sa plus grande boîte)": Rect2(StoryBench.FEET - SpiritView.FEET * ghost_k, SpiritView.BOX * ghost_k),
 		"l'objet brisé qui attend sur le bureau": Rect2(DeskBrokenItem.SPOT - Vector2(28.0, 48.0), Vector2(56.0, 60.0)),
-		# dessinés dans l'image du bureau (mesurés sur capture, au double)
-		"la sonnette": Rect2(563.0, 386.0, 45.0, 29.5),
+		# dessinés dans l'image du bureau (mesurés sur capture, au double ; la sonnette et le pot à crayons n'y sont plus,
+		# BRIEF-RETOURS-12DEC)
 		"la loupe": Rect2(512.0, 402.0, 60.0, 28.0),
-		"le pot à crayons (crayons compris)": Rect2(624.0, 340.0, 30.0, 74.0),
 		"la carte postale": Rect2(283.0, 457.0, 51.0, 38.0),
 		"le bord du plateau": Rect2(0.0, 431.0, 840.0, 17.0),
 	}
@@ -130,10 +131,107 @@ func _layout() -> void:
 				print("  À TRANCHER : la marque « atelier » (palier %d) %s  ×  %s %s : %.0f × %.0f px" % [t, ra, b, rb, o.size.x, o.size.y])
 
 
-## Ce que la pile et la carte recouvrent, annoncé (choix de l'utilisateur du 11 déc. 2026 : la pile devant le tampon, la
-## carte au coin du guichet) : la pile devant le tampon du bureau prend la place de l'ancien rang des capsules (libre avec
-## le panier à capsules au bout du guichet) et touche le pied du tampon ; la carte ne recouvre rien.
-const KNOWN := ["le rang des capsules", "le tampon du bureau"]
+## Ce que la pile, la carte et le gros tampon recouvrent, annoncé : le gros tampon et son encreur, images à part depuis le
+## 12 déc., sont là où le décor les peignait (la curiosité du tampon, `DecorData.HOTSPOTS["stamp"]`, et, comme avant, le
+## bord gauche de la plus grande boîte du fantôme qui patiente, debout derrière le bureau) ; la carte, au coin du guichet,
+## est sur l'aimant du Tri tant qu'il y est (l'agent décor le sort du coin, BRIEF-RETOURS-12DEC). La pile ne recouvre rien.
+const KNOWN := ["le tampon du bureau", "le fantôme qui patiente (sa plus grande boîte)", "la marque « tri » (palier 1)",
+		"la marque « tri » (palier 2)", "la marque « tri » (palier 3)", "la marque « tri » (palier 4)"]
+
+
+## Ce qu'une image peinte (au double, posée en `frame` à l'écran) couvre vraiment : ses pixels d'opacité 1/2 au moins.
+static func _painted(path: String, frame: Rect2) -> Rect2:
+	var img := (load(path) as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	var k := frame.size / Vector2(img.get_size())
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for y in img.get_height():
+		for x in img.get_width():
+			if img.get_pixel(x, y).a >= 0.5:
+				lo = lo.min(Vector2(x, y))
+				hi = hi.max(Vector2(x + 1, y + 1))
+	return Rect2(frame.position + lo * k, (hi - lo) * k)
+
+
+## La place des reçus (« elles sont trop serrées par rapport à là où est le tampon et par rapport à là où est la fin du
+## bureau », 12 déc.) : cinq reçus, au pixel peint près, à 13 px au moins de l'encreur peint, à 8 px du bord de devant
+## du plateau, à 4 px de la loupe ; la case pointillée (là où le tampon s'abat) sur le papier du reçu du dessus.
+func _room_margins() -> void:
+	var tray := ReceiptTray.new()   # hors de la scène : seulement la place de ses reçus
+	var sheet_tex := "res://art/directeur/recu.png"
+	var pile := Rect2()
+	for k in ReceiptTray.PILE_MAX:
+		var c := tray._sheet_center(k)
+		var used := _painted(sheet_tex, Rect2(c + ReceiptTray.SHEET_FRAME.position, ReceiptTray.SHEET_FRAME.size))
+		pile = used if k == 0 else pile.merge(used)
+	var top := tray._sheet_center(ReceiptTray.PILE_MAX - 1)
+	tray.free()
+	var pad := _painted("res://art/directeur/encreur.png", DeskStamp.PAD_FRAME)
+	var loupe := Rect2(512.0, 402.0, 60.0, 28.0)
+	var front := 431.0   # le bord de devant du plateau (« le bord du plateau », _layout)
+	_check(pad.position.x - pile.end.x >= 13.0 and front - pile.end.y >= 8.0 and pile.position.x - loupe.end.x >= 4.0,
+			"les reçus ont de la place : %.1f px jusqu'à l'encreur, %.1f px jusqu'au bord du plateau, %.1f px de la loupe (%s)" % [
+			pad.position.x - pile.end.x, front - pile.end.y, pile.position.x - loupe.end.x, pile])
+	var box := Rect2(top + ReceiptTray.TARGET - ReceiptTray.TARGET_BOX * 0.5, ReceiptTray.TARGET_BOX)
+	_check(Rect2(top - ReceiptTray.SHEET * 0.5, ReceiptTray.SHEET).encloses(box),
+			"la case pointillée est sur le papier du reçu du dessus (%s)" % [box])
+
+
+## Le gros tampon du bureau (`DeskStamp`, images à part) : devant la pile ; tant que des reçus attendent, il se soulève de
+## temps en temps (l'invitation, sans rien redessiner), et un clic sur lui tamponne ; le coup (le reçu attend sur la pile
+## que le tampon le touche, puis part vers la carte) ; il revient sur son socle. En mouvements réduits, rien ne bouge :
+## pas d'invitation qui bouge, le reçu va droit dans sa case.
+func _desk_stamp(main: Node, t2: ReceiptTray) -> void:
+	var desk: DeskStamp = main.get_node_or_null("DeskStamp")
+	_check(desk != null and DeskStamp.instance == desk and desk.get_index() > t2.get_index(),
+			"le gros tampon et son encreur sont dans la scène, devant la pile de reçus")
+	if desk == null:
+		return
+	var rest := DeskStamp.REST + DeskStamp.BODY_FRAME.position
+	_check(t2.pile == 0 and not desk.waiting and t2._stamp_zone.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+			"pile vide : le tampon n'invite à rien, un clic sur lui reste sa curiosité")
+	t2.add_receipt()
+	_check(desk.waiting and t2._stamp_zone.mouse_filter == Control.MOUSE_FILTER_STOP
+			and Rect2(t2._stamp_zone.position, t2._stamp_zone.size).is_equal_approx(DecorData.HOTSPOTS["stamp"]),
+			"un reçu attend : le tampon invite, un clic sur lui tamponne")
+	await get_tree().create_timer(0.5).timeout   # le reçu s'est posé
+	for k: String in _draws:
+		_draws[k] = 0
+	var lifted := false
+	var t := 0.0
+	while t < DeskStamp.NUDGE_FIRST + DeskStamp.NUDGE_TIME:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		lifted = lifted or desk._body.position.y < rest.y - 2.0
+	_check(lifted, "peu après, le tampon se soulève vers les reçus et tapote (l'invitation)")
+	_check(int(_draws["interface"]) + int(_draws["pile"]) + int(_draws["carte"]) == 0,
+			"l'invitation ne redessine rien (le tampon ne fait que bouger ses images) (%s)" % _draws)
+	t2.stamp()
+	_check(t2._fly.size() == 1 and float(t2._fly[0]["t"]) < 0.0 and desk._anim == "blow",
+			"un clic : le tampon saute sur le reçu, qui attend le coup sur la pile")
+	await get_tree().create_timer(DeskStamp.HOP_TIME + DeskStamp.SLAM_TIME + 0.05).timeout
+	_check(t2._fly.is_empty() or float(t2._fly[0]["t"]) >= 0.0, "le tampon touche le reçu : il part vers la carte")
+	await get_tree().create_timer(1.0).timeout
+	_check(desk._anim == "" and desk._body.position.is_equal_approx(rest) and not desk.waiting and t2._fly.is_empty(),
+			"puis le tampon revient sur son socle ; la pile est vide, plus d'invitation")
+	# mouvements réduits : la case pointillée seule (fixe) ; le tampon ne bouge ni pour inviter, ni pour tamponner
+	Access.reduced_motion = true
+	t2.add_receipt()
+	var moved := false
+	t = 0.0
+	while t < DeskStamp.NUDGE_FIRST + DeskStamp.NUDGE_TIME:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		moved = moved or not desk._body.position.is_equal_approx(rest)
+	var c0 := t2.card
+	t2.stamp()
+	await get_tree().process_frame
+	moved = moved or not desk._body.position.is_equal_approx(rest)
+	_check(not moved and t2._fly.is_empty() and t2.card == c0 + 1,
+			"mouvements réduits : le tampon ne bouge pas, le reçu va droit dans sa case")
+	Access.reduced_motion = false
 
 
 func _ready() -> void:
@@ -173,10 +271,11 @@ func _ready() -> void:
 	_check(tray._fly.is_empty() and tray.card == c0 + 1, "le reçu se pose, la case est remplie")
 	for i in 400:
 		tray._process(0.05)
-	_check(tray._drop == 0.0 and tray._gains.is_empty() and tray._full_t == 0.0, "au repos, plus rien ne s'anime")
+	_check(tray._fly.is_empty() and tray._gains.is_empty() and tray._full_t == 0.0, "au repos, plus rien ne s'anime")
 	tray.queue_free()
 	await get_tree().process_frame
 	_layout()
+	_room_margins()
 	# allumé par défaut : la pile est posée sur le bureau, devant le tampon, et la carte pendue au coin du guichet, devant
 	# sa façade (avec la pile) ; éteint : aucune pile
 	_check(ReceiptTray.enabled, "le prototype est allumé par défaut")
@@ -222,6 +321,7 @@ func _ready() -> void:
 		for i in 30:
 			await get_tree().process_frame
 		_check(_draws == after, "puis tout se tait (%s)" % _draws)
+		await _desk_stamp(main, t2)
 	Background.forced_phase = -1.0
 	main.queue_free()
 	await get_tree().process_frame

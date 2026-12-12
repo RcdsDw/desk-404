@@ -420,7 +420,7 @@ func _test_screen() -> void:
 		if c is DirectorOrder:
 			slip = c
 	var counter: Counter = main._counter
-	# la place de la fiche : au coin du guichet, pendue à son clou au-dessus de la carte de pointage (vérifiée en détail par
+	# la place de la fiche : au coin du guichet, punaisée au-dessus de la carte de pointage (vérifiée en détail par
 	# commande_place_test)
 	var home := DirectorOrder.RECT
 	_check("la fiche est au coin du guichet, devant sa façade", slip != null and slip.get_index() > counter.get_index())
@@ -443,8 +443,8 @@ func _test_screen() -> void:
 	await _wait(DirectorOrder.DROP_TIME + 0.2)
 	var r := Rect2(slip.position, slip.size)
 	_check("posée à sa place", r.is_equal_approx(home) and slip.scale.is_equal_approx(Vector2.ONE), "%s" % [r])
-	_check("au coin du guichet, entre la fiche de l'âme, l'aimant du Tri et le tapis",
-			r.position.x >= 0.0 and r.end.x <= 88.0 and r.position.y >= 451.0 and r.end.y <= 567.0, "%s" % [r])
+	_check("au coin du guichet (x 0..170), entre la fiche de l'âme et le tapis",
+			r.position.x >= 0.0 and r.end.x <= 170.0 and r.position.y >= 449.0 and r.end.y <= 567.0, "%s" % [r])
 	_check("infobulle : la consigne en toutes lettres", "Commande de la Direction" in slip.tooltip_text and not "{" in slip.tooltip_text)
 	var asked: Array = []
 	slip.read_requested.connect(func(f: String, t: String) -> void: asked.append([f, t]))

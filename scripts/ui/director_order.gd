@@ -1,77 +1,83 @@
 class_name DirectorOrder
 extends Control
 ## La commande du Directeur, au coin gauche du guichet, avec la carte de pointage (choix de l'utilisateur, 11 déc. 2026 :
-## « au coin mais avec la carte de pointage, j'aime pas sur le registre et sur le classeur au fond ») : une étiquette
-## vert d'eau, qu'on voit d'un coup d'œil sur le bois du guichet, avec son titre (« Commande »), ce qu'il faut faire
-## (« Sans erreur », « Espoir » avec la pastille de l'aura…), une barre qui se remplit et le compte (« 12 / 40 »), puis la
-## prime, avec l'icône de sa monnaie. La logique est dans `DirectorOrders` (`Game.orders`).
+## « au coin mais avec la carte de pointage, j'aime pas sur le registre et sur le classeur au fond » ; refaite le 12 déc. :
+## « les papiers de commande et de tampon à gauche sont moches ») : un bon de commande peint (dev/styles/v3_src/papiers.py,
+## art/directeur/commande.png), un double carbone vert d'eau arraché d'un carnet (le haut perforé), punaisé au laiton
+## sous la fiche de l'âme, large comme un vrai bon. Le jeu y écrit, avec ses polices : le titre imprimé (« Commande »),
+## à gauche ce qu'il faut faire (« Sans erreur », « Espoir » avec la pastille de l'aura…) et à droite le compte
+## (« 12 / 40 ») ; dessous, la barre et, à droite, la prime avec l'icône de sa monnaie. La logique est dans
+## `DirectorOrders` (`Game.orders`).
 ##
 ## Elle arrive quand la commande arrive (la note de service passe par le Narrateur et la fiche de note), se tamponne
 ## « EXAUCÉE » (`STAMP_WORD`, au rouge des tampons) quand elle est remplie (la barre finit de se remplir, la prime
-## s'envole à sa droite), puis repart. Survol : la consigne entière, la prime en toutes lettres ; clic, ou Entrée quand
-## elle a le focus : la note de service se relit.
+## s'envole à sa droite ; sous le tampon, tout s'efface sauf le titre : EXAUCÉE se lit seul), puis repart. Survol : la
+## consigne entière, la prime en toutes lettres ; clic, ou Entrée quand elle a le focus : la note de service se relit.
 ## C'est aussi elle qui fait arriver les commandes (`Game.orders.try_issue`, à chaque image, guichet visible), et seulement
 ## dans une vraie partie (`SaveManager.autosave_enabled`) : l'écran titre et les tests n'en reçoivent pas (`force_live`).
 ##
-## Sa place, avec la carte de pointage (`ReceiptTray`), dans le coin du guichet (x 0..87, entre la fiche de l'âme, dont le
-## bas descend jusqu'à y 448, et le tapis, y ≥ 567 ; l'aimant du Tri commence à x 88) : un clou dans la façade, juste sous
-## le bord du plateau (`CORNER`) ; l'étiquette y est pendue par son œillet, la carte pend en dessous à une ficelle nouée au
-## même clou (elle passe derrière l'étiquette). Rien ne monte jusqu'au plateau : la fiche de l'âme, même la plus haute, ne
-## touche ni le clou, ni l'étiquette. La carte y est couchée (dix cases en deux rangées de cinq) : ReceiptTray lit sa place
-## ici (`CARD`), pour que les deux ne fassent qu'un. Plan « devant » : posée juste sous le premier écran de main, devant la
-## façade du guichet et la carte ; elle prend la teinte de la pièce, un peu relevée la nuit pour rester lisible
-## (`tint_of` ; le texte reste à l'encre pleine). Mouvements réduits : elle apparaît et s'efface, sans geste.
+## Sa place, avec la carte de pointage (`ReceiptTray`), dans le coin du guichet (x 0..170, entre la fiche de l'âme, dont
+## le bas descend jusqu'à y 449, et le tapis, y ≥ 567 ; la façade de bois commence à x 56, à gauche c'est la pièce) : les
+## deux papiers l'un sous l'autre (la disposition « en pile », gardée parmi trois pistes le 12 déc.), le bon en haut,
+## aligné sur la fiche de l'âme, la carte en dessous ; chacun sa punaise, plantée dans le bois (`CORNER` pour le bon), le
+## bon dépasse du coin du guichet comme la fiche au-dessus. Les deux primes partent à droite, sur la façade libre. Rien ne
+## monte jusqu'au plateau : la fiche de l'âme, même la plus haute, ne touche ni la punaise, ni le bon. ReceiptTray lit la
+## place de la carte ici (`CARD`), pour que les deux ne fassent qu'un. Plan « devant » : posé juste sous le premier écran
+## de main, devant la façade du guichet et la carte ; il prend la teinte de la pièce, un peu relevée la nuit pour rester
+## lisible (`tint_of` ; le texte reste à l'encre pleine). Mouvements réduits : il apparaît et s'efface, sans geste.
 ## dev/commande_place_test vérifie que rien n'est caché ni mal recouvert.
 
 signal read_requested(from_text: String, text: String)
 
-const W := 80.0                       # l'étiquette
-const FS_HEAD := 14                   # le titre imprimé
+const W := 138.0                      # le bon : large comme la colonne de la fiche de l'âme au-dessus
+const H := 62.0
+const FS_HEAD := 15                   # le titre imprimé
 const FS_LABEL := 16                  # la consigne (réduite jusqu'à 14 px si elle est longue)
-const FS_PROGRESS := 15
+const FS_PROGRESS := 16
 const FS_PRIME := 15
-const FS_STAMP := 13                  # EXAUCÉE, en travers de l'étiquette (dev/text_fit_test : il y tient, penché)
-const STAMP_ANGLE := -0.16
+const FS_STAMP := 15                  # EXAUCÉE, en travers du bon (dev/text_fit_test : il y tient, penché)
+const STAMP_ANGLE := -0.08
 const DROP_TIME := 0.6
-const HOLD_DONE := 2.2                # la fiche tamponnée reste un moment avant de repartir
+const HOLD_DONE := 2.2                # le bon tamponné reste un moment avant de repartir
 const FLOAT_FS := 30                  # la prime qui s'envole : comme les gains du guichet
 const FLOAT_OUTLINE := 8
-## D'où part la prime (haut de sa première ligne, en coordonnées de l'étiquette : à sa droite, à mi-hauteur), et de
+## D'où part la prime (haut de sa première ligne, en coordonnées du bon : à sa droite, sur la façade libre), et de
 ## combien elle monte : jamais jusqu'à la fiche de l'âme (dev/commande_place_test).
-const PRIME_AT := Vector2(W + 6.0, 24.0)
+const PRIME_AT := Vector2(W + 6.0, 22.0)
 const PRIME_RISE := 20.0
 const BAR_TIME := 0.35                # la barre avance
 const BAR_FILL_TIME := 0.15           # remplie : la barre finit de se remplir, puis le tampon s'abat
-## Le balancement de l'étiquette autour de son clou, à son arrivée (radians), amorti : son coin ne touche jamais l'aimant
-## du Tri (x 88 ; dev/commande_place_test).
-const SWING := 0.07
+## Le balancement du bon autour de sa punaise, à son arrivée (radians), amorti : un bon large ne fait que frémir, ses
+## coins du haut ne montent jamais jusqu'à la fiche de l'âme (dev/commande_place_test).
+const SWING := 0.025
 const SWING_TIME := 1.1
-const LIFT := 4.0                     # elle descend sur son clou de si haut (jamais jusqu'à la fiche de l'âme)
-## Le papier de l'étiquette, à peine pastel, d'une autre couleur que le bois et la carte crème pour qu'on la voie d'un
-## coup d'œil (le vert d'eau de la fiche agrafée proposée le 11 déc.) ; le renfort et la barre en vert franc ; l'impression
-## (titre, cadre de la barre) en vert sombre, comme un formulaire imprimé en couleur.
-const PAPER := Color("#d8f2cf")
+const LIFT := 3.0                     # il descend sur sa punaise de si haut (jamais jusqu'à la fiche de l'âme)
+## Le papier peint du bon (papiers.py SAGE : un vert d'eau à peine pastel, le vert d'eau choisi le 11 déc.), pour les
+## mesures ; le vert de la barre ; l'impression du titre, en vert sombre comme un formulaire imprimé en couleur.
+const PAPER := Color("#e2e9d4")
 const STUB := Color("#8dbb97")        # Sketch.SAGE
-const PRINT := Color("#304033")
+const PRINT := Color("#33483a")
+const BAR_LINE := Color("#3e5646")    # le cadre de la barre, au vert de l'impression du bon (papiers.py SAGE_PRINT)
 const DOT_W := 12.0                   # la pastille de l'aura devant le nom d'une émotion
-## La nuit, le papier de l'étiquette et de la carte prend la teinte de la pièce mêlée de tant de blanc : le texte à
-## l'encre et EXAUCÉE y gardent 4,5:1 (dev/a11y_test).
+## La nuit, le papier du bon et de la carte prend la teinte de la pièce mêlée de tant de blanc : le texte à l'encre et
+## EXAUCÉE y gardent 4,5:1 (dev/a11y_test).
 const NIGHT_LIFT := 0.25
 
-## La place de l'étiquette à l'écran, et son œillet (en coordonnées de l'étiquette) : elle est pendue par lui au clou.
-const RECT := Rect2(5.0, 451.0, W, 70.0)
-const EYE := Vector2(W * 0.5, 7.0)
-## Le clou, dans la façade du guichet, au coin gauche, juste sous le bord du plateau : l'étiquette y pend par son œillet,
-## la ficelle de la carte de pointage y est nouée (RECT.position + EYE).
-const CORNER := Vector2(45.0, 458.0)
-## La carte de pointage, couchée (76 × 41), sous l'étiquette, à la même ficelle (ReceiptTray la dessine ici).
-const CARD := Rect2(7.0, 524.0, 76.0, 41.0)
-## Les cases du texte, en coordonnées de l'étiquette (ligne de base en bas de case, -4 px) : le titre sous l'œillet, la
-## consigne, la barre à gauche du compte (un écart net entre les deux), la prime. Mesuré sur capture (×5) : la queue du
-## « g » de la consigne finit 2 px au-dessus des chiffres du compte, la barre 2 px au-dessus de l'icône de la prime.
+## La place du bon à l'écran, et sa punaise (en coordonnées du bon) : il pivote autour d'elle.
+const RECT := Rect2(30.0, 452.0, W, H)
+const EYE := Vector2(69.0, 3.5)
+## La punaise du bon, dans le bois de la façade (RECT.position + EYE ; la façade commence à x 56).
+const CORNER := Vector2(99.0, 455.5)
+## L'image peinte du bon (ombre et punaise comprises), à l'écran : art/directeur/commande.png (papiers.py ORDER_FRAME).
+const FRAME := Rect2(26.0, 448.0, 148.0, 74.0)
+const TEX := preload("res://art/directeur/commande.png")
+## La carte de pointage, sous le bon, punaisée elle aussi (ReceiptTray la dessine ici).
+const CARD := Rect2(44.0, 518.0, 116.0, 46.0)
+## Les cases du texte, en coordonnées du bon (ligne de base en bas de case, -4 px) : le titre sous la punaise (le filet
+## imprimé passe dessous, y 26) ; la consigne à gauche, le compte à droite ; la barre à gauche de la prime.
 const CELLS := {
-	"title": Rect2(4.0, 12.0, 72.0, 16.0), "label": Rect2(4.0, 25.0, 72.0, 16.0),
-	"bar": Rect2(6.0, 44.0, 23.0, 7.0), "progress": Rect2(35.0, 42.0, 41.0, 14.0), "prime": Rect2(4.0, 54.0, 72.0, 16.0),
+	"title": Rect2(6.0, 8.0, 126.0, 16.0), "label": Rect2(6.0, 28.0, 80.0, 16.0), "progress": Rect2(86.0, 28.0, 46.0, 16.0),
+	"bar": Rect2(7.0, 46.0, 58.0, 8.0), "prime": Rect2(68.0, 42.0, 64.0, 16.0),
 }
 ## Le mot du tampon d'une commande remplie, au rouge des tampons (choisi le 11 déc. 2026, au lieu de « HONORÉE »).
 const STAMP_WORD := "EXAUCÉE"
@@ -111,13 +117,6 @@ static func stamp_extent(word: String) -> Rect2:
 	var sw := absf(sin(STAMP_ANGLE))
 	var ext := Vector2(w * cw + h * sw, w * sw + h * cw)
 	return Rect2(stamp_center() - ext * 0.5, ext)
-
-
-## Le clou du coin du guichet (la carte de pointage le dessine avec sa ficelle ; l'étiquette, dans son œillet).
-static func nail(ci: CanvasItem, at: Vector2, tint: Color = Color.WHITE) -> void:
-	ci.draw_circle(at, 2.6, Sketch.STONE * tint)
-	ci.draw_arc(at, 2.6, 0.0, TAU, 12, Sketch.INK * tint, 1.1, true)
-	ci.draw_circle(at + Vector2(-0.8, -0.8), 0.9, Color(Sketch.WHITE * tint, 0.7))
 
 
 ## La teinte du papier : celle de la pièce, un peu relevée la nuit (`tint_of`).
@@ -410,64 +409,51 @@ func _draw() -> void:
 		Ui.focus_ring(self, Rect2(Vector2.ZERO, size), 6.0)
 
 
-## L'étiquette : papier vert d'eau, cerné à l'encre, les deux coins du haut coupés (une étiquette à bagage), pendue par son
-## œillet renforcé de vert franc au clou du coin, qu'on voit dans l'œillet. Le titre imprimé, la consigne, la barre et le
-## compte, la prime ; remplie : la barre pleine, EXAUCÉE en travers.
+## Le bon peint (papier, punaise, filet imprimé : une image, à la teinte de l'heure), puis ce que le jeu y écrit : le
+## titre imprimé, la consigne, le compte, la barre, la prime ; rempli : EXAUCÉE en travers, seul sous le titre.
 func _draw_card() -> void:
 	var tint := paper_tint()
-	var paper := Access.paper(PAPER) * tint
-	var stub := STUB * tint
 	var printed: Color = Access.ink_col if Access.high_contrast else PRINT
 	var ink := Access.ink_col
-	var line_w := Access.line_w(1.8)
-	var outline := _outline()
-	Sketch.shape(self, outline, paper, Sketch.CLEAR, 0.0, 37.0, 1.0, true, true)
-	# l'œillet : un renfort de vert franc, le trou (l'ombre derrière) et le clou qui y passe
-	Sketch.circle(self, EYE, 5.6, stub, Sketch.INK * tint, Access.line_w(1.3))
-	draw_circle(EYE, 3.1, Sketch.SHADOW * tint)
-	nail(self, EYE, tint)
-	var closed := PackedVector2Array(outline)
-	closed.append(outline[0])
-	draw_polyline(closed, Sketch.INK * tint, line_w, true)
+	draw_texture_rect(TEX, Rect2(FRAME.position - RECT.position, FRAME.size), false, tint)
 	var t: Rect2 = CELLS["title"]
 	Sketch.text_fit(self, "Commande", t.get_center().x, t.end.y - 4.0, FS_HEAD, t.size.x, printed, Ui.title)
-	# remplie : la consigne, la barre, le compte et la prime (qui s'envole) s'effacent sous le tampon, EXAUCÉE se lit seul
+	# remplie : la consigne, la barre (pleine), le compte et la prime (qui s'envole) s'effacent sous le tampon, EXAUCÉE se
+	# lit seul sur le papier
 	var body_a := 1.0 - clampf(_stamp_k, 0.0, 1.0) if _honored else 1.0
 	if body_a > 0.0:
 		_draw_label(Color(ink, body_a), CELLS["label"], tint, body_a)
-		_draw_bar(CELLS["bar"], printed, tint, body_a)
+		_draw_bar(CELLS["bar"], tint, body_a)
 		var pr: Rect2 = CELLS["progress"]
 		var prog := progress_for(_order)
 		var pfs := Sketch.fit_size(Ui.body, prog, FS_PROGRESS, pr.size.x, 14)
 		draw_string(Ui.body, Vector2(pr.position.x, pr.end.y - 4.0), prog, HORIZONTAL_ALIGNMENT_RIGHT, pr.size.x, pfs,
 				Color(ink, body_a))
 		var mr: Rect2 = CELLS["prime"]
-		CurrencyIcons.text_fit(self, DirectorOrders.prime_text(_order), mr.get_center().x, mr.end.y - 4.0, FS_PRIME,
-				mr.size.x, Color(ink, body_a))
+		var prime := DirectorOrders.prime_text(_order)
+		var mfs := CurrencyIcons.fit_size(prime, FS_PRIME, mr.size.x, 14)
+		CurrencyIcons.text(self, prime, Vector2(mr.position.x, mr.end.y - 4.0), mfs, Color(ink, body_a),
+				HORIZONTAL_ALIGNMENT_RIGHT, mr.size.x)
 	if _stamp_k > 0.0:
 		# l'encre du tampon est sur le papier : elle prend la teinte de l'heure avec lui
 		var zoom := lerpf(1.9, 1.0, clampf(_stamp_k, 0.0, 1.0))
 		Sketch.stamp(self, STAMP_WORD, stamp_center(), FS_STAMP, Access.stamp_col * tint, STAMP_ANGLE, zoom)
 
 
-## Le contour de l'étiquette : les deux coins du haut coupés (une étiquette à bagage).
+## Le contour du bon (pour les tests de place : son balancement ne monte pas sur la fiche de l'âme).
 func _outline() -> PackedVector2Array:
-	var h := size.y
-	var cut := 11.0
-	return PackedVector2Array([Vector2(cut, 0.0), Vector2(W - cut, 0.0), Vector2(W, cut), Vector2(W, h - 3.0),
-			Vector2(W - 3.0, h), Vector2(3.0, h), Vector2(0.0, h - 3.0), Vector2(0.0, cut)])
+	return PackedVector2Array([Vector2.ZERO, Vector2(W, 0.0), Vector2(W, H), Vector2(0.0, H)])
 
 
-## La consigne ; pour une commande d'émotion, la pastille de la couleur de l'aura devant le nom (deuxième indice que la
-## couleur seule). Centrée dans sa case, ligne de base au bas de la case (-4 px), réduite jusqu'à 14 px si elle est longue.
-## `a` : son opacité (elle s'efface sous le tampon).
+## La consigne, à gauche ; pour une commande d'émotion, la pastille de la couleur de l'aura devant le nom (deuxième indice
+## que la couleur seule). Ligne de base au bas de la case (-4 px), réduite jusqu'à 14 px si elle est longue. `a` : son
+## opacité (elle s'efface sous le tampon).
 func _draw_label(ink: Color, r: Rect2, tint: Color, a: float = 1.0) -> void:
 	var label := DirectorOrders.label_text(_order)
 	var emotion := int(_order.get("emotion", -1))
 	var dot := DOT_W if emotion >= 0 else 0.0
 	var fs := Sketch.fit_size(Ui.body, label, FS_LABEL, r.size.x - dot, 14)
-	var lw := Ui.body.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var x0 := r.get_center().x - (lw + dot) * 0.5
+	var x0 := r.position.x
 	var base_y := r.end.y - 4.0
 	if emotion >= 0:
 		var col: Color = ItemsData.EMOTIONS[emotion]["color"]
@@ -475,14 +461,18 @@ func _draw_label(ink: Color, r: Rect2, tint: Color, a: float = 1.0) -> void:
 	draw_string(Ui.body, Vector2(x0 + dot, base_y), label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, ink)
 
 
-## La barre imprimée : une rainure au cadre fin, remplie de vert franc jusqu'à `_bar_k` ; `a` : son opacité.
-func _draw_bar(r: Rect2, printed: Color, tint: Color, a: float = 1.0) -> void:
-	var groove := Color(Access.paper(PAPER).darkened(0.1) * tint, a)
-	var pts := Sketch.rrect_pts(r, 3.0, 2)
-	draw_colored_polygon(pts, groove)
+## La barre, comme imprimée sur le bon : son lit (le vert d'eau à peine plus sombre) et son cadre (le vert sombre de
+## l'impression), remplie de vert franc jusqu'à `_bar_k`, d'un bout arrondi. `a` : son opacité (elle s'efface sous le
+## tampon).
+func _draw_bar(r: Rect2, tint: Color, a: float = 1.0) -> void:
+	var bed := Sketch.rrect_pts(r, r.size.y * 0.45, 3)
+	draw_colored_polygon(bed, Color(PAPER.lerp(BAR_LINE, 0.10) * tint, a))
 	var k := clampf(_bar_k, 0.0, 1.0)
 	if k > 0.0:
-		var inner := r.grow(-1.5)
-		draw_rect(Rect2(inner.position, Vector2(maxf(inner.size.x * k, 1.0), inner.size.y)), Color(STUB.darkened(0.12) * tint, a))
-	pts.append(pts[0])
-	draw_polyline(pts, Color(printed, a), Access.line_w(1.3), true)
+		var inner := r.grow(-1.6)
+		var w := maxf(inner.size.x * k, inner.size.y)
+		draw_colored_polygon(Sketch.rrect_pts(Rect2(inner.position, Vector2(w, inner.size.y)), inner.size.y * 0.5, 2),
+				Color(STUB.darkened(0.12) * tint, a))
+	var edge := bed.duplicate()
+	edge.append(bed[0])
+	draw_polyline(edge, Color(BAR_LINE * tint, a), Access.line_w(1.0), true)

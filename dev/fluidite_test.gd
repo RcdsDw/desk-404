@@ -86,6 +86,14 @@ func _ready() -> void:
 		DecorData.PIECES.size(), "" if decor_missing.is_empty() else str(decor_missing)])
 	_check(SoulDoor._tex_cache.get("battant") != null, "le battant de la porte des âmes est chargé avant sa première ouverture")
 	_check(BoardLettres._tex != null and BoardLettres._veil_tex != null, "les images du tableau de la Bourse sont chargées avant qu'il apparaisse")
+	# [papiers, 12 déc.] le bon de commande, la carte de pointage, les reçus, l'empreinte, le gros tampon et son encreur :
+	# des images préchargées (preload), en mémoire dès la création de la scène, le tampon posé par main
+	var papers_missing: Array[String] = []
+	for f: String in ["commande", "carte", "carte_dessous", "recu", "coup", "tampon", "tampon_ombre", "encreur"]:
+		if not ResourceLoader.has_cached("res://art/directeur/%s.png" % f):
+			papers_missing.append(f)
+	_check(papers_missing.is_empty() and main.get_node_or_null("DeskStamp") != null,
+		"les 8 images des papiers du guichet (commande, carte, reçus, gros tampon) sont chargées %s" % ["" if papers_missing.is_empty() else str(papers_missing)])
 
 	# 2. vingt secondes au pire : rien ne se charge en jeu ; le registre replié (le coin se voit, ses équipes y travaillent
 	# aussi, les joints du tapis vont jusqu'au bord)
