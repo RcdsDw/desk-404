@@ -511,7 +511,7 @@ func _papier_checks() -> int:
 		if ar.end.x > 1206.0 or ar.size.y < 32.0 or lw > ar.size.x - 8.0:
 			bad += 1
 			print("DÉBORD registre : case de lot « %s » %s" % [lots[k], ar])
-	# le tampon d'une commande remplie (EXAUCÉE, 13 px, penché) : dans l'étiquette du coin du guichet, sous son titre
+	# le tampon d'une commande remplie (EXAUCÉE, DirectorOrder.FS_STAMP, penché) : dans le bon du coin du guichet, sous son titre
 	# (DirectorOrder.stamp_extent : le cadre du tampon une fois penché)
 	var tag := Rect2(Vector2.ZERO, DirectorOrder.RECT.size)
 	var title: Rect2 = DirectorOrder.CELLS["title"]

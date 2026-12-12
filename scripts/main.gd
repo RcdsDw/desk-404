@@ -71,8 +71,8 @@ func _ready() -> void:
 	add_child(_eggs)
 	_eggs.discovered.connect(_on_egg_discovered)
 	add_child(Moth.new())   # papillon de nuit autour de la lampe (mini-jeu sur place), sous le guichet
-	# commandes du Directeur : la fiche se place elle-même au coin du guichet, pendue au clou de la carte de pointage
-	# (`DirectorOrder.CORNER`), juste sous le premier écran
+	# commandes du Directeur : le bon se place lui-même au coin du guichet, punaisé au-dessus de la carte de pointage
+	# (`DirectorOrder.RECT`), juste sous le premier écran
 	var order := DirectorOrder.new()
 	add_child(order)
 	order.read_requested.connect(func(f: String, t: String) -> void: _show_toast(t, 9.0, "De : %s" % f))
@@ -85,11 +85,15 @@ func _ready() -> void:
 	desk_item.pressed.connect(func() -> void: _open("Atelier"))
 	_counter.add_child(desk_item)
 	# PROTOTYPE minijeux (10 déc. 2026, allumé par défaut depuis le 11 déc. : `ReceiptTray.enabled`) : reçus à tamponner
-	# sur le devant du bureau, au pied du tampon, carte de pointage pendue au coin du guichet
+	# sur le plateau, à gauche du tampon, carte de pointage punaisée au coin du guichet
 	if ReceiptTray.enabled:
 		var tray := ReceiptTray.new()
 		tray.name = "ReceiptTray"
 		add_child(tray)
+	# le gros tampon du bureau et son encreur (images à part, le décor ne les peint plus : le tampon bouge), devant les reçus
+	var desk_stamp := DeskStamp.new()
+	desk_stamp.name = "DeskStamp"
+	add_child(desk_stamp)
 	_counter.job_sent.connect(_on_job_sent)
 	_counter.egg_triggered.connect(_eggs.trigger)
 	# mini-jeux : leurs signes s'empilent sur la façade du guichet (11 déc. 2026), plus sur les lignes des étages

@@ -199,6 +199,30 @@ func kraft(k: int, font: Font, s: String, fs: int, base: float) -> Array:
 	return [px[int(px.size() * 0.02)][1], px[mini(px.size() - 1, int(px.size() * 0.98))][1]]
 
 
+## [papiers, 12 déc.] Un papier peint du guichet (image au double, posée en `frame` à l'écran) sous `zone` (écran) : pixels
+## sombre et clair de l'image, là où elle est opaque (les 2 % extrêmes écartés : les traits du dessin, pas le papier).
+## Tableau vide si l'image manque.
+func painted_px(path: String, frame: Rect2, zone: Rect2) -> Array:
+	if not ResourceLoader.exists(path):
+		return []
+	var img := (load(path) as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	var sc := Vector2(img.get_width(), img.get_height()) / frame.size
+	var px: Array = []
+	for y in range(int((zone.position.y - frame.position.y) * sc.y), int((zone.end.y - frame.position.y) * sc.y)):
+		for x in range(int((zone.position.x - frame.position.x) * sc.x), int((zone.end.x - frame.position.x) * sc.x)):
+			if x < 0 or y < 0 or x >= img.get_width() or y >= img.get_height():
+				continue
+			var c := img.get_pixel(x, y)
+			if c.a > 0.95:
+				px.append([Access.luminance(c), c])
+	if px.is_empty():
+		return []
+	px.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	return [px[int(px.size() * 0.02)][1], px[mini(px.size() - 1, int(px.size() * 0.98))][1]]
+
+
 # --- Contraste ---------------------------------------------------------------------
 
 func pair(tag: String, name: String, fg: Color, bgs: Array, size_px: int, bold: bool = false, owner: String = "") -> void:
@@ -351,27 +375,52 @@ func contrast() -> void:
 	pair("après", "Onglet Atelier : « À RÉPARER » 12 px, rouge des tampons", Access.stamp_col, flat(Access.paper(Sketch.CREAM)), 12)
 	pair("après", "Archives : « Trouvée » 15 px, rouge des tampons", Access.stamp_col, flat(Sketch.WHITE), 15)
 	pair("après", "Compétences : « COMPLET » 14 px, rouge des tampons", Access.stamp_col, flat(Sketch.PAPER), 14)
-	# la commande du Directeur, au coin du guichet : l'étiquette vert d'eau (DirectorOrder.PAPER) prend la teinte de la
-	# pièce, un peu relevée la nuit (DirectorOrder.tint_of), l'encre du texte reste pleine ; son titre imprimé (vert
-	# sombre), la consigne, le compte et la prime à l'encre, EXAUCÉE au rouge des tampons (l'encre du tampon prend la
-	# teinte avec le papier) ; la carte de pointage, pendue dessous, prend la même teinte ; de jour, de nuit, en contraste
-	# élevé
+	# la commande du Directeur et la carte de pointage, au coin du guichet (refaites le 12 déc. : des papiers peints,
+	# dev/styles/v3_src/papiers.py), mesurées sur les pixels mêmes des images sous chaque texte (`painted_px`). Le bon vert
+	# d'eau et la carte prennent la teinte de la pièce, un peu relevée la nuit (DirectorOrder.tint_of), l'encre du texte
+	# reste pleine ; le titre imprimé en vert sombre ; EXAUCÉE au rouge des tampons (son encre prend la teinte avec le
+	# papier), seul sur le papier (la consigne, la barre, le compte et la prime s'effacent dessous) ; « Validé » sur son
+	# liseré clair (ReceiptTray.VALID_HALO, le papier des cases : il efface sous les lettres les traits des cases et les
+	# empreintes pâlies), teinté avec la carte ; la case pointillée des reçus (un repère, pas un texte : 3:1) sur le reçu
+	# peint, à la teinte de la pièce ; de jour, de nuit, en contraste élevé
 	var night_room: Color = (DecorData.MOMENTS["nuit"] as Dictionary)["room"]
+	var bon := "res://art/directeur/commande.png"
+	var at := DirectorOrder.RECT.position
+	var cells: Dictionary = DirectorOrder.CELLS
+	var tc: Rect2 = cells["title"]
+	var tw := Ui.title.get_string_size("Commande", HORIZONTAL_ALIGNMENT_LEFT, -1, DirectorOrder.FS_HEAD).x
+	var under_title := painted_px(bon, DirectorOrder.FRAME, Rect2(at + Vector2(tc.get_center().x - tw * 0.5, tc.position.y), Vector2(tw, tc.size.y)))
+	var under_text: Array = []
+	for k: String in ["label", "progress", "prime"]:
+		under_text.append_array(painted_px(bon, DirectorOrder.FRAME, Rect2(at + (cells[k] as Rect2).position, (cells[k] as Rect2).size)))
+	var exa_ext := DirectorOrder.stamp_extent(DirectorOrder.STAMP_WORD)
+	var under_stamp := painted_px(bon, DirectorOrder.FRAME, Rect2(at + exa_ext.position, exa_ext.size))
+	var vfs := ReceiptTray.VALID_FS
+	var sc := ReceiptTray.PILE_POS
+	var under_box := painted_px("res://art/directeur/recu.png", Rect2(sc + ReceiptTray.SHEET_FRAME.position, ReceiptTray.SHEET_FRAME.size),
+			Rect2(sc + ReceiptTray.TARGET - ReceiptTray.TARGET_BOX * 0.5, ReceiptTray.TARGET_BOX))
+	var papers_ok := not (under_title.is_empty() or under_text.is_empty() or under_stamp.is_empty() or under_box.is_empty())
+	if not papers_ok:
+		fails += 1
+		print("  PAPIERS ABSENTS : art/directeur/*.png (relancer dev/styles/v3_src/papiers.py)")
 	for hc: bool in [false, true]:
 		Access.high_contrast = hc
 		Access._apply()
 		var mode := ", contraste élevé" if hc else ""
-		for moment: String in ["jour", "nuit"]:
-			var light := DirectorOrder.tint_of(night_room) if moment == "nuit" else DirectorOrder.tint_of(Color.WHITE)
-			var tag_bg := shaded(Access.paper(DirectorOrder.PAPER) * light, 0.6)
+		for moment: String in (["jour", "nuit"] if papers_ok else []):
+			var room := night_room if moment == "nuit" else Color.WHITE
+			var light := DirectorOrder.tint_of(room)
 			var printed: Color = Access.ink_col if hc else DirectorOrder.PRINT
-			pair("après", "Commande : titre « Commande » %d px, vert imprimé (%s%s)" % [DirectorOrder.FS_HEAD, moment, mode], printed, tag_bg, DirectorOrder.FS_HEAD)
-			pair("après", "Commande : consigne, compte, prime 14 px à l'encre (%s%s)" % [moment, mode], Access.ink_col, tag_bg, 14)
-			pair("après", "Commande remplie : « %s » %d px, rouge des tampons (%s%s)" % [DirectorOrder.STAMP_WORD, DirectorOrder.FS_STAMP, moment, mode],
-					Access.stamp_col * light, tag_bg, DirectorOrder.FS_STAMP)
-			# la carte de pointage, dessous : « Validé » au rouge des tampons sur la carte crème, teintée comme l'étiquette
-			pair("après", "Carte de pointage : « Validé » 15 px, rouge des tampons (%s%s)" % [moment, mode],
-					Access.stamp_col * light, flat(Access.paper(Sketch.CREAM) * light), 15)
+			pair("après", "Commande : titre « Commande » %d px, vert imprimé, sur le bon peint (%s%s)" % [DirectorOrder.FS_HEAD, moment, mode],
+					printed, _tinted(under_title, light), DirectorOrder.FS_HEAD)
+			pair("après", "Commande : consigne, compte, prime 14 px à l'encre, sur le bon peint (%s%s)" % [moment, mode],
+					Access.ink_col, _tinted(under_text, light), 14)
+			pair("après", "Commande remplie : « %s » %d px, rouge des tampons, seul sur le bon peint (%s%s)" % [DirectorOrder.STAMP_WORD, DirectorOrder.FS_STAMP, moment, mode],
+					Access.stamp_col * light, _tinted(under_stamp, light), DirectorOrder.FS_STAMP)
+			pair("après", "Carte de pointage : « Validé » %d px, rouge des tampons, sur son liseré clair (%s%s)" % [vfs, moment, mode],
+					Access.stamp_col * light, _tinted(flat(Access.paper(ReceiptTray.VALID_HALO)), light), vfs)
+			pair("après", "Reçus : la case pointillée (repère, 3:1), rouge des tampons, sur le reçu peint (%s%s)" % [moment, mode],
+					_tint(Color(Access.stamp_col, 0.9), room), _tinted(under_box, room), 24)
 		# un seul rouge (11 déc. 2026) : les mots en rouge de la bulle de l'âme, le « ? » des Dossiers Prioritaires (26 px,
 		# sur son disque crème) et le « ! » du panier à capsules (dessin plein, sur son liseré crème) sont au rouge des tampons
 		pair("après", "Bulle de l'âme : mots en rouge 18 px, rouge des tampons%s" % mode, Access.stamp_col, cream_card, 18)
