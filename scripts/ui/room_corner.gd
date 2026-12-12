@@ -19,6 +19,11 @@ extends Control
 
 const X0 := 880.0
 
+## Une déco d'étage gagnée coin caché (on achète registre ouvert : presque toujours) attend qu'il se découvre, et son
+## stagiaire vient alors la poser. Faux : elle paraît d'un coup, sans personne. Chargement, réincarnation, mouvements
+## réduits : posées net dans les deux cas.
+static var wait_for_view: bool = true
+
 var _fond: TextureRect
 var _raccord: TextureRect
 

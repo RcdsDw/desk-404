@@ -53,7 +53,7 @@ func _levels(lv: Array) -> void:
 func _reset_crew() -> void:
 	OfficeCrew._shows.clear()
 	OfficeCrew._queue.clear()
-	for m: String in FloorMarksData.MARKS:
+	for m: String in FloorMarksData.MARKS.keys() + FloorMarksData.CORNER.keys():
 		if FloorMarks.waiting(m):
 			FloorMarks.placed(m, false)
 	OfficeCrew._calm = 0.0
@@ -68,8 +68,16 @@ func _reset_crew() -> void:
 
 
 ## Vrai si, à la fin de l'action `s`, tout le monde est sorti : la nacelle au-dessus du plafond, les marcheurs à la porte
-## de gauche, celui de derrière le guichet redescendu sous le plateau.
+## de gauche (ceux du coin découvert par le registre replié : à droite, hors de l'écran), celui de derrière le guichet
+## redescendu sous le plateau.
 func _gone(s: Dictionary) -> bool:
+	if String(s["kind"]) == "walk":
+		for a: Dictionary in s["actors"]:
+			var segs: Array = a["segs"]
+			var last: Array = segs[segs.size() - 1]
+			if String(last[4]) != "none" and (last[3] as Vector2).x < 1280.0 + 20.0:
+				return false
+		return true
 	if s.has("nacelle"):
 		var keys: Array = (s["nacelle"] as Dictionary)["keys"]
 		return is_equal_approx(float(keys[keys.size() - 1][1]), OfficeCrew.TOP_Y)
@@ -157,7 +165,7 @@ func _ready() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	await get_tree().process_frame
-	_check(_crew(main).size() == 2, "allumé : deux plans (au mur, devant le guichet)")
+	_check(_crew(main).size() == 3, "allumé : trois plans (au mur, devant le guichet, dans le coin du registre replié)")
 	_check(FloorMarks.placer.is_valid(), "allumé : le poseur des marques est branché")
 
 	# 3. le rythme sur une partie mesurée : dix minutes simulées à chaque moment

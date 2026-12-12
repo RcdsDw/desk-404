@@ -12,7 +12,8 @@ extends Node
 ## Lancer : godot --headless --path . res://dev/etages_marques_test.tscn
 
 var _fails: int = 0
-var _calls: Array = []   # ce que le poseur d'essai a reçu : [marque, étage, palier, place]
+var _calls: Array = []   # ce que le poseur d'essai a reçu pour la pièce du guichet : [marque, étage, palier, place]
+var _corner_calls: Array = []   # … et pour le coin découvert par le registre replié (plan « coin », coin_test)
 
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -43,8 +44,13 @@ func _start() -> Node:
 	return main
 
 
-## Le poseur d'essai : il note l'appel et ne dit pas « posée » (le test le dit lui-même).
+## Le poseur d'essai : il note l'appel et ne dit pas « posée » (le test le dit lui-même). Les décos du coin (coin caché,
+## elles attendent leur poseur) sont notées à part et posées aussitôt : leur test est coin_test.
 func _poseur(mark: String, floor_index: int, tier: int, rect: Rect2) -> void:
+	if FloorMarksData.CORNER.has(mark):
+		_corner_calls.append([mark, floor_index, tier, rect])
+		FloorMarks.placed.call_deferred(mark, false)
+		return
 	_calls.append([mark, floor_index, tier, rect])
 
 
@@ -115,21 +121,32 @@ func _ready() -> void:
 	main.queue_free()
 	await _wait(0.3)
 
-	# allumé : deux plans (au mur, sur le guichet), rien de visible avec le seul Guichet d'Accueil
+	# allumé : trois plans (au mur, sur le guichet, dans le coin que découvre le registre replié), rien de visible dans la
+	# pièce avec le seul Guichet d'Accueil (dans le coin, sa déco : le distributeur de tickets)
 	Background.decor_progress = true
 	main = _start()
 	await _wait(0.6)
 	found.clear()
 	_marks(main, found)
-	_check("allumé : deux plans (au mur, sur le guichet)", found.size() == 2, "%d" % found.size())
+	_check("allumé : trois plans (au mur, sur le guichet, dans le coin)", found.size() == 3, "%d" % found.size())
 	var nodes: Dictionary = {}
+	var corner_nodes: Dictionary = {}
 	for fm: FloorMarks in found:
-		nodes.merge(fm._nodes)
+		if fm.plane == "coin":
+			corner_nodes.merge(fm._nodes)
+		else:
+			nodes.merge(fm._nodes)
 	var shown := 0
 	for name: String in nodes:
 		if (nodes[name] as TextureRect).visible:
 			shown += 1
 	_check("début de partie : la pièce est celle de la planche (aucune marque)", nodes.size() == 7 and shown == 0, "%d visibles" % shown)
+	var corner_shown: Array = []
+	for name: String in corner_nodes:
+		if (corner_nodes[name] as TextureRect).visible:
+			corner_shown.append(name)
+	_check("début de partie : dans le coin, la seule déco du Guichet d'Accueil", corner_nodes.size() == FloorMarksData.CORNER.size()
+		and corner_shown == ["coin_accueil"], str(corner_shown))
 
 	# sans poseur : un achat ouvre le Tri, sa marque apparaît tout de suite (en grandissant), puis elle est posée
 	_check("achat du Tri", Game.buy(Game.F_SORT, 1))
@@ -208,7 +225,7 @@ func _ready() -> void:
 	slip.show_memo("De : Test", "Un mot de service de test.", 1.0)
 	_check("plus rien n'arrive : la note reprend sa place habituelle", is_equal_approx(slip.screen_rect().position.x, MemoSlip.TOP_X))
 
-	# tous les étages : sept marques
+	# tous les étages : sept marques ; dans le coin, une déco par étage
 	for i in 8:
 		Game.levels[i] = 100
 	await _wait(0.5)
@@ -217,6 +234,11 @@ func _ready() -> void:
 		if (nodes[name] as TextureRect).visible:
 			shown += 1
 	_check("huit étages : sept marques visibles", shown == 7, "%d" % shown)
+	var corner_n := 0
+	for name: String in corner_nodes:
+		if (corner_nodes[name] as TextureRect).visible:
+			corner_n += 1
+	_check("huit étages : huit décos dans le coin", corner_n == 8 and corner_nodes.size() == 8, "%d" % corner_n)
 
 	# mouvements réduits : rien ne bouge, un palier gagné est posé d'un coup, même avec un poseur branché
 	Access.reduced_motion = true
