@@ -743,13 +743,13 @@ static func _glow_texture() -> ImageTexture:
 
 
 ## Le « ? » rouge, comme un coup de tampon un peu de travers, au-dessus d'un fantôme de dossier qui a une histoire à
-## raconter. Dessiné une fois ; il respire par son échelle.
+## raconter, au rouge des tampons (un seul rouge dans le jeu, 11 déc. 2026). Dessiné une fois ; il respire par son échelle.
 class Mark extends Node2D:
 	func _init() -> void:
 		rotation = -0.14
 
 	func _draw() -> void:
-		var red: Color = Access.alert_col if Access.high_contrast else Sketch.STAMP.darkened(0.22)   # 4,8:1 sur la crème
+		var red: Color = Access.stamp_col   # sur la crème : dev/a11y_test
 		draw_circle(Vector2.ZERO, 17.0, Access.paper(Sketch.CREAM))
 		draw_arc(Vector2.ZERO, 17.0, 0.0, TAU, 28, red, 2.6, true)
 		draw_arc(Vector2.ZERO, 13.0, 0.0, TAU, 24, Color(red, 0.35), 1.0, true)

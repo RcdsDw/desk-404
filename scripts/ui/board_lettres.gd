@@ -724,7 +724,7 @@ func _arrow(c: Vector2, t: int, a: float) -> void:
 
 ## Le « ? » rouge des Dossiers Prioritaires (le même qu'au-dessus de leur tête), centré en `c` (scène), à l'échelle `k`.
 func _mark(c: Vector2, k: float) -> void:
-	var red: Color = Access.alert_col if Access.high_contrast else Sketch.STAMP.darkened(0.22)
+	var red: Color = Access.stamp_col   # le rouge des tampons, comme partout
 	draw_set_transform(c - position, -0.14, Vector2(k, k))
 	draw_circle(Vector2.ZERO, 17.0, Access.paper(Sketch.CREAM))
 	draw_arc(Vector2.ZERO, 17.0, 0.0, TAU, 28, red, 2.6, true)

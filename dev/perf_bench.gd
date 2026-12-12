@@ -120,7 +120,7 @@ func _scenario(name: String, state: Dictionary, open_key: String, fn: Callable =
 ## Les nœuds du bureau : stagiaires, marques des étages, reçus (la pile et la carte sont des couches de ReceiptTray).
 static func _bureau_row(label: String) -> bool:
 	return label.begins_with("OfficeCrew") or label.begins_with("FloorMarks") or label.begins_with("ReceiptTray") \
-		or label == "DrawLayer:_draw_room" or label == "DrawLayer:_draw_wall"
+		or label == "DrawLayer:_draw_room" or label == "DrawLayer:_draw_card"
 
 
 func _collect(n: Node, out: Array[CanvasItem]) -> void:

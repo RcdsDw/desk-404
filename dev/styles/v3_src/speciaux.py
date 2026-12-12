@@ -14,15 +14,14 @@ jeune marié, veilleur de nuit). Le veilleur (114) est le joueur avant la révé
 PAS DE BRAS (décision de l'utilisateur, 11 déc. 2026 : « pour les âmes spéciales, je n'aime pas l'idée de rajouter des
 bras ») : une âme de dossier se reconnaît à sa silhouette, sa tête, sa couleur et un accessoire porté sans mains.
 Seul Barnabé (102), un chien, pose une patte sur son ventre, comme depuis la planche V3 du 7 déc. 2026."""
-import os
 from kit import *
 from fantomes import P, yx, clos, ouverts, clos_rond, fiers
 from fantomes_b import cils, boudin, arc_sag, perles
 
 FADE = (0.64, 0.30)        # l'ourlet se dissout un peu plus bas : ces âmes portent des détails sur le ventre
-# Rosa (108) : « casque » (le casque d'entraînement, choix recommandé) ou « bandeau » (sa tête d'avant, bandeau et
-# serviette au cou) ; les deux sur la planche du 11 déc. 2026. Relancer export_fantomes.py d108 après un changement.
-ROSA = os.environ.get("DESK404_ROSA", "casque")
+# Rosa (108) : le bandeau et la serviette au cou (choix de l'utilisateur du 11 déc. 2026 ; le casque de boxe proposé
+# avec est retiré le 12 déc.). Relancer export_fantomes.py d108, puis export_fache.export_fache(<dossier>, ["d108"]) pour
+# son état fâché, après un changement.
 
 
 def D(name, job, emo, svg, body, top=0, flo=22):
@@ -353,10 +352,10 @@ def bande(pts, w):
 
 def g_d108(S, yeux="base"):
     # Elle vient chercher son gant gauche (le droit attendait au vestiaire) : elle n'en porte aucun, et pas de bras
-    # (11 déc. 2026). La boxeuse se lit à son casque d'entraînement rouge (elle s'entraînait à cinq heures), aux
-    # oreillettes rembourrées, à la queue de cheval qui en sort, aux épaules carrées dans le peignoir de ring satiné, au
-    # pansement sur la pommette (elle se relevait toujours avant huit) et au marteau brodé. Variante ROSA = « bandeau » :
-    # sa tête d'avant (bandeau, pansement au front) et une serviette autour du cou.
+    # (11 déc. 2026). La boxeuse se lit à son bandeau rouge (elle s'entraînait à cinq heures), à la queue de cheval qui
+    # rebondit, à la serviette autour du cou, aux épaules carrées dans le peignoir de ring satiné, au pansement au front
+    # (elle se relevait toujours avant huit) et au marteau brodé (choix de l'utilisateur du 11 déc. 2026 : le bandeau,
+    # plus le casque de boxe).
     b = Body(wh=49, hh=50, H=164, keys=[(82, 50), (106, 72), (140, 62), (164, 68)], k=2.5, lean=-5, hem=[(1, 13), (1, 15), (1, 13), (1, 15)])
     col, hair, robe, towel = "#e2b294", "#4a4258", "#5f8fb5", "#fffaf0"
     sash = shade(robe, 0.18)
@@ -371,51 +370,27 @@ def g_d108(S, yeux="base"):
     belt += vol(S, ell_d(13, 147, 8, 6.5), sash, sw=2.4, dx=2, dy=2)
     belt += at(rect(-1.8, -4, 3.6, 17, r=1.2, fill=OCRE, stroke=INK, sw=1.5) + rect(-8.5, -11.5, 17, 9, r=2.2, fill=OCRE, stroke=INK, sw=1.7), -42, 124, rot=-20)   # « Marteau », brodé
     plaster = rect(-7, -3, 14, 6, r=2.8, fill="#f6e3c8", stroke=INK, sw=1.5) + rect(-2.2, -3, 4.4, 6, fill="#e9c9a0", opacity=".9")
-    if ROSA == "bandeau":
-        d, edge, L, R = skullcap(b, 42, 42, grow=3, lift=4, front=[(-48, 40), (-40, 27), (-22, 23), (-6, 29), (10, 22), (28, 26), (41, 27), (48, 40)])
-        tail = taper([(-72, 30), (-80, 46), (-78, 58)], 8, 4, hair, INK, 2.6)                                  # la queue de cheval, qui rebondit
-        tail += taper([(-34, 14), (-54, 9), (-70, 17), (-79, 34), (-80, 50)], 18, 9, hair, INK, 2.8)
-        tail += path("M-56 12 Q-66 15 -71 26 M-62 22 Q-70 30 -72 42", stroke=tint(hair, 0.35), sw=2, opacity=".6")
-        tail += at(rect(-4, -8, 8, 16, r=3, fill=BRICK, stroke=INK, sw=2), -42, 12, rot=-8)
-        head = vol(S, d, hair, sw=3, dx=4, dy=3) + path("M-30 6 Q-14 -2 2 -1 M12 4 Q24 6 32 14", stroke=tint(hair, 0.3), sw=2, opacity=".55")
-        head += tube("M%s 30 Q0 42 %s 30" % (N(b.xl(30) - 1), N(b.xr(30) + 1)), 10, BRICK, INK, 2.6)              # le bandeau
-        head += path("M%s 28 Q0 40 %s 28" % (N(b.xl(30) + 5), N(b.xr(30) - 5)), stroke=tint(BRICK, 0.45), sw=2, opacity=".7")
-        neck = "M-40 92 Q0 104 40 92"                                                                        # la serviette autour du cou
-        tw = path(neck, stroke=INK, sw=15) + path(neck, stroke=towel, sw=10)
-        for sg, ln in ((-1, 150), (1, 140)):
-            stripes = path("M%s %s L%s %s" % (N(sg * 18), N(ln - 12), N(sg * 44), N(ln - 12)), stroke=robe, sw=4)
-            stripes += path("M%s %s L%s %s" % (N(sg * 18), N(ln - 5.5), N(sg * 44), N(ln - 5.5)), stroke=robe, sw=2.2)
-            tw += vol(S, bande([(sg * 36, 90), (sg * 33, 104), (sg * 31, 124), (sg * 30, ln)], 17), towel, sw=2.4, dx=3, dy=2, t=0.16, extra=stripes)
-            tw += "".join(line(sg * 30 - 6 + k * 4, ln + 1, sg * 30 - 6.5 + k * 4, ln + 6, stroke=INK, sw=1.3) for k in range(4))
-        face = brows("firm", 0, 53, 44, 0.95) + yx(yeux, eyes("dot", 0, 65, 44, 1.0, look=(0, -0.8)), clos(0, 65, 44, 1.0))
-        face += mouth("smirk", 1, 80, 0.9, sw=2.8) + cheeks(0, 77, 74, 0.85, op=0.4)
-        if yeux == "fache":       # elle boude (lot 1 des âmes fâchées, 9 déc. 2026)
-            face = fache(0, 65, 44, 81, 1.0, ms=0.85, cheek=(77, 74, 0.85))
-        face += at(plaster, 26, 50, s=1.2, rot=-18)
-        front = head + face + belt + tw
-    else:
-        gear = BRICK
-        tail = taper([(-72, 34), (-80, 50), (-78, 62)], 8, 4, hair, INK, 2.6)                                  # la queue de cheval sort du casque
-        tail += taper([(-40, 20), (-58, 14), (-72, 22), (-80, 38), (-80, 54)], 18, 9, hair, INK, 2.8)
-        tail += path("M-60 18 Q-68 21 -72 30 M-64 28 Q-71 36 -73 46", stroke=tint(hair, 0.35), sw=2, opacity=".6")
-        d, edge, L, R = skullcap(b, 94, 94, grow=6, lift=7,                                                    # le casque, ouvert sur le visage
-                                 front=[(-50, 96), (-40, 92), (-35, 72), (-34, 54), (-22, 47), (0, 45), (22, 47), (34, 54), (35, 72), (40, 92), (50, 96)])
-        pads = path("M-36 54 Q0 30 36 54", stroke=shade(gear, 0.35), sw=2.2, opacity=".8")                   # le front rembourré
-        pads += path("M-30 6 Q0 -6 30 6", stroke=tint(gear, 0.4), sw=3, opacity=".55")
-        pads += path("M-44 60 Q-50 76 -44 90 M44 60 Q50 76 44 90", stroke=shade(gear, 0.3), sw=2, opacity=".7")   # les joues
-        pads += path("M0 -6 Q2 14 0 34", stroke=shade(gear, 0.3), sw=2, opacity=".8")                         # la couture du dessus
-        pads += path("M-3 -4 Q-1 14 -3 32", stroke=tint(gear, 0.45), sw=1.4, opacity=".7", stroke_dasharray="2.5 3")
-        head = vol(S, d, gear, sw=3, dx=5, dy=4, extra=pads)
-        for sg in (-1, 1):                                                                                   # les oreillettes
-            head += vol(S, ell_d(sg * 52, 70, 10, 13), shade(gear, 0.08), sw=2.6, dx=2, dy=2) + circle(sg * 52, 70, 3.2, fill=shade(gear, 0.35))
-        strap = "M-40 94 Q0 112 40 94"                                                                       # la jugulaire
-        head += path(strap, stroke=INK, sw=7) + path(strap, stroke=shade(gear, 0.2), sw=3.4)
-        face = brows("firm", 0, 60, 40, 0.9) + yx(yeux, eyes("dot", 0, 70, 40, 0.95, look=(0, -0.8)), clos(0, 70, 40, 0.95))
-        face += mouth("smirk", 1, 85, 0.85, sw=2.6) + cheeks(0, 82, 62, 0.75, op=0.4)
-        if yeux == "fache":       # elle boude (lot 1 des âmes fâchées, 9 déc. 2026)
-            face = fache(0, 70, 40, 86, 0.95, ms=0.8, cheek=(82, 62, 0.75))
-        face += at(plaster, 22, 78, rot=-22)
-        front = head + face + belt
+    d, edge, L, R = skullcap(b, 42, 42, grow=3, lift=4, front=[(-48, 40), (-40, 27), (-22, 23), (-6, 29), (10, 22), (28, 26), (41, 27), (48, 40)])
+    tail = taper([(-72, 30), (-80, 46), (-78, 58)], 8, 4, hair, INK, 2.6)                                      # la queue de cheval, qui rebondit
+    tail += taper([(-34, 14), (-54, 9), (-70, 17), (-79, 34), (-80, 50)], 18, 9, hair, INK, 2.8)
+    tail += path("M-56 12 Q-66 15 -71 26 M-62 22 Q-70 30 -72 42", stroke=tint(hair, 0.35), sw=2, opacity=".6")
+    tail += at(rect(-4, -8, 8, 16, r=3, fill=BRICK, stroke=INK, sw=2), -42, 12, rot=-8)
+    head = vol(S, d, hair, sw=3, dx=4, dy=3) + path("M-30 6 Q-14 -2 2 -1 M12 4 Q24 6 32 14", stroke=tint(hair, 0.3), sw=2, opacity=".55")
+    head += tube("M%s 30 Q0 42 %s 30" % (N(b.xl(30) - 1), N(b.xr(30) + 1)), 10, BRICK, INK, 2.6)                  # le bandeau
+    head += path("M%s 28 Q0 40 %s 28" % (N(b.xl(30) + 5), N(b.xr(30) - 5)), stroke=tint(BRICK, 0.45), sw=2, opacity=".7")
+    neck = "M-40 92 Q0 104 40 92"                                                                            # la serviette autour du cou
+    tw = path(neck, stroke=INK, sw=15) + path(neck, stroke=towel, sw=10)
+    for sg, ln in ((-1, 150), (1, 140)):
+        stripes = path("M%s %s L%s %s" % (N(sg * 18), N(ln - 12), N(sg * 44), N(ln - 12)), stroke=robe, sw=4)
+        stripes += path("M%s %s L%s %s" % (N(sg * 18), N(ln - 5.5), N(sg * 44), N(ln - 5.5)), stroke=robe, sw=2.2)
+        tw += vol(S, bande([(sg * 36, 90), (sg * 33, 104), (sg * 31, 124), (sg * 30, ln)], 17), towel, sw=2.4, dx=3, dy=2, t=0.16, extra=stripes)
+        tw += "".join(line(sg * 30 - 6 + k * 4, ln + 1, sg * 30 - 6.5 + k * 4, ln + 6, stroke=INK, sw=1.3) for k in range(4))
+    face = brows("firm", 0, 53, 44, 0.95) + yx(yeux, eyes("dot", 0, 65, 44, 1.0, look=(0, -0.8)), clos(0, 65, 44, 1.0))
+    face += mouth("smirk", 1, 80, 0.9, sw=2.8) + cheeks(0, 77, 74, 0.85, op=0.4)
+    if yeux == "fache":       # elle boude (lot 1 des âmes fâchées, 9 déc. 2026)
+        face = fache(0, 65, 44, 81, 1.0, ms=0.85, cheek=(77, 74, 0.85))
+    face += at(plaster, 26, 50, s=1.2, rot=-18)
+    front = head + face + belt + tw
     svg = ghost(S, b, col, back=tail, mid=contact(d, 5, 0.2) + mid, front=front, fade=FADE)
     return D("Rosa « Marteau » Lenoir", "Boxeuse", "fierté", svg, b, top=24, flo=22)
 

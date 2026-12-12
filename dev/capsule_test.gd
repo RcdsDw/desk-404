@@ -387,7 +387,8 @@ func _test_layout() -> void:
 				and br.get_center().x <= basket.end.x and on_cap == 0, "%s, %d points de capsule dessous" % [br, on_cap])
 	CapsuleTray.bang_spot = spot0
 	var bang := CapsuleTray.bang_rect()
-	_check("le « ! » est du rouge des mots en rouge des récits", CapsuleTray.bang_color() == Sketch.STAMP.darkened(0.18))
+	_check("le « ! » est du rouge des tampons, comme les mots en rouge des récits (un seul rouge)",
+			CapsuleTray.bang_color() == Access.stamp_col)
 	# rien de ce qui doit rester visible n'est caché par le panier, ses capsules ou son « ! »
 	var all := basket
 	for b: Rect2 in boxes:
@@ -412,7 +413,7 @@ func _test_layout() -> void:
 	_check("le panier, ses capsules et son « ! » ne cachent rien (%d éléments)" % guard.size(), hits.is_empty(), ", ".join(hits))
 	# à trancher (rapport) : ce qui est derrière le plateau et que le panier recouvre forcément en partie
 	var ghost := Rect2(StoryBench.FEET - SpiritView.FEET * StoryBench.SCALE, SpiritView.BOX * StoryBench.SCALE)
-	for pair: Array in [["la commande du Directeur", DirectorOrder.SLIP], ["le fantôme qui patiente (sa plus grande boîte)", ghost]]:
+	for pair: Array in [["la commande du Directeur", DirectorOrder.RECT], ["le fantôme qui patiente (sa plus grande boîte)", ghost]]:
 		var r: Rect2 = pair[1]
 		if all.intersects(r):
 			var o := all.intersection(r)

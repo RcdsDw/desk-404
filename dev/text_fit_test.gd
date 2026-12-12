@@ -393,8 +393,8 @@ func _ui_checks() -> void:
 ## Le registre agrafé : les textes du bouton d'achat (pires nombres, sans réduction), les deux tampons de la colonne
 ## (CLASSÉ au maximum, le palier franchi) dans leur place, la place de l'annotation du prochain palier laissée libre, la
 ## production devant le bouton, les onglets du bas (libellé dans l'onglet, cible ≥ 32 px, dans la colonne, sans
-## chevauchement, « Guichet » en premier) et le lot d'achat. Puis le mot du tampon de la commande du Directeur, et
-## chacune des autres propositions, dans la largeur de la fiche.
+## chevauchement, « Guichet » en premier) et le lot d'achat. Puis le mot du tampon de la commande du Directeur (EXAUCÉE),
+## dans l'étiquette, sous son titre.
 func _papier_checks() -> int:
 	var bad := 0
 	var body := Ui.body
@@ -461,15 +461,14 @@ func _papier_checks() -> int:
 		if ar.end.x > 1206.0 or ar.size.y < 32.0 or lw > ar.size.x - 8.0:
 			bad += 1
 			print("DÉBORD registre : case de lot « %s » %s" % [lots[k], ar])
-	# le tampon d'une commande remplie (15 px), le mot du jeu et les autres propositions : dans la largeur de la fiche
-	var slip := Rect2(0.0, 0.0, DirectorOrder.W, DirectorOrder.H)
-	var at := Vector2(DirectorOrder.W * 0.5, 0.0) + DirectorOrder.STAMP_AT
-	var widths: Array[String] = []
-	for w: String in DirectorOrder.STAMP_WORDS:
-		var r := Papier.stamp_rect(w, at, 15)
-		widths.append("%s %.0f" % [w, r.size.x])
-		if not slip.encloses(r):
-			bad += 1
-			print("DÉBORD commande : le tampon « %s » %s sort de la fiche %s" % [w, r, slip])
-	print("tampons de la commande (largeur en px, fiche de %.0f) : %s" % [DirectorOrder.W, ", ".join(widths)])
+	# le tampon d'une commande remplie (EXAUCÉE, 13 px, penché) : dans l'étiquette du coin du guichet, sous son titre
+	# (DirectorOrder.stamp_extent : le cadre du tampon une fois penché)
+	var tag := Rect2(Vector2.ZERO, DirectorOrder.RECT.size)
+	var title: Rect2 = DirectorOrder.CELLS["title"]
+	var st := DirectorOrder.stamp_extent(DirectorOrder.STAMP_WORD)
+	if not tag.encloses(st) or st.position.y < title.end.y - 1.0:
+		bad += 1
+		print("DÉBORD commande : le tampon « %s » %s sort de l'étiquette %s ou touche le titre" % [DirectorOrder.STAMP_WORD, st, tag])
+	print("tampon de la commande « %s » (penché) : %.0f × %.0f px, étiquette de %.0f × %.0f" % [DirectorOrder.STAMP_WORD,
+			st.size.x, st.size.y, tag.size.x, tag.size.y])
 	return bad

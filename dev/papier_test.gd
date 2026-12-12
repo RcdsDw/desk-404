@@ -393,8 +393,8 @@ func _other_stamps() -> void:
 	await get_tree().create_timer(0.4).timeout
 	var order_stamps := _stamps_in(slip, _take_stamps()) if slip != null else []
 	# l'encre du tampon prend la teinte de l'heure avec le papier de la fiche
-	var light := Color(Background.room_tint, 1.0)
-	_check("commande remplie : un tampon « %s », rouge (plus « HONORÉE »)" % DirectorOrder.stamp_word, _words(order_stamps) == [DirectorOrder.stamp_word] and DirectorOrder.stamp_word != "HONORÉE" and _all_red(order_stamps, light), str(order_stamps))
+	var light := DirectorOrder.tint_of(Background.room_tint)
+	_check("commande remplie : un tampon « %s », rouge (plus « HONORÉE »)" % DirectorOrder.STAMP_WORD, _words(order_stamps) == [DirectorOrder.STAMP_WORD] and DirectorOrder.STAMP_WORD != "HONORÉE" and _all_red(order_stamps, light), str(order_stamps))
 
 	# la fiche d'âme servie : CLASSÉ
 	counter.card.show_for(SoulsLore.generate(0, 3, 7), 901, false, false, true)
