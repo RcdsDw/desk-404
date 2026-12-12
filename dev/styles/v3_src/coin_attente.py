@@ -504,8 +504,10 @@ KRAFT = tint(WOOD, 0.24)
 def archive_cart(S, tier=1):
     """La Salle des Archives : un chariot de dossiers sur roulettes, à droite de la fontaine : un carton d'archives sur
     la planche du bas, quatre classeurs debout sur celle du haut, sa poignée à droite. 12 déc. 2026 (« c'est
-    transparent, on voit à travers ») : un fond et un flanc pleins, de tôle peinte ; plus rien ne se voit au travers,
-    et le carton reste dans le chariot (son flanc gauche passe derrière celui du chariot)."""
+    transparent, on voit à travers ») : un fond et deux flancs pleins, de tôle peinte (le droit monte jusqu'à la
+    poignée : on en voit le dedans, entre le carton et le montant de devant, et sous la poignée, à côté des classeurs) ;
+    plus rien ne se voit au travers, et le carton reste dans le chariot (son flanc gauche passe derrière celui du
+    chariot). Garde-fou : dev/dessins_test (aucun jour enfermé dans une image)."""
     c = ARCH_CART
     x0, x1, z0, z1, h = c["x0"], c["x1"], c["z0"], c["z1"], c["h"]
     frame = tint(BLUE, 0.1)
@@ -532,6 +534,10 @@ def archive_cart(S, tier=1):
     g += post(x0, z1, y_top) + post(x1, z1, h)
     # le fond, plein : de la tôle dans l'ombre, de la planche du bas au haut des montants
     g += face(S, CAM.quad([(x0, 5, z1), (x1, 5, z1), (x1, y_top, z1), (x0, y_top, z1)]), shade(frame, 0.3), 1.6)
+    # le flanc droit, plein lui aussi, jusqu'à la poignée : on en voit le dedans, un peu dans l'ombre (sans lui, on
+    # voyait le mur entre le carton et le montant de devant, et sous la poignée)
+    g += face(S, CAM.quad([(x1, 5, z1), (x1, h, z1), (x1, h, z0), (x1, 5, z0)]), shade(frame, 0.14), 1.6)
+    g += post(x1, z1, h)
     g += shelf(y_lo)
     # en bas : un carton d'archives, sa poignée, son étiquette
     xa, xb = x0 + 2.5, x1 - 2.5

@@ -1,10 +1,16 @@
 # -*- coding: utf-8 -*-
 """Desk 404 · revue des images du décor (12 déc. 2026) : ce qu'on voit à travers, là où rien ne devrait se voir.
 
-Chaque image est posée sur un fond criard (magenta) ; on cherche les pixels à demi transparents À L'INTÉRIEUR d'une
-forme : un carton, un meuble, un cadre par lesquels on verrait ce qui est derrière (voir `enfermes`). Les vrais jours
-(entre deux pieds de chaise, sous une étagère) sont entièrement transparents : ils ne comptent pas, ni leur bord adouci.
-Ce qui est fait pour laisser voir (verre, lueurs, ombres douces, vapeur) est listé dans `PERMIS`, avec la raison.
+Chaque image est posée sur un fond criard (magenta) ; on y cherche deux défauts :
+  - un voile : des pixels à demi transparents À L'INTÉRIEUR d'une forme : un carton, un meuble, un cadre par lesquels
+    on verrait ce qui est derrière (voir `enfermes`) ; le bord adouci d'un vrai jour ne compte pas ;
+  - un jour enfermé : un trou vide qu'on ne rejoint pas depuis le bord de l'image (voir `jours`), plus grand que
+    `JOUR` pixels (`JOUR_MEUBLE` pour un meuble, `MEUBLES`) : un meuble ouvert par où l'on voit le mur, comme le
+    chariot des Archives avant le 12 déc. (4200 pixels). Les jours ouverts (entre deux pieds, sous une étagère) ne
+    sont pas enfermés : ils ne comptent pas.
+Ce qui est fait pour laisser voir (verre, lueurs, ombres douces, vapeur, l'anse d'une tasse, les ficelles d'un mobile)
+est listé dans `PERMIS` et `JOURS_PERMIS`, avec la raison. Le même garde-fou tourne avec les tests du jeu
+(dev/dessins_test : mêmes seuils, mêmes listes ; changer l'un, c'est changer l'autre).
 Ce que l'alpha ne dit pas (un trait qui passe par-dessus ce qui devrait le cacher, deux objets qui se traversent) se voit
 sur les planches de revue (`--planches`) : toutes les images, chacune sur le fond criard.
 
@@ -17,12 +23,14 @@ Usage :
     python3 revue_images.py                 la liste des défauts ; gros plans dans visuels/decor/revue/ (si le dossier existe)
     python3 revue_images.py --sortie DIR    gros plans dans DIR
     python3 revue_images.py --planches      en plus, les planches de revue (toutes les images sur le fond criard)
-    python3 revue_images.py --verifier      code de sortie 1 s'il reste un défaut (hors PERMIS)
+    python3 revue_images.py --verifier      code de sortie 1 s'il reste un défaut (hors PERMIS, JOURS_PERMIS)
 
 Revue du 12 déc. 2026 (avant corrections) : le chariot des Archives (coin_archives_1) : le flanc gauche du carton de
 droite est peint par-dessus le carton de gauche (à droite du point de fuite, les boîtes se peignent de droite à gauche) :
 les deux cartons ont l'air de se traverser, et le chariot ouvert laisse voir les pieds du portemanteau ; la porte
 (porte/devant) : le haut du pot à crayons passait devant elle. Le reste : bords adoucis, ombres, voulu (PERMIS).
+Après corrections (même jour) : le chariot a un fond et deux flancs pleins (plus aucun jour enfermé), le pot à crayons
+a quitté le guichet ; 120 images et dessins revus, aucun défaut, les planches vues à l'œil.
 
 Aucune fenêtre : rendu en mémoire (librsvg), Pillow seulement.
 """
@@ -68,12 +76,54 @@ PERMIS = {
     "archives_4": "le jour fin entre deux boîtes de la seconde planche",
 }
 
+JOUR = 400               # le plus grand jour enfermé permis sans raison (pixels de l'image au double : 10 × 10 à l'écran)
+JOUR_MEUBLE = 40         # pour un meuble : rien de plus qu'une poussière (3 × 3 à l'écran, là où deux traits se croisent)
+# Les meubles et les gros objets : rien ne doit se voir au travers. Les pièces du décor qui arrivent en cours de partie
+# (DecorPiecesData.PIECES : dev/dessins_test vérifie qu'elles y sont toutes), et les décos d'étage du coin qui en sont.
+MEUBLES = ("horloge", "boite_cles", "cadre_carte", "classeur_petit", "classeur_petit_bas", "plante_classeur",
+           "classeur_grand", "cartons", "carton", "affiche", "fontaine", "liege", "paillasson", "portemanteau",
+           "coin_archives_1", "coin_tri_1", "coin_accueil_1")
+# Les jours enfermés faits pour laisser voir, plus grands que JOUR.
+JOURS_PERMIS = {
+    "vitrage": "la vitre : le ciel se voit au travers",
+    "reves_*": "entre deux ficelles du mobile, au-dessus du nuage",
+}
 
-def permis(name):
-    for k, why in PERMIS.items():
+
+def permis(name, table=PERMIS):
+    for k, why in table.items():
         if k.endswith("*") and name.startswith(k[:-1]) or k == name:
             return why
     return None
+
+
+def jours(im):
+    """Les jours enfermés d'une image : les trous (alpha < 128) qu'on ne rejoint pas depuis le bord de l'image, chacun
+    d'un seul tenant (voisins par les côtés). Rend le plus grand (en pixels), leur somme, la boîte du plus grand et le
+    masque de tous."""
+    from PIL import Image, ImageDraw
+    a = im.getchannel("A")
+    w, h = a.size
+    m = Image.new("L", (w + 2, h + 2), 0)
+    m.paste(a.point(lambda v: 255 if v >= 128 else 0), (1, 1))
+    ImageDraw.floodfill(m, (0, 0), 128, thresh=0)
+    tous = m.crop((1, 1, w + 1, h + 1)).point(lambda v: 255 if v == 0 else 0)
+    reste = tous.copy()
+    best, total, box = 0, 0, None
+    while True:
+        bb = reste.getbbox()
+        if bb is None:
+            break
+        px = reste.load()
+        seed = next((x, y) for y in range(bb[1], bb[3]) for x in range(bb[0], bb[2]) if px[x, y] == 255)
+        ImageDraw.floodfill(reste, seed, 100, thresh=0)
+        un = reste.point(lambda v: 255 if v == 100 else 0)
+        n = un.histogram()[255]
+        total += n
+        if n > best:
+            best, box = n, un.getbbox()
+        reste = reste.point(lambda v: 0 if v == 100 else v)
+    return best, total, box, tous
 
 
 def enfermes(im):
@@ -190,10 +240,22 @@ def revue(out_dir=None):
         mask, n = enfermes(im)
         rows.append((name, n, mask.getbbox(), permis(name.split("/")[-1]), im, mask))
     defauts = []
+    k = ed.K
     for name, n, bb, why, im, mask in rows:
+        # un jour enfermé : un trou vide dans la forme, par où l'on voit ce qui est derrière
+        base = name.split("/")[-1]
+        jour, _total, jb, trous = jours(im)
+        if jour > (JOUR_MEUBLE if base in MEUBLES else JOUR):
+            jzone = "x %d..%d, y %d..%d" % (jb[0] // k, jb[2] // k, jb[1] // k, jb[3] // k)
+            jwhy = permis(base, JOURS_PERMIS)
+            if jwhy:
+                print("permis  %-34s jour %5d px  %s  (%s)" % (name, jour, jzone, jwhy))
+            else:
+                sheet = planche(name + "_jour", im, trous, out_dir) if out_dir else None
+                print("DÉFAUT  %-34s jour enfermé de %d px  %s%s" % (name, jour, jzone, ("  -> " + sheet) if sheet else ""))
+                defauts.append(name)
         if n < SEUIL:
             continue
-        k = ed.K
         zone = "x %d..%d, y %d..%d" % (bb[0] // k, bb[2] // k, bb[1] // k, bb[3] // k) if bb else ""
         if why:
             print("permis  %-34s %6d px  %s  (%s)" % (name, n, zone, why))
