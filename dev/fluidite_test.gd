@@ -1,10 +1,12 @@
 extends Node
 ## Test de la fluidité du bureau (agent fluidité, 11 déc. 2026), en headless. Il vérifie :
 ## 1. à la création de la scène du jeu, tout ce que le bureau peut dessiner plus tard est déjà chargé : les pièces des
-##    dix stagiaires et leurs accessoires (`OfficeCrew.warm`), tous les paliers des marques des étages, toutes les images
-##    du décor (les ciels des quatre moments compris), le battant de la porte des âmes, le tableau de la Bourse ;
+##    dix stagiaires et leurs accessoires (`OfficeCrew.warm`), tous les paliers des marques des étages et des décos du
+##    coin du registre replié, toutes les images du décor (les ciels des quatre moments compris, le coin et sa trappe),
+##    le battant de la porte des âmes, le tableau de la Bourse ;
 ## 2. pendant vingt secondes du bureau au pire (`bureau_pire_cas.gd` : une équipe de stagiaires toujours au travail, des
-##    reçus sans cesse ; de jour puis de nuit), aucune de ces images ne se charge en jeu : aucun cache ne grandit ;
+##    reçus sans cesse ; de jour puis de nuit ; le registre replié, le coin visible et ses décos posées à leur tour),
+##    aucune de ces images ne se charge en jeu : aucun cache ne grandit ;
 ## 3. rhabiller un onglet (`Papier.tab_style`, à chaque alerte des onglets du bas) ne change son thème qu'une fois au lieu
 ##    de neuf, pour le même habillage ;
 ## 4. en headless, le préchargement des images des objets (`ItemPrefetch`, enfant du guichet) ne fait rien : les objets
@@ -63,8 +65,8 @@ func _ready() -> void:
 		OfficeCrewData.PARTS.size() + atelier.size(), "" if crew_missing.is_empty() else str(crew_missing)])
 	var marks_missing: Array[String] = []
 	var marks_n := 0
-	for m: String in FloorMarksData.MARKS:
-		for t in range(1, ((FloorMarksData.MARKS[m] as Dictionary)["rects"] as Array).size() + 1):
+	for m: String in FloorMarksData.MARKS.keys() + FloorMarksData.CORNER.keys():   # [coin] les décos du coin aussi
+		for t in range(1, (FloorMarks.entry(m)["rects"] as Array).size() + 1):
 			var names: Array[String] = ["%s_%d" % [m, t]]
 			if m == "tubes" and t >= 2:
 				names.append("tubes_devant_%d" % t)
@@ -74,7 +76,7 @@ func _ready() -> void:
 					marks_missing.append(n)
 	if FloorMarks._tex.get("capsule_passe") == null:
 		marks_missing.append("capsule_passe")
-	_check(marks_missing.is_empty(), "les %d images des marques des étages (tous les paliers) sont chargées %s" % [marks_n + 1,
+	_check(marks_missing.is_empty(), "les %d images des marques des étages et des décos du coin (tous les paliers) sont chargées %s" % [marks_n + 1,
 		"" if marks_missing.is_empty() else str(marks_missing)])
 	var decor_missing: Array[String] = []
 	for n: String in DecorData.PIECES:
@@ -85,7 +87,9 @@ func _ready() -> void:
 	_check(SoulDoor._tex_cache.get("battant") != null, "le battant de la porte des âmes est chargé avant sa première ouverture")
 	_check(BoardLettres._tex != null and BoardLettres._veil_tex != null, "les images du tableau de la Bourse sont chargées avant qu'il apparaisse")
 
-	# 2. vingt secondes au pire : rien ne se charge en jeu
+	# 2. vingt secondes au pire : rien ne se charge en jeu ; le registre replié (le coin se voit, ses équipes y travaillent
+	# aussi, les joints du tapis vont jusqu'au bord)
+	Background.corner_shown = true
 	var drv := PireCas.new()
 	drv.name = "PireCasBureau"
 	main.add_child(drv)
@@ -106,8 +110,9 @@ func _ready() -> void:
 	for k: String in ["stagiaires", "atelier", "marques", "décor", "porte"]:
 		if int(after[k]) != int(before[k]):
 			grew.append("%s %d → %d" % [k, before[k], after[k]])
-	_check(drv.placements >= 3 and busy > frames / 2, "le pire cas tourne : %d poses de marques, une équipe au travail %d %% des images, %d reçus tamponnés" % [
-		drv.placements, roundi(100.0 * busy / maxf(frames, 1.0)), drv.stamps])
+	_check(drv.placements >= 3 and drv.corner_placements >= 1 and busy > frames / 2,
+		"le pire cas tourne : %d poses de marques (%d dans le coin), une équipe au travail %d %% des images, %d reçus tamponnés" % [
+		drv.placements, drv.corner_placements, roundi(100.0 * busy / maxf(frames, 1.0)), drv.stamps])
 	_check(grew.is_empty(), "vingt secondes au pire, de jour puis de nuit : aucune image du bureau chargée en jeu %s" % [
 		"" if grew.is_empty() else str(grew)])
 
@@ -132,6 +137,7 @@ func _ready() -> void:
 		"headless : le préchargement des objets est là, éteint (rien de demandé)")
 
 	Background.forced_phase = -1.0
+	Background.corner_shown = false
 	main.queue_free()
 	await get_tree().process_frame
 	print("PROBLÈMES: ", _bad)
