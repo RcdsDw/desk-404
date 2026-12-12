@@ -1,6 +1,7 @@
 extends Node
 ## Test du prototype « les stagiaires dans le bureau » (agents « stagiaires » puis « bureau »), en headless.
-## Il vérifie : allumé par défaut (taille 56 px, rythme mesuré), deux plans, le poseur des marques branché ; éteint :
+## Il vérifie : allumé par défaut (taille 56 px, rythme mesuré), trois plans (le mur, le guichet, le coin du registre
+## replié : son test est coin_test), le poseur des marques branché ; éteint :
 ## aucun nœud, aucun poseur ; le rythme sur une partie mesurée (niveaux du joueur virtuel à 15 min, 30 min, 1 h, 2 h,
 ## 3 h) : dix minutes simulées à chaque moment, une seule action à la fois, de plus en plus souvent ; aucune petite
 ## action dans le champ du guichet (l'âme, sa bulle, sa fiche, la bande du tapis, la poire) ; mouvements réduits : aucune

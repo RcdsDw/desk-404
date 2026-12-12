@@ -725,8 +725,9 @@ MARKS_COIN = (
          face=1.0, pose="reach", crew=1),
     dict(name="coin_amours", fn=bouquet, tiers=(1,), index=6, anchor=(1002.0, 366.0), show="pied", at=_seat_front(0),
          face=-1.0, pose="reach", crew=1),
+    # la nacelle à gauche du portemanteau (pas devant le manteau), son chiffon sur le bord du chapeau : on le voit
     dict(name="coin_direction", fn=director_hat, tiers=(1,), index=7, anchor=(1199.0, 182.0), show="nacelle",
-         at=(1192.0, 214.0), face=1.0, pose="polish", crew=1),
+         at=(1166.0, 230.0), face=1.0, pose="polish", crew=1),
     dict(name="coin_archives", fn=archive_cart, tiers=(1,), index=4, anchor=(1152.0, 477.0), show="pied", at=(1078.0, 482.0),
          face=1.0, pose="screw", crew=2),
     dict(name="coin_tri", fn=lost_box, tiers=(1,), index=1, anchor=(950.0, 491.0), show="pied", at=(1004.0, 502.0),
