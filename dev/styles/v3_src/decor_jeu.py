@@ -115,7 +115,7 @@ ARM_STYLES = {
     "main": (540.0, 549.0, 26.0),
 }
 ARM_STYLE = os.environ.get("DESK404_BRAS", "actuel")
-ARM_X = 500.0
+ARM_X = 440.0
 ARM_Y0, ARM_CLAW0, ARM_DROP = ARM_STYLES[ARM_STYLE]
 Z_COL = mix(INK, WALL, 0.35)                  # les « z » du chat de l'horloge
 

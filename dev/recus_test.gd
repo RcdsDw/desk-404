@@ -40,6 +40,24 @@ func _mark_used_read(mark: String, tier: int) -> Rect2:
 	return Rect2(r.position + Vector2(used.position) * k, Vector2(used.size) * k)
 
 
+## [trappe] Vrai si la marque `mt` ([nom, palier]) ne dessine aucun pixel dans `r` : seul un coin vide de son rectangle
+## le touche (le tampon Affinité, sous les lettres des Amours, depuis que la pince est au milieu de la plaque).
+func _mark_clear(mt: Array, r: Rect2) -> bool:
+	var rr := FloorMarks.rect_of(String(mt[0]), int(mt[1]))
+	var img := Image.load_from_file(FloorMarksData.DIR + "%s_%d.png" % [mt[0], mt[1]])
+	if img == null or img.is_empty():
+		return false
+	var k := Vector2(img.get_size()) / rr.size
+	var o := r.intersection(rr)
+	var p0 := Vector2i(((o.position - rr.position) * k).floor()).maxi(0)
+	var p1 := Vector2i(((o.end - rr.position) * k).ceil()).min(img.get_size())
+	for y in range(p0.y, p1.y):
+		for x in range(p0.x, p1.x):
+			if img.get_pixel(x, y).a > 0.0:
+				return false
+	return true
+
+
 ## Disposition : la pile, sa zone cliquable, la carte et les trois tampons d'état ne recouvrent rien, toutes les marques
 ## des étages posées (chaque palier, au pixel dessiné près), ni le décor, ni l'interface du guichet, ni ce que main a
 ## ajouté le 11 déc. (porte, chemise, capsules et leur chute, signes, commande, fantôme qui patiente, objet brisé) ; et pas
@@ -72,7 +90,7 @@ func _layout() -> void:
 		"l'enseigne GUICHET 404": Rect2(340.0, 484.0, 200.0, 42.0),
 		"la Bourse": BoardLettres.RECT,
 		"le boîtier du bras": DecorData.PIECES["bras_boitier"]["rect"],
-		"la pince du bras (toute sa course)": Rect2(466.0, 548.0, 74.0, 30.0),
+		"la pince du bras (toute sa course)": Rect2(DecorData.ARM_X + Counter.ARM_REACH_L - 16.0, 548.0, Counter.ARM_REACH_R - Counter.ARM_REACH_L + 32.0, 30.0),
 		# fusionnés dans main le 11 déc. (agents capsule, directeur, economie, porte, atelier)
 		"la chute des capsules (de la bouche du tuyau au rang)": Rect2(OfficeCrew.CAPSULE_X.x, FloorMarksData.MOUTH.y - 20.0, OfficeCrew.CAPSULE_X.y - OfficeCrew.CAPSULE_X.x, 418.0 - FloorMarksData.MOUTH.y + 40.0),
 		"la chemise du prochain dossier": DossierFolder.FRAME,
@@ -91,15 +109,17 @@ func _layout() -> void:
 		"la carte postale": Rect2(283.0, 457.0, 51.0, 38.0),
 		"le bord du plateau": Rect2(0.0, 431.0, 840.0, 17.0),
 	}
+	var marks := {}   # [trappe] une marque ne compte que par ses pixels dessinés (un coin vide de son rectangle ne gêne pas)
 	for m: String in FloorMarksData.MARKS:
 		for t in range(1, FloorMarksData.TIER_COUNT + 1):
 			olds["la marque « %s » (palier %d)" % [m, t]] = _mark_used(m, t)
+			marks["la marque « %s » (palier %d)" % [m, t]] = [m, t]
 	var hits := 0
 	var names: Array[String] = []   # ce que la pile, sa zone ou la carte recouvrent
 	for a: String in news:
 		var ra: Rect2 = news[a]
 		for b: String in olds:
-			if ra.intersects(olds[b]):
+			if ra.intersects(olds[b]) and not (marks.has(b) and _mark_clear(marks[b], ra)):
 				hits += 1
 				names.append(b)
 				print("  CHEVAUCHEMENT : %s %s  ×  %s %s" % [a, ra, b, olds[b]])

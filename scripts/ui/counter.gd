@@ -26,7 +26,7 @@ const BELT := Rect2(0.0, 567.0, 880.0, 153.0)
 const BELT_INNER: Rect2 = DecorData.BELT_CLIP
 const BUTTON_CENTER: Vector2 = DecorData.BUTTON_CENTER
 const BUTTON_RADIUS: float = DecorData.BUTTON_RADIUS
-const ZONE_X := 500.0              # abscisse (écran) devant laquelle le bras attrape l'objet
+const ZONE_X := DecorData.ARM_X    # abscisse (écran) devant laquelle le bras attrape l'objet : sous la pince
 const ZONE_HALF := 20.0
 const ITEM_W := 120.0
 const MAX_BELT := 12
@@ -2331,11 +2331,12 @@ static func stamp_rect(text: String, center: Vector2, fs: int) -> Rect2:
 
 
 # Les tampons sur la façade (11 déc.) : Rythme et Restauré entre le bord du plateau (y 448) et le haut de la Bourse
-# (488), à droite des signes des mini-jeux (x ≥ 498), jusqu'à la poire (x 800) ; Affinité sous l'enseigne, entre la
-# carte postale et la pince du bras (x 315..463, jusqu'au tapis). L'aimant et les lettres des marques d'étage gardent la
-# gauche de la façade ; les stagiaires de la façade passent devant les tampons (OfficeCrew).
+# (488), à droite des signes des mini-jeux (x ≥ 498), jusqu'à la poire (x 800) ; Affinité sous le bord gauche de
+# l'enseigne, entre les lettres des Amours (leur dessin s'arrête à x ≈ 218 sous y 523) et la pince du bras tout à gauche
+# de sa course (x ≥ 406 ; 12 déc. : la pince au milieu de la plaque), jusqu'au tapis. L'aimant et les lettres des
+# marques d'étage gardent la gauche de la façade ; les stagiaires de la façade passent devant les tampons (OfficeCrew).
 const COMBO_POS := Vector2(559.0, 466.0)
-const CHAIN_POS := Vector2(389.0, 546.0)
+const CHAIN_POS := Vector2(332.0, 546.0)
 const BUFF_POS := Vector2(711.0, 466.0)
 const STATUS_FS := 17
 

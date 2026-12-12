@@ -13,7 +13,7 @@ const CUT := 388.0                          # le fond est coupé à cette hauteu
 const PIECES := {
 	"bouton": {"rect": Rect2(86.0, 87.0, 28.0, 58.0), "origin": Vector2(14.0, 13.0)},
 	"bouton_enfonce": {"rect": Rect2(86.0, 87.0, 28.0, 58.0), "origin": Vector2(14.0, 13.0)},
-	"bras_boitier": {"rect": Rect2(478.0, 530.0, 52.0, 29.0)},
+	"bras_boitier": {"rect": Rect2(418.0, 530.0, 52.0, 29.0)},
 	"bras_pince": {"rect": Rect2(84.0, 98.0, 32.0, 26.0), "origin": Vector2(16.0, 2.0)},
 	"bras_pince_serree": {"rect": Rect2(84.0, 98.0, 32.0, 26.0), "origin": Vector2(16.0, 2.0)},
 	"bras_tige": {"rect": Rect2(96.0, 99.0, 8.0, 42.0), "origin": Vector2(4.0, 1.0)},
@@ -69,7 +69,7 @@ const GAUGE := [Vector2(852.0, 490.0), 15.75, 2.4, 135.0, 405.0, 1.0]
 ## Déco du bureau (variante « Sobre ») : l'élément animé, s'il y en a un [image, ancrage, période (s), amplitude du
 ## flottement (px)]. Vide : rien ne bouge.
 const DECO_ANIM := {}
-const ARM_X := 500.0
+const ARM_X := 440.0
 const ARM_Y0 := 549.0                   # bas du boîtier du bras (la tige en sort)
 const ARM_CLAW0 := 550.0                # haut de la pince, bras relevé
 const ARM_DROP := 26.0                  # course de la pince
