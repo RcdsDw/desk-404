@@ -13,7 +13,8 @@ extends Node
 ##  - réglage « Registre toujours ouvert » : enregistré, relu, les autres sections du fichier gardées ; le bouton des
 ##    Réglages ;
 ##  - mouvements réduits : aucune position intermédiaire, un fondu ;
-##  - alertes sur la languette (pastille, « À RÉPARER »), teinte de nuit ;
+##  - alertes sur la languette (la pastille seule : plus de tampon « À RÉPARER » depuis le 12 déc. 2026, un objet à
+##    réparer allume la pastille), teinte de nuit ;
 ##  - sons « registre_replie » / « registre_ouvre », jamais empilés ;
 ##  - bande-annonce : la main fantôme achète le sous-sol dans le registre, qui reste ouvert tout du long.
 ## Lancer : godot --headless --path . res://dev/registre_repli_test.tscn
@@ -414,7 +415,7 @@ func _reduced_motion() -> void:
 
 func _alerts() -> void:
 	print("--- alertes et nuit sur la languette")
-	Game.levels[Game.F_WORKSHOP] = 1   # l'Atelier existe : son tampon « À RÉPARER » peut paraître
+	Game.levels[Game.F_WORKSHOP] = 1   # l'Atelier existe : son tampon « À RÉPARER » paraît sur son onglet
 	Game.ee = BigNum.zero()
 	Game.set_process(false)   # la production arrêtée : rien ne devient achetable pendant la mesure
 	_main._registry_seen = Game.memos_seen.size()
@@ -423,18 +424,27 @@ func _alerts() -> void:
 	_check(await _fold_by_click(), "replié")
 	_fold.tab.refresh()
 	var a := _fold.tab.alerts()
-	_check(not bool(a["pastille"]) and not bool(a["reparer"]), "calme : ni pastille ni tampon (%s)" % a)
-	_check(not _fold.tab._badge.visible, "calme : le tampon « À RÉPARER » n'est pas là")
-	Game.ee = BigNum.make(1.0, 9)
+	_check(not bool(a["pastille"]), "calme : pas de pastille (%s)" % a)
+	# un objet brisé attend l'Atelier (rien d'achetable) : la pastille, et rien d'autre sur la languette (12 déc. 2026 :
+	# plus de tampon « À RÉPARER » à cheval sur son bas ; l'objet qui attend sur le bureau le dit déjà)
 	Game.start_job(15, 3, 0, -1)
 	await _wait(0.5)
 	_fold.tab.refresh()
 	a = _fold.tab.alerts()
+	_check(bool(a["pastille"]), "un objet à l'Atelier : la pastille brique")
+	_check(not a.has("reparer") and _fold.tab.get_child_count() == 0, "un objet à l'Atelier : plus de tampon « À RÉPARER » sur la languette")
+	_check(_fold.tab.hot_rects() == [PapierLanguette.tab_rect()], "la languette seule sous la souris (plus de tampon dessous)")
+	var atelier_badge: Control = _main._atelier_badge
+	_check(atelier_badge != null and atelier_badge.visible, "le tampon « À RÉPARER » de l'onglet Atelier, lui, reste (registre ouvert)")
+	var drawn: Array = await _languette_drawn()
+	_check(bool(drawn[0]) and (drawn[1] as Array).is_empty(), "la languette redessinée, pastille allumée : aucun tampon (%s)" % [drawn[1]])
+	Game.ee = BigNum.make(1.0, 9)
+	await _wait(0.5)
+	_fold.tab.refresh()
+	a = _fold.tab.alerts()
 	_check(bool(a["pastille"]), "une amélioration achetable, un objet à l'Atelier : la pastille")
-	_check(bool(a["reparer"]) and _fold.tab._badge.visible, "le tampon « À RÉPARER » de l'onglet Atelier est sur la languette")
-	_check(Rect2(_fold.tab.global_position + PapierLanguette.fix_rect().position, PapierLanguette.fix_rect().size).end.x <= 1280.0,
-			"le tampon tient dans la bande")
-	_check(PapierLanguette.LABEL == "Registre" and PapierLanguette.FIX == "À RÉPARER", "la languette ne dit que « Registre » (et le tampon)")
+	_check(PapierLanguette.LABEL == "Registre" and not (load("res://scripts/ui/papier_languette.gd") as GDScript).get_script_constant_map().has("FIX"),
+			"la languette ne dit que « Registre »")
 	Background.forced_phase = 0.68
 	await _wait(0.6)
 	var m := _fold.tab.modulate
@@ -448,6 +458,25 @@ func _alerts() -> void:
 	_mouse(Vector2(1278.0, 600.0))
 	await _until(_fold.is_open, 1.5)
 	_mouse(ROOM)
+
+
+## La languette redessinée, ses traits relevés (Sketch.stats_on, sans écran) : [elle a bien dessiné, les mots des
+## tampons qu'elle a dessinés].
+func _languette_drawn() -> Array:
+	var was := Sketch.stats_on
+	Sketch.stats_reset()
+	Sketch.stats_on = true
+	_fold.tab.queue_redraw()
+	await _frames(2)
+	var id := _fold.tab.get_instance_id()
+	var words: Array[String] = []
+	for e: Array in Sketch.stamp_log:
+		if int(e[0]) == id:
+			words.append(String(e[1]))
+	var out: Array = [Sketch.stat_nodes.has(id), words]
+	Sketch.stats_on = was
+	Sketch.stats_reset()
+	return out
 
 
 func _sounds() -> void:
