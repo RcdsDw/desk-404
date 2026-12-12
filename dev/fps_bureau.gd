@@ -13,6 +13,7 @@ extends Node
 ##                plusieurs, séparés par des virgules) : seulement ceux-là
 ##   -- libre=1 : sans plafond d'images ni synchronisation verticale (pour voir la marge)
 ##   -- duree=N : N secondes de mesure en tout au lieu de 60 (moitié de jour, moitié de nuit)
+##   -- replie=1 : le registre replié (12 déc. 2026) : le coin de la pièce se voit, avec ses décos d'étage
 
 const OUT := "user://fps_bureau.txt"
 const SAVE := "user://fps_bureau_save.json"
@@ -37,6 +38,7 @@ func _ready() -> void:
 	var off_tray := off_arg == "1" or off_arg.contains("recus")
 	var free := String(args.get("libre", "0")) == "1"
 	var total := maxf(float(args.get("duree", "60")), 2.0)
+	var fold := String(args.get("replie", "0")) == "1"
 	# garde-fou : quoi qu'il arrive, la scène se ferme
 	get_tree().create_timer(WARMUP + total + 30.0).timeout.connect(get_tree().quit)
 
@@ -60,6 +62,7 @@ func _ready() -> void:
 	var drv := PireCas.new()
 	drv.name = "PireCasBureau"
 	main.add_child(drv)
+	var folded := fold and _fold_registre(main)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	# l'horloge des scripts et des dessins : ce nœud passe le dernier de chaque image (`_process`)
 	process_priority = 1000000
@@ -91,6 +94,8 @@ func _ready() -> void:
 	var what := ", ".join(on)
 	if not offs.is_empty():
 		what += ("" if on.is_empty() else " ; ") + ", ".join(offs) + " ÉTEINTS"
+	if fold:
+		what += " ; registre replié, coin visible" if folded and Background.corner_shown else " ; registre replié DEMANDÉ, PAS OBTENU"
 	var lines: Array[String] = []
 	lines.append("Desk 404 : fluidité du bureau, pire cas (%s) | %s" % [what, Time.get_datetime_string_from_system(false, true)])
 	lines.append("Machine : %s %s | processeur %s | carte %s (%s) | pilote %s" % [OS.get_name(), OS.get_version(),
@@ -104,7 +109,7 @@ func _ready() -> void:
 	lines.append(_line("Jour", day))
 	lines.append(_line("Nuit", night))
 	lines.append(_line("En tout", all))
-	lines.append("Pendant la mesure : %d marques visibles sur 7, une équipe au travail %d %% des images (%d poses de marques), %d reçus tamponnés" % [
+	lines.append("Pendant la mesure : %d marques posées (7 au plus dans la pièce, 8 dans le coin), une équipe au travail %d %% des images (%d poses de marques), %d reçus tamponnés" % [
 		marks, roundi(100.0 * float(all["crew"]) / maxf(float((all["t"] as PackedFloat64Array).size()), 1.0)), drv.placements, drv.stamps])
 	var text := "\n".join(lines)
 	print(text)
@@ -199,6 +204,18 @@ static func _line(label: String, m: Dictionary) -> String:
 		s += ", %.2f ms (carte)" % (float(m["gpu"]) / n)
 	s += ", %.0f appels de dessin" % (float(m["calls"]) / n)
 	return s
+
+
+## Replie le registre (le coin de la pièce se voit). La fenêtre est sur l'écran du joueur : sa souris ne doit pas le
+## rappeler, le registre n'écoute donc plus les événements (sans position de souris, ni bord ni languette ne comptent).
+static func _fold_registre(main: Node) -> bool:
+	for n: Node in main.find_children("*", "PapierFold", true, false):
+		var f := n as PapierFold
+		f.set_process_input(false)
+		f._open_t = PapierFold.MIN_OPEN
+		f._set_target(1.0)
+		return true
+	return false
 
 
 ## Les marques des étages visibles dans la pièce.

@@ -1,45 +1,16 @@
 DESK 404 : CE QUI RESTE À FAIRE
-Mis à jour le 11 déc. 2026, après la v0.6.1. Tes réponses du 11 déc. (15 h 30) sont toutes tranchées : il n'y a plus
-rien à décider. Quatre chantiers ont été lancés sur ces réponses, puis arrêtés pour publier. Ce qui était fini et sans
-risque est dans le jeu (§8 de CLAUDE.md) ; le reste est sur GitHub, dans des branches « en-cours/… » à reprendre, pas
-à fusionner telles quelles.
+Mis à jour le 12 déc. 2026, avec la v0.7.0. Les quatre chantiers du 11 déc. sont finis et dans le jeu : le registre qui
+se replie (avec sa languette et le réglage « Registre toujours ouvert »), le coin de pièce qu'il découvre avec une déco
+par étage, la commande du Directeur pendue au coin du guichet avec la carte de pointage, Rosa au bandeau, un seul rouge,
+et l'étiquette kraft seule, qui reste pendue sous l'objet dans la pince. Il ne reste rien à coder ni à décider.
+Les branches « en-cours/… » sont reprises dans main : elles peuvent être supprimées.
 
-1. LE REGISTRE QUI SE REPLIE (branche en-cours/registre)
-   Fait sur la branche, pas encore dans le jeu : seule reste la colonne du registre agrafé (les variantes B et C et
-   l'ancienne colonne sont retirées du code).
-   Reste :
-   - le repli automatique : il se cache quand on joue dans la pièce, revient quand la souris touche le bord droit ou
-     la languette, jamais pendant un achat ou une infobulle ; mouvements réduits ; un réglage « toujours ouvert » ;
-   - une languette redessinée dans le style du registre (deux ou trois propositions capturées en jeu), qui montre les
-     alertes des onglets quand il est replié ;
-   - vérifier replié : les onglets, l'Atelier, la bande-annonce d'une nouvelle partie ;
-   - brancher les sons « registre_replie » et « registre_ouvre » (déjà dans le jeu) ;
-   - un test du repli, puis la suite complète.
-
-2. LE COIN DE PIÈCE DÉCOUVERT (branche en-cours/decor)
-   Fait et dans le jeu : l'objet brisé qui attend sur le coin de l'Atelier est décalé à droite, le pot de colle se voit.
-   Commencé sur la branche, pas branché ni vérifié : un coin salle d'attente peint à droite (fond, raccord) et une déco
-   par étage (accueil, tri, atelier, tubes, archives, rêves, amours, direction), classe RoomCorner.
-   Reste :
-   - finir et brancher le coin ; les décos d'étage posées par un stagiaire à l'achat, préchargées ;
-   - laisser libre la place de la languette du registre ;
-   - captures de jour et de nuit, au début, à mi-partie et à la fin ;
-   - tests (marques d'étage, sauvegarde et rechargement), puis la suite complète.
-
-3. LA COMMANDE ET LA CARTE AU COIN, ROSA, UN SEUL ROUGE (branche en-cours/reglages)
-   Commencé sur la branche, pas vérifié : la commande du Directeur et la carte de pointage pendues ensemble au coin du
-   guichet ; Rosa (108) redessinée au bandeau, normale et fâchée ; les mots rouges des bulles au rouge des tampons.
-   Reste :
-   - finir la disposition commande + carte (lisible au premier coup d'œil, rien de caché) et la mettre par défaut ;
-   - retirer les places et les mots du tampon non choisis (EXAUCÉE est déjà dans le jeu) ;
-   - vérifier Rosa en jeu, de jour et de nuit ; contrastes ;
-   - tests (commande_place_test, directeur_test, text_fit_test, a11y_test, recus_test, looks_test), puis la suite
-     complète.
-
-4. LES SONS ET LES CONFETTIS (branche en-cours/sons)
-   Fait et dans le jeu : des sons sur les interfaces qui n'en avaient pas (papier, carton, bois, stylo, craie : un même
-   geste, un même son partout) et une gerbe de confettis de papier à la première trouvaille d'une curiosité.
-   Reste : finir la suite complète sur ces changements (48 scènes vertes avant l'arrêt), et les écouter en jeu.
-
-5. LA FLUIDITÉ SUR TON PC
-   La mesure à refaire sur ton PC Windows, avec le code de la v0.6.1 : `fps_bureau -- duree=30` (voir CLAUDE.md §1).
+À ESSAYER EN JOUANT (quand tu veux ; dis-moi ce qui ne va pas)
+1. Le registre qui se replie. Il se range dès que tu joues dans la pièce (pas avant ton premier achat), revient quand
+   la souris touche le bord droit ou la languette. Les durées sont à juger en vrai : il se range en un tiers de seconde,
+   revient en un quart, attend trois dixièmes de seconde après ton geste. S'il te gêne : Réglages, « Registre toujours
+   ouvert ».
+2. Les sons : ceux des interfaces (papier, carton, bois, stylo, craie) et ceux du registre qui se range et revient.
+3. À relire, si tu veux : les descriptions raccourcies des étages, des améliorations et des compétences (une ligne par
+   texte : scripts/data/floors_data.gd, equipment_data.gd, skills_data.gd), et les sept répliques du fantôme qui
+   patiente sur le côté (scripts/ui/story_bench.gd, LINES).

@@ -62,9 +62,12 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   `reparation_main_test` (prime de la réparation à la main, badge, objet brisé sur le bureau), `papier_test` (la colonne
   registre agrafé : aucun tampon d'état, CLASSÉ, le cercle qui se trace ; tous les tampons du
   jeu au rouge des tampons), `tapis_rythme_test` (10 min de jeu à vitesse max en ≈ 80 s : aucun à-coup de plus de 22 px/s
-  d'une image à l'autre), `commande_place_test` (la commande du Directeur au coin du guichet avec la carte de pointage, dans
-  ses deux dispositions : rien de caché ni de mal recouvert, textes, EXAUCÉE et « Validé », plan, balancement) ; `capsule_test` réécrit, `economie_test` (paliers, banc), `pince_test` §8 bis (image très longue) et
-  §11 (étiqueteuse). Outil de mesure : `commandes_rythme` (âmes servies par minute, main et guichet automatique).
+  d'une image à l'autre), `commande_place_test` (la commande du Directeur au coin du guichet avec la carte de pointage :
+  le coin et le clou, la fiche d'âme la plus haute qui ne touche ni l'étiquette ni la carte, le trajet des deux primes,
+  l'arrivée image par image, la teinte de nuit relevée, mouvements réduits) ; `capsule_test` réécrit, `economie_test`
+  (paliers, banc), `pince_test` §8 bis (image très longue) et §11 (étiqueteuse ; §11 bis, l'étiquette pendue : noms court
+  et long, glissade, raté dans le vide, dons à la main, nuit, mouvements réduits, essai éteint, les 75 objets au plus fort
+  du balancement). Outil de mesure : `commandes_rythme` (âmes servies par minute, main et guichet automatique).
   Test de la bande-annonce (11 déc. 2026) : `trailer_test` (elle passe avant une nouvelle partie et jamais au chargement, se
   termine seule en 10 à 15 s, se passe d'un clic, d'une touche ou de « Passer », et ne laisse rien : même état du jeu qu'une
   nouvelle partie sans elle, aucun fichier écrit, décor inchangé).
@@ -77,13 +80,25 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   son son, qui reste près du point et se libère en 1,5 s ; rien pour une curiosité déjà trouvée ; Konami : les fantômes et
   la gerbe ; mouvement réduit : confettis posés, immobiles, pas redessinés ; palette adoucie). Film des confettis :
   `dev/captures/confettis_film` (hors dépôt, sous écran virtuel avec `--write-movie … --fixed-fps 30`).
-  La suite complète compte 52 scènes, à lancer une par une sur une copie privée.
+  Tests du 12 déc. 2026 : `registre_repli_test` (montage, joueur neuf, geste de jeu, glissement sans redessin, bande
+  1232..1280, `corner_shown`, retours par le bord, la languette, un clic, le focus, un raccourci et un écran plein,
+  blocages par la souris, un achat tenu, une infobulle, le clavier et la pause, réglage enregistré et relu, mouvements
+  réduits, alertes et nuit, sons sans empilement, bande-annonce ; `audio_test` vérifie aussi `registre_replie` et
+  `registre_ouvre`) ; `coin_test` (la table des 8 décos du coin, hors de x < 880 et de la bande de la languette ; la trappe
+  des réserves ; rien de cliquable ; la pose coin caché ou visible, `wait_for_view`, les tubes liés, mouvements réduits ;
+  réincarnation, sauvegarde et rechargement). `fluidite_test` vérifie aussi les images des décos du coin et passe le pire
+  cas registre replié. `a11y_test` vérifie qu'un réglage d'affichage (plein écran, qualité) garde le contraste élevé et
+  les mouvements réduits dans `display.cfg`. Captures sous écran virtuel seulement : `dev/captures/coin_captures`
+  (`-- <dossier>`), `coin_guichet_shots` (`out=`, `hc=1`, `reduit=1`, `moments=jour,nuit`), `rosa_shots` (`out=`, `hc=1`,
+  `moments=`), `etiquette_film` (`--fixed-fps 30`, `cas=prise|glisse|vide|main id= phase= x= pendue=0 rm=1`).
+  La suite complète compte 55 scènes, à lancer une par une sur une copie privée (`d404.sh suite <copie>`).
   Banc `porte_mesure` (headless, ≈ 2 min 30 par réglage) : départ de l'âme servie, entrée de la suivante et âmes par minute,
   à la main et en automatique, pour chaque réglage de `Counter.parting`.
   `smoke`, `souls`, `shots` et les bancs `fps_*` ouvrent une fenêtre : sous écran virtuel uniquement, ou sur demande explicite.
   De même `dev/captures/porte_capture` (la porte de nuit, avant et après, à lancer avec `--fixed-fps 25`).
   Fluidité du bureau : `fps_bureau` (60 s, muet, se ferme seul ; `-- off=1` éteint marques, stagiaires et reçus,
-  `off=marques|stagiaires|recus` un seul ; `libre=1` sans plafond, `duree=N` ; résultat dans la console et dans
+  `off=marques|stagiaires|recus` un seul ; `libre=1` sans plafond, `duree=N` ; `replie=1` le registre replié, coin
+  visible, sans écouter la souris ; résultat dans la console et dans
   `user://fps_bureau.txt`), `frame_bench` (section « bureau au pire »), `perf_bench` scénario E ; pire cas commun :
   `dev/bureau_pire_cas.gd`. `Performance.TIME_PROCESS` est le plus long traitement de la dernière seconde, pas le temps
   d'une image (les lignes « Image complète » de `perf_bench` et « _process+_draw » de `fps_bench` le lisent pourtant
@@ -168,19 +183,22 @@ V3 de `sketch.gd` : trait propre, ombre violette douce. Ton des textes : humour 
   - **Objets** : liseré crème des six objets sombres (`LISERE` d'`export_objets.py` : 59, 15, 20, 40, 46, 114 ; règle de
     `contraste_tapis.py` : plus de 50 % de la surface plus sombre que la bande de jour). Nouvel objet : `contraste_tapis` →
     `export_objets` → `points_de_prise` → `pince_test`. Étiqueteuse (`ItemView.label_tape`, posé par
-    `Counter._apply_labels`) : le ruban sarcelle est refusé le 11 déc. 2026 (« je n'aime pas les rubans […], surtout la
-    couleur ») ; trois styles au choix, réglage statique `ItemView.etiquette` (variable `DESK404_ETIQUETTE`) : **kraft**
-    par défaut (étiquette à bagage nouée à l'objet, nom à l'encre), `craie` (à même le tapis, liseré sombre), `pensebete`
-    (jaune pâle, stylo bleu) ; `ruban` gardé pour comparer. Constantes `ETIQ_*`, `KRAFT_*`, `CRAIE_*`, `NOTE_*` ; lettres
-    jamais réduites, deux lignes au plus, tout entre y 82 et 125 ; contrastes mesurés jusqu'au bout des jambages et sur la
-    bande du tapis (`a11y_test`). Dossiers scellés : chemises kraft fermées d'un cachet de cire prune (`chemise_scellee.py` →
+    `Counter._apply_labels`) : un seul style depuis le 12 déc. 2026, l'étiquette **kraft** (étiquette à bagage nouée à
+    l'objet par une ficelle, nom à l'encre). Le ruban (refusé le 11 déc. : « je n'aime pas les rubans […], surtout la
+    couleur »), la craie et le pense-bête sont retirés du code : plus de réglage `ItemView.etiquette` ni de variable
+    `DESK404_ETIQUETTE`. Constantes `ETIQ_*`, `KRAFT_*`, `TWINE_*`, et `ItemView.GROUND_Y` (104, ligne de sol de l'objet à
+    pleine taille). Dessin partagé avec l'étiquette pendue : `etiquette_lines`, `etiquette_colors`, `etiquette_rect`,
+    `kraft_shape`, `paint_kraft`, `twine_points`, `paint_twine` ; sur l'objet : `etiquette_layout()`, `twine_tie()`. Lettres
+    jamais réduites (14 px), deux lignes au plus, tout entre y 82 et 125. Contrastes mesurés jusqu'au bout des jambages
+    (encre sur kraft 4,77:1, 5,39:1 en contraste élevé) et silhouette sur la bande du tapis (le kraft ou son cerne, pire cas
+    jour et nuit : 2,29:1, 2,80:1 en contraste élevé ; minimum du test 2:1) (`a11y_test`). Dossiers scellés : chemises kraft fermées d'un cachet de cire prune (`chemise_scellee.py` →
     `art/dossiers/chemise_0..2.png`, `DossiersView.FOLDER_*`). Contraste d'un texte sur image : mesuré sur les pixels.
   - **Âmes** : celles de Fierté ont des yeux fiers ouverts (`kit.eye_fier`, `fantomes.fiers` ; clignement en « alt » ; seul
     Octave, d103, garde les yeux clos pour sa blague du mal de mer). Tortue : carapace dans le dos (couche « back »,
     plastron « mid »). Rosa (d108), Adèle (d109) et Tobias (d112) ne sont plus des cloches ; sans bras depuis le 11 déc. 2026 :
-    bandeau rouge et serviette au cou (choix de l'utilisateur du 11 déc. : défaut de `speciaux.ROSA` ; le casque de boxe
-    reste en variante, `DESK404_ROSA=casque` ; après un changement, `export_fantomes.py d108` puis
-    `export_fache.export_fache(<dossier>, ["d108"])` et copier `d108_fache.png`), col de dentelle et pelote, bandana à notes. Stagiaires : dix
+    bandeau rouge et serviette au cou (choix de l'utilisateur du 11 déc. 2026 ; le casque de boxe est retiré le 12 déc. ;
+    après un changement, `export_fantomes.py d108` puis `export_fache.export_fache(<dossier>, ["d108"])` et copier
+    `d108_fache.png` ; capture en jeu : `dev/captures/rosa_shots`), col de dentelle et pelote, bandana à notes. Stagiaires : dix
     tenues distinctes depuis le 11 déc. 2026 (les cinq premiers, plus la frileuse, le doyen, la jardinière, la mélomane et
     la bricoleuse ; `squelettes.torse(S, ident)` ; relancer `export_squelettes.py` ET `export_bureau.py` après un
     changement). Atelier : jusqu'à dix (`WorkshopView.MAX_INTERNS`), un ancien puis un nouveau (`InternRoster.ROW`) ; la
@@ -330,8 +348,15 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   L'objet suivi ne dépasse jamais le bout de course du chariot, même après une image très longue. En mouvements réduits, pas
   de course : la pince se montre un instant fermée sur l'objet. Ses ratés se voient (elle se referme trop tôt au-dessus de
   l'objet, ou l'objet glisse et retombe à sa place). Un don à la main fait aussi voler l'objet. Étiqueteuse : l'objet du tapis
-  est tassé au-dessus de son étiquette (`ItemView.room_k`), sa copie dans la pince aussi (sans l'étiquette), et le point de
-  prise suit (`ItemFlight.grip_in`).
+  est tassé au-dessus de son étiquette (`ItemView.room_k`), sa copie dans la pince aussi, et le point de prise suit
+  (`ItemFlight.grip_in`). **L'étiquette reste nouée à l'objet emporté** (essai demandé le 11 déc. 2026, actif par défaut
+  depuis le 12 déc. : `HangingTag.enabled` ; faux, elle disparaît comme avant) : `HangingTag`, enfant de la copie
+  (`ItemFlight.make_copy`), part exactement comme sur le tapis, pend sous l'objet pendant la remontée
+  (`Counter._arm_lift_start` → `ItemFlight.hang`, `HANG_GAP` 10 px sous la ligne de sol, penchée de `HANG_TILT` 0,09 rad),
+  se balance à peine (pendule amorti relancé par l'élan de l'objet, `SWING_MAX` 0,14 rad), suit l'objet jusque dans les
+  mains de l'âme et s'efface avec lui ; s'il glisse, elle retombe avec lui ; un don à la main l'emporte aussi. Le câble et la
+  pince passent toujours devant elle. Pas de teinte de la pièce (comme les étiquettes du tapis). Mouvements réduits : aucun
+  balancement. Dessinée une fois ; seule la ficelle se redessine.
 - **Jauge de la poire** : elle montre l'appui (joueur ou stagiaire), pas la vitesse ; le stagiaire appuie en continu.
 - **Nuit** (§2 pour l'image) : ≈ 4 min sur 12 (`DecorData.KEYS` 0,54–0,82), pièce bleutée, la lampe éclaire, reflet de lune,
   âmes qui luisent, grillons la nuit et oiseaux à l'aube (bus Ambience). Âmes de nuit (hibou, chauve-souris, raton, hérisson) trois
@@ -357,8 +382,8 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   du tube, tombe tout droit dedans (0,5 s, le « plop » du son `pneu`), bascule à sa place (`POSES`, trois, entassées) et le
   panier tressaille ; un petit « ! » rouge (rouge des tampons) attend au coin droit du bord tant qu'il en reste une ;
   un clic sur le panier ouvre celle du dessus ; le petit bleu se pose à gauche du panier. Mouvements réduits : ni chute, ni
-  tressaillement, ni battement. Deux réglages statiques à trancher : `CapsuleTray.style` (« osier », défaut ; « fil »,
-  corbeille de bureau) et `CapsuleTray.bang_spot` (« coin », défaut ; « dessus »). Images `art/capsule/panier_<style>_fond`
+  tressaillement, ni battement. Choisis le 11 déc. 2026 : l'osier (`CapsuleTray.style` « osier » ; « fil », corbeille de
+  bureau, reste dans le code) et le « ! » au coin (`CapsuleTray.bang_spot` « coin » ; « dessus » reste). Images `art/capsule/panier_<style>_fond`
   et `_devant` (source `dev/styles/v3_src/panier.py`) ; le panier plein et son « ! » : x 791,5..849, y 330..430,5
   (`Counter.CAPSULE_REST`/`CAPSULE_ZONE`). Chacune apporte un **mot de merci** (`ThanksData`, 40 mots,
   `next_word` ; `Game.thanks_words`) à lire dans le Registre, onglet « Mots de merci » (`RegistryView.TAB_WORDS`,
@@ -367,24 +392,24 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
 - **Commandes du Directeur** (`Game.orders`, `DirectorOrders` dans `scripts/core/director_orders.gd`, données `OrdersData`) :
   une commande à la fois, sans limite de temps, **au coin gauche du guichet, avec la carte de pointage** (choix de
   l'utilisateur du 11 déc. 2026 : « au coin mais avec la carte de pointage, j'aime pas sur le registre et sur le classeur
-  au fond » ; `DirectorOrder.place` « coin », la seule place ; les places d'essai « tete », « pied », « classeur » sont
+  au fond » ; une seule disposition depuis le 12 déc., la « ficelle » ; les places d'essai, l'agrafée et `DESK404_COIN` sont
   retirées). Une étiquette vert d'eau (`DirectorOrder.PAPER` #d8f2cf, renfort et barre `STUB`, impression `PRINT`) : titre
-  « Commande », la consigne (pastille d'aura pour une émotion), une barre qui se remplit et le compte « 12 / 40 », la prime
-  avec l'icône de sa monnaie ; textes à 14 px au moins. Deux dispositions dans le coin (x 0..87, y 451..566 : fiche de
-  l'âme au-dessus, aimant du Tri à droite, tapis dessous), réglage `DirectorOrder.coin` (`DESK404_COIN`) :
-  « ficelle » (défaut, recommandée) : étiquette à bagage Rect2(5, 451, 80, 70) enfilée par son œillet sur la ficelle qui
-  descend du clou (`CORNER` (45, 437)) à la carte couchée Rect2(7, 524, 76, 41) ; elle glisse le long de la ficelle et se
-  balance un peu (`SWING`, jamais jusqu'à l'aimant) ; « agrafee » : la carte pend au clou Rect2(7, 451, 76, 41), la fiche
-  Rect2(5, 489, 80, 72) est agrafée sur ses 3 derniers pixels. La carte lit sa place ici (`DirectorOrder.card_rect_of`). Plan :
-  juste sous le premier écran de main, devant la façade et la carte ; teinte de la pièce ; mouvements réduits : elle paraît
-  et s'efface. Infobulle : la consigne entière ; un clic relit la note. Onze sortes (sans erreur, émotion, Rythme ×3, Affinité, cours > ×1, de nuit, papillon, capsules,
+  « Commande », la consigne (pastille d'aura pour une émotion), une barre et le compte « 12 / 40 », la prime avec l'icône de
+  sa monnaie ; textes à 14 px au moins (`CELLS`). Place : coin x 0..87, y 451..566 (fiche de l'âme au-dessus, dont le bas
+  descend jusqu'à y 449 ; aimant du Tri à x 88 ; tapis à y 567). L'étiquette `RECT` Rect2(5, 451, 80, 70) pend par son
+  œillet (`EYE`) au clou `CORNER` (45, 458), dans la façade sous le bord du plateau ; la carte couchée `CARD`
+  Rect2(7, 524, 76, 41) pend dessous à une ficelle nouée au même clou (ReceiptTray la dessine là). Arrivée : elle descend
+  de `LIFT` 4 px en paraissant, puis se balance (`SWING`), sans jamais toucher la fiche de l'âme ni l'aimant. Plan : juste
+  sous le premier écran de main, devant la façade et la carte. Teinte : celle de la pièce, relevée la nuit (`tint_of`,
+  `NIGHT_LIFT` 0,25 : encre et EXAUCÉE ≥ 4,5:1) ; la carte prend la même. Mouvements réduits : elle paraît et s'efface.
+  Infobulle : la consigne entière ; un clic relit la note. Onze sortes (sans erreur, émotion, Rythme ×3, Affinité, cours > ×1, de nuit, papillon, capsules,
   réparations, formulaires, fiche). Ne comptent que les actions à la main (âmes hors pince, réparations avec au moins un
   fragment posé à la main, mini-jeux par `Game.minigame_played`, capsules). Arrivée : avec les Tubes, la première après 10
   âmes, puis 45 âmes après chaque commande honorée ET au moins 5 min de jeu après une commande honorée ou retirée
   (`GAP_SECONDS`, décision du 11 déc. 2026 ; temps de jeu : `orders.tick` depuis `Game._process`). Remplie : la barre finit
-  de se remplir, la fiche est tamponnée « EXAUCÉE » au rouge des tampons (`DirectorOrder.stamp_word`, choisi le 11 déc. 2026 ;
-  13 px, penché, sous le titre : la consigne, la barre, le compte et la prime s'effacent dessous, la prime s'envole), puis
-  elle repart. Sauvegarde : clé `"orders"` {active, done, souls_left, wait_left, recent}.
+  de se remplir, l'étiquette est tamponnée « EXAUCÉE » au rouge des tampons (`DirectorOrder.STAMP_WORD`, choisi le 11 déc.
+  2026, les autres mots sont retirés ; 13 px, penché, sous le titre : la consigne, la barre, le compte et la prime s'effacent
+  dessous), la prime s'envole à sa droite (`PRIME_AT`, `PRIME_RISE`), puis elle repart. Sauvegarde : clé `"orders"` {active, done, souls_left, wait_left, recent}.
   `Narrator.post_note(from, text)` ; infos de service : `"perso"` ; en mode Directeur, la note est signée « Vous ».
 - **Paliers des étages** (§5) : la bulle de l'étage dit le prochain (« Production ×1,3 au niveau 20 », `FloorTier.tip_line`),
   plus rien sur la ligne ; un coup de tampon « PALIER ×1,3 » l'accueille. Garder `class_name FloorTier` (la colonne papier le
@@ -415,6 +440,31 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   l'Immeuble, seul le coup de tampon du palier (FloorTier). Fichiers : `papier.gd` (couleurs, `WORDS`, `tint()`, encres,
   `NAV_ROWS`, stylo), `papier_rows.gd`, `papier_fx.gd`, `papier_column.gd`. Sur un aplat plus soutenu que la crème, écrire
   avec `Papier.ink()` / `btn_ink()`.
+- **Le registre se replie** (choix de l'utilisateur du 11 déc. 2026 : « la languette avec le repli automatique, languette
+  redessinée » ; codé le 12 déc., `scripts/ui/papier_fold.gd`, `PapierFold`). `main.gd` appelle `PapierFold.attach(self)`
+  après `_build_nav()` : le nœud « Registre » prend la place de la colonne et adopte ses nœuds (fond PapierColumn, onglets
+  du haut et du bas, Menu, lot d'achat, listes) sous « Registre/Colonne » (`sheet`), dans le même ordre : **ils ne sont plus
+  des enfants directs de main**. Le repli déplace ce seul nœud (position.x de 0 à `DX` 396), sans rien redessiner ; repli
+  0,32 s, retour 0,24 s ; mouvements réduits : un fondu de 0,16 s.
+  - Geste de jeu : un clic à gauche de x 880, ou Espace / →, sauf sur un écran plein, la pause, l'intro ou la fin
+    (`_covered`). Le repli part `FOLD_DELAY` (0,3 s) plus tard si `blocker()` est vide (réglage, premier achat, écran plein,
+    pause, rouvert depuis moins de `MIN_OPEN` 0,8 s, achat tenu, souris sur le registre, infobulle, clavier dans le
+    registre). Un repli empêché attend au plus `PENDING_MAX` (1,5 s), puis il faut un nouveau geste.
+  - Retour : souris posée `OPEN_DWELL` (0,12 s) au bord (x ≥ 1274) ou sur la languette, un clic sur elle, le focus du
+    clavier dans la colonne, les raccourcis 1/2/X, tout écran plein qui s'ouvre (il reste ouvert jusqu'au geste suivant).
+  - Armé seulement après le premier achat du Guichet d'Accueil (`armed()` : un joueur neuf découvre d'abord le registre).
+    La bande-annonce n'envoie aucun vrai événement : le registre reste ouvert pendant elle.
+  - `Background.corner_shown` est écrit par PapierFold seul : vrai dès le début du repli, faux tout rouvert.
+  - Sons `registre_replie` et `registre_ouvre`, jamais à moins de 0,35 s l'un de l'autre.
+  - La souris est suivie par les événements (`_mouse_pos`) : sans écran, `Viewport.get_mouse_position()` est faux ; les
+    tests passent les événements par `get_viewport().push_input(ev, true)`.
+  - **Languette** (`scripts/ui/papier_languette.gd`, `PapierLanguette`) : un intercalaire de carton crème dans la bande
+    x 1232..1280 (contrat avec le coin), « Registre » écrit debout, agrafe ; pastille brique pour toute alerte d'onglet
+    (`_tab_alert`, une amélioration achetable, `_nav_alert`), tampon « À RÉPARER » à cheval sur son bas quand celui de
+    l'onglet Atelier est là ; bleuit la nuit (`Papier.tint()`). Propositions écartées (tranche, fiche) : commit f52d0fb.
+  - Réglage « Registre toujours ouvert » (`PapierFold.always_open`, section `registre`, clé `toujours_ouvert` de
+    `user://settings.cfg`, défaut faux = repli actif ; bouton `OptionsView.REGISTRE_BTN`). Les tests détournent
+    `PapierFold.settings_path`. Prototype Tiroirs (éteint) : pas de repli (`attach` rend null).
 - **Menu pause réordonné** : « Reprendre » en tête, plus grand ; Sauvegarder, Réglages, Statistiques groupés ; sous un
   pointillé, « Menu principal » et « Quitter le jeu » côte à côte (`pause_menu.gd` : MAIN_*, GROUP_*, SEP_Y, EXIT_*,
   `ARMED_NOTE` ; `menu_test` vérifie la hiérarchie).
@@ -425,15 +475,30 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   pas de plante quand le banc est occupé, rien dans la chute des capsules (`capsule_clear`) ; leur plan « devant » vient
   juste après `Counter._dyn_layer` ; redessin à 30 Hz au plus pendant une action, rien au repos. Sons `crew_*` (-24 à
   -26 dB RMS, `make_audio.py --bureau`). Reçus (`ReceiptTray`) : éventail de tickets 38 × 12 sur le devant du plateau,
-  au pied du gros tampon (`place_recus` « tampon » : `PILES`, premier reçu en (686, 423), `PILE_STEP` (6, 0), zone
-  Rect2(665, 416.5, 68, 14.5)) ; carte de pointage pendue à une ficelle au clou du coin gauche du plateau, devant la
-  façade, avec la commande du Directeur (`place_carte` « coin » : couchée, dix cases en deux rangées de cinq, `COIN_*` ;
-  sa place est celle de la disposition de la commande, `DirectorOrder.card_rect_of` ; pleine, « Validé » presque à plat et
-  les cases pâlissent dessous ; sa prime monte à droite de la carte). Places du 11 déc. (agent mise en page) ; celles d'avant
-  restent en réglage : pile « plateau » (603, 423), carte « classeur » Rect2(662, 262, 60, 106), aimantée sur le classeur
-  de gauche (dans Background, à l'index du fond + 1). Tampons d'état :
+  au pied du gros tampon (`PILE_POS` (686, 423), `PILE_STEP` (6, 0), zone `ZONE` Rect2(665, 416.5, 68, 14.5)). Carte de
+  pointage pendue sous la commande du Directeur, à une ficelle nouée au clou du coin (`DirectorOrder.CARD`, `CORNER`) :
+  couchée, dix cases en deux rangées de cinq (`COIN_*`), dessinée par `_card_layer` (teinte `DirectorOrder.tint_of`).
+  Pleine : « Validé » presque à plat, les cases pâlissent dessous, sa prime monte à droite de la carte (`gain_pos()`). Les
+  places non choisies (pile « plateau » et « chemise », carte « classeur ») sont retirées le 12 déc. Tampons d'état :
   Rythme `COMBO_POS` (559, 466), Affinité `CHAIN_POS` (389, 546), Restauré `BUFF_POS` (711, 466), `STATUS_FS` 17. Tout
   nouvel élément du bureau s'ajoute à `recus_test._layout()` (« rien ne se recouvre »).
+- **Le coin du registre replié** (12 déc. 2026, demande de l'utilisateur : « des décos dans le coin découvert par le
+  registre replié et d'autres par étage ») : `RoomCorner` (`scripts/ui/room_corner.gd`), enfant de Background, paraît
+  quand `Background.corner_shown` est vrai (le registre le met à vrai dès qu'il commence à se replier ; faux : le trait de
+  séparation de la pièce revient). La pièce continue jusqu'au bord : le coin d'attente (fontaine, trois sièges, tableau de
+  liège, portemanteau, petit tapis ; `coin_fond`, raccord `coin_raccord` x 856..880 sans couture).
+  - Décos d'étage : `FloorMarksData.CORNER` (une par étage, huit), plan « coin » de FloorMarks ; OfficeCrew les fait poser
+    en nacelle ou à pied (porte `CORNER_DOOR` (1310, 552), hors écran à droite), une équipe à la fois, règles « quiet ».
+    Elles repartent de zéro à la réincarnation, comme les marques. Coin caché à l'achat : `RoomCorner.wait_for_view`
+    (vrai, défaut) la fait attendre dans la file, les autres poses passent devant ; faux, elle paraît d'un coup.
+    `FloorMarks.LINKED` : `coin_tubes` suit la marque Tubes de la pièce, sans poseur. Lueurs de nuit : `CORNER_GLOWS`.
+  - Tapis : les objets restent rognés à x 880 (`BELT_CLIP`, la boucle du tapis ne change pas). La **trappe des réserves**
+    (`coin_tunnel`, x 880..962, plaque « RÉSERVE ») les cache : son flanc gauche est la verticale x 880, ils passent
+    dessous. Counter dessine les joints du tapis de `DecorData.CORNER_BELT_X0` (961,6) à 1280 quand le coin se voit.
+  - Rien de cliquable dans le coin, rien d'important sous la languette (x 1232..1280).
+  - Images : `export_decor.py` (via `coin_attente.py`, dont `coin_tunnel`) et `marques_etages.py` (décos et
+    `floor_marks_data.gd`). Un export depuis un `coin_attente.py` périmé efface `coin_tunnel.png` (`export_all` retire les
+    images absentes de `PIECES`).
 - **Bande-annonce d'une nouvelle partie** (11 déc. 2026, `Trailer`, `scenes/trailer.tscn`) : 10 à 15 s jouées seules dans la
   vraie scène du jeu, sur une partie jetable jamais enregistrée. Une âme entre et dit ce qu'elle a perdu ; une main fantôme
   (`art/bande_annonce/main.png`, source `dev/styles/v3_src/main_fantome.py`) l'écoute, tient la poire, prend l'objet, achète
@@ -603,12 +668,12 @@ lire tout ça ») :
    (`docs/NARRATION.md` §9), l'horloge à 4h04, le temps jamais chiffré.
 
 ## 8. Pas encore fait / à vérifier
-**Décisions en attente de l'utilisateur : `A-DECIDER.txt`, à la racine** (sa demande du 8 déc. 2026 : un seul .txt pour ce qui est à
-décider, les anciens .txt de notes retirés ; les licences `THIRD_PARTY_LICENSES.txt` et `fonts/*.txt` restent). Le tenir à jour : retirer
-un point dès qu'il est tranché. Ses images et films sont dans `A-DECIDER-visuels/` (demande du 11 déc. 2026, pour les avoir
-sur son autre PC) : un sous-dossier par point, numéroté comme le .txt, qui liste chaque fichier sous son point ;
-`index.html` montre tout avec les questions ; `.gdignore` pour que Godot n'importe rien. Seulement ce qui sert à une
-décision ouverte : un point tranché, ses images partent avec lui.
+**Ce qui reste : `A-FAIRE.txt`, à la racine** (il a remplacé `A-DECIDER.txt` le 11 déc. 2026 quand il n'y a plus rien eu à
+décider ; demande du 8 déc. 2026 : un seul .txt de notes, les licences `THIRD_PARTY_LICENSES.txt` et `fonts/*.txt` restent).
+Le tenir à jour : retirer un point dès qu'il est fait ou tranché. Une nouvelle question pour l'utilisateur y va aussi ; ses
+images éventuelles dans un dossier `A-DECIDER-visuels/` à recréer (un sous-dossier par point, numéroté comme le .txt,
+`index.html`, `.gdignore` pour que Godot n'importe rien), qui partent avec leur point (retiré le 11 déc. 2026 ;
+l'historique git garde les anciens visuels).
 **Chantier V3 terminé le 7 déc. 2026, publié en v0.2.0** (la v0.1.7 n'avait jamais été publiée). Vérifié ce jour-là sur une copie fraîche :
 `--import` sans erreur ; les 20 tests headless passent sans erreur de script (`flow_test`, `narrative_test`, `text_fit_test`, `belt_test`,
 `clues_test`, `looks_test`, `story_test`, `list_reveal_test`, `workshop_test`, `menu_test`, `ui_test`, `a11y_test`, `personas_test`,
@@ -675,9 +740,17 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
   sur les interfaces qui n'en avaient pas, des confettis à la première trouvaille d'une curiosité, l'objet brisé de
   l'Atelier décalé à droite. Le reste des réponses de l'utilisateur du 11 déc. vers 15 h 30 (commande au coin du guichet
   avec la carte de pointage, registre qui se replie tout seul avec une languette redessinée, décos du coin découvert et
-  par étage, Rosa au bandeau, un seul rouge, colonnes non choisies retirées) est commencé dans les branches
-  `en-cours/registre`, `en-cours/decor` et `en-cours/reglages` : voir `A-FAIRE.txt` (plus rien à décider, l'ancien
-  `A-DECIDER.txt` est retiré).
+  par étage, Rosa au bandeau, un seul rouge, colonnes non choisies retirées) a été commencé dans les branches
+  `en-cours/registre`, `en-cours/decor` et `en-cours/reglages`, et fini le 12 déc. (ci-dessous).
+- **Faits le 12 déc. 2026, publiés en v0.7.0** : la fin des réponses du 11 déc. vers 15 h 30, par quatre agents sur des
+  copies privées (branches `agent/registre`, `agent/coin`, `agent/reglages`, `agent/etiquettes`, parties de
+  `chantier/base` = v0.6.1 + `en-cours/registre` + `en-cours/decor`), fusionnées et vérifiées sur les 55 scènes headless :
+  le registre qui se replie avec sa languette et le réglage « toujours ouvert » (§3) ; le coin de pièce qu'il découvre,
+  habillé, avec une déco par étage et la trappe des réserves sur le tapis (§3) ; la commande du Directeur pendue au coin du
+  guichet avec la carte de pointage, seule disposition, EXAUCÉE seul mot, les places non choisies retirées (§3) ; Rosa au
+  bandeau (le casque retiré) ; un seul rouge vérifié ; l'étiquette kraft seule, qui reste pendue sous l'objet dans la pince
+  (§2, §3 ; réponse « comme recommandé » au point 7, absente d'`A-FAIRE.txt`). Corrigé au passage : changer le plein écran
+  ou la qualité effaçait le contraste élevé et les mouvements réduits de `display.cfg` (`SaveManager._save_display_cfg`).
 - **Faits le 11 déc. 2026, publiés en v0.5.0** : les réponses de l'utilisateur aux dix points du 10 déc. (§2 et §3,
   « Ajouts du 11 déc. 2026 » ; §5 ; §6), codées par dix agents sur des copies privées (branches `agent/*` : tapis, bureau,
   atelier, economie, capsule, objets, ames, porte, papier, directeur), fusionnées et vérifiées sur les 49 scènes headless.
@@ -744,15 +817,21 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
     les notes de Tobias (d112) ; le mot de service cache l'affiche et le bord de la lampe quand il descend.
   - Curiosités proposées, non codées : un vrai jeudi, sept clics sur les tubes (le papillon de nuit est un mini-jeu depuis le 9 déc.).
   - Écouter les voix en vrai.
-  - Bureau (11 déc. 2026), chevauchements passagers laissés tels quels : la carte de pointage au classeur (place en
-    réglage) a le haut couvert par la bulle poussée vers le bas par un mot du tube ; le petit bleu d'une capsule ouverte
-    peut couvrir les reçus (et la carte au classeur) ;
-    l'étiquette de commande passe devant le bord du plateau en glissant le long de sa ficelle, et sa prime s'envole devant
-    la fiche de l'âme ; la prime d'une carte pleine monte devant l'aimant du Tri ; une
-    capsule tombe devant la plante du classeur (debout, elle passe à côté des boîtes des Archives) ; le panier plein (haut des capsules, « ! ») passe devant le bas du
-    fantôme qui patiente (à trancher, chantier « panier » du 11 déc.) ; le stagiaire de la plaque passe devant le tampon Affinité.
+  - Bureau (11 et 12 déc. 2026), chevauchements passagers laissés tels quels : le petit bleu d'une capsule ouverte peut
+    couvrir les reçus ; la prime de la commande et celle d'une carte pleine passent ≈ 1,6 s devant l'aimant du Tri ; une
+    capsule tombe devant la plante du classeur (debout, elle passe à côté des boîtes des Archives) ; le panier plein (haut
+    des capsules, « ! ») passe devant le bas du fantôme qui patiente ; le stagiaire de la plaque passe devant le tampon
+    Affinité ; le « ? » du fantôme qui patiente sur le côté chevauche le pot de la plante et un fil vertical le traverse
+    (x ≈ 852, placement de `StoryBench`) ; le haut des objets du tapis remonte jusqu'à y ≈ 555-563, juste sous la carte de
+    pointage (qui passe devant) ; la caisse du Tri, dans le coin, passe un peu derrière le toit de la trappe.
+  - L'étiquette pendue : la remontée dans la pince est courte (0,16 s, ≈ 23 px), on la voit surtout pendre pendant
+    l'envol ; une image derrière la pince ouverte au lâcher. Silhouette du kraft sur la bande du tapis : 2,29:1 (3:1 non
+    atteint ; les lettres, elles, à 4,77:1).
+  - `fluidite_test` : le pire cas pose exactement 3 décos (dont une dans le coin), pile le seuil `placements >= 3`.
   - `export_bureau.py` regénère `art/bureau/balai.png`, `marteau.png` et `torse_nouveau.png` un peu autrement que les
-    images commitées.
+    images commitées ; l'export du décor ne reproduit pas `art/decor/fond_bas.png` (2003 px diffèrent de plus de 8
+    niveaux, jusqu'à 123, sur x 0..880, y 388..677) : après un export, ne garder que ce qui doit changer.
+  - Prototype Tiroirs (éteint) : le bouton « Registre toujours ouvert » des Réglages s'affiche quand même, sans effet.
   - Fluidité du bureau, mesurée le 11 déc. 2026 sur le PC de l'utilisateur (i3-12100F, RTX 3060 Ti, écran 144 Hz, plafond
     60, synchro verticale ; `fps_bureau -- duree=30`, pire cas) : 60,0 images/s en moyenne ; 1 % les plus lentes 54,7
     (59,3 tout éteint) ; pire image 34,5 ms (17,1) ; scripts et dessins 3,46 ms par image (1,80), 30,3 ms au pire (7,1) ;
