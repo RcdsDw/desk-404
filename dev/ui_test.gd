@@ -172,22 +172,30 @@ func _infobulles() -> void:
 	_check("palier franchi : la bulle passe au suivant", row0.tip_bonus().has("Production ×1,3 au niveau 30"), " | ".join(row0.tip_bonus()))
 	_check("palier franchi : le coup de tampon tombe toujours", tier != null and tier.visible)
 
-	# 2) améliorations : la bulle ne dit que le bonus (données), en rouge ; la petite phrase est sur la rangée, sous le
-	# nom, sur une ligne (plus de description ni de phrase d'ambiance de FlavorData) ; le Permis de caresser : son nom
-	# seul (rien de nouveau sur le chat sans l'accord de l'utilisateur)
+	# 2) améliorations : la bulle ne dit que le bonus (données, une ligne par effet), en rouge ; la petite phrase est sur
+	# la rangée, sous le nom, sur une ligne (plus de description ni de phrase d'ambiance de FlavorData) ; le Permis de
+	# caresser : son nom seul sur la rangée (rien de nouveau sur le chat sans l'accord de l'utilisateur) et, dans sa bulle,
+	# la seconde ligne de bonus reprise de son ancienne description : la caresse du chat
 	for ur: UpgradeRow in _main._upgrade_rows:
 		var e := EquipmentData.by_id(ur.id)
 		var tip := ur.get_tooltip(Vector2(60.0, 30.0))
 		var quip := String(e.get("quip", ""))
-		_check("amélioration %s : la bulle, c'est le bonus seul" % ur.id, String(e.get("bonus", "")) != ""
-				and tip == String(e["bonus"]) and (quip == "" or not quip in tip), tip)
+		var bonus := EquipmentData.bonus_lines(e)
+		_check("amélioration %s : la bulle, c'est le bonus seul" % ur.id, bonus.size() > 0
+				and tip == "\n".join(bonus) and (quip == "" or not quip in tip), tip)
+		var want_lines := PackedStringArray()   # une ligne de bulle par ligne de bonus : aucune n'est coupée
+		for b: String in bonus:
+			want_lines.append(Typewriter.nbsp(b))
 		var card: Object = ur._make_custom_tooltip(tip)
 		_check("amélioration %s : bonus en rouge, pas de petite phrase dans la bulle" % ur.id, card is Ui.TipCard
 				and (card as Ui.TipCard).bonus_col.is_equal_approx(Access.stamp_col)
-				and (card as Ui.TipCard).bonus_lines == PackedStringArray([Typewriter.nbsp(String(e["bonus"]))])
-				and (card as Ui.TipCard).quip_lines.is_empty())
+				and (card as Ui.TipCard).bonus_lines == want_lines
+				and (card as Ui.TipCard).quip_lines.is_empty(), str((card as Ui.TipCard).bonus_lines) if card is Ui.TipCard else "")
 		if card != null:
 			card.free()
+		if ur.id == "chat":
+			_check("Permis de caresser : la bulle dit aussi que caresser le chat rapporte", bonus.size() == 2
+					and bonus[1] == "Caresser le chat rapporte des Éclats d'Éther", " | ".join(bonus))
 		_check("amélioration %s : la petite phrase sur la rangée, une ligne (le Permis de caresser : rien)" % ur.id,
 				(quip != "") == (ur.id != "chat")
 				and ur.quip_lines() == (PackedStringArray() if quip == "" else PackedStringArray([Typewriter.nbsp(quip)])), str(ur.quip_lines()))
@@ -237,7 +245,7 @@ func _infobulles() -> void:
 	var t2 := view.get_tooltip(view._cell_rect(n0).position + Vector2(40.0, 20.0))
 	var c2: Object = view._make_custom_tooltip(t2)
 	_check("Ui.tip_quip éteint : rien que le bonus (étage, amélioration, compétence)", t0 == "\n".join(r0.tip_bonus())
-			and t1 == String(EquipmentData.by_id(u0.id)["bonus"]) and t2 == String(n0["bonus"]), "%s | %s | %s" % [t0, t1, t2])
+			and t1 == "\n".join(EquipmentData.bonus_lines(EquipmentData.by_id(u0.id))) and t2 == String(n0["bonus"]), "%s | %s | %s" % [t0, t1, t2])
 	_check("Ui.tip_quip éteint : les bulles dessinées n'ont pas de phrase", c0 is Ui.TipCard and c1 is Ui.TipCard and c2 is Ui.TipCard
 			and (c0 as Ui.TipCard).quip_lines.is_empty() and (c1 as Ui.TipCard).quip_lines.is_empty() and (c2 as Ui.TipCard).quip_lines.is_empty())
 	for c: Object in [c0, c1, c2]:
@@ -255,7 +263,8 @@ func _infobulles() -> void:
 
 	# 4) les chiffres des bonus sont ceux des effets (une donnée changée sans son texte se voit ici)
 	for e: Dictionary in EquipmentData.ITEMS:
-		_check("chiffres du bonus de l'amélioration %s" % e["id"], _numbers_ok(String(e.get("bonus", "")), e["effects"]), String(e.get("bonus", "")))
+		var eb := " | ".join(EquipmentData.bonus_lines(e))
+		_check("chiffres du bonus de l'amélioration %s" % e["id"], _numbers_ok(eb, e["effects"]), eb)
 	for n: Dictionary in SkillsData.NODES:
 		_check("chiffres du bonus de la compétence %s" % n["id"], _numbers_ok(String(n.get("bonus", "")), n["effects"]), String(n.get("bonus", "")))
 

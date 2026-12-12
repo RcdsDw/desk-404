@@ -112,10 +112,9 @@ func _make_custom_tooltip(for_text: String) -> Object:
 	return Ui.TipCard.new(tip_bonus())
 
 
-## Le bonus de l'amélioration, en une ligne courte (EquipmentData « bonus »).
+## Le bonus de l'amélioration, une ligne courte par effet (EquipmentData « bonus », EquipmentData.bonus_lines).
 func tip_bonus() -> PackedStringArray:
-	var b := String(EquipmentData.by_id(id).get("bonus", ""))
-	return PackedStringArray([b]) if b != "" else PackedStringArray()
+	return EquipmentData.bonus_lines(EquipmentData.by_id(id))
 
 
 func _tip() -> String:

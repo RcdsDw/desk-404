@@ -4,7 +4,8 @@ extends RefCounted
 ## category : "tapis", "guichetier", "bureau" ou "atelier". Effets : même format que les compétences (stats du contrat).
 ## `unlock_at` : EE cumulés à partir desquels l'amélioration apparaît dans la liste.
 ## `bonus` (11 déc. 2026) : ce que donne l'amélioration, en une ligne courte lisible d'un coup d'œil ; la bulle de la
-## ligne l'écrit en rouge, seul. Les chiffres sont ceux des effets (dev/ui_test).
+## ligne l'écrit en rouge, seul. Les chiffres sont ceux des effets (dev/ui_test). Une liste de lignes quand il y en a
+## plusieurs, comme aux étages (le Permis de caresser : la récompense, puis la caresse du chat) ; `bonus_lines` les rend.
 ## `quip` (12 déc. 2026, facultatif) : la petite phrase du bureau, écrite sur la rangée sous le nom, à l'encre douce
 ## (UpgradeRow.quip_lines, réglage Ui.tip_quip) : une seule ligne de UpgradeRow.QUIP_W px à 14 px, 45 caractères au plus
 ## (dev/text_fit_test). Le Permis de caresser n'en a pas : rien de nouveau sur le chat sans l'accord de l'utilisateur.
@@ -86,7 +87,7 @@ const ITEMS := [
 		"max_level": 4, "cost_base": 200.0, "cost_r": 3.0, "unlock_at": 100.0,
 		"effects": [{"stat": "prod_mult", "mode": "mul", "per_level": 1.08}]},
 	{"id": "chat", "category": "bureau", "name": "Permis de caresser",
-		"bonus": "Récompense des âmes +5 % par niveau",
+		"bonus": ["Récompense des âmes +5 % par niveau", "Caresser le chat rapporte des Éclats d'Éther"],
 		"desc": "Chaque âme servie à la main rapporte 5 % de plus par niveau. Caresser le chat de l'horloge rapporte des Éclats d'Éther.",
 		"max_level": 3, "cost_base": 3000.0, "cost_r": 5.5, "unlock_at": 700.0,
 		"effects": [{"stat": "reward_mult", "mode": "mul", "per_level": 1.05}]},
@@ -116,3 +117,11 @@ static func by_id(id: String) -> Dictionary:
 		if e["id"] == id:
 			return e
 	return {}
+
+
+## Les lignes du bonus d'une amélioration (`bonus` : une ligne, ou une liste de lignes) ; vide s'il n'y en a pas.
+static func bonus_lines(e: Dictionary) -> PackedStringArray:
+	var b: Variant = e.get("bonus", "")
+	if b is Array:
+		return PackedStringArray(b)
+	return PackedStringArray([String(b)]) if String(b) != "" else PackedStringArray()

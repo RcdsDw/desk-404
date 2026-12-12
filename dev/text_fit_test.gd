@@ -378,7 +378,11 @@ func _ui_checks() -> void:
 			for worst: String in ["8.88e45", "88.8Qa"]:
 				tip_lines.append(b.replace("{prod}", worst))
 	for e: Dictionary in EquipmentData.ITEMS:
-		tip_lines.append(String(e.get("bonus", "")))
+		var eb := EquipmentData.bonus_lines(e)   # une ligne, ou plusieurs (le Permis de caresser)
+		if eb.is_empty():
+			tip_lines.append("")
+		for b: String in eb:
+			tip_lines.append(b)
 	for n: Dictionary in SkillsData.NODES:
 		var nb_bonus := String(n.get("bonus", ""))
 		tip_lines.append(nb_bonus)
