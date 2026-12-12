@@ -19,7 +19,6 @@ var _acc: float = 0.0
 var _key: String = ""
 var _name: String = ""
 var _desc: String = ""
-var _flavor: String = ""
 var _desc_lines: PackedStringArray = PackedStringArray()
 var _name_lines: PackedStringArray = PackedStringArray()
 var _hits: Array = []   # [Rect2, id] de l'icône de monnaie du bouton : son nom s'affiche au survol
@@ -34,9 +33,9 @@ func setup(equip_id: String) -> void:
 	var flav: Dictionary = FlavorData.UPGRADES.get(id, {})
 	_name = String(flav.get("name", data["name"]))
 	_desc = String(flav.get("desc", data["desc"]))
-	_flavor = String(flav.get("flavor", ""))
-	# la bulle : le bonus, court, en rouge (EquipmentData « bonus »), puis la phrase d'ambiance (Ui.TipCard)
-	tooltip_text = Ui.tip_text(tip_bonus(), _flavor if _flavor != "" else _desc)
+	# la bulle : le bonus, court, en rouge (EquipmentData « bonus »), puis la petite phrase (EquipmentData « quip »,
+	# Ui.TipCard) ; la description reste écrite sur la rangée
+	tooltip_text = _tip()
 	_name_lines = Typewriter.wrap(Ui.title, _name, NAME_FS, 188.0)
 	_desc_lines = Typewriter.wrap(Ui.body, _desc, DESC_FS, 192.0)
 	visibility_changed.connect(func() -> void: _hover_btn = false)   # pas de survol « collé » quand la ligne se cache
@@ -90,26 +89,34 @@ func _notification(what: int) -> void:
 
 
 ## Sur l'icône de monnaie du bouton : son nom ; sur le reste du bouton d'achat : rien (une bulle cacherait le prix au
-## moment d'acheter) ; ailleurs : la phrase d'ambiance de l'amélioration.
+## moment d'acheter) ; ailleurs : la bulle de l'amélioration, bonus puis petite phrase (relue à chaque survol :
+## Ui.tip_quip).
 func _get_tooltip(at_position: Vector2) -> String:
 	var currency := CurrencyIcons.tooltip_at(_hits, at_position)
 	if currency != "":
 		return currency
-	return "" if BTN.has_point(at_position) else tooltip_text
+	if BTN.has_point(at_position):
+		return ""
+	tooltip_text = _tip()
+	return tooltip_text
 
 
-## La bulle dessinée : le bonus en rouge, puis la phrase d'ambiance à l'encre. Le nom d'une monnaie garde la bulle
+## La bulle dessinée : le bonus en rouge, puis la petite phrase (Ui.TipCard). Le nom d'une monnaie garde la bulle
 ## ordinaire.
 func _make_custom_tooltip(for_text: String) -> Object:
-	if for_text == "" or for_text != tooltip_text:
+	if for_text == "" or for_text != _tip():
 		return null
-	return Ui.TipCard.new(tip_bonus(), _flavor if _flavor != "" else _desc)
+	return Ui.TipCard.new(tip_bonus(), Ui.quip_of(EquipmentData.by_id(id)))
 
 
 ## Le bonus de l'amélioration, en une ligne courte (EquipmentData « bonus »).
 func tip_bonus() -> PackedStringArray:
 	var b := String(EquipmentData.by_id(id).get("bonus", ""))
 	return PackedStringArray([b]) if b != "" else PackedStringArray()
+
+
+func _tip() -> String:
+	return Ui.tip_text(tip_bonus(), Ui.quip_of(EquipmentData.by_id(id)))
 
 
 func _draw() -> void:

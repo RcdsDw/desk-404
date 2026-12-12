@@ -241,7 +241,7 @@ func _column() -> void:
 			in_btn += 1
 	_check(tag + " : rangée d'étage, zones d'icône (production + coût dans le bouton)", row._hits.size() == 2 and in_btn == 1, "%d zones, %d dans le bouton" % [row._hits.size(), in_btn])
 	# le palier (11 déc.) : plus d'annonce sur la ligne, le prochain palier est dans la bulle de l'étage (bonus en rouge,
-	# puis la description), quelle que soit la colonne ; la ligne ne garde que le coup de tampon
+	# puis la petite phrase depuis le 12 déc.), quelle que soit la colonne ; la ligne ne garde que le coup de tampon
 	var tier := _tier_node(row)
 	if tier != null:
 		_check(tag + " : plus d'annonce du palier sur la ligne", not tier.visible and tier.mouse_filter == Control.MOUSE_FILTER_IGNORE)
@@ -249,7 +249,7 @@ func _column() -> void:
 		_check(tag + " : la colonne ne fonce plus le tampon du palier", tier.self_modulate.is_equal_approx(Color.WHITE))
 	var tip := row.get_tooltip(Vector2(60.0, 40.0))
 	_check(tag + " : la bulle de l'étage, bonus et palier d'abord", tip.begins_with(row.tip_bonus()[0]) and FloorTier.tip_line(Game.levels[0]) in tip
-			and tip.ends_with(String(FloorsData.FLOORS[0]["desc"])), tip)
+			and tip.ends_with(Ui.quip_of(FloorsData.FLOORS[0])), tip)
 	var card: Object = row._make_custom_tooltip(tip)
 	_check(tag + " : bulle à deux encres (bonus en rouge)", card is Ui.TipCard and (card as Ui.TipCard).bonus_col.is_equal_approx(Access.stamp_col))
 	if card != null:

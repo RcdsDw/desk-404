@@ -384,6 +384,46 @@ func _ui_checks() -> void:
 			bad += 1
 			print("DÉBORD bonus d'infobulle (une ligne de %d px) : « %s » %.0f px" % [int(Ui.TIP_WIDTH), s, bw])
 	print("bonus d'infobulle : %d lignes, la plus large %.0f px (≤ %d)" % [tip_lines.size(), widest_bonus, int(Ui.TIP_WIDTH)])
+	# 13 b) la petite phrase sous le bonus (12 déc. 2026, champ `quip`) : une seule ligne de la bulle, 45 caractères au
+	#     plus ; ni chiffre ni jeton de monnaie (elle ne redit pas le bonus, le temps n'est jamais chiffré), ni question
+	#     ni exclamation, ni nom de touche ; elle ne recopie pas la description ; le Permis de caresser n'en a pas (rien
+	#     de nouveau sur le chat sans l'accord de l'utilisateur)
+	var quips: Array = []   # [qui, phrase, description]
+	for f: Dictionary in FloorsData.FLOORS:
+		quips.append([String(f["name"]), String(f.get("quip", "")), String(f["desc"])])
+	for e: Dictionary in EquipmentData.ITEMS:
+		quips.append([String(e["id"]), String(e.get("quip", "")), String(e["desc"])])
+	for n: Dictionary in SkillsData.NODES:
+		quips.append([String(n["id"]), String(n.get("quip", "")), String(n["desc"])])
+	var digit := RegEx.create_from_string("[0-9]")
+	var widest_quip := 0.0
+	var n_quips := 0
+	for q: Array in quips:
+		var who := String(q[0])
+		var s := String(q[1])
+		if who == "chat":
+			if s != "":
+				bad += 1
+				print("PHRASE sur le chat sans accord : « %s »" % s)
+			continue
+		if s == "":
+			continue
+		n_quips += 1
+		var qw := CurrencyIcons.width(Typewriter.nbsp(s), Ui.TIP_FONT_SIZE)
+		widest_quip = maxf(widest_quip, qw)
+		var lines := CurrencyIcons.wrap_lines(s, Ui.TIP_FONT_SIZE, Ui.TIP_WIDTH)
+		if qw > Ui.TIP_WIDTH or lines.size() != 1 or s.length() > 45:
+			bad += 1
+			print("DÉBORD petite phrase (%s) : « %s » %.0f px, %d car., %d ligne(s)" % [who, s, qw, s.length(), lines.size()])
+		var low := s.to_lower()
+		var bad_word := ""
+		for w: String in ["touche", "espace", "échap", "entrée", "clavier", "clic"]:
+			if w in low:
+				bad_word = w
+		if digit.search(s) != null or "{" in s or "?" in s or "!" in s or bad_word != "" or s in String(q[2]):
+			bad += 1
+			print("PHRASE hors charte (%s) : « %s » %s" % [who, s, bad_word])
+	print("petites phrases des bulles : %d, la plus large %.0f px (≤ %d, une ligne)" % [n_quips, widest_quip, int(Ui.TIP_WIDTH)])
 	print("contrôles UI: ", "tous OK" if bad == 0 else "%d problème(s)" % bad)
 
 

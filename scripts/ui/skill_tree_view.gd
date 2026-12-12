@@ -23,8 +23,9 @@ const FICHE_FS := 16
 
 ## Survol d'une case (11 déc. 2026, « mets le bonus écrit en rouge sur le hover ; que ça donne aussi bien sur l'immeuble
 ## que les améliorations que les compétences »). Deux variantes, à choisir :
-##  « bulle » : la case a la même bulle que les étages et les améliorations (bonus en rouge, puis description) ; la fiche
-##             du bas garde tout le détail (effet actuel, prix), et sert seule au clavier ;
+##  « bulle » : la case a la même bulle que les étages et les améliorations (bonus en rouge, puis petite phrase, depuis
+##             le 12 déc. 2026) ; la fiche du bas garde tout le détail (description, effet actuel, prix), et sert seule
+##             au clavier ;
 ##  « fiche » : pas de bulle, la fiche du bas suffit (même ordre : bonus en rouge, puis description).
 const TIP_MODES: Array[String] = ["bulle", "fiche"]
 static var tip_mode: String = "bulle"
@@ -202,7 +203,7 @@ func _notification(what: int) -> void:
 		_hover_tab = -1
 
 
-## Sur une icône de monnaie : son nom. Sur une case (variante « bulle ») : son bonus, puis sa description.
+## Sur une icône de monnaie : son nom. Sur une case (variante « bulle ») : son bonus, puis sa petite phrase.
 func _get_tooltip(at_position: Vector2) -> String:
 	var currency := CurrencyIcons.tooltip_at(_hits, at_position)
 	if currency != "":
@@ -212,18 +213,18 @@ func _get_tooltip(at_position: Vector2) -> String:
 	return _tip_of(_tip_id) if _tip_id != "" else ""
 
 
-## La bulle d'une case dessinée : le bonus en rouge, puis la description à l'encre (Ui.TipCard). Le nom d'une monnaie
-## garde la bulle ordinaire.
+## La bulle d'une case dessinée : le bonus en rouge, puis la petite phrase (Ui.TipCard) ; la description reste dans la
+## fiche du bas. Le nom d'une monnaie garde la bulle ordinaire.
 func _make_custom_tooltip(for_text: String) -> Object:
 	if _tip_id == "" or for_text != _tip_of(_tip_id):
 		return null
 	var n: Dictionary = SkillsData.by_id(_tip_id)
-	return Ui.TipCard.new(PackedStringArray([String(n.get("bonus", ""))]), String(n["desc"]))
+	return Ui.TipCard.new(PackedStringArray([String(n.get("bonus", ""))]), Ui.quip_of(n))
 
 
 func _tip_of(id: String) -> String:
 	var n: Dictionary = SkillsData.by_id(id)
-	return Ui.tip_text(PackedStringArray([String(n.get("bonus", ""))]), String(n["desc"]))
+	return Ui.tip_text(PackedStringArray([String(n.get("bonus", ""))]), Ui.quip_of(n))
 
 
 # ---------------------------------------------------------------- dessin

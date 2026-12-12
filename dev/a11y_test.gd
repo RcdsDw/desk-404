@@ -408,7 +408,8 @@ func contrast() -> void:
 	Access.high_contrast = false
 	# infobulles (11 déc. 2026) : le bonus au rouge des tampons (Access.stamp_col) puis la description à l'encre, sur la
 	# fiche crème de la bulle ; le même rouge dans la fiche du bas de l'arbre des compétences (PAPER) ; normal et contraste
-	# élevé
+	# élevé. 12 déc. 2026 : la description a quitté les bulles d'achat, la petite phrase la remplace, à l'encre douce
+	# (Access.soft_col) ; l'encre reste celle des bulles ordinaires
 	for hc: bool in [false, true]:
 		Access.high_contrast = hc
 		Access._apply()
@@ -416,6 +417,7 @@ func contrast() -> void:
 		var tip_bg := shaded(Access.paper(Sketch.CREAM), 0.6)
 		pair("après", "Infobulle : bonus %d px en rouge%s" % [Ui.TIP_FONT_SIZE, mode], Access.stamp_col, tip_bg, Ui.TIP_FONT_SIZE)
 		pair("après", "Infobulle : description %d px à l'encre%s" % [Ui.TIP_FONT_SIZE, mode], Access.ink_col, tip_bg, Ui.TIP_FONT_SIZE)
+		pair("après", "Infobulle : petite phrase %d px à l'encre douce%s" % [Ui.TIP_FONT_SIZE, mode], Access.soft_col, tip_bg, Ui.TIP_FONT_SIZE)
 		pair("après", "Compétences, fiche du bas : bonus 16 px en rouge%s" % mode, Access.stamp_col, shaded(Access.paper(Sketch.PAPER), 0.6), 16)
 		# les deux autres styles de bulle (Ui.TOOLTIP_STYLES, non retenus le 10 déc.) : le rouge y tient aussi
 		for st: Array in [["lilas", Sketch.CREAM.lerp(Sketch.ACCENT, 0.14)], ["kraft", Sketch.PAPER_DARK.lerp(Sketch.CREAM, 0.35)]]:

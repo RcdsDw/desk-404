@@ -108,10 +108,11 @@ func _check(name: String, cond: bool, detail: String = "") -> void:
 
 
 ## Infobulles de l'Immeuble, des Améliorations et des Compétences (demande du 11 déc. 2026 : « sois plus concis sur les
-## bonus, qu'on puisse le lire en un seul coup d'œil, et mets le bonus écrit en rouge sur le hover ; le reste c'est de la
-## description »). La bulle d'une ligne : le bonus (court, en rouge), puis la description (à l'encre) ; le prochain palier
-## d'un étage est dans sa bulle, plus sur la ligne. Sur une icône de monnaie : son nom, bulle ordinaire ; sur le bouton
-## d'achat : rien.
+## bonus, qu'on puisse le lire en un seul coup d'œil, et mets le bonus écrit en rouge sur le hover »). La bulle d'une
+## ligne : le bonus (court, en rouge), puis, depuis le 12 déc. 2026, la petite phrase de l'achat (`quip`, une ligne, à
+## l'encre douce) au lieu de la description ; rien que le bonus avec Ui.tip_quip éteint, ou pour un achat sans phrase
+## (le Permis de caresser). Le prochain palier d'un étage est dans sa bulle, plus sur la ligne. Sur une icône de
+## monnaie : son nom, bulle ordinaire ; sur le bouton d'achat : rien.
 func _infobulles() -> void:
 	print("\n=== INFOBULLES ===")
 	Game.from_dict({})
@@ -128,16 +129,19 @@ func _infobulles() -> void:
 	_check("le rouge des bonus est un rouge (pas l'encre ni l'alerte brune)", red.r > red.g + 0.2 and red.r > red.b + 0.2
 			and not red.is_equal_approx(Access.ink_col) and not red.is_equal_approx(Access.alert_col), red.to_html(false))
 
-	# 1) étages : bonus (données de l'étage) + prochain palier, puis la description
+	# 1) étages : bonus (données de l'étage) + prochain palier, puis la petite phrase
+	_check("la petite phrase est allumée par défaut (Ui.tip_quip)", Ui.tip_quip)
 	for i in FloorsData.FLOORS.size():
 		var row: FloorRow = _main._rows[i]
 		var f: Dictionary = FloorsData.FLOORS[i]
 		var tip := row.get_tooltip(Vector2(60.0, 40.0))
 		var bonus: PackedStringArray = row.tip_bonus()
 		var unlocked := Game.is_unlocked(i)
+		var quip := String(f.get("quip", ""))
 		_check("étage %d : un bonus dans les données" % i, (f.get("bonus", []) as Array).size() > 0)
 		_check("étage %d : la bulle commence par le bonus" % i, bonus.size() > 0 and tip.begins_with(bonus[0]), tip.left(60))
-		_check("étage %d : la description suit le bonus" % i, tip.ends_with(String(f["desc"])) and tip.length() > String(f["desc"]).length())
+		_check("étage %d : la bulle, c'est le bonus puis la petite phrase" % i, quip != "" and tip == "\n".join(bonus) + "\n" + quip, tip)
+		_check("étage %d : plus de description dans la bulle" % i, not String(f["desc"]) in tip)
 		if unlocked:
 			_check("étage %d : le prochain palier est dans la bulle" % i, bonus.has(FloorTier.tip_line(Game.levels[i])), " | ".join(bonus))
 		_check("étage %d : jamais « + » devant un taux « /s »" % i, not RegEx.create_from_string("\\+[^ ]*/s").search(tip))
@@ -145,8 +149,9 @@ func _infobulles() -> void:
 		_check("étage %d : bulle à deux encres" % i, card is Ui.TipCard)
 		if card is Ui.TipCard:
 			var tc := card as Ui.TipCard
-			_check("étage %d : bonus en rouge, description à l'encre" % i, tc.bonus_col.is_equal_approx(Access.stamp_col)
-					and tc.desc_col.is_equal_approx(Access.ink_col) and tc.bonus_lines.size() >= bonus.size() and tc.desc_lines.size() > 0)
+			_check("étage %d : bonus en rouge, petite phrase à l'encre douce, sur une ligne" % i, tc.bonus_col.is_equal_approx(Access.stamp_col)
+					and tc.quip_col.is_equal_approx(Access.soft_col) and tc.bonus_lines.size() >= bonus.size()
+					and tc.quip_lines == PackedStringArray([Typewriter.nbsp(quip)]), str(tc.quip_lines))
 			_check("étage %d : fiche compacte (≤ %d px de large, %d px)" % [i, int(Ui.TIP_WIDTH), Ui.TIP_FONT_SIZE],
 					tc.custom_minimum_size.x <= Ui.TIP_WIDTH and tc.font_size == Ui.TIP_FONT_SIZE, str(tc.custom_minimum_size))
 			tc.free()
@@ -166,20 +171,25 @@ func _infobulles() -> void:
 	_check("palier franchi : la bulle passe au suivant", row0.tip_bonus().has("Production ×1,3 au niveau 30"), " | ".join(row0.tip_bonus()))
 	_check("palier franchi : le coup de tampon tombe toujours", tier != null and tier.visible)
 
-	# 2) améliorations : bonus (données) puis la phrase d'ambiance
+	# 2) améliorations : bonus (données) puis la petite phrase, rien d'autre (plus de description ni de phrase d'ambiance
+	# de FlavorData) ; le Permis de caresser n'a que son bonus (rien de nouveau sur le chat sans l'accord de l'utilisateur)
 	for ur: UpgradeRow in _main._upgrade_rows:
 		var e := EquipmentData.by_id(ur.id)
-		var flav: Dictionary = FlavorData.UPGRADES.get(ur.id, {})
 		var tip := ur.get_tooltip(Vector2(60.0, 30.0))
-		_check("amélioration %s : bonus puis ambiance" % ur.id, String(e.get("bonus", "")) != "" and tip.begins_with(String(e["bonus"]))
-				and tip.ends_with(String(flav.get("flavor", "?"))), tip)
+		var quip := String(e.get("quip", ""))
+		var want := String(e.get("bonus", "")) + ("" if quip == "" else "\n" + quip)
+		_check("amélioration %s : la bulle, c'est le bonus puis la petite phrase" % ur.id, String(e.get("bonus", "")) != ""
+				and (quip != "") == (ur.id != "chat") and tip == want, tip)
 		var card: Object = ur._make_custom_tooltip(tip)
-		_check("amélioration %s : bonus en rouge" % ur.id, card is Ui.TipCard and (card as Ui.TipCard).bonus_col.is_equal_approx(Access.stamp_col))
+		_check("amélioration %s : bonus en rouge, petite phrase sur une ligne" % ur.id, card is Ui.TipCard
+				and (card as Ui.TipCard).bonus_col.is_equal_approx(Access.stamp_col)
+				and (card as Ui.TipCard).quip_lines.size() == (0 if quip == "" else 1))
 		if card != null:
 			card.free()
 	_check("amélioration : sur le bouton d'achat, pas de bulle", (_main._upgrade_rows[0] as UpgradeRow).get_tooltip(UpgradeRow.BTN.get_center()) == "")
 
-	# 3) compétences : la même bulle sur chaque case (variante « bulle ») ; la fiche du bas dit la même chose
+	# 3) compétences : la même bulle sur chaque case (variante « bulle ») ; la fiche du bas garde le bonus, puis la
+	# description
 	var before_mode := SkillTreeView.tip_mode
 	var view := SkillTreeView.new()
 	add_child(view)
@@ -194,10 +204,12 @@ func _infobulles() -> void:
 				if not Game.branch_unlocked(b):
 					continue
 				if mode == "bulle":
-					_check("compétence %s : bonus puis description" % id, String(n.get("bonus", "")) != "" and tip.begins_with(String(n["bonus"]))
-							and tip.ends_with(String(n["desc"])), tip)
+					var quip := String(n.get("quip", ""))
+					_check("compétence %s : bonus puis petite phrase, plus la description" % id, String(n.get("bonus", "")) != "" and quip != ""
+							and tip == String(n["bonus"]) + "\n" + quip and not String(n["desc"]) in tip, tip)
 					var card: Object = view._make_custom_tooltip(tip)
-					_check("compétence %s : bonus en rouge" % id, card is Ui.TipCard and (card as Ui.TipCard).bonus_col.is_equal_approx(Access.stamp_col))
+					_check("compétence %s : bonus en rouge, petite phrase sur une ligne" % id, card is Ui.TipCard
+							and (card as Ui.TipCard).bonus_col.is_equal_approx(Access.stamp_col) and (card as Ui.TipCard).quip_lines.size() == 1)
 					if card != null:
 						card.free()
 				else:
@@ -206,6 +218,27 @@ func _infobulles() -> void:
 				_check("compétence %s : la fiche du bas met le bonus en rouge avant la description" % id, lines.size() >= 2
 						and String(lines[0][0]) == String(n["bonus"]) and (lines[0][1] as Color).is_equal_approx(Access.stamp_col)
 						and String(lines[1][0]) == String(n["desc"]))
+	# Ui.tip_quip éteint : la bulle ne dit que le bonus (étage, amélioration, compétence)
+	SkillTreeView.tip_mode = "bulle"
+	Ui.tip_quip = false
+	var r0: FloorRow = _main._rows[0]
+	var t0 := r0.get_tooltip(Vector2(60.0, 40.0))
+	var c0: Object = r0._make_custom_tooltip(t0)
+	var u0: UpgradeRow = _main._upgrade_rows[0]
+	var t1 := u0.get_tooltip(Vector2(60.0, 30.0))
+	var c1: Object = u0._make_custom_tooltip(t1)
+	view._branch = 0
+	var n0: Dictionary = SkillsData.nodes_of_branch(0)[0]
+	var t2 := view.get_tooltip(view._cell_rect(n0).position + Vector2(40.0, 20.0))
+	var c2: Object = view._make_custom_tooltip(t2)
+	_check("Ui.tip_quip éteint : rien que le bonus (étage, amélioration, compétence)", t0 == "\n".join(r0.tip_bonus())
+			and t1 == String(EquipmentData.by_id(u0.id)["bonus"]) and t2 == String(n0["bonus"]), "%s | %s | %s" % [t0, t1, t2])
+	_check("Ui.tip_quip éteint : les bulles dessinées n'ont pas de phrase", c0 is Ui.TipCard and c1 is Ui.TipCard and c2 is Ui.TipCard
+			and (c0 as Ui.TipCard).quip_lines.is_empty() and (c1 as Ui.TipCard).quip_lines.is_empty() and (c2 as Ui.TipCard).quip_lines.is_empty())
+	for c: Object in [c0, c1, c2]:
+		if c != null:
+			c.free()
+	Ui.tip_quip = true
 	SkillTreeView.tip_mode = before_mode
 	view.queue_free()
 

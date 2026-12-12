@@ -28,7 +28,7 @@ func setup(i: int) -> void:
 	custom_minimum_size = ROW_SIZE
 	size = ROW_SIZE
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	# la rangée écrit déjà le nom de la pièce : la bulle dit le bonus, puis la description (tip_bonus, Ui.TipCard)
+	# la rangée écrit déjà le nom de la pièce : la bulle dit le bonus, puis la petite phrase (tip_bonus, Ui.TipCard)
 	tooltip_text = _tip()
 	Game.floor_bought.connect(_on_bought)
 	_art = DrawLayer.new(_paint_row, true)
@@ -96,7 +96,8 @@ func _notification(what: int) -> void:
 
 
 ## Sur une icône de monnaie : son nom ; sur le reste du bouton d'achat : rien (une bulle cacherait le prix au moment
-## d'acheter) ; ailleurs : la bulle de l'étage, bonus puis description (relue à chaque survol : niveau, palier, production).
+## d'acheter) ; ailleurs : la bulle de l'étage, bonus puis petite phrase (relue à chaque survol : niveau, palier,
+## production).
 func _get_tooltip(at_position: Vector2) -> String:
 	var currency := CurrencyIcons.tooltip_at(_hits, at_position)
 	if currency != "":
@@ -107,12 +108,12 @@ func _get_tooltip(at_position: Vector2) -> String:
 	return tooltip_text
 
 
-## La bulle de l'étage dessinée : le bonus en rouge, puis la description à l'encre (Ui.TipCard). Le nom d'une monnaie
-## garde la bulle ordinaire.
+## La bulle de l'étage dessinée : le bonus en rouge, puis la petite phrase (Ui.TipCard). Le nom d'une monnaie garde la
+## bulle ordinaire.
 func _make_custom_tooltip(for_text: String) -> Object:
 	if for_text == "" or for_text != _tip():
 		return null
-	return Ui.TipCard.new(tip_bonus(), String(FloorsData.FLOORS[index]["desc"]))
+	return Ui.TipCard.new(tip_bonus(), Ui.quip_of(FloorsData.FLOORS[index]))
 
 
 ## Le bonus de l'étage, une ligne courte par effet (FloorsData « bonus », « {prod} » = ce que rapporte un niveau
@@ -132,7 +133,7 @@ func tip_bonus() -> PackedStringArray:
 
 
 func _tip() -> String:
-	return Ui.tip_text(tip_bonus(), String(FloorsData.FLOORS[index]["desc"]))
+	return Ui.tip_text(tip_bonus(), Ui.quip_of(FloorsData.FLOORS[index]))
 
 
 ## Le dessin de la ligne : une écriture du registre agrafé (PapierRows), ou un tiroir du prototype « Tiroirs ».
