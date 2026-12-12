@@ -20,9 +20,10 @@ from fantomes import P, yx, clos, ouverts, clos_rond, fiers
 from fantomes_b import cils, boudin, arc_sag, perles
 
 FADE = (0.64, 0.30)        # l'ourlet se dissout un peu plus bas : ces âmes portent des détails sur le ventre
-# Rosa (108) : « casque » (le casque d'entraînement, choix recommandé) ou « bandeau » (sa tête d'avant, bandeau et
-# serviette au cou) ; les deux sur la planche du 11 déc. 2026. Relancer export_fantomes.py d108 après un changement.
-ROSA = os.environ.get("DESK404_ROSA", "casque")
+# Rosa (108) : « bandeau » (bandeau et serviette au cou : choix de l'utilisateur du 11 déc. 2026, celui du jeu) ou
+# « casque » (le casque d'entraînement à oreillettes, gardé en variante : DESK404_ROSA=casque). Relancer
+# export_fantomes.py d108, puis export_fache.export_fache(<dossier>, ["d108"]) pour son état fâché, après un changement.
+ROSA = os.environ.get("DESK404_ROSA", "bandeau")
 
 
 def D(name, job, emo, svg, body, top=0, flo=22):
@@ -353,10 +354,11 @@ def bande(pts, w):
 
 def g_d108(S, yeux="base"):
     # Elle vient chercher son gant gauche (le droit attendait au vestiaire) : elle n'en porte aucun, et pas de bras
-    # (11 déc. 2026). La boxeuse se lit à son casque d'entraînement rouge (elle s'entraînait à cinq heures), aux
-    # oreillettes rembourrées, à la queue de cheval qui en sort, aux épaules carrées dans le peignoir de ring satiné, au
-    # pansement sur la pommette (elle se relevait toujours avant huit) et au marteau brodé. Variante ROSA = « bandeau » :
-    # sa tête d'avant (bandeau, pansement au front) et une serviette autour du cou.
+    # (11 déc. 2026). La boxeuse se lit à son bandeau rouge (elle s'entraînait à cinq heures), à la queue de cheval qui
+    # rebondit, à la serviette autour du cou, aux épaules carrées dans le peignoir de ring satiné, au pansement au front
+    # (elle se relevait toujours avant huit) et au marteau brodé : c'est sa tête du jeu (choix de l'utilisateur du
+    # 11 déc. 2026 : le bandeau, plus le casque de boxe). Variante ROSA = « casque » : le casque d'entraînement rouge à
+    # oreillettes, la queue de cheval qui en sort, le pansement sur la pommette.
     b = Body(wh=49, hh=50, H=164, keys=[(82, 50), (106, 72), (140, 62), (164, 68)], k=2.5, lean=-5, hem=[(1, 13), (1, 15), (1, 13), (1, 15)])
     col, hair, robe, towel = "#e2b294", "#4a4258", "#5f8fb5", "#fffaf0"
     sash = shade(robe, 0.18)

@@ -337,10 +337,32 @@ func contrast() -> void:
 	pair("après", "Onglet Atelier : « À RÉPARER » 12 px, rouge des tampons", Access.stamp_col, flat(Access.paper(Sketch.CREAM)), 12)
 	pair("après", "Archives : « Trouvée » 15 px, rouge des tampons", Access.stamp_col, flat(Sketch.WHITE), 15)
 	pair("après", "Compétences : « COMPLET » 14 px, rouge des tampons", Access.stamp_col, flat(Sketch.PAPER), 14)
+	# la commande du Directeur, au coin du guichet : l'étiquette vert d'eau (DirectorOrder.PAPER) prend la teinte de la
+	# pièce, l'encre du texte reste pleine ; son titre imprimé (vert sombre), la consigne, le compte et la prime à l'encre,
+	# EXAUCÉE au rouge des tampons (l'encre du tampon prend la teinte avec le papier) ; de jour, de nuit, en contraste élevé
 	var night_room: Color = (DecorData.MOMENTS["nuit"] as Dictionary)["room"]
-	for moment: String in ["jour", "nuit"]:
-		var light := Color(night_room, 1.0) if moment == "nuit" else Color.WHITE
-		pair("après", "Commande remplie : « %s » 15 px (%s)" % [DirectorOrder.stamp_word, moment], Access.stamp_col * light, flat(Access.paper(Sketch.CREAM) * light), 15)
+	for hc: bool in [false, true]:
+		Access.high_contrast = hc
+		Access._apply()
+		var mode := ", contraste élevé" if hc else ""
+		for moment: String in ["jour", "nuit"]:
+			var light := Color(night_room, 1.0) if moment == "nuit" else Color.WHITE
+			var tag_bg := shaded(Access.paper(DirectorOrder.PAPER) * light, 0.6)
+			var printed: Color = Access.ink_col if hc else DirectorOrder.PRINT
+			pair("après", "Commande : titre « Commande » %d px, vert imprimé (%s%s)" % [DirectorOrder.FS_HEAD, moment, mode], printed, tag_bg, DirectorOrder.FS_HEAD)
+			pair("après", "Commande : consigne, compte, prime 14 px à l'encre (%s%s)" % [moment, mode], Access.ink_col, tag_bg, 14)
+			pair("après", "Commande remplie : « %s » %d px, rouge des tampons (%s%s)" % [DirectorOrder.stamp_word, DirectorOrder.FS_STAMP, moment, mode],
+					Access.stamp_col * light, tag_bg, DirectorOrder.FS_STAMP)
+			# la carte de pointage, à côté : « Validé » au rouge des tampons sur la carte crème, teintée comme la pièce
+			pair("après", "Carte de pointage : « Validé » 15 px, rouge des tampons (%s%s)" % [moment, mode],
+					Access.stamp_col * light, flat(Access.paper(Sketch.CREAM) * light), 15)
+		# un seul rouge (11 déc. 2026) : les mots en rouge de la bulle de l'âme, le « ? » des Dossiers Prioritaires (26 px,
+		# sur son disque crème) et le « ! » du panier à capsules (dessin plein, sur son liseré crème) sont au rouge des tampons
+		pair("après", "Bulle de l'âme : mots en rouge 18 px, rouge des tampons%s" % mode, Access.stamp_col, cream_card, 18)
+		pair("après", "« ? » des Dossiers Prioritaires 26 px, rouge des tampons%s" % mode, Access.stamp_col, flat(Access.paper(Sketch.CREAM)), 26)
+		pair("après", "« ! » du panier à capsules, rouge des tampons sur son liseré crème%s" % mode, CapsuleTray.bang_color(), flat(Access.paper(Sketch.CREAM)), 18, true)
+	Access.high_contrast = false
+	Access._apply()
 	# dossiers scellés : numéro tapé et note au crayon sur les pixels mêmes des trois chemises kraft, normal et contraste élevé
 	for hc: bool in [false, true]:
 		Access.high_contrast = hc

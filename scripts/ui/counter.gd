@@ -2267,10 +2267,11 @@ func _draw_bubble() -> void:
 	if k < 0.9 or text_a <= 0.01:
 		return
 	var left := _bubble_typer.shown
-	var start := 0   # position de la ligne dans le texte sans crochets (mots clés en rouge passé)
+	var start := 0   # position de la ligne dans le texte sans crochets (mots clés au rouge des tampons)
 	var y := by + 28.0
 	var ink := Color(Access.text_col(Sketch.INK), text_a)
-	var red := Color(Access.alert_col if Access.high_contrast else Sketch.STAMP.darkened(0.18), text_a)
+	# un seul rouge dans le jeu (choix du 11 déc. 2026) : celui des tampons, Access.stamp_col
+	var red := Color(Access.stamp_col, text_a)
 	for ln: String in lines:
 		if left > 0:
 			Typewriter.draw_marked(self, Ui.body, Vector2(BUBBLE_X + 14.0, y), ln.substr(0, left), start, _bubble_marks, 18, ink, red)
@@ -2295,7 +2296,7 @@ func _draw_story_marks(rect: Rect2, a: float = 1.0) -> void:
 	if _bubble_typer.done:
 		var bob := 0.0 if Access.reduced_motion else sin(_story_t * 4.0) * 2.0
 		var c := Vector2(rect.end.x - 20.0, y - 1.0 + bob)
-		var red := Color(Access.alert_col if Access.high_contrast else Sketch.STAMP.darkened(0.18), a)
+		var red := Color(Access.stamp_col, a)
 		draw_colored_polygon(PackedVector2Array([c + Vector2(-6.0, -4.0), c + Vector2(6.0, -4.0), c + Vector2(0.0, 5.0)]), red)
 
 

@@ -148,7 +148,7 @@ const SOULS := {
 	"d107": {"emotion": 0, "kind": "dossier", "sex": "f", "label": "Jardinière", "alt": "ouvert", "dossier": 107,
 		"size": Vector2(208, 200), "anchor": Vector2(104, 170), "head": Vector2(104, 8), "body": Rect2(28.5, 8, 162.5, 162), "lift": 26},
 	"d108": {"emotion": 2, "kind": "dossier", "sex": "f", "label": "Boxeuse", "alt": "clos", "dossier": 108,
-		"size": Vector2(203, 240), "anchor": Vector2(98, 210), "head": Vector2(103, 22.5), "body": Rect2(15.5, 22.5, 159.5, 187.5), "lift": 22},
+		"size": Vector2(203, 240), "anchor": Vector2(98, 210), "head": Vector2(103, 25.5), "body": Rect2(16.5, 25.5, 158.5, 184.5), "lift": 22},
 	"d109": {"emotion": 2, "kind": "dossier", "sex": "f", "label": "Couturière", "alt": "clos", "dossier": 109,
 		"size": Vector2(177, 220), "anchor": Vector2(88, 190), "head": Vector2(92, 13.5), "body": Rect2(27.5, 13.5, 134.5, 176.5), "lift": 24},
 	"d110": {"emotion": 0, "kind": "dossier", "sex": "m", "label": "Clown d'hôpital", "alt": "ouvert", "dossier": 110,

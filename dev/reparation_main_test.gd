@@ -152,7 +152,7 @@ func _desk_checks(main: Node, counter: Counter, desk: DeskBrokenItem) -> void:
 		"la poire": Rect2(DecorData.BUTTON_CENTER - Vector2.ONE * DecorData.BUTTON_RADIUS, Vector2.ONE * DecorData.BUTTON_RADIUS * 2.0),
 		# posés par les autres chantiers du 11 déc. 2026 : signes des mini-jeux, commande du Directeur, prochain dossier
 		"le signe de la fiche": MinigameSigns.RECTS["fiche"], "le signe des formulaires": MinigameSigns.RECTS["formulaires"],
-		"la commande du Directeur": DirectorOrder.SLIP, "la chemise du prochain dossier": DossierFolder.HIT,
+		"la commande du Directeur": DirectorOrder.rect_of(), "la chemise du prochain dossier": DossierFolder.HIT,
 	}
 	var hidden := ""
 	for k: String in keep:

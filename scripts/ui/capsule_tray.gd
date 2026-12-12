@@ -200,9 +200,9 @@ static func bang_rect() -> Rect2:
 	return r
 
 
-## Le rouge du « ! » : celui des mots en rouge des récits (le rouge d'alerte en contraste élevé).
+## Le rouge du « ! » : le rouge des tampons, comme les mots en rouge des récits (un seul rouge dans le jeu, 11 déc. 2026).
 static func bang_color() -> Color:
-	return Access.alert_col if Access.high_contrast else Sketch.STAMP.darkened(0.18)
+	return Access.stamp_col
 
 
 ## La zone de clic quand `n` capsules sont arrivées dans le panier : le panier, ces capsules et le « ! ».

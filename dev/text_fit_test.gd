@@ -461,15 +461,16 @@ func _papier_checks() -> int:
 		if ar.end.x > 1206.0 or ar.size.y < 32.0 or lw > ar.size.x - 8.0:
 			bad += 1
 			print("DÉBORD registre : case de lot « %s » %s" % [lots[k], ar])
-	# le tampon d'une commande remplie (15 px), le mot du jeu et les autres propositions : dans la largeur de la fiche
-	var slip := Rect2(0.0, 0.0, DirectorOrder.W, DirectorOrder.H)
-	var at := Vector2(DirectorOrder.W * 0.5, 0.0) + DirectorOrder.STAMP_AT
-	var widths: Array[String] = []
-	for w: String in DirectorOrder.STAMP_WORDS:
-		var r := Papier.stamp_rect(w, at, 15)
-		widths.append("%s %.0f" % [w, r.size.x])
-		if not slip.encloses(r):
+	# le tampon d'une commande remplie (EXAUCÉE, 13 px, penché) : dans l'étiquette du coin du guichet, sous son titre, dans
+	# chacune des deux dispositions (DirectorOrder.stamp_extent : le cadre du tampon une fois penché)
+	var sizes: Array[String] = []
+	for c: String in DirectorOrder.COINS:
+		var tag := Rect2(Vector2.ZERO, DirectorOrder.rect_of(c).size)
+		var title: Rect2 = DirectorOrder.cells_of(c)["title"]
+		var r := DirectorOrder.stamp_extent(DirectorOrder.stamp_word, c)
+		sizes.append("%s %.0f × %.0f" % [c, r.size.x, r.size.y])
+		if not tag.encloses(r) or r.position.y < title.end.y - 1.0:
 			bad += 1
-			print("DÉBORD commande : le tampon « %s » %s sort de la fiche %s" % [w, r, slip])
-	print("tampons de la commande (largeur en px, fiche de %.0f) : %s" % [DirectorOrder.W, ", ".join(widths)])
+			print("DÉBORD commande « %s » : le tampon « %s » %s sort de l'étiquette %s ou touche le titre" % [c, DirectorOrder.stamp_word, r, tag])
+	print("tampon de la commande « %s » (penché, en px ; étiquette de %.0f) : %s" % [DirectorOrder.stamp_word, DirectorOrder.W, ", ".join(sizes)])
 	return bad

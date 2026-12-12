@@ -3,7 +3,7 @@ extends Node
 ## une commande arrive (après les Tubes, au bout de quelques âmes, guichet visible, jamais pendant un récit), se remplit à
 ## la main et pas en automatique (bras, stagiaires), paie sa prime, survit à une sauvegarde, une seule à la fois ; chaque
 ## sorte compte ce qu'elle doit ; les textes tiennent (note ≤ 170 signes, fiche, pas de « je ») ; une réincarnation la
-## retire. Au guichet : la fiche à sa place (en tête du registre par défaut), tamponnée puis repartie ; la chemise du prochain dossier, ses cinq
+## retire. Au guichet : la fiche à sa place (au coin du guichet, avec la carte de pointage), tamponnée puis repartie ; la chemise du prochain dossier, ses cinq
 ## états, absente quand le dossier est parti.
 ## Lancer : godot --headless --path . res://dev/directeur_test.tscn
 
@@ -96,13 +96,15 @@ func _test_texts() -> void:
 					je.append("%s/%d" % [kind, v])
 				if not ("Prime :" in text and CurrencyIcons.has_token(text)):
 					unfit.append("%s/%d sans prime" % [kind, v])
+				# les cases de l'étiquette du coin, dans la disposition du jeu (commande_place_test vérifie les deux)
+				var cells: Dictionary = DirectorOrder.cells_of()
 				var label := DirectorOrders.label_text(order)
-				var dot := 12.0 if emo >= 0 else 0.0
-				if Ui.body.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > DirectorOrder.TEXT_W - dot:
+				var dot := DirectorOrder.DOT_W if emo >= 0 else 0.0
+				if Ui.body.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > (cells["label"] as Rect2).size.x - dot:
 					unfit.append("titre « %s »" % label)
 				order["count"] = int(spec["goal"][1])
-				var prog := DirectorOrders.progress_text(order)
-				if Ui.body.get_string_size(prog, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > DirectorOrder.TEXT_W:
+				var prog := DirectorOrder.progress_for(order)
+				if Ui.body.get_string_size(prog, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > (cells["progress"] as Rect2).size.x:
 					unfit.append("compte « %s »" % prog)
 				if DirectorOrders.tooltip_text(order).is_empty() or "{" in DirectorOrders.tooltip_text(order):
 					unfit.append("infobulle %s" % kind)
@@ -112,7 +114,8 @@ func _test_texts() -> void:
 	_check("la Direction ne dit jamais « je »", je.is_empty(), ", ".join(je))
 	_check("fiche : titre, compte et prime tiennent ; infobulle en toutes lettres", unfit.is_empty(), ", ".join(unfit))
 	var prime := DirectorOrders.prime_text({"ee": BigNum.from_float(1.0e15), "pn": BigNum.zero(), "tk": 0})
-	_check("la prime tient sur la fiche à 14 px, icône comprise", CurrencyIcons.width(prime, 14) <= DirectorOrder.TEXT_W, prime)
+	_check("la prime tient sur la fiche à 14 px, icône comprise",
+			CurrencyIcons.width(prime, 14) <= (DirectorOrder.cells_of()["prime"] as Rect2).size.x, prime)
 	_check("« d'Espoir », « de Joie »", OrdersData.fill("{de_emo}", 1, 3) == "d'Espoir" and OrdersData.fill("{de_emo}", 1, 0) == "de Joie")
 
 
@@ -417,13 +420,12 @@ func _test_screen() -> void:
 		if c is DirectorOrder:
 			slip = c
 	var counter: Counter = main._counter
-	# la place de la fiche (DirectorOrder.place, « tete » depuis le 11 déc.) : chaque place est vérifiée en détail par
-	# commande_place_test ; ici, la place en jeu
-	var place := DirectorOrder.place
-	var plane := DirectorOrder.plane_of(place)
-	var home := DirectorOrder.rect_of(place)
-	_check("la fiche est posée à son plan (« %s » : %s)" % [place, plane], slip != null
-			and ((slip.get_index() < counter.get_index()) if plane == "piece" else (slip.get_index() > counter.get_index())))
+	# la place de la fiche : au coin du guichet, avec la carte de pointage (DirectorOrder.coin, « ficelle » par défaut) ;
+	# chaque disposition est vérifiée en détail par commande_place_test ; ici, celle du jeu
+	var coin := DirectorOrder.coin
+	var home := DirectorOrder.rect_of()
+	_check("la fiche est au coin du guichet, devant sa façade (« %s »)" % coin, slip != null and DirectorOrder.place == "coin"
+			and slip.get_index() > counter.get_index())
 	_check("hors d'une vraie partie, aucune commande n'arrive", not Game.orders.has_order() and not slip.visible)
 	Game.orders.souls_left = 0
 	DirectorOrder.force_live = true
@@ -439,18 +441,15 @@ func _test_screen() -> void:
 	_memos.clear()
 	await _wait(0.1)
 	_check("elle arrive", Game.orders.has_order() and slip.visible)
-	if plane == "colonne":
-		_check("elle entre par le bord droit de l'écran", slip.position.x > home.position.x + 20.0, "x %.0f" % slip.position.x)
-	elif plane == "devant":
-		_check("elle entre par la gauche", slip.position.x < home.position.x - 20.0, "x %.0f" % slip.position.x)
+	if coin == "ficelle":
+		_check("elle glisse le long de la ficelle, d'en haut", slip.position.y < home.position.y - 5.0, "y %.0f" % slip.position.y)
 	else:
-		_check("elle tombe du plafond", slip.position.y < home.position.y - 20.0, "y %.0f" % slip.position.y)
+		_check("elle se pose sous la carte, un rien plus grande", slip.scale.x > 1.001, "échelle %.3f" % slip.scale.x)
 	await _wait(DirectorOrder.DROP_TIME + 0.2)
 	var r := Rect2(slip.position, slip.size)
-	_check("posée à sa place (« %s »)" % place, r.is_equal_approx(home), "%s" % [r])
-	if place == "classeur":
-		_check("épinglée au classeur de droite, à gauche du fil de la poire, sous le plateau du guichet",
-				r.position.x >= 757.0 and r.end.x <= 851.0 and r.end.y <= 388.01, "%s" % [r])
+	_check("posée à sa place (« %s »)" % coin, r.is_equal_approx(home) and slip.scale.is_equal_approx(Vector2.ONE), "%s" % [r])
+	_check("au coin du guichet, entre la fiche de l'âme, l'aimant du Tri et le tapis",
+			r.position.x >= 0.0 and r.end.x <= 88.0 and r.position.y >= 451.0 and r.end.y <= 567.0, "%s" % [r])
 	_check("infobulle : la consigne en toutes lettres", "Commande de la Direction" in slip.tooltip_text and not "{" in slip.tooltip_text)
 	var asked: Array = []
 	slip.read_requested.connect(func(f: String, t: String) -> void: asked.append([f, t]))

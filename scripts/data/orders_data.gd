@@ -5,7 +5,7 @@ extends RefCounted
 ## De temps en temps, la Direction envoie par tube une commande à remplir À LA MAIN : le bras mécanique, la pince et
 ## les stagiaires ne la font pas avancer. Une seule à la fois, un objectif à taille humaine, aucune heure limite (on freine
 ## par objectifs, jamais par délai) ; la prime tombe dès que c'est fait. La logique est dans `DirectorOrders`, la fiche
-## (en tête du registre) dans `DirectorOrder`.
+## (au coin du guichet, avec la carte de pointage) dans `DirectorOrder`.
 ##
 ## Chaque sorte de commande :
 ##   kind    identifiant (sauvegardé)

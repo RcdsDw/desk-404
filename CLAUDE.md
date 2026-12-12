@@ -62,8 +62,8 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   `reparation_main_test` (prime de la réparation à la main, badge, objet brisé sur le bureau), `papier_test` (la colonne
   registre agrafé : aucun tampon d'état, CLASSÉ, le cercle qui se trace ; tous les tampons du
   jeu au rouge des tampons), `tapis_rythme_test` (10 min de jeu à vitesse max en ≈ 80 s : aucun à-coup de plus de 22 px/s
-  d'une image à l'autre), `commande_place_test` (chaque place de la fiche de commande : rien de caché, textes, plan, liste
-  des étages) ; `capsule_test` réécrit, `economie_test` (paliers, banc), `pince_test` §8 bis (image très longue) et
+  d'une image à l'autre), `commande_place_test` (la commande du Directeur au coin du guichet avec la carte de pointage, dans
+  ses deux dispositions : rien de caché ni de mal recouvert, textes, EXAUCÉE et « Validé », plan, balancement) ; `capsule_test` réécrit, `economie_test` (paliers, banc), `pince_test` §8 bis (image très longue) et
   §11 (étiqueteuse). Outil de mesure : `commandes_rythme` (âmes servies par minute, main et guichet automatique).
   Test de la bande-annonce (11 déc. 2026) : `trailer_test` (elle passe avant une nouvelle partie et jamais au chargement, se
   termine seule en 10 à 15 s, se passe d'un clic, d'une touche ou de « Passer », et ne laisse rien : même état du jeu qu'une
@@ -121,8 +121,12 @@ l'import. Après un export : `--import`, sinon les nouvelles images sont invisib
 V3 de `sketch.gd` : trait propre, ombre violette douce. Ton des textes : humour et une touche de chaleur, jamais triste (§7).
 - Palette (constantes de `sketch.gd`) : INK, INK_SOFT, PAPER, PAPER_DARK, CREAM, WOOD*, GOLD, STONE, SAGE, DUST_BLUE, ACCENT, STAMP.
   Couleurs à peine pastel, **aucune couleur vive en dur**. ACCENT (violet) = sélection, boutons actifs, focus.
-  STAMP (rouge passé) = alertes, avec parcimonie. **STAMP_INK** (#8e3329, « le rouge des tampons », en texte
-  `Access.stamp_col`) = TOUS les tampons du jeu, le cercle au stylo de la colonne et les bonus écrits en rouge (11 déc. 2026).
+  STAMP (rouge passé) = pastilles d'alerte, avec parcimonie. **Un seul rouge pour ce qui s'écrit ou se lit en rouge**
+  (décision du 11 déc. 2026) : **STAMP_INK** (#8e3329, « le rouge des tampons », en jeu `Access.stamp_col`, assombri en
+  contraste élevé) = TOUS les tampons du jeu, le cercle au stylo de la colonne, les bonus des infobulles, les mots en rouge
+  des bulles, le « ? » des Dossiers Prioritaires et le « ! » du panier à capsules (plus de rouge plus clair à côté). Restent à
+  part : `Access.alert_col` (brique sombre des coûts inabordables et des onglets en alerte) et le flash d'erreur des
+  étiquettes d'objets (`ItemView`).
   Auras d'émotion : `ItemsData.EMOTIONS`. Texte : couleurs `Access.ink_col / soft_col / alert_col / accent_col / stamp_col`
   (contraste élevé compris).
 - Polices : Special Elite (titres, tampons, étiquettes ; s'écrivent avec `Typewriter`), Patrick Hand (texte, nombres), Caveat
@@ -174,7 +178,9 @@ V3 de `sketch.gd` : trait propre, ombre violette douce. Ton des textes : humour 
   - **Âmes** : celles de Fierté ont des yeux fiers ouverts (`kit.eye_fier`, `fantomes.fiers` ; clignement en « alt » ; seul
     Octave, d103, garde les yeux clos pour sa blague du mal de mer). Tortue : carapace dans le dos (couche « back »,
     plastron « mid »). Rosa (d108), Adèle (d109) et Tobias (d112) ne sont plus des cloches ; sans bras depuis le 11 déc. 2026 :
-    casque de boxe (`DESK404_ROSA=bandeau` pour sa variante), col de dentelle et pelote, bandana à notes. Stagiaires : dix
+    bandeau rouge et serviette au cou (choix de l'utilisateur du 11 déc. : défaut de `speciaux.ROSA` ; le casque de boxe
+    reste en variante, `DESK404_ROSA=casque` ; après un changement, `export_fantomes.py d108` puis
+    `export_fache.export_fache(<dossier>, ["d108"])` et copier `d108_fache.png`), col de dentelle et pelote, bandana à notes. Stagiaires : dix
     tenues distinctes depuis le 11 déc. 2026 (les cinq premiers, plus la frileuse, le doyen, la jardinière, la mélomane et
     la bricoleuse ; `squelettes.torse(S, ident)` ; relancer `export_squelettes.py` ET `export_bureau.py` après un
     changement). Atelier : jusqu'à dix (`WorkshopView.MAX_INTERNS`), un ancien puis un nouveau (`InternRoster.ROW`) ; la
@@ -311,8 +317,8 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   (`art/fantomes/<id>_fache.png`, les 75, au-delà de 0,5), vapeur, joues roses, trépignement ; elle ronchonne toutes les ~10 s en
   montant d'un cran (`BanterData` grumble1..3) et remercie du bout des lèvres (`late_thanks`). En parlant, elle hoche doucement la
   tête (`SpiritView.talking`), sans sursaut par syllabe.
-- **Mots en rouge** : `[[mot]]` dans les répliques dites au guichet (récits des dossiers surtout), affiché sans crochets en rouge
-  passé (`Typewriter.draw_marked`) ; deux au plus par réplique (`story_test`), jamais hors de la bulle.
+- **Mots en rouge** : `[[mot]]` dans les répliques dites au guichet (récits des dossiers surtout), affiché sans crochets au
+  rouge des tampons (`Access.stamp_col`, `Typewriter.draw_marked`) ; deux au plus par réplique (`story_test`), jamais hors de la bulle.
 - **Pince** (« le câble suit », 10 déc. 2026) : le tapis ne s'arrête plus. Le chariot de la pince vient à la verticale de l'objet
   et le suit ; elle descend jusqu'à son point de prise, le serre, le soulève, et l'objet file dans les mains de l'âme, qui l'attend
   pour sauter de joie (`ItemFlight`). Le câble et la pince passent devant l'objet. Un point de prise par objet : `ItemFlight.GRIP`,
@@ -349,7 +355,7 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   rebours s'arrête à `CAPSULE_WAITING_MAX` (3) et repart à chaque ouverture. `CapsuleTray` (dans Counter) les reçoit dans un
   **panier à capsules** au bout du plateau, sous la bouche du tube (demande du 11 déc. 2026, chantier « panier ») : elle sort
   du tube, tombe tout droit dedans (0,5 s, le « plop » du son `pneu`), bascule à sa place (`POSES`, trois, entassées) et le
-  panier tressaille ; un petit « ! » rouge (rouge des mots en rouge) attend au coin droit du bord tant qu'il en reste une ;
+  panier tressaille ; un petit « ! » rouge (rouge des tampons) attend au coin droit du bord tant qu'il en reste une ;
   un clic sur le panier ouvre celle du dessus ; le petit bleu se pose à gauche du panier. Mouvements réduits : ni chute, ni
   tressaillement, ni battement. Deux réglages statiques à trancher : `CapsuleTray.style` (« osier », défaut ; « fil »,
   corbeille de bureau) et `CapsuleTray.bang_spot` (« coin », défaut ; « dessus »). Images `art/capsule/panier_<style>_fond`
@@ -359,16 +365,26 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   `words_unread()`). Carnet complet : `capsule_value` +0,5 (`THANKS_BONUS`), note `thanks_complete`. Capsules, mots et signes
   sont gardés à la réincarnation.
 - **Commandes du Directeur** (`Game.orders`, `DirectorOrders` dans `scripts/core/director_orders.gd`, données `OrdersData`) :
-  une commande à la fois, sans limite de temps, en tête du registre (`DirectorOrder.place` « tete », bandeau Rect2(892, 94,
-  372, 40) sous le lot d'achat ; la liste des étages descend de 44 px le temps qu'elle est là ; place d'avant en réglage :
-  « classeur », épinglée au classeur de droite, Rect2(764, 296, 86, 92) ; autres : « coin », « pied ») ; un
-  clic relit la note. Onze sortes (sans erreur, émotion, Rythme ×3, Affinité, cours > ×1, de nuit, papillon, capsules,
+  une commande à la fois, sans limite de temps, **au coin gauche du guichet, avec la carte de pointage** (choix de
+  l'utilisateur du 11 déc. 2026 : « au coin mais avec la carte de pointage, j'aime pas sur le registre et sur le classeur
+  au fond » ; `DirectorOrder.place` « coin », la seule place ; les places d'essai « tete », « pied », « classeur » sont
+  retirées). Une étiquette vert d'eau (`DirectorOrder.PAPER` #d8f2cf, renfort et barre `STUB`, impression `PRINT`) : titre
+  « Commande », la consigne (pastille d'aura pour une émotion), une barre qui se remplit et le compte « 12 / 40 », la prime
+  avec l'icône de sa monnaie ; textes à 14 px au moins. Deux dispositions dans le coin (x 0..87, y 451..566 : fiche de
+  l'âme au-dessus, aimant du Tri à droite, tapis dessous), réglage `DirectorOrder.coin` (`DESK404_COIN`) :
+  « ficelle » (défaut, recommandée) : étiquette à bagage Rect2(5, 451, 80, 70) enfilée par son œillet sur la ficelle qui
+  descend du clou (`CORNER` (45, 437)) à la carte couchée Rect2(7, 524, 76, 41) ; elle glisse le long de la ficelle et se
+  balance un peu (`SWING`, jamais jusqu'à l'aimant) ; « agrafee » : la carte pend au clou Rect2(7, 451, 76, 41), la fiche
+  Rect2(5, 489, 80, 72) est agrafée sur ses 3 derniers pixels. La carte lit sa place ici (`DirectorOrder.card_rect_of`). Plan :
+  juste sous le premier écran de main, devant la façade et la carte ; teinte de la pièce ; mouvements réduits : elle paraît
+  et s'efface. Infobulle : la consigne entière ; un clic relit la note. Onze sortes (sans erreur, émotion, Rythme ×3, Affinité, cours > ×1, de nuit, papillon, capsules,
   réparations, formulaires, fiche). Ne comptent que les actions à la main (âmes hors pince, réparations avec au moins un
   fragment posé à la main, mini-jeux par `Game.minigame_played`, capsules). Arrivée : avec les Tubes, la première après 10
   âmes, puis 45 âmes après chaque commande honorée ET au moins 5 min de jeu après une commande honorée ou retirée
-  (`GAP_SECONDS`, décision du 11 déc. 2026 ; temps de jeu : `orders.tick` depuis `Game._process`). Remplie, la fiche est
-  tamponnée « NICKEL » (`DirectorOrder.stamp_word` ; plus « HONORÉE », refusé le 11 déc. ; autres propositions :
-  `STAMP_WORDS`). Sauvegarde : clé `"orders"` {active, done, souls_left, wait_left, recent}.
+  (`GAP_SECONDS`, décision du 11 déc. 2026 ; temps de jeu : `orders.tick` depuis `Game._process`). Remplie : la barre finit
+  de se remplir, la fiche est tamponnée « EXAUCÉE » au rouge des tampons (`DirectorOrder.stamp_word`, choisi le 11 déc. 2026 ;
+  13 px, penché, sous le titre : la consigne, la barre, le compte et la prime s'effacent dessous, la prime s'envole), puis
+  elle repart. Sauvegarde : clé `"orders"` {active, done, souls_left, wait_left, recent}.
   `Narrator.post_note(from, text)` ; infos de service : `"perso"` ; en mode Directeur, la note est signée « Vous ».
 - **Paliers des étages** (§5) : la bulle de l'étage dit le prochain (« Production ×1,3 au niveau 20 », `FloorTier.tip_line`),
   plus rien sur la ligne ; un coup de tampon « PALIER ×1,3 » l'accueille. Garder `class_name FloorTier` (la colonne papier le
@@ -410,8 +426,10 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   juste après `Counter._dyn_layer` ; redessin à 30 Hz au plus pendant une action, rien au repos. Sons `crew_*` (-24 à
   -26 dB RMS, `make_audio.py --bureau`). Reçus (`ReceiptTray`) : éventail de tickets 38 × 12 sur le devant du plateau,
   au pied du gros tampon (`place_recus` « tampon » : `PILES`, premier reçu en (686, 423), `PILE_STEP` (6, 0), zone
-  Rect2(665, 416.5, 68, 14.5)) ; carte de pointage pendue à une ficelle au coin gauche du plateau, devant la façade
-  (`place_carte` « coin » : `CARDS`, Rect2(7, 458, 60, 106)). Places du 11 déc. (agent mise en page) ; celles d'avant
+  Rect2(665, 416.5, 68, 14.5)) ; carte de pointage pendue à une ficelle au clou du coin gauche du plateau, devant la
+  façade, avec la commande du Directeur (`place_carte` « coin » : couchée, dix cases en deux rangées de cinq, `COIN_*` ;
+  sa place est celle de la disposition de la commande, `DirectorOrder.card_rect_of` ; pleine, « Validé » presque à plat et
+  les cases pâlissent dessous ; sa prime monte à droite de la carte). Places du 11 déc. (agent mise en page) ; celles d'avant
   restent en réglage : pile « plateau » (603, 423), carte « classeur » Rect2(662, 262, 60, 106), aimantée sur le classeur
   de gauche (dans Background, à l'index du fond + 1). Tampons d'état :
   Rythme `COMBO_POS` (559, 466), Affinité `CHAIN_POS` (389, 546), Restauré `BUFF_POS` (711, 466), `STATUS_FS` 17. Tout
@@ -726,11 +744,13 @@ les compte ; export Linux : les 430 images d'`art/` sont dans le paquet et la sc
     les notes de Tobias (d112) ; le mot de service cache l'affiche et le bord de la lampe quand il descend.
   - Curiosités proposées, non codées : un vrai jeudi, sept clics sur les tubes (le papillon de nuit est un mini-jeu depuis le 9 déc.).
   - Écouter les voix en vrai.
-  - Bureau (11 déc. 2026), chevauchements passagers laissés tels quels : le fantôme qui patiente sur le banc se tient devant
-    la commande du Directeur ; la bulle poussée vers le bas par un mot du tube couvre le haut de la carte de pointage ; le
-    petit bleu d'une capsule ouverte peut couvrir la carte et les reçus ; la fiche de commande passe en tombant ; une
-    capsule tombe devant la plante du classeur (debout, elle passe à côté des boîtes des Archives) ; le panier plein (haut des capsules, « ! ») passe devant le bas de la
-    commande du Directeur et du fantôme qui patiente (à trancher, chantier « panier » du 11 déc.) ; le stagiaire de la plaque passe devant le tampon Affinité.
+  - Bureau (11 déc. 2026), chevauchements passagers laissés tels quels : la carte de pointage au classeur (place en
+    réglage) a le haut couvert par la bulle poussée vers le bas par un mot du tube ; le petit bleu d'une capsule ouverte
+    peut couvrir les reçus (et la carte au classeur) ;
+    l'étiquette de commande passe devant le bord du plateau en glissant le long de sa ficelle, et sa prime s'envole devant
+    la fiche de l'âme ; la prime d'une carte pleine monte devant l'aimant du Tri ; une
+    capsule tombe devant la plante du classeur (debout, elle passe à côté des boîtes des Archives) ; le panier plein (haut des capsules, « ! ») passe devant le bas du
+    fantôme qui patiente (à trancher, chantier « panier » du 11 déc.) ; le stagiaire de la plaque passe devant le tampon Affinité.
   - `export_bureau.py` regénère `art/bureau/balai.png`, `marteau.png` et `torse_nouveau.png` un peu autrement que les
     images commitées.
   - Fluidité du bureau, mesurée le 11 déc. 2026 sur le PC de l'utilisateur (i3-12100F, RTX 3060 Ti, écran 144 Hz, plafond
