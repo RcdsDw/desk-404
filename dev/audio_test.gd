@@ -83,7 +83,7 @@ func _ready() -> void:
 
 ## Les sons d'interface : chacun existe, est chargé dès le lancement (Audio._ready), part sur le bus des effets et suit
 ## leur curseur ; puis chaque geste, dans les vraies vues, joue le sien (compté par Audio.sfx_count). « registre_replie »
-## et « registre_ouvre » attendent leur geste (la colonne qui se replie) : ici, on vérifie qu'ils sont prêts.
+## et « registre_ouvre » : le registre qui se replie et revient (PapierFold, 12 déc. 2026).
 const INTERFACE := ["onglet", "stylo", "cran", "craie", "papillon", "confettis", "registre_replie", "registre_ouvre"]
 var _ui_fails := 0
 
@@ -168,6 +168,22 @@ func _interface() -> void:
 		var reg := _find(main, func(n: Node) -> bool: return n is RegistryView) as RegistryView
 		await _geste("onglet du Registre", "onglet", func() -> void: reg._gui_input(_clic(reg._tab_rect(1).get_center())))
 		await _geste("« Guichet » : l'écran se range", "paper", func() -> void: (nav["Guichet"] as Button).pressed.emit())
+	# le registre qui se replie après un geste de jeu (le Guichet d'Accueil acheté), et revient
+	var fold := _find(main, func(n: Node) -> bool: return n is PapierFold) as PapierFold
+	_ok("le registre a son repli", fold != null)
+	if fold != null:
+		Game.events_fired.append("floor_0")
+		for c: Node in main.get_children():
+			if c is Intro:
+				(c as Intro)._leave()   # l'introduction d'une nouvelle partie couvre le jeu : rien ne se replie dessous
+		await get_tree().create_timer(1.2).timeout   # l'introduction partie, l'écran du Registre rangé
+		await _geste("geste de jeu dans la pièce : le registre se replie", "registre_replie", func() -> void:
+			fold.game_gesture(false)
+			fold._gesture_t = fold._clock - PapierFold.FOLD_DELAY - 0.01   # le geste a eu lieu FOLD_DELAY plus tôt
+			fold._step(0.0))
+		await _geste("clic sur la languette : il revient", "registre_ouvre", func() -> void:
+			fold.tab.pressed.emit()
+			fold._step(0.0))
 	main._open("Compétences")
 	var sk := _find(main, func(n: Node) -> bool: return n is SkillTreeView) as SkillTreeView
 	await _geste("onglet des Compétences", "onglet", func() -> void: sk._gui_input(_clic(sk._tab_rect(1).get_center())))

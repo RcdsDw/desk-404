@@ -12,7 +12,8 @@ extends Control
 ##
 ## Règles (A-FAIRE §1) :
 ##  - il se replie après un geste de jeu dans la pièce (un clic à gauche de x 880 : la poire, le tapis, l'âme, le
-##    bureau… ; Espace ou → pour le tapis), FOLD_DELAY plus tard (le temps de voir si le geste ouvre un écran) ;
+##    bureau… ; Espace ou → pour le tapis), FOLD_DELAY plus tard (le temps de voir si le geste ouvre un écran) ; un clic
+##    sur un écran plein, le menu pause, l'introduction ou la fin n'en est pas un (`_covered`) ;
 ##  - il revient quand la souris reste OPEN_DWELL au bord droit de l'écran ou sur la languette, d'un clic sur la
 ##    languette, quand le focus du clavier entre dans le registre, à un raccourci de la colonne (1, 2, X), et chaque
 ##    fois qu'un écran plein s'ouvre (ses onglets du bas disent où l'on est) ; il reste alors ouvert jusqu'au geste de
@@ -64,6 +65,7 @@ var _open_t: float = 100.0      # temps depuis le dernier retour
 var _edge_t: float = 0.0        # temps passé au bord droit ou sur la languette
 var _held: bool = false         # un bouton de la souris est tenu, pris sur le registre
 var _mouse_in: bool = true      # la souris est dans la fenêtre
+var _mouse_pos := Vector2(-1.0, -1.0)   # dernière position de la souris, prise aux événements (x < 0 : inconnue)
 var _want_reveal: bool = false  # focus entré, raccourci, clic sur la languette : il revient
 var _corner: bool = false       # ce que nous avons écrit dans Background.corner_shown
 var _corner_off_t: float = -10.0
@@ -292,9 +294,9 @@ func left_x() -> float:
 
 
 func _mouse_on_registre() -> bool:
-	if not _mouse_in:
+	if not _mouse_in or _mouse_pos.x < 0.0:
 		return false
-	var mp := get_viewport().get_mouse_position()
+	var mp := _mouse_pos
 	return mp.x >= left_x() and mp.x <= 1280.0 and mp.y >= 0.0 and mp.y <= 720.0
 
 
@@ -317,6 +319,9 @@ func _focus_inside() -> bool:
 # ---------------------------------------------------------------- les gestes
 
 func _input(event: InputEvent) -> void:
+	var me := event as InputEventMouse
+	if me != null:
+		_mouse_pos = me.position   # (aux coordonnées du jeu, 1280 × 720, quelle que soit la fenêtre)
 	if not _live():
 		return
 	var mb := event as InputEventMouseButton
@@ -327,20 +332,26 @@ func _input(event: InputEvent) -> void:
 			_held = false
 		elif mb.position.x >= left_x():
 			_held = true   # sur le registre (ou sa languette) : un achat, un onglet…
-		else:
+		elif not _covered():
 			game_gesture(false)
 		return
 	var k := event as InputEventKey
 	if k == null or not k.pressed or k.echo:
 		return
 	if k.keycode == KEY_SPACE or k.keycode == KEY_RIGHT:
-		if not Ui.kb_busy():
+		if not Ui.kb_busy() and not _covered():
 			game_gesture(true)
 	elif not (k.ctrl_pressed or k.alt_pressed or k.meta_pressed) and main.has_method("_shortcut_key"):
 		# 1, 2 (onglets du haut) et X (lot d'achat) agissent sur le registre : il revient
 		var action := String(_shortcuts.get(int(main.call("_shortcut_key", k)), ""))
 		if action.begins_with("tab:") or action == "amount":
 			_want_reveal = true
+
+
+## Un écran plein, la pause, l'introduction ou la fin couvrent la pièce : un clic à gauche n'est pas un geste de jeu
+## (« Fermer » d'un écran, le menu pause…), il n'y a rien à replier ensuite.
+func _covered() -> bool:
+	return _screen_open() or _paused()
 
 
 ## Un geste de jeu dans la pièce (`key` : au clavier) : le registre se repliera FOLD_DELAY plus tard, si rien ne
@@ -398,10 +409,10 @@ func _step(delta: float) -> void:
 
 ## La souris au bord droit de l'écran, ou sur la languette, OPEN_DWELL durant : il revient.
 func _track_edge(delta: float) -> void:
-	if target <= 0.0 or not _mouse_in:
+	if target <= 0.0 or not _mouse_in or _mouse_pos.x < 0.0:
 		_edge_t = 0.0
 		return
-	var mp := get_viewport().get_mouse_position()
+	var mp := _mouse_pos
 	var on_edge := mp.x >= 1280.0 - EDGE_PX and mp.x <= 1280.0 and mp.y >= 0.0 and mp.y <= 720.0
 	var on_tab := tab.visible and tab.hit_test(mp)
 	if on_edge or on_tab:

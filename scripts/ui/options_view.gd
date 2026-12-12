@@ -11,8 +11,9 @@ const SAVE_BTN := Rect2(0.0, 280.0, 320.0, 48.0)
 const WIPE_BTN := Rect2(0.0, 344.0, 320.0, 48.0)
 const FULL_BTN := Rect2(0.0, 408.0, 320.0, 48.0)
 const QUAL_BTN := Rect2(0.0, 472.0, 320.0, 48.0)
-const CONTRAST_BTN := Rect2(420.0, 440.0, 330.0, 48.0)
-const MOTION_BTN := Rect2(420.0, 504.0, 330.0, 48.0)
+const CONTRAST_BTN := Rect2(420.0, 432.0, 330.0, 48.0)
+const MOTION_BTN := Rect2(420.0, 490.0, 330.0, 48.0)
+const REGISTRE_BTN := Rect2(420.0, 548.0, 330.0, 48.0)   # le registre qui se replie (PapierFold) : finit à y 596
 const TAB_SETTINGS := Rect2(560.0, 0.0, 130.0, 36.0)
 const TAB_KEYS := Rect2(700.0, 0.0, 130.0, 36.0)
 const KEYS := [
@@ -47,6 +48,7 @@ func _init() -> void:
 	size = Ui.VIEW_RECT.size
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	Ui.kb_enable(self)
+	PapierFold.load_settings()   # « Registre toujours ouvert » (aussi depuis l'écran titre)
 
 
 ## Nom de la monnaie dont l'icône est sous la souris.
@@ -72,6 +74,7 @@ func _kb_list() -> Array:
 		out.append(["wipe", WIPE_BTN])
 	out.append(["contrast", CONTRAST_BTN])
 	out.append(["motion", MOTION_BTN])
+	out.append(["registre", REGISTRE_BTN])
 	return out
 
 
@@ -102,6 +105,9 @@ func _press(id: String) -> void:
 			Audio.sfx("click")
 		"motion":
 			Access.set_reduced_motion(not Access.reduced_motion)
+			Audio.sfx("click")
+		"registre":
+			PapierFold.set_always_open(not PapierFold.always_open)
 			Audio.sfx("click")
 		"qual":
 			SaveManager.cycle_quality()
@@ -294,9 +300,12 @@ func _draw() -> void:
 	Sketch.text_fit(self, "Contraste élevé : %s" % ("oui" if Access.high_contrast else "non"), CONTRAST_BTN.get_center().x - sw, CONTRAST_BTN.position.y + 31.0, 20, CONTRAST_BTN.size.x - 20.0 - sw * 3.0, ink)
 	Sketch.rrect(self, MOTION_BTN, 10.0, card, Sketch.INK, lw, 105.0)
 	Sketch.text_fit(self, "Mouvements réduits : %s" % ("oui" if Access.reduced_motion else "non"), MOTION_BTN.get_center().x - sw, MOTION_BTN.position.y + 31.0, 20, MOTION_BTN.size.x - 20.0 - sw * 3.0, ink)
+	Sketch.rrect(self, REGISTRE_BTN, 10.0, card, Sketch.INK, lw, 106.0)
+	Sketch.text_fit(self, "Registre toujours ouvert : %s" % ("oui" if PapierFold.always_open else "non"), REGISTRE_BTN.get_center().x - sw, REGISTRE_BTN.position.y + 31.0, 20, REGISTRE_BTN.size.x - 20.0 - sw * 3.0, ink)
 	if Ui.tiroirs:
 		Ui.draw_switch(self, CONTRAST_BTN, Access.high_contrast)
 		Ui.draw_switch(self, MOTION_BTN, Access.reduced_motion)
+		Ui.draw_switch(self, REGISTRE_BTN, PapierFold.always_open)
 	var q_names := ["Basse", "Moyenne", "Haute"]
 	Sketch.text_fit(self, "Qualité du dessin : %s" % q_names[SaveManager.quality], QUAL_BTN.get_center().x, QUAL_BTN.position.y + 31.0, 20, QUAL_BTN.size.x - 20.0, ink)
 	if SaveManager.autosave_enabled:   # le bouton n'existe qu'en partie (sur l'écran titre, on supprime depuis la liste des parties)
