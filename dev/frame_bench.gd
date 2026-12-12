@@ -99,35 +99,28 @@ func _run() -> void:
 		if String(r[0]).ends_with("(tapis)"):
 			sum_belt += r[1]
 	print("Σ objets du tapis (une passe) : %.0f µs  (redessinés seulement à un changement d'état)" % sum_belt)
-	# l'étiqueteuse, dans chacun de ses styles (ItemView.ETIQUETTES) : une passe des objets du tapis, étiquette comprise
+	# l'étiqueteuse (l'étiquette kraft) : une passe des objets du tapis, étiquette comprise
 	if counter != null:
-		var style_was := ItemView.etiquette
 		Game.equipment["etiqueteuse"] = 1
 		Game.invalidate()
 		counter.call("_apply_labels")
-		# deux tours, styles en alternance, le meilleur des deux : la machine partagée fausse une mesure isolée
-		var best := {}
+		# deux tours, le meilleur des deux : la machine partagée fausse une mesure isolée
+		var best := INF
 		for round_i in 2:
-			for style: String in ItemView.ETIQUETTES:
-				ItemView.etiquette = style
-				# une passe à blanc d'abord : la première fois, la police trace ses lettres à cette taille (cache des glyphes)
-				for v: ItemView in counter.get("belt_items"):
-					v.queue_redraw()
-				for i in 3:
-					await get_tree().process_frame
-				var sum_style := 0.0
-				for v: ItemView in counter.get("belt_items"):
-					if v.visible:
-						sum_style += await _avg_draw(v)
-				best[style] = minf(float(best.get(style, INF)), sum_style)
-		var parts := PackedStringArray()
-		for style: String in ItemView.ETIQUETTES:
-			parts.append("%s %.0f µs" % [style, best[style]])
-		ItemView.etiquette = style_was
+			# une passe à blanc d'abord : la première fois, la police trace ses lettres à cette taille (cache des glyphes)
+			for v: ItemView in counter.get("belt_items"):
+				v.queue_redraw()
+			for i in 3:
+				await get_tree().process_frame
+			var sum_kraft := 0.0
+			for v: ItemView in counter.get("belt_items"):
+				if v.visible:
+					sum_kraft += await _avg_draw(v)
+			best = minf(best, sum_kraft)
 		Game.equipment.erase("etiqueteuse")
 		Game.invalidate()
 		counter.call("_apply_labels")
-		print("Σ objets du tapis sous l'étiqueteuse (une passe, detail=%d) : %s" % [Sketch.detail, " | ".join(parts)])
+		print("Σ objets du tapis sous l'étiqueteuse (une passe, detail=%d) : %.0f µs" % [Sketch.detail, best])
 	print("Cadence visée : SpiritView sans redessin (image animée par transformations), AmbientFx 15 Hz, couche dynamique du comptoir 10 Hz à l'arrêt, décor 20 Hz.")
 	main.queue_free()
 	await get_tree().process_frame

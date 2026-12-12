@@ -17,18 +17,9 @@ const ART_CELL := 128.0
 enum { ART_NONE, ART_NORMAL, ART_BROKEN, ART_LARGE }
 
 const TILT := 0.08
-## Étiqueteuse : comment le nom de chaque objet reste écrit sous lui sur le tapis (`label_tape`). Le ruban d'étiqueteuse
-## est refusé (11 déc. 2026 : « je n'aime pas les rubans pour les noms des objets, surtout la couleur ») ; trois styles à
-## choisir sur captures, le premier par défaut :
-##   "kraft"      une étiquette à bagage en kraft, nouée à l'objet par une ficelle, le nom écrit à l'encre ;
-##   "craie"      le nom écrit à la craie à même le caoutchouc du tapis, un léger liseré sombre autour des lettres ;
-##   "pensebete"  un pense-bête jaune pâle collé sur le tapis, le nom au stylo bleu, le coin du bas qui rebique ;
-##   "ruban"      l'ancien ruban d'étiqueteuse (sarcelle sombre, lettres crème), gardé pour comparer.
-## Lu au dessin (un changement se voit au prochain redessin). La variable d'environnement DESK404_ETIQUETTE (un de ces
-## mots) l'impose au lancement : tests et captures.
-const ETIQUETTES := ["kraft", "craie", "pensebete", "ruban"]
-static var etiquette: String = OS.get_environment("DESK404_ETIQUETTE") \
-		if OS.get_environment("DESK404_ETIQUETTE") in ETIQUETTES else "kraft"
+## Étiqueteuse : le nom de chaque objet reste écrit sous lui sur le tapis (`label_tape`), sur une étiquette à bagage en
+## kraft nouée à l'objet par une ficelle, à l'encre (choisie par l'utilisateur le 11 déc. 2026 ; le ruban, la craie et le
+## pense-bête sont retirés). Quand la pince l'emporte, l'étiquette reste nouée à lui et pend sous lui (HangingTag).
 ## Étiquette toujours affichée (étiqueteuse) : l'objet se tasse d'autant vers le haut de sa case, pour que son nom, même
 ## sur deux lignes, ne cache pas le bas de l'objet. Au survol seul, rien ne bouge.
 const LABEL_ROOM := 0.88
@@ -58,11 +49,11 @@ var label_on_hover: bool = false:
 			return   # rien ne change : pas de redessin
 		label_on_hover = value
 		queue_redraw()
-## Tassement imposé (> 0) : la copie d'un objet du tapis qui s'envole (ItemFlight.make_copy) garde celui de l'objet, sans
-## son étiquette ; sinon il suit l'étiquette (`room_k`).
+## Tassement imposé (> 0) : la copie d'un objet du tapis qui s'envole (ItemFlight.make_copy) garde celui de l'objet (son
+## étiquette, s'il en a une, lui est nouée à part : HangingTag) ; sinon il suit l'étiquette (`room_k`).
 var room_override: float = -1.0
-## Étiqueteuse : le nom reste affiché sous l'objet, dans le style `etiquette` (étiquette kraft, craie, pense-bête ou
-## ruban), au lieu du nom écrit au survol. Réglé par le tapis (`Counter._apply_labels`).
+## Étiqueteuse : le nom reste affiché sous l'objet, sur son étiquette kraft, au lieu du nom écrit au survol. Réglé par le
+## tapis (`Counter._apply_labels`).
 var label_tape: bool = false:
 	set(value):
 		if value == label_tape:
@@ -114,26 +105,13 @@ const LABEL_FS := 14
 const LABEL_MAX_W := 128.0   # < 132 (pas minimal entre deux objets) : deux plaquettes voisines ne se touchent jamais
 const LABEL_BOTTOM := 125.0  # le tapis découpe à y = 126 (bande de 122 px, objets posés à y = -4)
 const LABEL_LINE := 16.0     # interligne : deux lignes de 14 px sans se toucher
-## Ruban d'étiqueteuse : un bout par ligne (2 au plus), lettres de LABEL_FS px embossées. Couleurs : `tape_colors()`.
-const TAPE_H := 18.0         # hauteur du ruban : lettres de 14 px, accents et jambages compris
-const TAPE_BASE := 13.2      # ligne de base des lettres sous le bord haut du ruban
-const TAPE_PAD := 6.0        # ruban laissé avant la première lettre et après la dernière
-const TAPE_WRAP := 106.0     # largeur de texte d'un bout : ruban de 118 px au plus, voisins séparés d'au moins 14 px
-const TAPE_GAP := 1.0        # entre deux bouts empilés
-const TAPE_RISE := 1.6       # de travers : un bout monte ou descend d'au plus 1,6 px de son milieu à ses bouts...
-const TAPE_TILT := 2.8       # ... et jamais de plus de 2,8° (les bouts courts)
-const TAPE_CUT := 3.0        # biais de la coupe aux deux bouts, en pixels (moins que TAPE_PAD : les lettres restent sur le ruban)
-const TAPE_SHIFT := 3.0      # décalage horizontal d'un bout, d'un côté ou de l'autre
-const TAPE_DROP := Vector2(1.0, 1.5)   # ombre portée violette : le ruban est collé à plat sur le tapis
-const TAPE_DROP_A := 0.32
-const TAPE_RELIEF := Vector2(0.6, 0.9)  # flanc des lettres en relief (la lumière vient du haut à gauche)
-## Commun aux styles de l'étiqueteuse : tout ce qui est dessiné (ombre et liseré compris) tient entre y = ETIQ_TOP et
-## LABEL_BOTTOM, dans LABEL_MAX_W autour du milieu de l'objet ; deux lignes au plus, lettres jamais réduites. De travers,
-## un bord monte ou descend d'au plus ETIQ_RISE px de son milieu à ses bouts (les longues étiquettes penchent moins, les
-## plus hautes encore moins : elles n'ont que la place qui leur reste).
+## Étiqueteuse, sur le tapis : tout ce qui est dessiné (ombre portée comprise) tient entre y = ETIQ_TOP et LABEL_BOTTOM,
+## dans LABEL_MAX_W autour du milieu de l'objet ; deux lignes au plus, lettres jamais réduites. De travers, un bord monte
+## ou descend d'au plus ETIQ_RISE px de son milieu à ses bouts (les longues étiquettes penchent moins, les plus hautes
+## encore moins : elles n'ont que la place qui leur reste).
 const ETIQ_TOP := 82.0
 const ETIQ_RISE := 1.6
-const ETIQ_LINE := 17.0                  # interligne des lettres de LABEL_FS px (kraft, pense-bête) : 1,2 fois leur taille
+const ETIQ_LINE := 17.0                  # interligne des lettres de LABEL_FS px : 1,2 fois leur taille
 ## Étiquette à bagage (« kraft ») : le kraft des chemises de dossier, coins coupés côté œillet, œillet renforcé, ficelle
 ## de coton écru nouée à l'objet ; le nom à l'encre, en lettres de LABEL_FS px, une ligne de plus tous les ETIQ_LINE px.
 ## Le bout des jambages descend dans l'ombre douce du bord bas : encre presque noire, contraste ≥ 4,5:1 jusque-là.
@@ -162,38 +140,11 @@ const TWINE_DARK := Color("#8f7f83")     # son ombre, qui la détache du tapis
 const TWINE_W := 1.3
 const TWINE_DARK_W := 2.6
 const TWINE_TIE := Vector2(60.0, 96.0)   # où elle passe sous l'objet (repère de l'objet à pleine taille, avant tassement)
-## Craie : le nom écrit à la craie sur le caoutchouc, sans support, en écriture manuscrite (Caveat) ; un liseré sombre
-## (l'ombre violette) autour des lettres les détache de la bande et de ses joints clairs (sans lui : 2,2:1).
-const CRAIE := Color("#f4eee3")
-const CRAIE_FS := 18                     # Caveat 18 px : la hauteur d'x (7 px) des lettres de 14 px des deux autres styles
-const CRAIE_LINE := 17.0                 # 1,2 fois ces 14 px
-const CRAIE_ASC := 16.0                  # Caveat 18 px, mesuré : les capitales accentuées montent à 16 px de la ligne de base
-const CRAIE_DESC := 5.0                  # ... et les jambages descendent à 5 px
-const CRAIE_WRAP := 116.0
-const CRAIE_HALO := 4                    # liseré : épaisseur du contour des lettres (px), la moitié déborde
-const CRAIE_HALO_A := 0.8
-const CRAIE_BOLD := 1                    # la craie appuyée : contour de craie qui épaissit le trait fin de Caveat
-const CRAIE_TILT := 2.0
-const CRAIE_FLASH := Color("#fbe3dc")    # mauvais objet : la craie rosit
-## Pense-bête : jaune pâle, collé à plat sur le tapis, le coin du bas à droite qui rebique ; le nom au stylo bille bleu
-## nuit (bout des jambages dans l'ombre douce du bord bas compris : ≥ 4,5:1).
-const NOTE := Color("#efdb8c")
-const NOTE_INK := Color("#202c3a")       # Sketch.DUST_BLUE très assombri : l'encre du stylo bille
-const NOTE_INK_HC := Color("#1b2430")    # en contraste élevé
-const NOTE_H := 21.0
-const NOTE_BASE := 14.5
-const NOTE_PAD := 7.0                    # de part et d'autre du nom (plus que le coin qui rebique)
-const NOTE_CURL := 5.5                   # le coin replié
-const NOTE_WRAP := 104.0
-const NOTE_TILT := 3.2
-const NOTE_SHIFT := 3.0
-const NOTE_DROP := Vector2(1.3, 2.0)
-const NOTE_DROP_A := 0.28
-const NOTE_FLASH := Color("#f7d4c4")     # mauvais objet : le jaune rosit (l'encre ne bouge pas)
+const GROUND_Y := 104.0                  # la ligne de sol de l'objet (repère de l'objet à pleine taille, avant tassement)
 
 var _hovering: bool = false
-## Étiquette de l'objet dans le style courant, calculée une fois (`_etiquette_layout`) : [style, objet, largeur, nom] et
-## ce qui en découle (lignes, forme, abscisse de chaque ligne centrée).
+## Étiquette de l'objet, calculée une fois (`_etiquette_layout`) : [objet, largeur, nom] et ce qui en découle (lignes,
+## forme).
 var _etiq_key: Array = []
 var _etiq_layout: Dictionary = {}
 
@@ -234,7 +185,7 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var tex := _art_texture()
-	if etiquette == "kraft" and show_label and label_tape:
+	if show_label and label_tape:
 		_draw_twine()   # la ficelle de l'étiquette passe sous l'objet : dessinée avant lui
 	if tex != null:
 		_draw_sprite(tex)
@@ -345,15 +296,7 @@ func _draw_overlay() -> void:
 		var la: float = (1.0 if _hovering else 0.0) if label_on_hover and not label_tape else 1.0
 		if label != "" and la > 0.01:
 			if label_tape:
-				match etiquette:
-					"kraft":
-						_draw_kraft(label, la)
-					"craie":
-						_draw_craie(label, la)
-					"pensebete":
-						_draw_note(label, la)
-					"ruban":
-						_draw_tape(label, la)
+				_draw_kraft(label, la)
 			else:
 				_draw_label(label, la)
 
@@ -398,48 +341,8 @@ static func label_rect(lines: PackedStringArray, item_w: float) -> Rect2:
 	return Rect2((item_w - w) * 0.5, LABEL_BOTTOM - h, w, h)
 
 
-## Étiqueteuse : chaque ligne du nom est un bout de ruban collé de travers sous l'objet, coupé en biais aux deux bouts, aux
-## lettres claires en relief (flanc sombre en bas à droite). Bande pleine cernée d'encre, ombre violette portée ; le flash
-## d'erreur tire la bande vers la brique.
-func _draw_tape(label: String, alpha: float) -> void:
-	var cols := tape_colors(flash)
-	var band: Color = cols[0]
-	var face := Color(cols[1] as Color, alpha)
-	var low := Color(band.darkened(0.55), 0.9 * alpha)
-	var drop := Color(Sketch.SHADOW, TAPE_DROP_A * alpha)
-	var edge := Color(Access.ink_col, alpha)
-	for s: Dictionary in tape_strips(tape_lines(label), size.x, item_id):
-		var poly: PackedVector2Array = s["poly"]
-		var under := PackedVector2Array()
-		for p in poly:
-			under.append(p + TAPE_DROP)
-		Sketch.shape(self, under, drop, Sketch.CLEAR, 0.0, 0.0, 0.0, true, false)
-		Sketch.shape(self, poly, Color(band, alpha), edge, Access.line_w(1.2), 0.0)
-		var sz: Vector2 = s["size"]
-		var pos := Vector2(-sz.x * 0.5 + TAPE_PAD, -sz.y * 0.5 + TAPE_BASE)
-		draw_set_transform(s["center"], s["angle"])
-		draw_string(Ui.body, pos + TAPE_RELIEF, s["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_FS, low)
-		draw_string(Ui.body, pos, s["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_FS, face)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-## Couleurs du ruban : [bande, lettres]. La sarcelle du tapis très assombrie, lettres crème ; en contraste élevé, bande plus
-## sombre et lettres blanches. `red` (flash d'erreur, 0..1) tire la bande vers la brique sombre. Contrastes mesurés par
-## dev/a11y_test (daltonismes compris).
-static func tape_colors(red: float = 0.0) -> Array:
-	var band := Sketch.TEAL.darkened(0.60 if Access.high_contrast else 0.48)
-	if red > 0.01:
-		band = band.lerp(Sketch.STAMP.darkened(0.45), clampf(red, 0.0, 1.0))
-	return [band, Sketch.WHITE if Access.high_contrast else Sketch.CREAM]
-
-
-## Lignes du ruban. Un nom qui tient sur deux bouts est coupé là où ils sont le plus égaux (« Moulin à vent / en papier »,
-## pas « Moulin à vent en / papier »).
-static func tape_lines(label: String) -> PackedStringArray:
-	return _balanced_lines(Ui.body, LABEL_FS, TAPE_WRAP, label)
-
-
-## Le nom en lignes de `wrap` px au plus ; sur deux lignes, coupé là où elles sont le plus égales.
+## Le nom en lignes de `wrap` px au plus ; sur deux lignes, coupé là où elles sont le plus égales (« Moulin à vent / en
+## papier », pas « Moulin à vent en / papier »).
 static func _balanced_lines(font: Font, fs: int, wrap: float, label: String) -> PackedStringArray:
 	var lines := Typewriter.wrap(font, label, fs, wrap)
 	if lines.size() != 2:
@@ -461,132 +364,26 @@ static func _text_w(s: String) -> float:
 	return Ui.body.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_FS).x
 
 
-## Bouts de ruban de l'objet `id` sous une icône large de `item_w` (repère de l'objet), de haut en bas, un par ligne :
-## {"text", "center", "angle" (radians), "size" (avant rotation), "poly" (les 4 coins, tournés)}. Inclinaison, biais des
-## coupes et décalage viennent de l'id : un objet a toujours le même ruban. Le bout du bas touche LABEL_BOTTOM (ombre
-## comprise) ; celui du dessus penche du même côté, posé à TAPE_GAP px de lui au plus près. Tout tient dans LABEL_MAX_W.
-static func tape_strips(lines: PackedStringArray, item_w: float, id: int) -> Array:
-	var out: Array = []
-	var side := 1.0 if Sketch.noise(float(id) * 1.618, 0) >= 0.0 else -1.0
-	for k in range(lines.size() - 1, -1, -1):
-		var text: String = lines[k]
-		var sd := float(id) * 1.618 + float(k) * 7.3
-		var sz := Vector2(_text_w(text) + TAPE_PAD * 2.0, TAPE_H)
-		var tilt := minf(deg_to_rad(TAPE_TILT), asin(minf(TAPE_RISE * 2.0 / sz.x, 1.0)))
-		var ang := side * tilt * (0.55 + 0.9 * absf(Sketch.noise(sd, 1)))   # de 55 à 100 % de l'inclinaison permise
-		var cut_l := Sketch.noise(sd, 3) * 2.0 * TAPE_CUT
-		var cut_r := Sketch.noise(sd, 4) * 2.0 * TAPE_CUT
-		var hx := sz.x * 0.5
-		var hy := sz.y * 0.5
-		var rel := PackedVector2Array([Vector2(-hx + maxf(cut_l, 0.0), -hy), Vector2(hx - maxf(cut_r, 0.0), -hy),
-				Vector2(hx - maxf(-cut_r, 0.0), hy), Vector2(-hx + maxf(-cut_l, 0.0), hy)])
-		var lo := Vector2(INF, INF)
-		var hi := Vector2(-INF, -INF)
-		for i in rel.size():
-			rel[i] = rel[i].rotated(ang)
-			lo = lo.min(rel[i])
-			hi = hi.max(rel[i])
-		# décalage de côté, sans sortir de LABEL_MAX_W (ombre comprise)
-		var half := LABEL_MAX_W * 0.5
-		var cx := clampf(item_w * 0.5 + Sketch.noise(sd, 2) * 2.0 * TAPE_SHIFT, item_w * 0.5 - half - lo.x,
-				item_w * 0.5 + half - hi.x - TAPE_DROP.x)
-		var cy := LABEL_BOTTOM - TAPE_DROP.y - hi.y
-		if not out.is_empty():
-			cy = _tape_above(rel, cx, out[0]["poly"])
-		var poly := PackedVector2Array()
-		for p in rel:
-			poly.append(p + Vector2(cx, cy))
-		out.push_front({"text": text, "center": Vector2(cx, cy), "angle": ang, "size": sz, "poly": poly})
-	return out
+# --- Étiqueteuse : l'étiquette kraft (choisie le 11 déc. 2026) ------------------------------------------------------------
+
+## Lignes du nom sur l'étiquette : deux au plus, de KRAFT_WRAP px au plus, coupées là où elles sont le plus égales.
+static func etiquette_lines(label: String) -> PackedStringArray:
+	return _balanced_lines(Ui.body, LABEL_FS, KRAFT_WRAP, label)
 
 
-## Hauteur du centre d'un bout (coins `rel` autour de son centre, en x = `cx`) posé juste au-dessus du bout `below` : son
-## bord bas reste à TAPE_GAP px du bord haut de l'autre, là où ils se font face (les bords sont droits : on compare aux bouts).
-static func _tape_above(rel: PackedVector2Array, cx: float, below: PackedVector2Array) -> float:
-	var a := rel[3] + Vector2(cx, 0.0)   # bord bas du bout du dessus (centre à y = 0)
-	var b := rel[2] + Vector2(cx, 0.0)
-	var c := below[0]                    # bord haut du bout du dessous
-	var d := below[1]
-	var cy := INF
-	for x: float in [a.x, b.x, c.x, d.x]:
-		if x >= maxf(a.x, c.x) - 0.01 and x <= minf(b.x, d.x) + 0.01:
-			var y_top := c.y + (x - c.x) * (d.y - c.y) / (d.x - c.x)
-			var y_bot := a.y + (x - a.x) * (b.y - a.y) / (b.x - a.x)
-			cy = minf(cy, y_top - y_bot - TAPE_GAP)
-	if cy == INF:
-		cy = minf(c.y, d.y) - TAPE_GAP - maxf(a.y, b.y)
-	return cy
-
-
-## Rectangle couvert par les bouts de ruban (ombre portée comprise), dans le repère de l'objet : pour les tests.
-static func tape_rect(strips: Array) -> Rect2:
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	for s: Dictionary in strips:
-		for p: Vector2 in s["poly"]:
-			lo = lo.min(p)
-			hi = hi.max(p + TAPE_DROP)
-	return Rect2(lo, hi - lo)
-
-
-# --- Étiqueteuse, styles du 11 déc. 2026 : étiquette kraft, craie, pense-bête -------------------------------------------
-
-## Police, taille et largeur de ligne des lettres d'un style (le ruban : celles de LABEL_FS et TAPE_WRAP).
-static func etiquette_font(style: String) -> Font:
-	return Ui.hand if style == "craie" else Ui.body
-
-
-static func etiquette_fs(style: String) -> int:
-	return CRAIE_FS if style == "craie" else LABEL_FS
-
-
-static func etiquette_wrap(style: String) -> float:
-	match style:
-		"kraft":
-			return KRAFT_WRAP
-		"craie":
-			return CRAIE_WRAP
-		"pensebete":
-			return NOTE_WRAP
-	return TAPE_WRAP
-
-
-## Lignes du nom dans le style `style` : deux au plus, coupées là où elles sont le plus égales.
-static func etiquette_lines(style: String, label: String) -> PackedStringArray:
-	return _balanced_lines(etiquette_font(style), etiquette_fs(style), etiquette_wrap(style), label)
-
-
-## Couleurs d'un style : {"paper" (le support ; transparent pour la craie), "ink" (les lettres), "halo" (le liseré des
-## lettres à la craie)}. `red` (flash d'erreur, 0..1) : le papier rosit en s'éclaircissant, l'encre ne bouge pas ; la
-## craie rosit. En contraste élevé : papiers plus clairs, encres plus sombres, liseré plus marqué. Contrastes (bout des
-## jambages, bande du tapis de jour comme de nuit, daltonismes) : dev/a11y_test.
-static func etiquette_colors(style: String, red: float = 0.0) -> Dictionary:
-	var r := clampf(red, 0.0, 1.0)
+## Couleurs de l'étiquette : {"paper" (le kraft), "ink" (les lettres)}. `red` (flash d'erreur, 0..1) : le kraft rosit en
+## s'éclaircissant, l'encre ne bouge pas. En contraste élevé : kraft plus clair, encre plus sombre. Contrastes (bout des
+## jambages, daltonismes ; le kraft sur la bande du tapis, de jour comme de nuit) : dev/a11y_test.
+static func etiquette_colors(red: float = 0.0) -> Dictionary:
 	var hc := Access.high_contrast
-	match style:
-		"kraft":
-			var kraft := KRAFT.lerp(Sketch.CREAM, 0.3) if hc else KRAFT
-			return {"paper": kraft.lerp(KRAFT_FLASH, 0.7 * r), "ink": KRAFT_INK_HC if hc else KRAFT_INK, "halo": Sketch.CLEAR}
-		"craie":
-			return {"paper": Sketch.CLEAR, "ink": (Sketch.WHITE if hc else CRAIE).lerp(CRAIE_FLASH, r),
-					"halo": Color(Sketch.SHADOW, 0.9 if hc else CRAIE_HALO_A)}
-		"pensebete":
-			var note := NOTE.lerp(Sketch.WHITE, 0.3) if hc else NOTE
-			return {"paper": note.lerp(NOTE_FLASH, 0.7 * r), "ink": NOTE_INK_HC if hc else NOTE_INK, "halo": Sketch.CLEAR}
-	var tape := tape_colors(r)
-	return {"paper": tape[0], "ink": tape[1], "halo": Sketch.CLEAR}
+	var kraft := KRAFT.lerp(Sketch.CREAM, 0.3) if hc else KRAFT
+	return {"paper": kraft.lerp(KRAFT_FLASH, 0.7 * clampf(red, 0.0, 1.0)), "ink": KRAFT_INK_HC if hc else KRAFT_INK}
 
 
-## Ce que couvre l'étiquette de l'objet `id` sous une icône large de `item_w`, dans le style `style` (repère de l'objet ;
-## ombre portée et liseré compris ; la ficelle de l'étiquette kraft, qui monte sous l'objet, n'en fait pas partie) : tests.
-static func etiquette_rect(style: String, label: String, item_w: float, id: int) -> Rect2:
-	var lines := etiquette_lines(style, label)
-	match style:
-		"kraft", "pensebete":
-			return paper_shape(style, lines, item_w, id)["rect"]
-		"craie":
-			return chalk_shape(lines, item_w, id)["rect"]
-	return tape_rect(tape_strips(lines, item_w, id))
+## Ce que couvre l'étiquette de l'objet `id` sous une icône large de `item_w` (repère de l'objet ; ombre portée comprise ;
+## la ficelle, qui monte sous l'objet, n'en fait pas partie) : tests.
+static func etiquette_rect(label: String, item_w: float, id: int) -> Rect2:
+	return kraft_shape(etiquette_lines(label), item_w, id)["rect"]
 
 
 ## Contour `rel` (autour de son centre) tourné de `ang` et posé sous l'objet : son bas (ombre portée `drop` comprise) touche
@@ -618,183 +415,106 @@ static func _tilt(sd: float, w: float, h: float, max_deg: float) -> float:
 	return (1.0 if Sketch.noise(sd, 0) >= 0.0 else -1.0) * t * (0.5 + absf(Sketch.noise(sd, 1)))
 
 
-## Étiquette kraft ou pense-bête (`style`) de l'objet `id`, une ligne du nom par ETIQ_LINE : {"poly" (contour tourné),
-## "center", "angle", "size" (avant rotation), "rect", "eye" (centre de l'œillet, kraft), "flap" (coin qui rebique,
-## pense-bête)}. Inclinaison et décalage viennent de l'id : un objet a toujours la même étiquette.
-static func paper_shape(style: String, lines: PackedStringArray, item_w: float, id: int) -> Dictionary:
-	var kraft := style == "kraft"
+## L'étiquette kraft de l'objet `id`, une ligne du nom par ETIQ_LINE : {"poly" (contour tourné), "center", "angle",
+## "size" (avant rotation), "rect", "eye" (centre de l'œillet)}. Inclinaison et décalage viennent de l'id : un objet a
+## toujours la même étiquette.
+static func kraft_shape(lines: PackedStringArray, item_w: float, id: int) -> Dictionary:
 	var text_w := 0.0
 	for ln: String in lines:
 		text_w = maxf(text_w, _text_w(ln))
-	var sz := Vector2(text_w + (KRAFT_LEFT + KRAFT_PAD if kraft else NOTE_PAD * 2.0),
-			(KRAFT_H if kraft else NOTE_H) + ETIQ_LINE * maxi(lines.size() - 1, 0))
+	var sz := Vector2(text_w + KRAFT_LEFT + KRAFT_PAD, KRAFT_H + ETIQ_LINE * maxi(lines.size() - 1, 0))
 	var hx := sz.x * 0.5
 	var hy := sz.y * 0.5
-	var rel: PackedVector2Array
-	if kraft:
-		rel = PackedVector2Array([Vector2(-hx + KRAFT_CUT, -hy), Vector2(hx, -hy), Vector2(hx, hy), Vector2(-hx + KRAFT_CUT, hy),
-				Vector2(-hx, hy - KRAFT_CUT), Vector2(-hx, -hy + KRAFT_CUT)])
-	else:
-		rel = PackedVector2Array([Vector2(-hx, -hy), Vector2(hx, -hy), Vector2(hx, hy - NOTE_CURL), Vector2(hx - NOTE_CURL, hy),
-				Vector2(-hx, hy)])
-	var sd := float(id) * 1.618 + (3.1 if kraft else 5.3)
-	var drop := KRAFT_DROP if kraft else NOTE_DROP
-	var ang := _tilt(sd, sz.x, sz.y + drop.y, KRAFT_TILT if kraft else NOTE_TILT)
-	var placed := _place(rel, ang, item_w, drop, Sketch.noise(sd, 2) * 2.0 * (KRAFT_SHIFT if kraft else NOTE_SHIFT))
+	var rel := PackedVector2Array([Vector2(-hx + KRAFT_CUT, -hy), Vector2(hx, -hy), Vector2(hx, hy), Vector2(-hx + KRAFT_CUT, hy),
+			Vector2(-hx, hy - KRAFT_CUT), Vector2(-hx, -hy + KRAFT_CUT)])
+	var sd := float(id) * 1.618 + 3.1
+	var ang := _tilt(sd, sz.x, sz.y + KRAFT_DROP.y, KRAFT_TILT)
+	var placed := _place(rel, ang, item_w, KRAFT_DROP, Sketch.noise(sd, 2) * 2.0 * KRAFT_SHIFT)
 	var c: Vector2 = placed["center"]
-	var out := {"poly": placed["poly"], "center": c, "angle": ang, "size": sz, "rect": placed["rect"]}
-	if kraft:
-		out["eye"] = c + (Vector2(-hx, -hy) + KRAFT_EYE).rotated(ang)
-	else:
-		var flap := PackedVector2Array([Vector2(hx, hy - NOTE_CURL), Vector2(hx - NOTE_CURL, hy),
-				Vector2(hx - NOTE_CURL, hy - NOTE_CURL)])
-		for i in flap.size():
-			flap[i] = c + flap[i].rotated(ang)
-		out["flap"] = flap
-	return out
+	return {"poly": placed["poly"], "center": c, "angle": ang, "size": sz, "rect": placed["rect"],
+			"eye": c + (Vector2(-hx, -hy) + KRAFT_EYE).rotated(ang)}
 
 
-## Le nom à la craie de l'objet `id` : {"center", "angle", "size" (bloc des lettres, liseré compris, avant rotation),
-## "bases" (ligne de base de chaque ligne, dans le repère du bloc), "rect"}. Le bloc va du haut des capitales accentuées
-## (CRAIE_ASC) au bout des jambages (CRAIE_DESC), plus le liseré, qui déborde des lettres de la moitié de son épaisseur.
-static func chalk_shape(lines: PackedStringArray, item_w: float, id: int) -> Dictionary:
-	var w := 0.0
-	for ln: String in lines:
-		w = maxf(w, Ui.hand.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, CRAIE_FS).x)
-	var halo := CRAIE_HALO * 0.5
-	var sz := Vector2(w + halo * 2.0, CRAIE_ASC + CRAIE_DESC + CRAIE_LINE * maxi(lines.size() - 1, 0) + halo * 2.0)
-	var hx := sz.x * 0.5
-	var hy := sz.y * 0.5
-	var sd := float(id) * 1.618 + 8.9
-	var ang := _tilt(sd, sz.x, sz.y, CRAIE_TILT)
-	var placed := _place(PackedVector2Array([Vector2(-hx, -hy), Vector2(hx, -hy), Vector2(hx, hy), Vector2(-hx, hy)]), ang,
-			item_w, Vector2.ZERO, Sketch.noise(sd, 2) * 4.0)
-	var bases := PackedFloat32Array()
-	for i in lines.size():
-		bases.append(-hy + halo + CRAIE_ASC + CRAIE_LINE * i)
-	return {"center": placed["center"], "angle": ang, "size": sz, "bases": bases, "rect": placed["rect"]}
-
-
-## Un support de papier à plat sur le tapis : ombre violette portée, puis l'aplat grainé (volume V3) cerné d'encre.
-func _draw_paper(poly: PackedVector2Array, drop: Vector2, drop_a: float, fill: Color, alpha: float) -> void:
-	var under := PackedVector2Array()
-	for p: Vector2 in poly:
-		under.append(p + drop)
-	Sketch.shape(self, under, Color(Sketch.SHADOW, drop_a * alpha), Sketch.CLEAR, 0.0, 0.0, 0.0, true, false)
-	Sketch.shape(self, poly, fill, Color(Access.ink_col, alpha), Access.line_w(1.2), 0.0)
-
-
-## L'étiquette de cet objet dans le style courant : la forme de `paper_shape` ou de `chalk_shape`, plus "lines" (le nom
-## en lignes) et "xs" (abscisse de chaque ligne centrée). Calculée une fois par style, objet, largeur et nom : un objet
-## du tapis se redessine au survol et au flash d'erreur, sans que rien de cela change.
+## L'étiquette de cet objet : la forme de `kraft_shape`, plus "lines" (le nom en lignes). Calculée une fois par objet,
+## largeur et nom : un objet du tapis se redessine au survol et au flash d'erreur, sans que rien de cela change.
 func _etiquette_layout(label: String) -> Dictionary:
-	var key := [etiquette, item_id, size.x, label]
+	var key := [item_id, size.x, label]
 	if key == _etiq_key:
 		return _etiq_layout
 	_etiq_key = key
-	var lines := etiquette_lines(etiquette, label)
-	match etiquette:
-		"kraft", "pensebete":
-			_etiq_layout = paper_shape(etiquette, lines, size.x, item_id)
-		"craie":
-			_etiq_layout = chalk_shape(lines, size.x, item_id)
-		_:
-			_etiq_layout = {}
-	var font := etiquette_font(etiquette)
-	var fs := etiquette_fs(etiquette)
-	var xs := PackedFloat32Array()
-	for ln: String in lines:
-		xs.append(-font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x * 0.5)
+	var lines := etiquette_lines(label)
+	_etiq_layout = kraft_shape(lines, size.x, item_id)
 	_etiq_layout["lines"] = lines
-	_etiq_layout["xs"] = xs
 	return _etiq_layout
+
+
+## L'étiquette telle qu'elle est dessinée sous cet objet ({} s'il n'en a pas) : la pince qui l'emporte la garde nouée à
+## lui (HangingTag part de là, à la même place).
+func etiquette_layout() -> Dictionary:
+	var label := _label_text() if show_label and label_tape else ""
+	return {} if label == "" else _etiquette_layout(label)
+
+
+## Où la ficelle de l'étiquette passe sous l'objet (repère de l'objet, tassement compris) : il la cache.
+func twine_tie() -> Vector2:
+	return room_point(TWINE_TIE + Vector2(Sketch.noise(float(item_id) * 1.618, 9) * 10.0, 0.0))
 
 
 ## Étiquette à bagage : le kraft, son œillet renforcé (on voit le tapis par le trou), le nom à l'encre. Le flash d'erreur
 ## rosit le kraft. La ficelle est dessinée avant l'objet (`_draw_twine`).
 func _draw_kraft(label: String, alpha: float) -> void:
-	var s := _etiquette_layout(label)
-	var lines: PackedStringArray = s["lines"]
-	var cols := etiquette_colors("kraft", flash)
-	var paper: Color = cols["paper"]
-	var ink: Color = cols["ink"]
-	_draw_paper(s["poly"], KRAFT_DROP, KRAFT_DROP_A, Color(paper, alpha), alpha)
+	paint_kraft(self, _etiquette_layout(label), etiquette_colors(flash), alpha)
+
+
+## L'étiquette de forme `s` (`_etiquette_layout`) dessinée dans `ci`, dans le repère de l'objet : ombre violette portée,
+## kraft grainé (volume V3) cerné d'encre, œillet renforcé, le nom à l'encre. Sert à l'objet du tapis et à son étiquette
+## pendue dans la pince (HangingTag), qui sont ainsi le même dessin.
+static func paint_kraft(ci: CanvasItem, s: Dictionary, cols: Dictionary, alpha: float) -> void:
+	var poly: PackedVector2Array = s["poly"]
+	var under := PackedVector2Array()
+	for p: Vector2 in poly:
+		under.append(p + KRAFT_DROP)
+	Sketch.shape(ci, under, Color(Sketch.SHADOW, KRAFT_DROP_A * alpha), Sketch.CLEAR, 0.0, 0.0, 0.0, true, false)
+	Sketch.shape(ci, poly, Color(cols["paper"] as Color, alpha), Color(Access.ink_col, alpha), Access.line_w(1.2), 0.0)
 	var eye: Vector2 = s["eye"]
-	draw_circle(eye, KRAFT_EYE_R, Color(KRAFT_RING, alpha))
-	draw_arc(eye, KRAFT_EYE_R, 0.0, TAU, 16, Color(KRAFT_RING_EDGE, alpha), 1.0, true)
-	draw_circle(eye, KRAFT_HOLE_R, Color(KRAFT_HOLE, alpha))
+	ci.draw_circle(eye, KRAFT_EYE_R, Color(KRAFT_RING, alpha))
+	ci.draw_arc(eye, KRAFT_EYE_R, 0.0, TAU, 16, Color(KRAFT_RING_EDGE, alpha), 1.0, true)
+	ci.draw_circle(eye, KRAFT_HOLE_R, Color(KRAFT_HOLE, alpha))
 	var sz: Vector2 = s["size"]
-	draw_set_transform(s["center"], s["angle"])
+	var ink := Color(cols["ink"] as Color, alpha)
+	ci.draw_set_transform(s["center"], s["angle"])
 	var pos := Vector2(-sz.x * 0.5 + KRAFT_LEFT, -sz.y * 0.5 + KRAFT_BASE)
-	for ln: String in lines:
-		draw_string(Ui.body, pos, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_FS, Color(ink, alpha))
+	for ln: String in s["lines"]:
+		ci.draw_string(Ui.body, pos, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_FS, ink)
 		pos.y += ETIQ_LINE
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## La ficelle de l'étiquette kraft : elle quitte l'œillet vers le haut et passe sous l'objet (dessinée avant lui : il la
-## cache). Ombre sombre dessous, coton écru dessus.
+## cache).
 func _draw_twine() -> void:
 	var label := _label_text()
-	if label == "":
-		return
-	var a: Vector2 = _etiquette_layout(label)["eye"]
-	var b := room_point(TWINE_TIE + Vector2(Sketch.noise(float(item_id) * 1.618, 9) * 10.0, 0.0))
-	var c1 := a + Vector2(-3.0, -11.0)
-	var c2 := b + Vector2(-10.0, 5.0)
+	if label != "":
+		paint_twine(self, twine_points(_etiquette_layout(label)["eye"], twine_tie()))
+
+
+## La ficelle, de l'œillet `a` jusque sous l'objet en `b` : une courbe (13 points). `slack` 1 : posée sur le tapis, elle
+## remonte en boucle ; vers 0, elle se tend (l'étiquette pend sous l'objet, HangingTag).
+static func twine_points(a: Vector2, b: Vector2, slack: float = 1.0) -> PackedVector2Array:
+	var c1 := a + Vector2(-3.0, -11.0) * slack + (b - a) * (0.3 * (1.0 - slack))
+	var c2 := b + Vector2(-10.0, 5.0) * slack + (a - b) * (0.3 * (1.0 - slack))
 	var pts := PackedVector2Array()
 	for i in 13:
 		var t := i / 12.0
 		var u := 1.0 - t
 		pts.append(a * (u * u * u) + c1 * (3.0 * u * u * t) + c2 * (3.0 * u * t * t) + b * (t * t * t))
-	draw_polyline(pts, TWINE_DARK, TWINE_DARK_W, true)
-	draw_polyline(pts, TWINE, TWINE_W, true)
+	return pts
 
 
-## Le nom à la craie, à même le caoutchouc : le liseré sombre de toutes les lignes, puis les lettres, appuyées (un contour
-## de craie de CRAIE_BOLD px les épaissit). Le flash d'erreur rosit la craie.
-func _draw_craie(label: String, alpha: float) -> void:
-	var s := _etiquette_layout(label)
-	var lines: PackedStringArray = s["lines"]
-	var xs: PackedFloat32Array = s["xs"]
-	var cols := etiquette_colors("craie", flash)
-	var ink := Color(cols["ink"] as Color, alpha)
-	var halo: Color = cols["halo"]
-	var bases: PackedFloat32Array = s["bases"]
-	draw_set_transform(s["center"], s["angle"])
-	for lit in [false, true]:
-		for i in lines.size():
-			var pos := Vector2(xs[i], bases[i])
-			if lit:
-				draw_string_outline(Ui.hand, pos, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, CRAIE_FS, CRAIE_BOLD, ink)
-				draw_string(Ui.hand, pos, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, CRAIE_FS, ink)
-			else:
-				draw_string_outline(Ui.hand, pos, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, CRAIE_FS, CRAIE_HALO, Color(halo, halo.a * alpha))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-## Pense-bête : jaune pâle cerné d'encre, ombre portée, le coin du bas qui rebique (son revers, plus clair) ; le nom au
-## stylo bleu, centré. Le flash d'erreur rosit le papier.
-func _draw_note(label: String, alpha: float) -> void:
-	var s := _etiquette_layout(label)
-	var lines: PackedStringArray = s["lines"]
-	var xs: PackedFloat32Array = s["xs"]
-	var cols := etiquette_colors("pensebete", flash)
-	var paper: Color = cols["paper"]
-	var ink: Color = cols["ink"]
-	_draw_paper(s["poly"], NOTE_DROP, NOTE_DROP_A, Color(paper, alpha), alpha)
-	var flap: PackedVector2Array = s["flap"]
-	draw_colored_polygon(flap, Color(paper.lerp(Sketch.WHITE, 0.45), alpha))
-	var edge := flap.duplicate()
-	edge.append(flap[0])
-	draw_polyline(edge, Color(Access.ink_col, alpha), Access.line_w(1.0), true)
-	var sz: Vector2 = s["size"]
-	draw_set_transform(s["center"], s["angle"])
-	var y := -sz.y * 0.5 + NOTE_BASE
-	for i in lines.size():
-		draw_string(Ui.body, Vector2(xs[i], y), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_FS, Color(ink, alpha))
-		y += ETIQ_LINE
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+## La ficelle dessinée dans `ci` : ombre sombre dessous, coton écru dessus.
+static func paint_twine(ci: CanvasItem, pts: PackedVector2Array) -> void:
+	ci.draw_polyline(pts, TWINE_DARK, TWINE_DARK_W, true)
+	ci.draw_polyline(pts, TWINE, TWINE_W, true)
 
 
 func _dossier_item_name(id: int) -> String:

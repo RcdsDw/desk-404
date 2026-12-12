@@ -615,7 +615,7 @@ func _apply_labels() -> void:
 	var on_hover := Game.stat("labels_always") <= 0.0
 	for v in belt_items:
 		v.set("label_on_hover", on_hover)
-		v.set("label_tape", not on_hover)   # le nom de chaque objet écrit sous lui (ItemView.etiquette : kraft par défaut)
+		v.set("label_tape", not on_hover)   # le nom de chaque objet écrit sous lui, sur son étiquette kraft
 
 
 ## Caresse du chat noir de l'horloge (chat acheté) : il ronronne sans se réveiller (Background.pet). La première fois,
@@ -1044,6 +1044,7 @@ func _arm_lift_start() -> void:
 	_arm_drift = 0.0
 	if _arm_carry != null:
 		_arm_drift = maxf(_arm_dx - _belt_v * 0.05, ARM_REACH_L) - _arm_dx
+		ItemFlight.hang(_arm_carry, 1.0, ItemFlight.ARM_UP * _arm_pace())   # [etiquettes] son étiquette quitte le tapis et pend sous lui
 
 
 func _arm_drift_at(u: float) -> void:

@@ -1,7 +1,8 @@
 extends RefCounted
 ## L'envol d'un objet du tapis jusqu'à l'âme (don à la main ou pince) et les pièces de la prise de la pince.
 ## L'objet du tapis est caché aussitôt ; une copie (une ItemView, dessinée une seule fois) fait le trajet : seules sa
-## position, son échelle, sa rotation et son opacité changent (transformations à la cadence d'affichage, aucun redessin).
+## position, son échelle, sa rotation et son opacité changent (transformations à la cadence d'affichage, aucun redessin ;
+## sous l'étiqueteuse, seule la ficelle de l'étiquette qui pend se redessine quand elle bouge : HangingTag).
 ## Préchargé par le guichet (pas de class_name).
 
 const FLY := 0.32        # envol jusqu'à l'âme (s), don à la main : fini avant qu'elle ne s'en aille
@@ -73,35 +74,48 @@ static func arm_piece(host: Control, piece: String, tint: Color) -> TextureRect:
 	return t
 
 
-## Copie de l'objet `v` du tapis, posée exactement par-dessus lui, au premier plan du guichet.
+## Copie de l'objet `v` du tapis, posée exactement par-dessus lui, au premier plan du guichet. Sous l'étiqueteuse, son
+## étiquette lui reste nouée, à la même place (HangingTag, enfant de la copie : elle part et s'efface avec elle).
 static func make_copy(host: Control, v: ItemView) -> ItemView:
 	var c := ItemView.new()
 	c.item_id = v.item_id
 	c.broken = v.broken
-	c.show_label = false   # même rendu que l'objet du tapis (nom au survol seulement), sans étiquette
+	c.show_label = false   # même rendu que l'objet du tapis (nom au survol seulement) ; son étiquette est à part
 	c.room_override = v.room_k()   # étiqueteuse : l'objet du tapis est tassé, sa copie aussi (elle ne grossit pas d'un coup)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.pivot_offset = Vector2(60.0, 58.0)
 	c.add_to_group(GROUP)
 	host.add_child(c)
 	c.global_position = v.global_position
+	HangingTag.attach(c, v)
 	return c
 
 
+## L'étiquette nouée à la copie `c` quitte le tapis et pend sous l'objet (`to` 1), ou s'y repose (0), en `d` s : rien
+## sans étiquette.
+static func hang(c: ItemView, to: float, d: float, delay: float = 0.0) -> void:
+	var t := HangingTag.of(c)
+	if t != null:
+		t.hang_to(to, d, delay)
+
+
 ## L'objet vole en arc doux jusqu'à `to` (les mains de l'âme), rapetisse et s'efface ; `k` (≤ 1) raccourcit l'envol quand
-## les âmes s'enchaînent vite. Mouvements réduits : envol direct (l'objet est aussitôt chez l'âme et s'efface).
+## les âmes s'enchaînent vite. Son étiquette, arrachée au tapis, pend sous lui et le suit. Mouvements réduits : envol
+## direct (l'objet est aussitôt chez l'âme, son étiquette pendue, et s'efface).
 static func fly(c: ItemView, to: Vector2, k: float) -> void:
 	var tw := c.create_tween()
 	var dest := to - c.pivot_offset
 	if Access.reduced_motion:
 		c.position = dest
 		c.scale = Vector2(0.7, 0.7)
+		hang(c, 1.0, 0.0)
 		tw.tween_property(c, "modulate:a", 0.0, 0.15)
 		tw.tween_callback(c.queue_free)
 		return
 	var from := c.position
 	var ctrl := (from + dest) * 0.5 + Vector2(0.0, -minf(150.0, 70.0 + absf(dest.x - from.x) * 0.3))
 	var d := FLY * k
+	hang(c, 1.0, d * 0.4)
 	tw.tween_method(func(t: float) -> void:
 		var u := 1.0 - t
 		c.position = from * (u * u) + ctrl * (2.0 * u * t) + dest * (t * t), 0.0, 1.0, d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -117,6 +131,7 @@ static func fly(c: ItemView, to: Vector2, k: float) -> void:
 static func fly_soft(c: ItemView, target: Callable, d: float, landed: Callable) -> void:
 	var tw := c.create_tween()
 	var from := c.position
+	hang(c, 1.0, d * 0.3)   # (elle pend déjà depuis la remontée : rien ne change, sauf si l'objet est lâché plus tôt)
 	tw.tween_method(func(t: float) -> void:
 		var dest: Vector2 = (target.call() as Vector2) - c.pivot_offset
 		var ctrl := (from + dest) * 0.5 + Vector2(0.0, -44.0)
@@ -132,13 +147,16 @@ static func fly_soft(c: ItemView, target: Callable, d: float, landed: Callable) 
 	tw.tween_callback(c.queue_free)
 
 
-## L'objet glisse de la pince et retombe sur le tapis en `y0`, avec un petit rebond ; `landed` le rend au tapis.
+## L'objet glisse de la pince et retombe sur le tapis en `y0`, avec un petit rebond ; `landed` le rend au tapis. Son
+## étiquette retombe avec lui et se repose à sa place (celle de l'objet du tapis qui le remplace).
 static func fall(c: ItemView, y0: float, landed: Callable) -> void:
 	var tw := c.create_tween()
 	if Access.reduced_motion:
 		c.position.y = y0
+		hang(c, 0.0, 0.0)
 		tw.tween_interval(0.05)
 	else:
+		hang(c, 0.0, 0.12)
 		tw.tween_property(c, "position:y", y0, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_property(c, "position:y", y0 - 5.0, 0.05).set_ease(Tween.EASE_OUT)
 		tw.tween_property(c, "position:y", y0, 0.05).set_ease(Tween.EASE_IN)
