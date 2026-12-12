@@ -8,10 +8,10 @@ extends Control
 ##     petit tapis) et son raccord fondu sur le décor (`coin_raccord`, x 856..880 : aucune couture ne se voit) ;
 ##   - à chaque étage acheté, une déco de plus (FloorMarks, plan « coin », table `FloorMarksData.CORNER`), posée par les
 ##     stagiaires (OfficeCrew, plan « coin ») quand le coin se voit (`wait_for_view`) ;
-##   - par-dessus, la trappe des réserves (`coin_tunnel`, x 880..962) : un capot posé sur le tapis, d'où sortent les
-##     objets. Le jeu les rogne toujours à x = 880 (`Counter.belt_clip`, la boucle du tapis ne change pas) : le flanc
-##     gauche du capot est sur le rayon de vue de x = 880, les objets passent derrière lui. À sa droite, le tapis vide
-##     continue jusqu'au bord ; Counter y fait défiler les joints (`DecorData.CORNER_BELT_X0`).
+##   - par-dessus, la trappe des réserves (`coin_tunnel`, au bord droit : TrappeData.RECT ; 12 déc., agent trappe) : un
+##     capot posé sur le tapis, d'où sortent les objets, par le rideau de son flanc gauche. Registre replié, ils
+##     remplissent tout le tapis jusqu'à ce rideau (TapisReplie : la découpe des objets va jusqu'à TrappeData.MOUTH_X, la
+##     boucle du tapis s'allonge) ; Counter y fait défiler les joints jusqu'au pied du rideau (TrappeData.SEAM_XL).
 ## Rien n'est redessiné : des images posées comme des nœuds, teintées à l'heure de la pièce par Background. Rien
 ## d'important sous la languette du registre replié (x 1232..1280 : un bout de mur, de tapis, un pied du portemanteau),
 ## rien de cliquable dans tout le coin ; aucune information de jeu n'est seulement ici (le coin est caché quand le
@@ -57,6 +57,7 @@ func _ready() -> void:
 		crew.position = Vector2(-X0, 0.0)
 		box.add_child(crew)
 	_tunnel = _image("coin_tunnel")   # devant les décos et les stagiaires : ils sont derrière le tapis
+	TrappeData.place(_tunnel)   # [trappe] au bord droit (12 déc.) : les objets sortent de son rideau, à TrappeData.MOUTH_X
 	visible = Background.corner_shown
 	set_tint(Background.room_tint)
 

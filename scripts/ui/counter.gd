@@ -26,7 +26,7 @@ const BELT := Rect2(0.0, 567.0, 880.0, 153.0)
 const BELT_INNER: Rect2 = DecorData.BELT_CLIP
 const BUTTON_CENTER: Vector2 = DecorData.BUTTON_CENTER
 const BUTTON_RADIUS: float = DecorData.BUTTON_RADIUS
-const ZONE_X := 500.0              # abscisse (écran) devant laquelle le bras attrape l'objet
+const ZONE_X := DecorData.ARM_X    # abscisse (écran) devant laquelle le bras attrape l'objet : sous la pince
 const ZONE_HALF := 20.0
 const ITEM_W := 120.0
 const MAX_BELT := 12
@@ -150,6 +150,7 @@ var _bubble_drawn: bool = false
 var _dyn_acc: float = 0.0          # PERF : cadence de la couche dynamique à l'arrêt
 var _dyn_holding: bool = false
 var _dyn_corner: bool = false      # [coin] le coin du registre replié se voyait au dernier dessin (joints jusqu'à 1280)
+var _replie := TapisReplie.new()   # [trappe] registre replié : les objets sur tout le tapis, jusqu'à la trappe des réserves (enfant)
 var _decor_acc: float = 0.0        # PERF : cadence du décor animé (plante, mug, chat)
 var _was_holding: bool = false
 ## Bas du mot de service (0 = pas de mot affiché) : la bulle de l'âme se place en dessous, jamais dessus.
@@ -302,6 +303,7 @@ func _ready() -> void:
 		v.pressed.connect(_on_item_pressed.bind(v))
 		belt_clip.add_child(v)
 		belt_items.append(v)
+	add_child(_replie)   # [trappe] registre replié : la découpe des objets et la boucle suivent le registre (TapisReplie)
 
 	# zone du bouton rond (aucun mot écrit dessus ni dessous) : on le maintient pour faire défiler le tapis
 	hold_zone = Control.new()
@@ -1562,6 +1564,7 @@ func _build_belt(without_target: bool) -> void:
 			v.position = Vector2(_belt_x[i], -4.0)
 		else:
 			v.visible = false
+	_replie.built(self)   # [trappe] registre replié : la boucle s'allonge aussitôt (TapisReplie)
 
 
 ## [bande-annonce] Fait tourner la boucle du tapis d'un coup, sans changer l'écart entre les objets, pour que le milieu
@@ -2139,12 +2142,14 @@ func _paint_dynamic(ci: CanvasItem) -> void:
 	# jauge d'appui : un arc dans la gorge autour du bouton (sa piste claire est dans le fond), pleine quand on appuie
 	_gauge_drawn = _gauge_k
 	_paint_gauge(ci, _gauge_k)
-	_paint_belt_seams(ci, tint)
-	# [coin] le registre replié découvre la suite du tapis : à droite de la trappe des réserves (coin_tunnel), il est vide
-	# (les objets passent toujours derrière la trappe à x = 880) et ses joints défilent jusqu'au bord de l'écran
+	# [coin] le registre replié découvre la suite du tapis jusqu'à la trappe des réserves, au bord droit (coin_tunnel,
+	# TrappeData) : ses joints défilent jusqu'au pied de son rideau, d'un seul trait depuis x 0 (ceux d'après passent sous
+	# le capot : rien n'est peint sur la trappe)
 	_dyn_corner = Background.corner_shown
 	if _dyn_corner:
-		_paint_belt_seams(ci, tint, DecorData.CORNER_BELT_X0, 1280.0)
+		_paint_belt_seams(ci, tint, DecorData.BELT_X0, 1280.0, TrappeData.SEAM_XL - 2.0)
+	else:
+		_paint_belt_seams(ci, tint)
 	_paint_arm(ci)
 	_paint_status(ci)
 	# Ni étiquette « Avancer » sous le bouton ni consigne écrite : l'utilisateur les a fait retirer (4 déc. 2026). La
@@ -2195,8 +2200,9 @@ func _paint_gauge(ci: CanvasItem, frac: float) -> void:
 ## Joints de la bande du tapis : ils fuient vers le point de fuite et défilent avec elle (même calcul que export_decor.py).
 ## Chacun est peint par tranches (DecorData.BELT_SEAM_BANDS) : la couleur des joints de la planche, mêlée au reflet de la
 ## bande à cette hauteur, comme s'ils étaient dessous. `tint` : la teinte de l'heure. `x_lo`, `x_hi` : la bande visible
-## (le guichet ; ou, registre replié, le tapis vide du coin), toujours sur le même réseau de joints.
-func _paint_belt_seams(ci: CanvasItem, tint: Color, x_lo: float = DecorData.BELT_X0, x_hi: float = DecorData.BELT_X1) -> void:
+## (le guichet ; ou, registre replié, le tapis vide du coin), toujours sur le même réseau de joints. `xl_max` : les joints
+## au-delà (sur BELT_LINE) ne sont pas peints (registre replié : ils passent sous la trappe des réserves).
+func _paint_belt_seams(ci: CanvasItem, tint: Color, x_lo: float = DecorData.BELT_X0, x_hi: float = DecorData.BELT_X1, xl_max: float = INF) -> void:
 	var v := DecorData.VANISH
 	var y0 := DecorData.BELT_SEAM_TOP
 	var y1 := DecorData.BELT_SEAM_BOTTOM
@@ -2212,6 +2218,8 @@ func _paint_belt_seams(ci: CanvasItem, tint: Color, x_lo: float = DecorData.BELT
 	var i1 := ceili((xl_hi - DecorData.BELT_X0 - _belt_phase) / DecorData.BELT_STEP)
 	for i in range(i0, i1 + 1):
 		var xl := DecorData.BELT_X0 + i * DecorData.BELT_STEP + _belt_phase
+		if xl > xl_max:
+			continue
 		var a := Vector2(v.x + (xl - v.x) * (y0 - v.y) * k, y0)
 		var b := Vector2(v.x + (xl - v.x) * (y1 - v.y) * k, y1)
 		# rognés à la bande visible
@@ -2334,11 +2342,12 @@ static func stamp_rect(text: String, center: Vector2, fs: int) -> Rect2:
 
 
 # Les tampons sur la façade (11 déc.) : Rythme et Restauré entre le bord du plateau (y 448) et le haut de la Bourse
-# (488), à droite des signes des mini-jeux (x ≥ 498), jusqu'à la poire (x 800) ; Affinité sous l'enseigne, entre la
-# carte postale et la pince du bras (x 315..463, jusqu'au tapis). L'aimant et les lettres des marques d'étage gardent la
-# gauche de la façade ; les stagiaires de la façade passent devant les tampons (OfficeCrew).
+# (488), à droite des signes des mini-jeux (x ≥ 498), jusqu'à la poire (x 800) ; Affinité sous le bord gauche de
+# l'enseigne, entre les lettres des Amours (leur dessin s'arrête à x ≈ 218 sous y 523) et la pince du bras tout à gauche
+# de sa course (x ≥ 406 ; 12 déc. : la pince au milieu de la plaque), jusqu'au tapis. L'aimant et les lettres des
+# marques d'étage gardent la gauche de la façade ; les stagiaires de la façade passent devant les tampons (OfficeCrew).
 const COMBO_POS := Vector2(559.0, 466.0)
-const CHAIN_POS := Vector2(389.0, 546.0)
+const CHAIN_POS := Vector2(332.0, 546.0)
 const BUFF_POS := Vector2(711.0, 466.0)
 const STATUS_FS := 17
 
