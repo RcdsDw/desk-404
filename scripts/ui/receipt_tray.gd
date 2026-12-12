@@ -187,7 +187,8 @@ func stamp() -> bool:
 	if delay <= 0.0:
 		Audio.sfx("stamp")
 	# le montant monte à gauche du reçu tamponné : le tampon s'abat à sa droite et rentre vers la droite, il ne le cache pas
-	var gain := (last_reward["ee"] as BigNum).format()
+	# (« +12 », comme tous les gains du guichet)
+	var gain := "+" + (last_reward["ee"] as BigNum).format()
 	var gw := Ui.body.get_string_size(gain, HORIZONTAL_ALIGNMENT_LEFT, -1.0, GAIN_FS).x
 	_gains.append({"t": -delay / GAIN_TIME, "s": gain, "pos": from + Vector2(-8.0 - gw, -26.0), "big": false})
 	var box := card
@@ -213,7 +214,7 @@ func _landed(box: int) -> void:
 		_full_t = CARD_SHOW
 		Audio.sfx("ting")
 		# la prime monte à droite de la carte (« Validé » la couvre toute ; au-dessus, la commande)
-		_gains.append({"t": 0.0, "s": (r["ee"] as BigNum).format(), "pos": gain_pos(), "big": true})
+		_gains.append({"t": 0.0, "s": "+" + (r["ee"] as BigNum).format(), "pos": gain_pos(), "big": true})
 		queue_redraw()
 
 

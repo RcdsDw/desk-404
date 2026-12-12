@@ -221,7 +221,7 @@ func _primes() -> void:
 	var gfs := ReceiptTray.GAIN_FS_BIG
 	var g := ReceiptTray.gain_pos()
 	var left := g.x - gfs * 1.1 - 1.0
-	var right := g.x + Ui.body.get_string_size("888.8Qa", HORIZONTAL_ALIGNMENT_LEFT, -1, gfs).x + 2.5
+	var right := g.x + Ui.body.get_string_size("+888.8Qa", HORIZONTAL_ALIGNMENT_LEFT, -1, gfs).x + 2.5
 	var top := minf(g.y - gfs * 0.84, g.y - Ui.body.get_ascent(gfs)) - 2.5 - 26.0
 	var card_path := Rect2(left, top, right - left, g.y + Ui.body.get_descent(gfs) + 2.5 - top)
 	var keep := {
