@@ -12,7 +12,8 @@ extends Control
 ## une déco par étage (table `FloorMarksData.CORNER`). Une déco gagnée coin caché (`Background.corner_shown` faux : on
 ## achète registre ouvert) attend qu'il se découvre pour que son stagiaire vienne la poser (`RoomCorner.wait_for_view` ;
 ## faux : elle apparaît d'un coup). La suite des tubes dans le coin (`LINKED`) n'a pas de poseur : elle paraît avec la
-## marque des Tubes de la pièce, posée par la même équipe.
+## marque des Tubes de la pièce, posée par la même équipe. [decor] Le chapeau du Directeur, le bouquet et le coussin lune
+## attendent la pièce du décor où ils se posent, le portemanteau ou le paillasson (DecorPiecesData.SUPPORTS).
 ## Ce qui bouge, lentement et loin du jeu : le mobile se balance (6 s), une capsule traverse le second tube (5 s, de
 ## temps en temps). Mouvements réduits : rien ne bouge. La nuit : la pièce teinte les marques, la colle et la lune luisent.
 ##
@@ -159,6 +160,9 @@ static func note_x(x: float, w: float, bottom: float) -> float:
 				var r: Rect2 = fm.get_global_transform() * ((entry(name)["rects"] as Array)[t - 1] as Rect2)
 				if r.position.y < bottom:
 					busy.append(r.grow_individual(NOTE_GAP, 0.0, NOTE_GAP, 0.0))
+	for r: Rect2 in DecorPieces.fresh_rects():   # [decor] une pièce du décor qui arrive, elle aussi
+		if r.position.y < bottom and r.position.x < NOTE_MAX_X:
+			busy.append(r.grow_individual(NOTE_GAP, 0.0, NOTE_GAP, 0.0))
 	var left := x
 	var right := x
 	for r: Rect2 in busy:
@@ -264,6 +268,8 @@ func _sync(bought: bool) -> void:
 			var lead := shown_tier(String(LINKED[name]))
 			if lead >= 0:
 				t = mini(t, lead)
+		if DecorPiecesData.SUPPORTS.has(name) and not DecorPieces.shown(String(DecorPiecesData.SUPPORTS[name])):
+			t = 0   # [decor] la pièce où elle se pose (portemanteau, paillasson) n'est pas encore là : elle l'attend
 		var was: int = _tiers[name]
 		if t == was:
 			continue
@@ -282,6 +288,17 @@ func _sync(bought: bool) -> void:
 		else:
 			_reveal(name, false)
 	_tint()
+
+
+## [decor] La pièce du décor `piece` vient d'être posée (DecorPieces.placed) : les décos des étages qui se posent dessus
+## (DecorPiecesData.SUPPORTS), gagnées en l'attendant, viennent à leur tour, posées par leur équipe comme après un achat.
+## (Au chargement, elles sont là d'emblée : le passage régulier de `_sync` les pose net.)
+static func support_placed(piece: String) -> void:
+	for fm: FloorMarks in _all:
+		for name: String in DecorPiecesData.SUPPORTS:
+			if String(DecorPiecesData.SUPPORTS[name]) == piece and fm._nodes.has(name):
+				fm._sync(true)
+				break
 
 
 ## La marque `lead` d'un autre plan vient de prendre son dessin : les décos qui la prolongent ici (`LINKED`) le prennent

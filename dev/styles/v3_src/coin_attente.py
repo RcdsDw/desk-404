@@ -3,15 +3,17 @@
 
 Le registre se replie à droite (A-DECIDER 4, « la languette ») : la pièce du guichet se prolonge de x = 880 à 1280. Ce
 coin (mur du fond à droite du grand classeur, mur de droite, carrelage au-dessus du tapis) est le coin d'attente du
-guichet, dans la main de l'écran d'accueil (sa rangée de sièges sarcelle) :
+guichet, dans la main de l'écran d'accueil :
   - fixe : la suite de la pièce (mur rayé, lambris, carrelage, le tuyau qui tourne au coin et file le long du mur de
-    droite, le tapis roulant), une rangée de trois sièges, un tableau de liège et ses papiers punaisés, une fontaine à
-    eau, un portemanteau et son manteau, un petit tapis ;
+    droite, le tapis roulant) ;
+  - en cours de partie (12 déc. 2026, pieces_decor.py, plan « coin ») : un tableau de liège et ses papiers punaisés, une
+    fontaine à eau, un portemanteau et son manteau, un paillasson devant la porte de sortie (agent sortie : le mur du
+    fond reste nu de x 985 à 1135) ;
   - à chaque étage acheté, une déco de plus (les marques « coin » de FloorMarks, posées par les stagiaires), liée à son
     étage : voir CORNER plus bas.
 Même main que le décor (kit.py : aplats, cerne, volume `vol`, grain cuit), même caméra (`decor_jeu.CAM`, un point de
 fuite), même échelle (2 px d'image par px du jeu). Rien d'important sous la languette (les 48 px de droite) : rien
-qu'un bout de mur, de tapis et de portemanteau.
+qu'un bout de mur et de tapis.
 Exporté par `export_decor.py` (le fond du coin : `art/decor/coin_fond.png`) et `marques_etages.py` (les décos des
 étages : `art/decor/etages/coin_*.png`, table CORNER de `scripts/art/floor_marks_data.gd`)."""
 import math
@@ -68,51 +70,27 @@ def pipe(S):
     return g
 
 
-# ------------------------------------------------------------------ le coin d'attente, fixe
-SEAT = "#8fb7b2"                # les sièges : le sarcelle de l'écran d'accueil, un peu plus pastel
-SEAT_B = tint(SEAT, 0.16)
+# ------------------------------------------------------------------ le coin d'attente (ses meubles arrivent en cours de partie)
+# (12 déc. 2026 : la rangée de trois sièges sarcelle est partie, elle passait sous la porte de sortie)
 METAL = dj.METAL
 CORK = "#d9bb93"
-CHAIRS = dict(x0=258.0, n=3, pas=46.0, zf=466.0, zb=498.0, ys=44.0, yd=86.0)
 
 
-def chairs(S):
-    """Trois sièges de salle d'attente sur une poutre, contre le mur du fond (ceux de l'écran d'accueil)."""
-    c = CHAIRS
-    x0, n, pas, zf, zb, ys, yd = c["x0"], c["n"], c["pas"], c["zf"], c["zb"], c["ys"], c["yd"]
-    x1 = x0 + n * pas
-    g = floor_shadow(CAM, x1, zf, zb, 26, 6, 0.16)
-    g += path(CAM.quad([(x0 + 6, 0, zf + 10), (x1 - 4, 0, zf + 10), (x1 - 4, 0, zb + 2), (x0 + 6, 0, zb + 2)]), fill=SHADOW,
-              opacity=".12", filter="url(#soft3)")
-    for X in (x0 + 15, x1 - 15):
-        a, b = P(X, 0, zf + 20), P(X, 40, zf + 20)
-        g += line(a[0], a[1], b[0], b[1], stroke=INK, sw=6.4) + line(a[0], a[1], b[0], b[1], stroke=METAL, sw=3)
-        f0, f1 = P(X - 13, 0, zf + 20), P(X + 13, 0, zf + 20)
-        g += line(f0[0], f0[1], f1[0], f1[1], stroke=INK, sw=6.4) + line(f0[0], f0[1], f1[0], f1[1], stroke=METAL, sw=3)
-    x, y, w, h = CAM.fr(x0 + 4, x1 - 4, 34, 40, zf + 16)
-    g += vol(S, rr_d(x, y, w, h, 3), METAL, sw=2.2, dx=0, dy=3)
-    for i in range(n):
-        xa, xb = x0 + i * pas + 3, x0 + (i + 1) * pas - 3
-        col = SEAT if i % 2 == 0 else SEAT_B
-        bx, by, bw, bh = CAM.fr(xa, xb, ys + 6, yd, zb)
-        g += vol(S, rr_d(bx, by, bw, bh, 8), col, sw=2.3, dx=4, dy=3)
-        g += ellipse(bx + bw / 2, by + bh * 0.3, bw * 0.18, 2.6, fill=shade(col, 0.4), opacity=".55")
-        seat = CAM.quad([(xa, ys, zf), (xb, ys, zf), (xb, ys, zb), (xa, ys, zb)])
-        g += path(seat, fill=tint(col, 0.3), stroke=INK, sw=2.1)
-        sx, sy, sw_, sh = CAM.fr(xa, xb, ys - 6, ys, zf)
-        g += vol(S, rr_d(sx, sy, sw_, sh, 3), col, sw=2.1, dx=3, dy=2)
-    return g
-
-
-BOARD = (272.0, 372.0, 142.0, 198.0)     # X0, X1, Y0, Y1 (cm), contre le mur du fond
+# 12 déc. 2026 (« le coin recomposé ») : la porte de sortie (agent sortie, ExitDoor) occupe le mur du fond de x 985 à
+# 1135, de y 135 à 440 (la zone reste nue ; la lueur de la porte ouverte va de x 971 à 1174) ; la trappe (agent trappe)
+# prend le sol à droite (x ≥ 1150, y ≥ 440). Le coin d'attente se range autour : à gauche de la porte, le tableau de
+# liège en haut, le miroir, le distributeur de tickets, la fontaine et le chariot des archives ; à droite, le
+# portemanteau ; devant la porte, le paillasson. Les sièges sont partis (ils passaient sous la porte). Les meubles
+# arrivent en cours de partie (pieces_decor.py, plan « coin ») ; le fond du coin n'a plus que la pièce.
+BOARD = (207.5, 278.5, 220.0, 268.0)     # X0, X1, Y0, Y1 (cm), contre le mur du fond, au-dessus du miroir
 
 
 def board(S):
-    """Le tableau de liège au-dessus des sièges : des papiers punaisés, une photo, sans un mot."""
+    """Le tableau de liège, haut sur le mur à gauche de la porte : des papiers punaisés, une photo, sans un mot."""
     xa, xb, ya, yb = BOARD
     Z = ZB - 1
     x, y, w, h = CAM.fr(xa, xb, ya, yb, Z)
-    g = rect(x + 4, y + 5, w, h, r=3, fill=SHADOW, opacity=".2", filter="url(#soft3)")
+    g = rect(x + 3, y + 4, w, h, r=3, fill=SHADOW, opacity=".2", filter="url(#soft3)")
     g += vol(S, rr_d(x, y, w, h, 3), WOOD, sw=2.2, dx=2, dy=2, t=0.26)
     ix, iy, iw, ih = x + 5, y + 5, w - 10, h - 10
     specks = "".join(circle(ix + iw * u, iy + ih * v, 0.9, fill=shade(CORK, 0.3), opacity=".5")
@@ -128,8 +106,8 @@ def board(S):
         p += circle(0, -ph / 2 + 2.6, 2.1, fill=pin, stroke=INK, sw=1.0)
         return at(p, cx, cy, 1.0, rot=rot)
 
-    g += paper(ix + 17, iy + 22, 22, 27, -5, CREAM, 3)
-    g += paper(ix + 44, iy + 19, 18, 21, 4, tint(BLUE, 0.62), 2, OCRE)
+    g += paper(ix + 13, iy + 16, 18, 22, -5, CREAM, 3)
+    g += paper(ix + 32, iy + 14, 14, 17, 4, tint(BLUE, 0.62), 2, OCRE)
     # une photo : un paysage (une colline, un soleil), cadre blanc
     ph = rect(-11 + 1.5, -13 + 2, 22, 26, fill=SHADOW, opacity=".22", filter="url(#soft1)")
     ph += vol(S, rr_d(-11, -13, 22, 26, 1), WHITE, sw=1.4, dx=1, dy=1, t=0.1)
@@ -138,18 +116,20 @@ def board(S):
     ph += circle(3.5, -6, 2.2, fill=tint(OCRE, 0.3))
     ph += rect(-8, -10, 16, 15, stroke=INK, sw=0.9, opacity=".6")
     ph += circle(0, -11, 2.0, fill=TEAL, stroke=INK, sw=1.0)
-    g += at(ph, ix + 68, iy + 24, 1.0, rot=6)
-    g += paper(ix + 91, iy + 26, 15, 16, -7, tint(OCRE, 0.55), 2, TEAL)
-    g += paper(ix + 30, iy + 48, 26, 14, 2, CREAM, 2, LILAC)
+    g += '<g transform="translate(%.2f %.2f) rotate(6) scale(0.8500)">%s</g>' % (ix + 52, iy + 18, ph)
+    g += paper(ix + 66, iy + 31, 11, 13, -7, tint(OCRE, 0.55), 2, TEAL)
+    g += paper(ix + 26, iy + 37, 22, 12, 2, CREAM, 2, LILAC)
     return g
 
 
-FOUNTAIN = dict(x0=205.0, x1=239.0, z0=474.0, z1=500.0, h=95.0)
+# (12 déc. 2026 : la fontaine est une pièce du décor, dessinée sous les décos des étages ; elle ne touche pas le chariot
+# des Archives, à sa droite, qui passerait devant elle)
+FOUNTAIN = dict(x0=201.0, x1=231.0, z0=476.0, z1=500.0, h=95.0)
 WATER = "#bcd9e6"
 
 
 def fountain(S):
-    """La fontaine à eau, à gauche des sièges : un meuble crème, deux robinets, la bonbonne bleue, les gobelets."""
+    """La fontaine à eau, tout à gauche du coin : un meuble crème, deux robinets, la bonbonne bleue, les gobelets."""
     f = FOUNTAIN
     x0, x1, z0, z1, h = f["x0"], f["x1"], f["z0"], f["z1"], f["h"]
     g = floor_shadow(CAM, x1, z0, z1, 22, 6, 0.2)
@@ -190,8 +170,10 @@ def fountain(S):
     return g
 
 
-RACK = dict(X=410.0, Z=440.0, h=176.0)
+RACK = dict(X=414.0, Z=452.0, h=176.0)   # (ses pieds au-dessus de y 440 : la trappe est dessous ; son manteau à gauche
+                                         # de x 1232 : la languette du registre)
 COAT = "#d9b36a"                 # le manteau : moutarde adoucie
+RACK_FEET = ((-20, -6), (10, -5), (4, 14))    # ses trois pieds (dX, dZ), sans entrer dans le mur de droite
 
 
 def rack_top():
@@ -201,15 +183,16 @@ def rack_top():
 
 
 def coat_rack(S):
-    """Le portemanteau de bois, contre le mur de droite : trois pieds, un mât, quatre patères ; un manteau moutarde."""
+    """Le portemanteau de bois, contre le mur de droite : trois pieds, un mât, quatre patères ; un manteau moutarde
+    pendu à droite (à gauche, la lueur de la porte ouverte)."""
     r = RACK
     X, Z, h = r["X"], r["Z"], r["h"]
     k = kz(Z)
     base = P(X, 0, Z)
     top = P(X, h, Z)
-    g = ellipse(base[0] + 8, base[1] + 1, 26 * k * 0.9, 5.5 * k * 0.9, fill=SHADOW, opacity=".2", filter="url(#soft3)")
+    g = ellipse(base[0] + 6, base[1] - 4, 22 * k * 0.9, 3.6 * k * 0.9, fill=SHADOW, opacity=".2", filter="url(#soft3)")
     # trois pieds en V renversé
-    for dx, dz in ((-20, -6), (16, -10), (6, 14)):
+    for dx, dz in RACK_FEET:
         f = P(X + dx, 0, Z + dz)
         m = P(X, 22, Z)
         g += line(m[0], m[1], f[0], f[1], stroke=INK, sw=5.8) + line(m[0], m[1], f[0], f[1], stroke=WOOD_D, sw=2.8)
@@ -224,8 +207,8 @@ def coat_rack(S):
         g += path("M%s %s Q%s %s %s %s" % (N(a[0]), N(a[1]), N((a[0] + b[0]) / 2), N(a[1] + 2), N(b[0]), N(b[1])), stroke=INK, sw=4.2)
         g += path("M%s %s Q%s %s %s %s" % (N(a[0]), N(a[1]), N((a[0] + b[0]) / 2), N(a[1] + 2), N(b[0]), N(b[1])), stroke=WOOD_D, sw=1.8)
         g += circle(b[0], b[1], 1.9 * k, fill=WOOD_D, stroke=INK, sw=1.2)
-    # le manteau, pendu à la patère de gauche (vers nous) : col, épaules, une manche, des boutons
-    hx, hy = top[0] - 13 * k, top[1] + 1 * k
+    # le manteau, pendu à la patère de droite (vers nous) : col, épaules, une manche, des boutons
+    hx, hy = top[0] + 13 * k, top[1] + 1 * k
     cw, ch = 17 * k, 74 * k
     coat = blob([(hx, hy - 1), (hx + cw * 0.55, hy + 4 * k), (hx + cw * 0.78, hy + 16 * k), (hx + cw * 0.86, hy + ch * 0.6),
                  (hx + cw * 0.92, hy + ch), (hx, hy + ch + 1.5 * k), (hx - cw * 0.98, hy + ch), (hx - cw * 1.02, hy + ch * 0.6),
@@ -240,34 +223,42 @@ def coat_rack(S):
     return g
 
 
-RUG = dict(x0=252.0, x1=384.0, z0=398.0, z1=450.0)
-RUG_COL = "#d8a7a0"
+RUG = dict(x0=255.0, x1=332.0, z0=405.0, z1=436.0)   # le paillasson, devant la porte de sortie (y 443 à 466)
+RUG_COL = "#c9a46e"               # la fibre de coco, adoucie
+RUG_EDGE = "#8f7a66"              # son bord de caoutchouc
 
 
 def rug(S):
-    """Un petit tapis vieux rose devant les sièges, bordé de crème, frangé aux deux bouts."""
+    """Le paillasson devant la porte de sortie : fibre de coco, bord de caoutchouc, des brins. Il reste sous y 440 (la
+    zone nue de la porte s'arrête là), et sans franges."""
     r = RUG
     x0, x1, z0, z1 = r["x0"], r["x1"], r["z0"], r["z1"]
     q = CAM.quad([(x0, 0, z0), (x1, 0, z0), (x1, 0, z1), (x0, 0, z1)])
-    g = path(CAM.quad([(x0 + 3, 0, z0 - 2), (x1 + 6, 0, z0 - 2), (x1 + 6, 0, z1), (x0 + 3, 0, z1)]), fill=SHADOW, opacity=".14", filter="url(#soft1)")
-    g += path(q, fill=RUG_COL, stroke=INK, sw=1.8)
-    inner = CAM.quad([(x0 + 8, 0, z0 + 5), (x1 - 8, 0, z0 + 5), (x1 - 8, 0, z1 - 5), (x0 + 8, 0, z1 - 5)])
-    g += path(inner, stroke=CREAM, sw=2.2, opacity=".85")
-    mid = CAM.quad([(x0 + 26, 0, z0 + 15), (x1 - 26, 0, z0 + 15), (x1 - 26, 0, z1 - 15), (x0 + 26, 0, z1 - 15)])
-    g += path(mid, fill=tint(RUG_COL, 0.25), stroke=shade(RUG_COL, 0.2), sw=1.2)
-    # les franges, devant et derrière
-    for Z, dz in ((z0, -4.0), (z1, 3.0)):
-        X = x0 + 4
-        while X < x1 - 2:
-            a, b = P(X, 0, Z), P(X, 0, Z + dz)
-            g += line(a[0], a[1], b[0], b[1], stroke=CREAM, sw=1.3, opacity=".9")
-            X += 6
+    g = path(CAM.quad([(x0 + 3, 0, z0 - 2), (x1 + 2, 0, z0 - 2), (x1 + 2, 0, z1 - 3), (x0 + 3, 0, z1 - 3)]), fill=SHADOW,
+             opacity=".16", filter="url(#soft1)")
+    g += path(q, fill=RUG_EDGE, stroke=INK, sw=1.8)
+    inner = CAM.quad([(x0 + 4, 0, z0 + 3), (x1 - 4, 0, z0 + 3), (x1 - 4, 0, z1 - 3), (x0 + 4, 0, z1 - 3)])
+    g += path(inner, fill=RUG_COL)
+    # les brins de coco : de petits traits serrés, un peu plus sombres, en quinconce
+    hatch = ""
+    row = 0
+    Z = z0 + 6.0
+    while Z < z1 - 4.0:
+        X = x0 + 8.0 + (3.5 if row % 2 else 0.0)
+        while X < x1 - 7.0:
+            a, b = P(X, 0, Z), P(X + 2.2, 0, Z + 1.6)
+            hatch += line(a[0], a[1], b[0], b[1], stroke=shade(RUG_COL, 0.22), sw=1.0, opacity=".7")
+            X += 7.0
+        Z += 4.5
+        row += 1
+    g += hatch
+    g += path(inner, stroke=shade(RUG_COL, 0.3), sw=1.1, opacity=".8")
     return g
 
 
 def fixed(S):
-    """Le coin d'attente fixe, du fond vers l'avant."""
-    return board(S) + fountain(S) + rug(S) + chairs(S) + coat_rack(S)
+    """Le coin d'attente fixe : plus rien depuis le 12 déc. 2026 (les meubles arrivent en cours de partie)."""
+    return ""
 
 
 def corner_room(S):
@@ -342,11 +333,14 @@ def tunnel(S):
 TEAL_DISP = tint(TEAL, 0.12)
 
 
+DISP = (250.0, 282.0, 150.0, 175.0)   # le distributeur : X0, X1, Y0, Y1 (cm), à droite du miroir, avant la porte
+
+
 def ticket_dispenser(S, tier=1):
-    """Le Guichet d'Accueil : le distributeur de tickets au mur, à droite du tableau, celui de l'écran d'accueil sans un
+    """Le Guichet d'Accueil : le distributeur de tickets au mur, à droite du miroir, celui de l'écran d'accueil sans un
     mot : son voyant ambre, sa fenêtre sombre où s'allume le numéro (vide), sa fente et le ticket rose qui en sort."""
     Z = ZB - 1
-    x, y, w, h = CAM.fr(374.0, 420.0, 150.0, 175.0, Z)
+    x, y, w, h = CAM.fr(DISP[0], DISP[1], DISP[2], DISP[3], Z)
     g = rect(x + 4, y + 5, w, h + 2, r=6, fill=SHADOW, opacity=".22", filter="url(#soft3)")
     # le voyant, sur le dessus
     g += circle(x + w - 13, y - 4, 7, fill="#ffe9b0", opacity=".3", filter="url(#soft3)")
@@ -503,13 +497,17 @@ def corner_tubes(S, tier):
 TUBE_UP = (1062.0, 1016.0)      # où les deux tubes remontent dans le tuyau du mur (x du premier, du second)
 
 
-ARCH_CART = dict(x0=324.0, x1=370.0, z0=394.0, z1=418.0, h=78.0)
+ARCH_CART = dict(x0=245.0, x1=273.0, z0=479.0, z1=500.0, h=78.0)   # à droite de la fontaine, avant la porte (x ≤ 984)
 KRAFT = tint(WOOD, 0.24)
 
 
 def archive_cart(S, tier=1):
-    """La Salle des Archives : un chariot de dossiers sur roulettes, devant le portemanteau : deux cartons d'archives
-    sur la planche du bas, des classeurs debout et une pile de chemises sur celle du haut, sa poignée à droite."""
+    """La Salle des Archives : un chariot de dossiers sur roulettes, à droite de la fontaine : un carton d'archives sur
+    la planche du bas, quatre classeurs debout sur celle du haut, sa poignée à droite. 12 déc. 2026 (« c'est
+    transparent, on voit à travers ») : un fond et deux flancs pleins, de tôle peinte (le droit monte jusqu'à la
+    poignée : on en voit le dedans, entre le carton et le montant de devant, et sous la poignée, à côté des classeurs) ;
+    plus rien ne se voit au travers, et le carton reste dans le chariot (son flanc gauche passe derrière celui du
+    chariot). Garde-fou : dev/dessins_test (aucun jour enfermé dans une image)."""
     c = ARCH_CART
     x0, x1, z0, z1, h = c["x0"], c["x1"], c["z0"], c["z1"], c["h"]
     frame = tint(BLUE, 0.1)
@@ -528,35 +526,43 @@ def archive_cart(S, tier=1):
         s = face(S, CAM.quad([(x0, Y, z0), (x1, Y, z0), (x1, Y, z1), (x0, Y, z1)]), tint(frame, 0.4), 1.7)
         return s + face(S, CAM.quad([(x0, Y - 3, z0), (x1, Y - 3, z0), (x1, Y, z0), (x0, Y, z0)]), frame, 1.5)
 
-    g = floor_shadow(CAM, x1, z0, z1, 22, 6, 0.22)
+    # une ombre de contact sous lui, serrée (la zone nue de la porte commence à x 985)
+    bx0, by0 = P(x0, 0, z1)
+    bx1, by1 = P(x1, 0, z0)
+    g = ellipse((bx0 + bx1) / 2, by1 - 3, (bx1 - bx0) / 2 - 2, 4.5, fill=SHADOW, opacity=".24", filter="url(#soft1)")
     g += wheel(x0 + 2, z1 - 2) + wheel(x1 - 2, z1 - 2)
     g += post(x0, z1, y_top) + post(x1, z1, h)
+    # le fond, plein : de la tôle dans l'ombre, de la planche du bas au haut des montants
+    g += face(S, CAM.quad([(x0, 5, z1), (x1, 5, z1), (x1, y_top, z1), (x0, y_top, z1)]), shade(frame, 0.3), 1.6)
+    # le flanc droit, plein lui aussi, jusqu'à la poignée : on en voit le dedans, un peu dans l'ombre (sans lui, on
+    # voyait le mur entre le carton et le montant de devant, et sous la poignée)
+    g += face(S, CAM.quad([(x1, 5, z1), (x1, h, z1), (x1, h, z0), (x1, 5, z0)]), shade(frame, 0.14), 1.6)
+    g += post(x1, z1, h)
     g += shelf(y_lo)
-    # en bas : deux cartons d'archives, leur poignée, leur étiquette
-    for xa, xb in ((x0 + 2, x0 + 22), (x0 + 24, x1 - 2)):
-        g += box(S, CAM, xa, xb, y_lo, y_lo + 26, z0 + 3, z1 - 3, KRAFT, 1.8, dark=0.1)
-        fx, fy, fw, fh = CAM.fr(xa, xb, y_lo, y_lo + 26, z0 + 3)
-        g += rect(fx + fw / 2 - 5, fy + fh * 0.64, 10, 4, r=2, fill=shade(KRAFT, 0.45), stroke=INK, sw=1.0)
-        g += rect(fx + fw / 2 - 7, fy + 5, 14, 8, r=1, fill=CREAM, stroke=INK, sw=1.0)
+    # en bas : un carton d'archives, sa poignée, son étiquette
+    xa, xb = x0 + 2.5, x1 - 2.5
+    g += box(S, CAM, xa, xb, y_lo, y_lo + 24, z0 + 3, z1 - 3, KRAFT, 1.8, dark=0.1)
+    fx, fy, fw, fh = CAM.fr(xa, xb, y_lo, y_lo + 24, z0 + 3)
+    g += rect(fx + fw / 2 - 5, fy + fh * 0.64, 10, 4, r=2, fill=shade(KRAFT, 0.45), stroke=INK, sw=1.0)
+    g += rect(fx + fw / 2 - 7, fy + 5, 14, 8, r=1, fill=CREAM, stroke=INK, sw=1.0)
     g += shelf(y_hi)
-    # en haut : quatre classeurs debout (dos de couleur, étiquette, trou de doigt), une pile de chemises
+    # en haut : quatre classeurs debout (dos de couleur, étiquette, trou de doigt)
     cols = (tint(BRICK, 0.3), tint(TEAL, 0.3), tint(OCRE, 0.2), tint(LILAC, 0.25))
     zc = z0 + 8
     for i, col in enumerate(cols):
-        xa = x0 + 2 + i * 6.4
-        q = [P(xa, y_hi, zc), P(xa + 5.8, y_hi, zc), P(xa + 5.8, y_hi + 28, zc), P(xa, y_hi + 28, zc)]
-        tp = [P(xa, y_hi + 28, zc), P(xa + 5.8, y_hi + 28, zc), P(xa + 5.8, y_hi + 28, zc + 12), P(xa, y_hi + 28, zc + 12)]
+        xa = x0 + 1.6 + i * 6.2
+        q = [P(xa, y_hi, zc), P(xa + 5.6, y_hi, zc), P(xa + 5.6, y_hi + 28, zc), P(xa, y_hi + 28, zc)]
+        tp = [P(xa, y_hi + 28, zc), P(xa + 5.6, y_hi + 28, zc), P(xa + 5.6, y_hi + 28, zc + 12), P(xa, y_hi + 28, zc + 12)]
         g += path(poly(tp), fill=shade(col, 0.15), stroke=INK, sw=1.2)
         g += path(poly(q), fill=col, stroke=INK, sw=1.5)
-        mx, my = P(xa + 2.9, y_hi + 20, zc)
+        mx, my = P(xa + 2.8, y_hi + 20, zc)
         g += rect(mx - 2.4, my - 3, 4.8, 6, r=1, fill=CREAM, stroke=INK, sw=0.8)
-        rx_, ry_ = P(xa + 2.9, y_hi + 7, zc)
+        rx_, ry_ = P(xa + 2.8, y_hi + 7, zc)
         g += circle(rx_, ry_, 1.5, fill=shade(col, 0.4), stroke=INK, sw=0.8)
-    for j, col in enumerate((CREAM, tint(BLUE, 0.55), tint(OCRE, 0.45))):
-        Y = y_hi + j * 3.2
-        q = CAM.quad([(x0 + 29, Y + 3.2, z0 + 4), (x1 - 2, Y + 3.2, z0 + 4), (x1 - 2, Y + 3.2, z1 - 4), (x0 + 29, Y + 3.2, z1 - 4)])
-        f = CAM.quad([(x0 + 29, Y, z0 + 4), (x1 - 2, Y, z0 + 4), (x1 - 2, Y + 3.2, z0 + 4), (x0 + 29, Y + 3.2, z0 + 4)])
-        g += path(q, fill=col, stroke=INK, sw=1.2) + path(f, fill=shade(col, 0.12), stroke=INK, sw=1.1)
+    # le flanc gauche, plein (au jour) : il cache le flanc du carton et le dos des classeurs
+    g += face(S, CAM.quad([(x0, 5, z0), (x0, y_top, z0), (x0, y_top, z1), (x0, 5, z1)]), tint(frame, 0.22), 1.8)
+    a, b = P(x0, (y_lo + y_hi) / 2, z0), P(x0, (y_lo + y_hi) / 2, z1)
+    g += line(a[0], a[1], b[0], b[1], stroke=shade(frame, 0.25), sw=1.1, opacity=".8")
     # les montants de devant, la poignée, les roulettes de devant
     g += post(x0, z0, y_top) + post(x1, z0, h)
     a, b = P(x1, h, z0), P(x1, h, z1)
@@ -569,56 +575,57 @@ MOON = "#f2dc95"
 NIGHT_BLUE = "#8fa3c9"
 
 
-def seat_xs(i):
-    """Le siège `i` (0 à 2, de gauche à droite) : ses bords X (cm)."""
-    c = CHAIRS
-    return c["x0"] + i * c["pas"] + 3, c["x0"] + (i + 1) * c["pas"] - 3
+NAP = dict(x0=306.0, x1=329.0, z0=407.0, z1=427.0)   # le plaid plié, sur la droite du paillasson
+MOON_AT = (317.0, 3.0, 416.0)                          # le milieu du coussin lune, couché sur le plaid (X, Y, Z)
 
 
 def nap_set(S, tier=1):
-    """Le Bureau des Rêves Oubliés : sur le siège du milieu, un coussin en croissant de lune et un plaid bleu nuit
-    étoilé qui pend du bord du siège."""
-    c = CHAIRS
-    xa, xb = seat_xs(1)
-    zf, zb, ys = c["zf"], c["zb"], c["ys"]
-    k = kz(zf)
-    # le plaid : plié sur le siège, il retombe devant
-    top = CAM.quad([(xa + 1, ys + 1.5, zf - 1), (xb - 2, ys + 1.5, zf - 1), (xb - 4, ys + 1.5, zb - 12), (xa + 3, ys + 1.5, zb - 12)])
-    g = path(top, fill=tint(NIGHT_BLUE, 0.1), stroke=INK, sw=1.6)
-    l, r_ = P(xa + 1, ys + 1.5, zf - 1), P(xb - 2, ys + 1.5, zf - 1)
-    drop = 34 * k
-    hang = "M%s %s L%s %s L%s %s Q%s %s %s %s Q%s %s %s %s Z" % (
-        N(l[0]), N(l[1]), N(r_[0]), N(r_[1]), N(r_[0] + 1.5), N(r_[1] + drop * 0.9), N(r_[0] - (r_[0] - l[0]) * 0.25), N(r_[1] + drop * 1.05),
-        N((l[0] + r_[0]) / 2), N(l[1] + drop * 0.92), N(l[0] + (r_[0] - l[0]) * 0.2), N(l[1] + drop * 1.08), N(l[0] - 1.5), N(l[1] + drop))
-    stars = "".join(at(path(star5(0, 0, 2.6), fill=CREAM), l[0] + (r_[0] - l[0]) * u, l[1] + drop * v)
-                    for u, v in ((.2, .25), (.55, .45), (.82, .2), (.35, .7), (.7, .78)))
-    g += vol(S, hang, NIGHT_BLUE, sw=1.7, dx=2.0, dy=1.5, t=0.22, extra=stars)
-    g += path("M%s %s L%s %s" % (N(l[0] + 1), N(l[1] + 2.2), N(r_[0] - 1), N(r_[1] + 2.2)), stroke=tint(NIGHT_BLUE, 0.4), sw=1.4, opacity=".8")
-    # le coussin en croissant, calé contre le dossier
-    cx, cy = P((xa + xb) / 2, ys + 20, zb - 8)
-    kk = kz(zb - 8)
-    R = 15.5 * kk
+    """Le Bureau des Rêves Oubliés : sur le paillasson de la sortie, un plaid bleu nuit étoilé, plié, et sur lui un
+    coussin en croissant de lune, couché, endormi (12 déc. 2026 : les sièges sont partis, quelqu'un a fait sa sieste
+    devant la porte). Tout reste à plat : sous y 440, la zone nue de la porte."""
+    n = NAP
+    x0, x1, z0, z1 = n["x0"], n["x1"], n["z0"], n["z1"]
+    k = kz((z0 + z1) / 2)
+    # le plaid plié : un dessus étoilé, un bord épais devant
+    top = CAM.quad([(x0, 2.6, z0), (x1, 2.6, z0), (x1, 2.6, z1), (x0, 2.6, z1)])
+    edge = CAM.quad([(x0, 0.4, z0), (x1, 0.4, z0), (x1, 2.6, z0), (x0, 2.6, z0)])
+    g = path(CAM.quad([(x0 + 1, 0, z0 - 1.5), (x1 + 3, 0, z0 - 1.5), (x1 + 3, 0, z1), (x0 + 1, 0, z1)]), fill=SHADOW,
+             opacity=".2", filter="url(#soft1)")
+    g += path(edge, fill=shade(NIGHT_BLUE, 0.18), stroke=INK, sw=1.4)
+    stars = ""
+    for u, v in ((.18, .3), (.5, .2), (.8, .38), (.32, .72), (.68, .8)):
+        sx, sy = P(x0 + (x1 - x0) * u, 2.6, z0 + (z1 - z0) * v)
+        stars += at(path(star5(0, 0, 2.3), fill=CREAM), sx, sy)
+    g += vol(S, top, NIGHT_BLUE, sw=1.6, dx=1.6, dy=1.2, t=0.2, extra=stars)
+    a, b = P(x0 + 1.5, 2.6, z0 + 2.5), P(x1 - 1.5, 2.6, z0 + 2.5)
+    g += line(a[0], a[1], b[0], b[1], stroke=tint(NIGHT_BLUE, 0.4), sw=1.2, opacity=".8")
+    # le coussin en croissant, couché sur le plaid (aplati : on le voit d'en haut), les yeux fermés
+    cx, cy = P(*MOON_AT)
+    R = 12.0 * k
     moon = ("M%s %s A%s %s 0 1 0 %s %s A%s %s 0 1 1 %s %s Z" % (
-        N(cx + R * 0.55), N(cy - R * 0.84), N(R), N(R), N(cx + R * 0.62), N(cy + R * 0.8), N(R * 0.82), N(R * 0.82), N(cx + R * 0.55), N(cy - R * 0.84)))
-    g += at(vol(S, moon, MOON, sw=1.8, dx=2.0, dy=1.6, t=0.2), 0, 0, 1.0, rot=0)
-    g += path("M%s %s Q%s %s %s %s" % (N(cx - R * 0.62), N(cy - R * 0.15), N(cx - R * 0.6), N(cy + R * 0.45), N(cx - R * 0.15), N(cy + R * 0.7)),
+        N(R * 0.55), N(-R * 0.84), N(R), N(R), N(R * 0.62), N(R * 0.8), N(R * 0.82), N(R * 0.82), N(R * 0.55), N(-R * 0.84)))
+    m = path(moon, fill=SHADOW, opacity=".22", filter="url(#soft1)", transform="translate(2 2)")
+    m += vol(S, moon, MOON, sw=1.8, dx=2.0, dy=1.6, t=0.2)
+    m += path("M%s %s Q%s %s %s %s" % (N(-R * 0.62), N(-R * 0.15), N(-R * 0.6), N(R * 0.45), N(-R * 0.15), N(R * 0.7)),
               stroke=shade(MOON, 0.3), sw=1.1, stroke_dasharray="1.6 1.6")
-    g += circle(cx - R * 0.42, cy - R * 0.1, 1.0, fill=INK, opacity=".75") + path("M%s %s q1.6 1.2 3 0" % (N(cx - R * 0.5), N(cy + R * 0.12)), stroke=INK, sw=0.9, opacity=".7")
+    m += circle(-R * 0.42, -R * 0.1, 1.0, fill=INK, opacity=".75") + path("M%s %s q1.6 1.2 3 0" % (N(-R * 0.5), N(R * 0.12)), stroke=INK, sw=0.9, opacity=".7")
+    g += '<g transform="translate(%.2f %.2f) scale(1.0000 0.6000) rotate(-20)">%s</g>' % (cx, cy, m)
     return g
 
 
 ROSE = "#da7d78"
 
 
+BOUQUET = ((262.0, 2.5, 411.0), (296.0, 3.5, 408.0))   # le bas des tiges, le haut des roses (X, Y, Z), sur le paillasson
+
+
 def bouquet(S, tier=1):
-    """Le Service des Amours Manquées : un bouquet de roses oublié sur le siège de gauche, dans son cornet de papier
-    kraft noué d'un ruban rose ; un pétale tombé par terre, devant."""
-    c = CHAIRS
-    xa, xb = seat_xs(0)
-    zf, zb, ys = c["zf"], c["zb"], c["ys"]
-    stem = P(xa + 2, ys + 1.5, zf + 3)
-    head = P(xb - 3, ys + 9, zb - 9)
-    k = kz(zf)
+    """Le Service des Amours Manquées : un bouquet de roses oublié sur le paillasson de la sortie (12 déc. 2026 : il
+    était sur un siège), dans son cornet de papier kraft noué d'un ruban rose ; un pétale tombé par terre, devant.
+    Couché, il reste sous y 440 (la zone nue de la porte)."""
+    stem = P(*BOUQUET[0])
+    head = P(*BOUQUET[1])
+    k = kz(BOUQUET[0][2]) * 0.72
     ang = math.degrees(math.atan2(head[1] - stem[1], head[0] - stem[0]))
     L = math.hypot(head[0] - stem[0], head[1] - stem[1])
     b = path("M3 3 L%s 4" % N(L), stroke=SHADOW, sw=10, opacity=".2", filter="url(#soft1)")
@@ -644,8 +651,8 @@ def bouquet(S, tier=1):
     b += line(rx0, -3.4 * k, rx0, 3.4 * k, stroke=INK, sw=3.8) + line(rx0, -3.4 * k, rx0, 3.4 * k, stroke=tint(BRICK, 0.35), sw=2.2)
     b += path("M%s 0 q-4.5 -6.5 -7 -2 q2.2 3.4 7 2 q4.5 -6.5 7 -2 q-2.2 3.4 -7 2 Z" % N(rx0), fill=tint(BRICK, 0.35), stroke=INK, sw=1.0)
     g = at(b, stem[0], stem[1], 1.0, rot=ang)
-    # un pétale tombé par terre, devant le siège
-    px, py = P(xa + 12, 0, zf - 24)
+    # un pétale tombé par terre, devant le paillasson
+    px, py = P(BOUQUET[0][0] + 6, 0, 398.0)
     g += ellipse(px + 1, py + 1, 3.8, 1.6, fill=SHADOW, opacity=".2")
     g += at(path("M0 0 q3.2 -3.6 6.4 0 q-3.2 2.8 -6.4 0 Z", fill=ROSE, stroke=INK, sw=0.9), px - 3, py, 1.0, rot=-12)
     return g
@@ -659,12 +666,12 @@ def director_hat(S, tier=1):
     canne à pommeau d'or pend à une patère."""
     (tx, ty), k = rack_top()
     g = ""
-    # la canne, pendue par sa crosse à la patère de droite
-    hx, hy = tx + 13 * k, ty + 1 * k
-    cane = "M%s %s Q%s %s %s %s L%s %s" % (N(hx - 4 * k), N(hy + 6 * k), N(hx - 4.5 * k), N(hy - 2 * k), N(hx), N(hy - 1.5 * k), N(hx + 4.5 * k), N(hy + 70 * k))
+    # la canne, pendue par sa crosse à la patère de gauche (le manteau est à droite depuis le 12 déc. 2026)
+    hx, hy = tx - 13 * k, ty + 1 * k
+    cane = "M%s %s Q%s %s %s %s L%s %s" % (N(hx + 4 * k), N(hy + 6 * k), N(hx + 4.5 * k), N(hy - 2 * k), N(hx), N(hy - 1.5 * k), N(hx - 4.5 * k), N(hy + 70 * k))
     g += path(cane, stroke=INK, sw=4.4) + path(cane, stroke="#6d5446", sw=2.2)
-    g += circle(hx - 4 * k, hy + 6.5 * k, 2.2 * k, fill=GOLD_FRAME, stroke=INK, sw=1.2)
-    g += line(hx + 4.4 * k, hy + 66 * k, hx + 4.6 * k, hy + 70 * k, stroke=GOLD_FRAME, sw=2.6)
+    g += circle(hx + 4 * k, hy + 6.5 * k, 2.2 * k, fill=GOLD_FRAME, stroke=INK, sw=1.2)
+    g += line(hx - 4.4 * k, hy + 66 * k, hx - 4.6 * k, hy + 70 * k, stroke=GOLD_FRAME, sw=2.6)
     # le chapeau, posé sur la boule du mât, un peu penché
     hat = ""
     w, hh = 13.5 * k, 15.5 * k
@@ -688,22 +695,19 @@ def clip_corner(S, content):
 
 def dispenser_light():
     """Le voyant du distributeur de tickets (pixels du jeu) : sa lueur de nuit."""
-    x, y, w, h = CAM.fr(374.0, 420.0, 150.0, 175.0, ZB - 1)
+    x, y, w, h = CAM.fr(DISP[0], DISP[1], DISP[2], DISP[3], ZB - 1)
     return (x + w - 13.0, y - 2.0)
 
 
 def moon_center():
     """Le milieu du coussin en croissant de lune (pixels du jeu) : sa lueur de nuit."""
-    c = CHAIRS
-    xa, xb = seat_xs(1)
-    return P((xa + xb) / 2, c["ys"] + 20, c["zb"] - 8)
+    return P(*MOON_AT)
 
 
-def _seat_front(i, dy=0.0):
-    """Où se tient le stagiaire qui pose quelque chose sur le siège `i` : devant lui, sur le tapis (pixels du jeu)."""
-    xa, xb = seat_xs(i)
-    x, _ = P((xa + xb) / 2, 0, CHAIRS["zf"])
-    return (round(x - 8.0), round(P(0, 0, RUG["z1"] - 6)[1] + dy))
+def _mat_front(X):
+    """Où se tient le stagiaire qui pose quelque chose sur le paillasson, à la hauteur X : devant lui (pixels du jeu)."""
+    x, y = P(X, 0, RUG["z0"] - 14.0)
+    return (round(x), round(y))
 
 
 # Les décos des étages, du fond vers l'avant (l'ordre où le jeu les pose les unes sur les autres). Pour chacune :
@@ -714,22 +718,25 @@ def _seat_front(i, dy=0.0):
 #   crew (combien de stagiaires).
 LANE_Y = 552.0                  # à pied, les stagiaires longent le tapis, juste derrière sa rive arrière (y 567,5)
 DOOR_X = 1310.0                 # ils entrent et sortent par la droite (sous la languette, puis hors de l'écran)
+# (12 déc. 2026, le coin recomposé autour de la porte de sortie : le distributeur à droite du miroir, le chariot à droite
+# de la fontaine, le bouquet et le coussin lune sur le paillasson ; le chapeau attend le portemanteau, le bouquet et le
+# coussin le paillasson : DecorPiecesData.SUPPORTS)
 MARKS_COIN = (
     dict(name="coin_tubes", fn=corner_tubes, tiers=(1, 10), index=3, anchor=(X0, 57.0), show="nacelle", at=(986.0, 84.0),
          face=1.0, pose="hammer", crew=3),
-    dict(name="coin_accueil", fn=ticket_dispenser, tiers=(1,), index=0, anchor=(1108.0, 189.0), show="nacelle",
-         at=(1110.0, 252.0), face=-1.0, pose="screw", crew=1),
+    dict(name="coin_accueil", fn=ticket_dispenser, tiers=(1,), index=0, anchor=(953.0, 196.0), show="nacelle",
+         at=(953.0, 262.0), face=-1.0, pose="screw", crew=1),
     dict(name="coin_atelier", fn=mended_mirror, tiers=(1,), index=2, anchor=(906.0, 152.0), show="nacelle", at=(909.0, 224.0),
          face=1.0, pose="hammer", crew=1),
-    dict(name="coin_reves", fn=nap_set, tiers=(1,), index=5, anchor=(1061.0, 366.0), show="pied", at=_seat_front(1),
-         face=1.0, pose="reach", crew=1),
-    dict(name="coin_amours", fn=bouquet, tiers=(1,), index=6, anchor=(1002.0, 366.0), show="pied", at=_seat_front(0),
-         face=-1.0, pose="reach", crew=1),
+    dict(name="coin_archives", fn=archive_cart, tiers=(1,), index=4, anchor=(962.0, 414.0), show="pied", at=(1000.0, 436.0),
+         face=-1.0, pose="screw", crew=2),
     # la nacelle à gauche du portemanteau (pas devant le manteau), son chiffon sur le bord du chapeau : on le voit
-    dict(name="coin_direction", fn=director_hat, tiers=(1,), index=7, anchor=(1199.0, 182.0), show="nacelle",
-         at=(1166.0, 230.0), face=1.0, pose="polish", crew=1),
-    dict(name="coin_archives", fn=archive_cart, tiers=(1,), index=4, anchor=(1152.0, 477.0), show="pied", at=(1078.0, 482.0),
-         face=1.0, pose="screw", crew=2),
+    dict(name="coin_direction", fn=director_hat, tiers=(1,), index=7, anchor=(1190.0, 182.0), show="nacelle",
+         at=(1165.0, 232.0), face=1.0, pose="polish", crew=1),
+    dict(name="coin_reves", fn=nap_set, tiers=(1,), index=5, anchor=(1105.0, 452.0), show="pied", at=_mat_front(MOON_AT[0]),
+         face=-1.0, pose="reach", crew=1),
+    dict(name="coin_amours", fn=bouquet, tiers=(1,), index=6, anchor=(1056.0, 456.0), show="pied", at=_mat_front(BOUQUET[0][0]),
+         face=-1.0, pose="reach", crew=1),
     dict(name="coin_tri", fn=lost_box, tiers=(1,), index=1, anchor=(950.0, 491.0), show="pied", at=(1004.0, 502.0),
          face=-1.0, pose="hammer", crew=2),
 )

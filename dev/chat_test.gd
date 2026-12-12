@@ -1,7 +1,9 @@
 extends Node
-## Le chat noir de l'horloge (headless) : il est à part dans le décor (ClockCat), ses images de toilette existent et ont
-## le cadre du chat endormi ; taper « chat » (Background.cat_groom) lui fait ouvrir les yeux, lécher sa patte (trois
-## coups de langue) et se rendormir ; mouvements réduits : yeux ouverts puis refermés, rien d'autre ; la caresse marche.
+## Le chat noir (headless) : il est à part dans le décor (ClockCat), ses images de toilette existent et ont le cadre du
+## chat endormi ; taper « chat » (Background.cat_groom) lui fait ouvrir les yeux, lécher sa patte (trois coups de langue)
+## et se rendormir ; mouvements réduits : yeux ouverts puis refermés, rien d'autre ; la caresse marche.
+## [decor] 12 déc. 2026 : il dort sur le guichet (enfant de Counter), plus sur l'horloge : sous la lampe, jamais sous la
+## fiche d'âme, ni devant le visage d'une âme ou sa jauge, ni sur ce qui se joue au guichet, ni chez l'agent papiers.
 ## Lancer : godot --headless --path . res://dev/chat_test.tscn
 
 var _fails: int = 0
@@ -33,15 +35,28 @@ func _visible(layers: Array) -> Dictionary:
 
 
 func _ready() -> void:
+	SaveManager.save_path = "user://test_save.json"
+	Game.from_dict({})
+	SaveManager.set_process(false)
 	var bg := Background.new()
 	add_child(bg)
+	var counter := Counter.new()
+	counter.size = Vector2(880.0, 720.0)
+	add_child(counter)
 	await get_tree().process_frame
 	var cats := 0
 	for c in bg.get_children():
 		if c is ClockCat:
 			cats += 1
+	_check("plus de chat au mur (l'horloge arrive en cours de partie, seule)", cats == 0, str(cats))
+	for c in counter.get_children():
+		if c is ClockCat:
+			cats += 1
 			_check("le chat ne prend pas la souris", (c as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE)
-	_check("un seul chat dans le décor", cats == 1, str(cats))
+			_check("il est dessiné devant le guichet, sous la flaque de la lampe", c.get_index() > counter._static_layer.get_index()
+					and c.get_index() < counter._decor_layer.get_index())
+	_check("un seul chat, sur le guichet", cats == 1, str(cats))
+	_place_checks()
 	var size0 := Background.tex("chat").get_size()
 	for n in ["chat_yeux", "chat_patte", "chat_langue"]:
 		var t := Background.tex(n)
@@ -108,7 +123,7 @@ func _ready() -> void:
 	for i in 10:
 		await get_tree().process_frame
 	var cat: ClockCat = null
-	for c in bg.get_children():
+	for c in counter.get_children():
 		if c is ClockCat:
 			cat = c
 	var total := 0
@@ -134,3 +149,52 @@ func _ready() -> void:
 	Access.reduced_motion = false
 	print("PROBLÈMES : %d" % _fails)
 	get_tree().quit()
+
+
+## [decor] Sa place sur le guichet (12 déc. 2026) : couché sur le plateau, sous la lampe ; jamais sous la fiche d'âme ; ni
+## devant l'âme (sa plus grande boîte s'arrête au-dessus du plateau) ni sur sa jauge de patience (au pixel dessiné : seules
+## ses oreilles montent plus haut, à droite de la jauge) ; ses « z » montent à droite de la jauge ; rien de ce qui se joue
+## au guichet (objet brisé, signes des mini-jeux, plaque, chemise du prochain dossier) ni du plateau de l'agent papiers
+## (x ≥ 555 : tampon, encreur, reçus), halo compris.
+func _place_checks() -> void:
+	var cat: Rect2 = DecorData.HOTSPOTS["ghost_cat"]
+	var img_r := Background.rect_of("chat")
+	var piv := DecorData.CAT_PIVOT
+	_check("couché sur le plateau du guichet, sous la lampe", piv.y > 389.0 and piv.y < 432.0 and absf(piv.x - DecorData.LAMP.x) < 120.0
+			and cat.end.y < 448.0, "%s, %s" % [piv, cat])
+	_check("jamais sous la fiche d'âme", not img_r.intersects(Rect2(16.0, 232.0, 334.0, 218.0)), "%s" % img_r)
+	_check("ni devant l'âme (sa plus grande boîte)", not cat.intersects(Rect2(309.0, 95.0, 260.0, 280.0)), "%s" % cat)
+	var gauge := Rect2(387.0, 374.0, 104.0, 13.0)
+	var top := _drawn_top(img_r, gauge.position.x, gauge.end.x)
+	_check("son dos passe sous la jauge de patience de l'âme", top >= gauge.end.y, "haut y = %.1f" % top)
+	var z_ok := true
+	for z: Vector3 in DecorData.Z_SPOTS:
+		z_ok = z_ok and z.x > gauge.end.x and z.y < cat.end.y
+	_check("ses « z » montent de sa tête, à droite de la jauge", z_ok, "%s" % [DecorData.Z_SPOTS])
+	var keep := {
+		"l'objet brisé": Rect2(DeskBrokenItem.SPOT - Vector2(28.0, 48.0), Vector2(56.0, 60.0)),
+		"le signe de la fiche": MinigameSigns.rect_of("fiche"), "le signe des formulaires": MinigameSigns.rect_of("formulaires"),
+		"la plaque": Rect2(340.0, 484.0, 200.0, 42.0), "la chemise du prochain dossier": DossierFolder.HIT,
+	}
+	var hit := ""
+	for k: String in keep:
+		if cat.intersects(keep[k]):
+			hit += " " + k
+	_check("il ne cache rien de ce qui se joue au guichet", hit == "", hit)
+	_check("ni le plateau de l'agent papiers (x ≥ 555), halo compris", img_r.end.x <= 555.0, "%s" % img_r)
+
+
+## Le haut du dessin du chat (alpha ≥ 120) entre x0 et x1, en pixels du jeu (INF s'il n'y est pas).
+func _drawn_top(r: Rect2, x0: float, x1: float) -> float:
+	var img := Background.tex("chat").get_image()
+	if img.is_compressed():
+		img.decompress()
+	var k := float(img.get_width()) / r.size.x
+	var top := INF
+	for x in range(int(maxf(x0, r.position.x)), int(minf(x1, r.end.x))):
+		var ix := int((float(x) - r.position.x) * k)
+		for iy in img.get_height():
+			if img.get_pixel(ix, iy).a >= 120.0 / 255.0:
+				top = minf(top, r.position.y + iy / k)
+				break
+	return top

@@ -9,22 +9,30 @@ const TEX_SCALE := 2.0
 const CUT := 388.0                          # le fond est coupé à cette hauteur : fond_haut derrière l'âme, fond_bas devant
 
 ## Images : rect = place dans la scène quand l'image est à sa place ; origin = point d'ancrage dans l'image (pièces
-## que le jeu déplace) ; pivot = point fixe de la respiration du chat de l'horloge.
+## que le jeu déplace) ; pivot = point fixe de la respiration du chat (il dort sur le guichet).
 const PIECES := {
+	"affiche": {"rect": Rect2(680.0, 254.0, 63.0, 84.0)},
+	"boite_cles": {"rect": Rect2(177.0, 147.0, 33.0, 48.0)},
 	"bouton": {"rect": Rect2(86.0, 87.0, 28.0, 58.0), "origin": Vector2(14.0, 13.0)},
 	"bouton_enfonce": {"rect": Rect2(86.0, 87.0, 28.0, 58.0), "origin": Vector2(14.0, 13.0)},
 	"bras_boitier": {"rect": Rect2(418.0, 530.0, 52.0, 29.0)},
 	"bras_pince": {"rect": Rect2(84.0, 98.0, 32.0, 26.0), "origin": Vector2(16.0, 2.0)},
 	"bras_pince_serree": {"rect": Rect2(84.0, 98.0, 32.0, 26.0), "origin": Vector2(16.0, 2.0)},
 	"bras_tige": {"rect": Rect2(96.0, 99.0, 8.0, 42.0), "origin": Vector2(4.0, 1.0)},
-	"chat": {"rect": Rect2(197.0, 75.0, 132.0, 97.0), "pivot": Vector2(259.647, 123.588)},
-	"chat_langue": {"rect": Rect2(197.0, 75.0, 132.0, 97.0)},
-	"chat_patte": {"rect": Rect2(197.0, 75.0, 132.0, 97.0)},
-	"chat_yeux": {"rect": Rect2(197.0, 75.0, 132.0, 97.0)},
+	"cadre_carte": {"rect": Rect2(796.0, 109.0, 56.0, 46.0)},
+	"carton": {"rect": Rect2(714.0, 220.0, 41.0, 31.0)},
+	"cartons": {"rect": Rect2(660.0, 181.0, 57.0, 71.0)},
+	"chat": {"rect": Rect2(440.0, 380.0, 115.0, 62.0), "pivot": Vector2(497.0, 425.0)},
+	"chat_langue": {"rect": Rect2(440.0, 380.0, 115.0, 62.0)},
+	"chat_patte": {"rect": Rect2(440.0, 380.0, 115.0, 62.0)},
+	"chat_yeux": {"rect": Rect2(440.0, 380.0, 115.0, 62.0)},
 	"ciel_aube": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
 	"ciel_jour": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
 	"ciel_nuit": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
 	"ciel_soir": {"rect": Rect2(36.0, 67.0, 117.0, 227.0)},
+	"classeur_grand": {"rect": Rect2(652.0, 238.0, 112.0, 196.0)},
+	"classeur_petit": {"rect": Rect2(751.0, 278.0, 124.0, 156.0)},
+	"classeur_petit_bas": {"rect": Rect2(813.0, 388.0, 62.0, 46.0)},
 	"coin_fond": {"rect": Rect2(880.0, 0.0, 400.0, 720.0)},
 	"coin_raccord": {"rect": Rect2(856.0, 0.0, 24.0, 388.0)},
 	"coin_tunnel": {"rect": Rect2(880.0, 458.0, 119.0, 234.0)},
@@ -33,13 +41,18 @@ const PIECES := {
 	"flaque": {"rect": Rect2(279.0, 388.0, 334.0, 46.0)},
 	"fond_bas": {"rect": Rect2(0.0, 388.0, 880.0, 332.0)},
 	"fond_haut": {"rect": Rect2(0.0, 0.0, 880.0, 388.0)},
+	"fontaine": {"rect": Rect2(880.0, 243.0, 79.0, 180.0)},
 	"halo_lampe": {"rect": Rect2(281.0, 0.0, 330.0, 235.0)},
 	"horloge": {"rect": Rect2(212.0, 122.0, 98.0, 140.0)},
 	"lampe": {"rect": Rect2(46.0, 19.0, 108.0, 111.0), "origin": Vector2(54.0, 101.0)},
+	"liege": {"rect": Rect2(881.0, 81.0, 97.0, 69.0)},
 	"lune": {"rect": Rect2(74.0, 74.0, 52.0, 52.0), "origin": Vector2(26.0, 26.0)},
 	"nuage_1": {"rect": Rect2(74.0, 86.0, 52.0, 27.0), "origin": Vector2(26.0, 14.0)},
 	"nuage_2": {"rect": Rect2(81.0, 91.0, 38.0, 19.0), "origin": Vector2(19.0, 9.0)},
+	"paillasson": {"rect": Rect2(990.0, 441.0, 149.0, 29.0)},
 	"plante_bureau": {"rect": Rect2(81.0, 65.0, 46.0, 42.0), "origin": Vector2(19.0, 35.0)},
+	"plante_classeur": {"rect": Rect2(808.0, 167.0, 65.0, 128.0)},
+	"portemanteau": {"rect": Rect2(1164.0, 189.0, 66.0, 250.0)},
 	"soleil": {"rect": Rect2(70.0, 70.0, 60.0, 60.0), "origin": Vector2(30.0, 30.0)},
 	"soleil_mur": {"rect": Rect2(198.0, 91.0, 113.0, 182.0)},
 	"tasse": {"rect": Rect2(81.0, 74.0, 46.0, 33.0), "origin": Vector2(19.0, 26.0)},
@@ -50,9 +63,9 @@ const PIECES := {
 
 # géométrie du décor
 const GLASS := Rect2(36.0, 67.0, 117.0, 227.0)              # boîte de la vitre de la fenêtre (mur de gauche) : le ciel s'y dessine
-const CAT_PIVOT := Vector2(259.647, 123.588)       # chat de l'horloge : milieu du corps, sur la corniche
-## Les trois « z » de la planche (ligne de base à gauche, taille relative au plus grand) : ils montent de l'un à l'autre.
-const Z_SPOTS := [Vector3(242.727, 80.348, 0.591), Vector3(252.127, 70.948, 0.773), Vector3(264.347, 59.668, 1.0)]
+const CAT_PIVOT := Vector2(497.0, 425.0)       # chat du guichet : milieu du corps, sur le plateau
+## Les trois « z » du chat (ligne de base à gauche, taille relative au plus grand) : ils montent de l'un à l'autre.
+const Z_SPOTS := [Vector3(533.96, 387.16, 0.591), Vector3(541.88, 378.36, 0.773), Vector3(552.44, 367.8, 1.0)]
 const LAMP := Vector2(446.0, 64.0)            # milieu du bas de l'abat-jour
 const MUG := Vector2(771.0, 421.0)           # tasse : milieu de sa base
 const STEAM := [Vector2(768.0, 396.0), Vector2(775.0, 394.0), Vector2(771.5, 397.0)]   # pieds des filets de vapeur
@@ -93,13 +106,13 @@ const CORNER_BELT_X0 := 961.6
 ## Zones cliquables du décor (curiosités), au plus près de ce qui est dessiné.
 const HOTSPOTS := {
 	"clock": Rect2(212.5, 122.5, 90.0, 133.0),
-	"ghost_cat": Rect2(206.5, 80.0, 113.0, 45.6),
+	"ghost_cat": Rect2(448.5, 384.0, 98.5, 50.5),
 	"window": Rect2(17.0, 54.5, 164.5, 265.5),
 	"lamp": Rect2(393.4, 10.0, 105.2, 63.0),
-	"plant_wall": Rect2(781.0, 173.0, 58.0, 120.0),
+	"plant_wall": Rect2(808.5, 167.5, 58.0, 120.0),
 	"cabinet_left": Rect2(655.9, 181.0, 106.2, 207.0),
 	"cabinet_right": Rect2(767.4, 299.3, 106.2, 88.7),
-	"poster": Rect2(553.0, 183.0, 65.0, 88.5),
+	"poster": Rect2(680.5, 254.5, 57.0, 77.0),
 	"stamp": Rect2(669.0, 370.0, 74.0, 47.0),
 	"sign": Rect2(340.0, 484.0, 200.0, 42.0),
 }

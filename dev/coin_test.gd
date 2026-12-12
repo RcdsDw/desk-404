@@ -133,6 +133,10 @@ func _ready() -> void:
 	OfficeCrew.enabled = true
 	Background.decor_progress = true
 	Background.corner_shown = false
+	# [decor] les meubles du coin là d'emblée (portemanteau, paillasson : le chapeau, le bouquet et le coussin s'y posent) ;
+	# le décor qui arrive en cours de partie a son test : dev/decor_progressif_test
+	var was_pieces := DecorPieces.enabled
+	DecorPieces.enabled = false
 
 	# 1. la table
 	var floors: Dictionary = {}
@@ -377,6 +381,7 @@ func _ready() -> void:
 	Background.corner_shown = false
 	main.queue_free()
 	await _wait(0.2)
+	DecorPieces.enabled = was_pieces
 	SaveManager.delete_save()
 	print("PROBLÈMES: ", _bad)
 	get_tree().quit(1 if _bad > 0 else 0)

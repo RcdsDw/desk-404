@@ -504,7 +504,12 @@ def nail(x, y, s=1.0, rot=0.0):
     return at(g, x, y, s, rot=rot)
 
 
-TRI_NAIL = (124.0, 457.0)      # le clou de la façade où pend l'aimant (le point d'où la marque grandit)
+TRI_NAIL = (302.0, 452.0)      # le clou de la façade où pend l'aimant (le point d'où la marque grandit)
+# 12 déc. 2026 (« le bureau allégé ») : l'aimant quitte le coin gauche de la façade (la commande et la carte de pointage
+# de l'agent papiers y sont) pour la place de l'ancienne carte postale, entre les lettres des Amours (x ≤ 268) et
+# l'enseigne (x 340), un peu réduit autour de son clou : au palier 4, il s'arrête au-dessus du tampon d'Affinité
+# (x ≥ 315, y ≥ 528,5).
+TRI_S = 0.78
 
 
 def tri_2(S, tier):
@@ -544,7 +549,8 @@ def tri_2(S, tier):
     if tier >= 2:
         # un trombone à chaque pôle
         g += paper_clip(lx, by - 0.6, 1.0, rot=4) + paper_clip(rx, by - 0.6, 1.0, rot=-5)
-    return g
+    # réduit autour du clou (TRI_S ; l'échelle écrite en entier : `at` l'arrondirait au dixième)
+    return '<g transform="translate(%.2f %.2f) scale(%.4f) translate(%.2f %.2f)">%s</g>' % (cx, ny, TRI_S, -cx, -ny, g)
 
 
 # ------------------------------------------------------------------ Atelier, redessiné

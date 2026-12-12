@@ -43,7 +43,16 @@ GLASS = (float(int(min(p[0] for p in GLASS_PTS))), float(int(min(p[1] for p in G
 CLOCK_XW, CLOCK_DROP = -325.0, 12.0           # horloge de la planche (X du monde), abaissée de 12 cm avec la fenêtre
 _dial = CAM.p(CLOCK_XW, 203.0 - CLOCK_DROP, ZB)
 _case = CAM.fr(CLOCK_XW - 33, CLOCK_XW + 33, 168.0 - CLOCK_DROP, 240.0 - CLOCK_DROP, ZB)
-CAT_X, CAT_Y, CAT_S = _dial[0] + 2.0, _case[1] - 7.0, 0.47   # origine du chat (milieu du corps, sur la corniche) et échelle
+# Le chat noir dort sur le guichet depuis le 12 déc. 2026 (l'horloge arrive en cours de partie, seule) : couché sur le
+# plateau, sous la lampe, à la place de l'ancienne pile de formulaires (montée sur le petit classeur), tête à droite.
+# Entre l'Atelier et l'objet brisé (x ≤ 423) et le plateau de l'agent papiers (x ≥ 555) ; le haut de son dos ne monte
+# pas au-dessus de y = 388 sous la jauge de patience de l'âme (x 387..491) ; sa queue fait le tour par devant, à plat
+# (pendue, elle passerait sur la pancarte « formulaires » de la façade, x 444..498).
+CAT_X, CAT_Y, CAT_S = 497.0, 425.0, 0.44     # origine du chat (milieu du corps, sur le plateau) et échelle
+CAT_FLIP = True                              # tête à droite : ses « z » montent à droite de la jauge, pas devant
+# Les trois « z » (repère du chat, x vers la droite de l'écran, à l'échelle CAT_S ; taille relative au plus grand) : ils
+# montent de sa tête vers le haut et la droite.
+CAT_ZS = ((84.0, -86.0, 26.0), (102.0, -106.0, 34.0), (126.0, -130.0, 44.0))
 LAMP_X, LAMP_Y, LAMP_S = 446.0, 64.0, 0.9     # suspension : centre du bas de l'abat-jour, échelle (le « ? » des âmes de
                                               # dossier passe dessous, le total des monnaies s'arrête avant x = 394)
 DESK_Z0, DESK_Z1 = 246.6, 289.2               # plateau du guichet : bord avant (y = 432), bord arrière (y = 389)
@@ -237,24 +246,24 @@ def cabinets(S):
 
 
 def cabinet_plant(S):
-    """La plante posée sur le petit classeur (planche A)."""
-    pxs, pys = CAM.p(136, 100, 480)
-    return ellipse(pxs + 12, pys + 2, 26, 6, fill=SHADOW, opacity=".25", filter="url(#soft3)") + at(plant_pot(S, "langues"), pxs, pys + 2, 0.82)
+    """La plante posée sur le petit classeur (planche A), au fond à droite depuis le 12 déc. 2026 : devant elle, à
+    gauche, la pile de formulaires et la chemise du prochain dossier (pieces_decor.PILE)."""
+    pxs, pys = CAM.p(164, 100, 498)
+    # (son ombre reste en deçà de x = 880 : le coin du registre replié commence là)
+    return ellipse(pxs + 8, pys + 2, 22, 5, fill=SHADOW, opacity=".25", filter="url(#soft3)") + at(plant_pot(S, "langues"), pxs, pys + 2, 0.82)
 
 
 POSTER = CAM.p(-52, 200, ZB)                  # affiche « Perdu ? » de la planche A : son milieu
 
 
 def room(S, sky=True):
-    """Murs, sol, tuyau, fenêtre, porte, affiche, classeurs : tout ce qui est derrière l'âme (l'horloge et le chat sont à part)."""
+    """Murs, sol, tuyau, fenêtre, porte fermée : l'architecture, tout ce qui est derrière l'âme dès le début d'une partie.
+    (12 déc. 2026 : l'horloge, les classeurs, l'affiche, la plante… arrivent en cours de partie : pieces_decor.py.)"""
     g = decor.room(S, CAM, ZB, XL, XR, WALL, mix(WALL, SHADOW, 0.14), tint(WALL, 0.3), WAINS, RAIL, FAR, pipe=False)
     g += floor(S) + pipe(S)
     g += window(S, sky)
-    import porte                               # la porte de la salle d'attente (11 déc. 2026), fermée
+    import porte                               # la porte de la salle d'attente (11 déc. 2026), fermée, sans affiche
     g += porte.door_wall(S)
-    if not porte.spot()["poster"]:             # sinon l'affiche est punaisée sur son battant
-        g += at(poster_perdu(S), POSTER[0], POSTER[1], 1.0, rot=2)
-    g += cabinets(S)
     return g
 
 
@@ -296,9 +305,13 @@ CAT_POSES = ("dort", "yeux", "patte", "langue")   # images du chat de l'horloge 
 
 
 def cat(S, halo=True, pose="dort", with_tail=True):
-    """Le chat noir, endormi sur l'horloge (ou à sa toilette : voir `chat_dort`). Sans ses « z » : en jeu ils montent.
-    Les poses du jeu (chat_yeux…) se posent sur le chat endormi : sans halo ni queue (ils y sont déjà)."""
-    return at(chat_dort(S, sw=3.0 / CAT_S, halo=halo, zzz=False, pose=pose, with_tail=with_tail), CAT_X, CAT_Y, CAT_S)
+    """Le chat noir, endormi sur le guichet (ou à sa toilette : voir `chat_dort`). Sans ses « z » : en jeu ils montent.
+    Les poses du jeu (chat_yeux…) se posent sur le chat endormi : sans halo ni ombre (ils y sont déjà), mais avec la
+    queue, posée devant lui (elle doit rester par-dessus)."""
+    g = chat_dort(S, sw=3.0 / CAT_S, halo=halo, zzz=False, pose=pose, with_tail=with_tail, tail_style="devant",
+                  flip=CAT_FLIP, halo_a=0.42)
+    return '<g transform="translate(%.2f %.2f) scale(%.4f %.4f)">%s</g>' % (CAT_X, CAT_Y, -CAT_S if CAT_FLIP else CAT_S,
+                                                                             CAT_S, g)
 
 
 # ------------------------------------------------------------------ le guichet (devant l'âme)
@@ -326,11 +339,10 @@ def desk(S, wood=WOOD):
 
 
 def desk_things(S):
-    """Ce qui est posé sur le guichet : tampon et encreur, pile de formulaires, sonnette."""
-    g = stamp_set(S, STAMP[0], STAMP[1])
-    g += paper_stack(S, CAM, -95, -60, 259, 279)
-    g += bell(S, BELL[0], BELL[1])
-    return g
+    """Ce qui est posé sur le guichet, cuit dans le fond : plus rien depuis le 12 déc. 2026. Le gros tampon et l'encreur
+    sont des images à part (agent papiers, même place : STAMP) ; la sonnette est partie ; la pile de formulaires est
+    montée sur le petit classeur avec la chemise du prochain dossier (pieces_decor.py) : le chat dort à sa place."""
+    return ""
 
 
 def desk_pool(S):
@@ -1121,8 +1133,9 @@ def loupe(S):
     return g
 
 
-def postcard(S):
-    """Carte postale punaisée sur la façade : la mer, le soleil, la plage. Aucun mot. (0, 0) en son milieu."""
+def postcard(S, pin=True):
+    """Carte postale punaisée sur la façade : la mer, le soleil, la plage. Aucun mot. (0, 0) en son milieu.
+    `pin` faux : sans sa punaise (encadrée au mur : pieces_decor.cadre_carte)."""
     w, h = 45.0, 31.0
     g = rect(-w / 2 + 3, -h / 2 + 3, w, h, r=1.5, fill=SHADOW, opacity=".22", filter="url(#soft1)")
     g += rect(-w / 2, -h / 2, w, h, r=1.5, fill=CREAM, stroke=INK, sw=1.6)
@@ -1135,7 +1148,8 @@ def postcard(S):
                                                     N(x0 + iw), N(y0 + ih), N(x0), N(y0 + ih)), fill=tint(OCRE, 0.45))
     pic += path("M%s %s q3 -1.6 6 0 t6 0" % (N(x0 + 4), N(y0 + ih * 0.66)), stroke=WHITE, sw=0.9, opacity=".8")
     g += pic + rect(x0, y0, iw, ih, stroke=INK, sw=0.9, opacity=".55")
-    g += circle(0.5, -h / 2 + 2.5, 3.3, fill=BRICK, stroke=INK, sw=1.4) + circle(-0.5, -h / 2 + 1.5, 1.0, fill=WHITE, opacity=".85")
+    if pin:
+        g += circle(0.5, -h / 2 + 2.5, 3.3, fill=BRICK, stroke=INK, sw=1.4) + circle(-0.5, -h / 2 + 1.5, 1.0, fill=WHITE, opacity=".85")
     return g
 
 
@@ -1296,7 +1310,9 @@ def deco_over(S, v=None):
     """Ce que la variante ajoute par-dessus le guichet et ses objets (avant le tapis) : cuit dans le fond."""
     v = DECO if v is None else v
     if v == "A":
-        return at(loupe(S), *SPOT_A) + at(pencil_cup(S), *SPOT_B) + at(postcard(S), POSTCARD[0], POSTCARD[1], 1.0, rot=-6)
+        # (12 déc. 2026 : le bureau allégé : la loupe et le pot à crayons sont partis, le chat dort sous la lampe ; la
+        # carte postale a laissé sa place à l'aimant du Tri)
+        return ""
     if v == "B":
         return at(telephone(S), *SPOT_B) + at(form_holder(S), *FORMS)
     if v == "C":

@@ -6,7 +6,7 @@ extends Node
 ## Le bon, les punaises et la carte tiennent dans le coin (x 0..170, entre la fiche de l'âme, y 449, et le tapis, y 567 ;
 ## les punaises dans le bois, à droite de x 56), ne cachent rien de ce qui compte (ni l'âme, ni sa bulle, ni sa fiche,
 ## même la plus haute et penchée, ni le tapis, ni la poire, ni les marques des étages à tous les paliers, au pixel dessiné
-## près, sauf l'aimant du Tri que l'agent décor sort du coin, ni les reçus, les capsules, les signes, ni rien de ce qui se
+## près, ni les reçus, les capsules, les signes, ni rien de ce qui se
 ## clique) ; entre eux, un écart ; les primes qui s'envolent (commande remplie, carte pleine) ne passent ni sur le bon, ni
 ## sur la carte, ni sur la fiche de l'âme. Les textes tiennent dans leurs cases à 14 px au moins, pour toutes les sortes
 ## de commandes, sans se toucher (la consigne et le compte, la barre et la prime) ; EXAUCÉE et « Validé » tiennent,
@@ -19,10 +19,6 @@ const CORNER_ZONE := Rect2(0.0, 449.0, 170.0, 118.0)   # le coin (BRIEF-RETOURS-
 const FACADE_X := 56.0                                 # le bois de la façade commence là (à gauche : la pièce)
 const TACK_R := 3.3                                    # une punaise (papiers.py tack)
 const FICHE_TILT := -0.025                             # SoulCard._draw : la fiche de l'âme est penchée de tant
-## L'aimant du Tri (une marque d'étage) tel qu'il est posé dans la v0.7.0, au coin : l'agent décor le sort de la façade
-## (BRIEF-RETOURS-12DEC). Tant qu'il y est (la branche papiers seule), il est listé sans compter ; posé ailleurs, plus
-## d'excuse.
-const TRI_V070 := Rect2(88.0, 453.0, 75.0, 101.0)
 
 var _bad: int = 0
 
@@ -79,7 +75,6 @@ func _room_zones() -> Dictionary:
 		"le tampon Affinité": Counter.stamp_rect("Affinité ×7,75", Counter.CHAIN_POS, Counter.STATUS_FS),
 		"le tampon Restauré": Counter.stamp_rect("Restauré ×3  45s", Counter.BUFF_POS, Counter.STATUS_FS),
 		"l'enseigne GUICHET 404": Rect2(340.0, 484.0, 200.0, 42.0),
-		"la carte postale": Rect2(283.0, 457.0, 51.0, 38.0),
 		"le bord du plateau": Rect2(0.0, 431.0, 840.0, 17.0),
 		"la Bourse": BoardLettres.RECT,
 		"le fantôme qui patiente": Rect2(StoryBench.FEET - SpiritView.FEET * ghost_k, SpiritView.BOX * ghost_k),
@@ -112,9 +107,6 @@ func _hits(r: Rect2, zones: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	for k: String in zones:
 		if r.intersects(zones[k] as Rect2):
-			if k.begins_with("la marque « tri »") and TRI_V070.encloses(zones[k] as Rect2):
-				print("      ANNONCÉ : %s %s, encore au coin (l'agent décor l'en sort)" % [k, zones[k]])
-				continue
 			out.append("%s %s" % [k, zones[k]])
 	return out
 

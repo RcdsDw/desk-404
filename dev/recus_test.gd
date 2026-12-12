@@ -82,13 +82,14 @@ func _layout() -> void:
 		"l'âme (sa plus grande boîte, jusqu'à sa jauge)": Rect2(309.0, 95.0, 260.0, 280.0),
 		"la jauge de patience": Rect2(387.0, 374.0, 104.0, 13.0),
 		"la bulle (trois lignes)": Rect2(Counter.BUBBLE_X, Counter.BUBBLE_Y, Counter.BUBBLE_W, 104.0),
-		"l'affiche « Perdu ? » (sur la porte)": DecorData.HOTSPOTS["poster"],
+		"l'affiche « Perdu ? » (sur le grand classeur)": DecorData.HOTSPOTS["poster"],
 		"le classeur de droite": DecorData.HOTSPOTS["cabinet_right"],
 		"le tampon du bureau": DecorData.HOTSPOTS["stamp"],
 		"la tasse": (DecorData.DESK_HOTSPOTS["desk_mug"] as Array)[1],
 		"le rang des capsules": Rect2(Counter.CAPSULE_REST - Counter.CAPSULE_ZONE * 0.5, Counter.CAPSULE_ZONE),
 		"la poire": Rect2(800.0, 458.0, 80.0, 80.0),
 		"le tapis": Rect2(0.0, 567.0, 880.0, 153.0),
+		"le chat qui dort sur le guichet (queue comprise)": DecorData.HOTSPOTS["ghost_cat"],   # [decor] 12 déc. 2026
 		"l'enseigne GUICHET 404": Rect2(340.0, 484.0, 200.0, 42.0),
 		"la Bourse": BoardLettres.RECT,
 		"le boîtier du bras": DecorData.PIECES["bras_boitier"]["rect"],
@@ -104,10 +105,8 @@ func _layout() -> void:
 		# (appelé, il s'avance un instant de 24 px vers le guichet : il passe alors devant le bord de la carte)
 		"le fantôme qui patiente (sa plus grande boîte)": Rect2(StoryBench.FEET - SpiritView.FEET * ghost_k, SpiritView.BOX * ghost_k),
 		"l'objet brisé qui attend sur le bureau": Rect2(DeskBrokenItem.SPOT - Vector2(28.0, 48.0), Vector2(56.0, 60.0)),
-		# dessinés dans l'image du bureau (mesurés sur capture, au double ; la sonnette et le pot à crayons n'y sont plus,
-		# BRIEF-RETOURS-12DEC)
-		"la loupe": Rect2(512.0, 402.0, 60.0, 28.0),
-		"la carte postale": Rect2(283.0, 457.0, 51.0, 38.0),
+		# dessiné dans l'image du bureau (mesuré sur capture, au double ; la sonnette, le pot à crayons, la loupe et la
+		# carte postale n'y sont plus depuis le 12 déc., BRIEF-RETOURS-12DEC)
 		"le bord du plateau": Rect2(0.0, 431.0, 840.0, 17.0),
 	}
 	var marks := {}   # [trappe] une marque ne compte que par ses pixels dessinés (un coin vide de son rectangle ne gêne pas)
@@ -153,10 +152,9 @@ func _layout() -> void:
 
 ## Ce que la pile, la carte et le gros tampon recouvrent, annoncé : le gros tampon et son encreur, images à part depuis le
 ## 12 déc., sont là où le décor les peignait (la curiosité du tampon, `DecorData.HOTSPOTS["stamp"]`, et, comme avant, le
-## bord gauche de la plus grande boîte du fantôme qui patiente, debout derrière le bureau) ; la carte, au coin du guichet,
-## est sur l'aimant du Tri tant qu'il y est (l'agent décor le sort du coin, BRIEF-RETOURS-12DEC). La pile ne recouvre rien.
-const KNOWN := ["le tampon du bureau", "le fantôme qui patiente (sa plus grande boîte)", "la marque « tri » (palier 1)",
-		"la marque « tri » (palier 2)", "la marque « tri » (palier 3)", "la marque « tri » (palier 4)"]
+## bord gauche de la plus grande boîte du fantôme qui patiente, debout derrière le bureau). La carte, au coin du guichet,
+## ne touche plus l'aimant du Tri depuis que le décor l'a sorti du coin (12 déc.). La pile ne recouvre rien.
+const KNOWN := ["le tampon du bureau", "le fantôme qui patiente (sa plus grande boîte)"]
 
 
 ## Ce qu'une image peinte (au double, posée en `frame` à l'écran) couvre vraiment : ses pixels d'opacité 1/2 au moins.
@@ -177,7 +175,8 @@ static func _painted(path: String, frame: Rect2) -> Rect2:
 
 ## La place des reçus (« elles sont trop serrées par rapport à là où est le tampon et par rapport à là où est la fin du
 ## bureau », 12 déc.) : cinq reçus, au pixel peint près, à 13 px au moins de l'encreur peint, à 8 px du bord de devant
-## du plateau, à 4 px de la loupe ; la case pointillée (là où le tampon s'abat) sur le papier du reçu du dessus.
+## du plateau, à 4 px du chat qui dort sur le guichet (à la place de la loupe, retirée le 12 déc.) ; la case pointillée
+## (là où le tampon s'abat) sur le papier du reçu du dessus.
 func _room_margins() -> void:
 	var tray := ReceiptTray.new()   # hors de la scène : seulement la place de ses reçus
 	var sheet_tex := "res://art/directeur/recu.png"
@@ -189,11 +188,11 @@ func _room_margins() -> void:
 	var top := tray._sheet_center(ReceiptTray.PILE_MAX - 1)
 	tray.free()
 	var pad := _painted("res://art/directeur/encreur.png", DeskStamp.PAD_FRAME)
-	var loupe := Rect2(512.0, 402.0, 60.0, 28.0)
+	var cat: Rect2 = DecorData.HOTSPOTS["ghost_cat"]   # queue comprise
 	var front := 431.0   # le bord de devant du plateau (« le bord du plateau », _layout)
-	_check(pad.position.x - pile.end.x >= 13.0 and front - pile.end.y >= 8.0 and pile.position.x - loupe.end.x >= 4.0,
-			"les reçus ont de la place : %.1f px jusqu'à l'encreur, %.1f px jusqu'au bord du plateau, %.1f px de la loupe (%s)" % [
-			pad.position.x - pile.end.x, front - pile.end.y, pile.position.x - loupe.end.x, pile])
+	_check(pad.position.x - pile.end.x >= 13.0 and front - pile.end.y >= 8.0 and pile.position.x - cat.end.x >= 4.0,
+			"les reçus ont de la place : %.1f px jusqu'à l'encreur, %.1f px jusqu'au bord du plateau, %.1f px du chat (%s)" % [
+			pad.position.x - pile.end.x, front - pile.end.y, pile.position.x - cat.end.x, pile])
 	var box := Rect2(top + ReceiptTray.TARGET - ReceiptTray.TARGET_BOX * 0.5, ReceiptTray.TARGET_BOX)
 	_check(Rect2(top - ReceiptTray.SHEET * 0.5, ReceiptTray.SHEET).encloses(box),
 			"la case pointillée est sur le papier du reçu du dessus (%s)" % [box])

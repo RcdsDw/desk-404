@@ -2,17 +2,18 @@ class_name Background
 extends Control
 ## Le décor du guichet (style V3) : le sous-sol, et son cycle jour/nuit. Des images de `res://art/decor/` (au double de la
 ## taille du jeu ; leur place est dans `DecorData`, table générée par dev/styles/v3_src/export_decor.py), posées en couches :
-##   - fond_haut, opaque : murs, sol, cadre de la fenêtre, classeurs, plante, affiche… tout ce qui est derrière l'âme ;
+##   - fond_haut, opaque : la pièce nue, ce qui ne bouge jamais derrière l'âme (murs, sol, cadre de la fenêtre, porte) ;
+##   - le carré de soleil sur le mur ; puis les pièces du décor qui arrivent en cours de partie (DecorPieces, 12 déc.
+##     2026 : l'horloge arrêtée à 4 h 04, les classeurs, les cartons, la plante, l'affiche…) ;
 ##   - dans la vitre de la fenêtre (mur de gauche) : le ciel de l'heure (quatre ciels fondus l'un dans l'autre), étoiles,
 ##     soleil couchant, lune, nuages qui dérivent ; puis le vitrage (il cache ce qui dépasse de la vitre en perspective) ;
-##   - le carré de soleil sur le mur, l'horloge (arrêtée à 4 h 04), le chat qui dort dessus, respire et rêve en « z »
-##     (acheté, on le caresse : il ronronne sans se réveiller) ;
 ##   - la lampe du guichet, jamais éteinte : une lueur discrète le jour, un halo franc la nuit ; touchée, elle se balance.
-## Le devant (guichet, tapis : fond_bas) est posé par Counter, par-dessus l'âme. À droite de x = 880, le coin de la pièce
-## que découvre le registre replié (RoomCorner, `corner_shown`).
+## Le devant (guichet, tapis : fond_bas) est posé par Counter, par-dessus l'âme, avec le chat noir qui dort sur le guichet
+## ([decor] 12 déc. 2026 : ClockCat, enfant de Counter ; il dormait sur l'horloge). À droite de x = 880, le coin de la
+## pièce que découvre le registre replié (RoomCorner, `corner_shown`).
 ## Une journée dure DecorData.CYCLE_SECONDS. La pièce se teinte à peine selon l'heure : la teinte multiplie les images
-## (modulate), aucune couche translucide plein écran en plus. Mouvements réduits : le chat ne respire plus, les « z » et les
-## nuages restent en place ; le ciel, lui, change quand même.
+## (modulate), aucune couche translucide plein écran en plus. Mouvements réduits : les nuages restent en place ; le ciel,
+## lui, change quand même.
 
 ## Zones interactives (coordonnées écran), lues par EasterEggs : au plus près de ce qui est dessiné.
 const HOTSPOTS := DecorData.HOTSPOTS
@@ -72,6 +73,7 @@ var _clouds: Array[TextureRect] = []
 # la nuit : flaque de lumière chaude de la suspension (ajoutée) et reflet de lune sur le mur
 var _pool: TextureRect
 var _moon_patch: TextureRect
+var _patch: TextureRect   # [decor] le carré de soleil sur le mur, derrière les pièces du décor (l'horloge)
 
 
 func _ready() -> void:
@@ -103,12 +105,18 @@ func _ready() -> void:
 	# file (SoulDoor), juste après le fond (la lumière de la nuit passe dessus comme sur le mur)
 	add_child(SoulDoor.new())
 	# [porte] fin
+	# [decor] le carré de soleil sur le mur, puis les pièces du décor qui arrivent en cours de partie (DecorPieces),
+	# derrière les marques des étages et les stagiaires (qui les apportent)
+	_patch = _piece(self, "soleil_mur", rect_of("soleil_mur").position)
+	_patch.visible = false
+	add_child(DecorPieces.new("fond"))
+	# [decor] fin
 	# [etages] prototype : les marques des étages au mur (tubes, étagère, mobile, portrait), derrière l'âme
 	if decor_progress:
 		add_child(FloorMarks.new("fond"))
 	# [etages] fin
-	# [stagiaires] prototype (allumé par défaut) : les stagiaires squelettes au mur et au plafond, devant les marques,
-	# derrière l'âme, l'horloge, le chat et la lampe (leurs cordes ne passent jamais devant le chat)
+	# [stagiaires] prototype (allumé par défaut) : les stagiaires squelettes au mur et au plafond, devant les marques et
+	# les pièces du décor qu'ils apportent, derrière l'âme et la lampe
 	if OfficeCrew.enabled:
 		add_child(OfficeCrew.new("fond"))
 	# [stagiaires] fin
@@ -156,14 +164,13 @@ func _ready() -> void:
 	_moon = _piece(_sky, "lune", Vector2.ZERO)
 	for cl: Array in DecorData.CLOUDS:
 		_clouds.append(_piece(_sky, String(cl[0]), Vector2.ZERO))
-	# vitrage, carré de soleil, horloge, chat, « z », lampe du guichet, séparateur
+	# vitrage, lampe du guichet, séparateur
 	_over = Control.new()
 	_over.size = Vector2(1280.0, 720.0)
 	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_over.draw.connect(_draw_over)
 	add_child(_over)
-	# le chat noir de l'horloge, ses « z », sa toilette : à part (ClockCat), à la cadence d'affichage
-	add_child(ClockCat.new())
+	# ([decor] le chat noir, ses « z », sa toilette : il dort sur le guichet depuis le 12 déc. 2026, ClockCat dans Counter)
 	# toutes les images du décor chargées d'avance (création de la scène, qui fige déjà l'écran) : le ciel du moment
 	# suivant, la pince qui se ferme, le bouton enfoncé… ne chargent rien pendant le jeu (le ciel du soir ou de la
 	# nuit : une image de 6 à 20 ms de plus)
@@ -181,7 +188,7 @@ func _process(delta: float) -> void:
 	elif _driver == get_instance_id():
 		phase = fposmod(phase + delta / DecorData.CYCLE_SECONDS, 1.0)
 	# PERF : les teintes de l'heure changent lentement : 10 Hz (2 Hz sans mouvement). Le ciel (nuages, soleil, lune,
-	# étoiles) n'est jamais redessiné : ses nœuds bougent à chaque image, fluides. Le chat et ses « z » : 20 Hz (4 Hz).
+	# étoiles) n'est jamais redessiné : ses nœuds bougent à chaque image, fluides.
 	var still := Access.reduced_motion
 	_sky_acc += delta
 	_over_acc += delta
@@ -208,6 +215,16 @@ func _update_values() -> void:
 	var lk := clampf((lamp_on - 0.3) / 0.7, 0.0, 1.0)
 	_pool.visible = lk > 0.01
 	_pool.modulate = Color(1.0, 1.0, 1.0, float(DecorData.LIGHT_POOL["strength"]) * lk * lk)
+	# [decor] carré de soleil : il glisse doucement de l'aube au soir, se réchauffe, s'efface la nuit
+	var patch: float = _v["patch"]
+	_patch.visible = patch > 0.01
+	if _patch.visible:
+		var sl: Array = DecorData.PATCH_SLIDE
+		var su := clampf(fposmod(phase - float(sl[0]), 1.0) / float(sl[1]), 0.0, 1.0)
+		var pc: Color = (_v["patch_col"] as Color) * room_tint
+		pc.a = patch
+		_patch.modulate = pc
+		_patch.position = rect_of("soleil_mur").position + (sl[2] as Vector2).lerp(sl[3], su)
 	# le reflet de lune : tant que la lune est dans la vitre, plus net en pleine nuit ; il glisse avec elle
 	var mp: Array = DecorData.MOON_PATH
 	var mu := clampf((phase - float(mp[0])) / (float(mp[1]) - float(mp[0])), 0.0, 1.0)
@@ -384,9 +401,9 @@ func _place_sky() -> void:
 		i += 1
 
 
-## Le chat de l'horloge vient d'être caressé (Counter, une fois le chat acheté) : il ronronne sans se réveiller.
-## On a tapé « chat » (EasterEggs) : le chat noir de l'horloge ouvre ses yeux jaunes, fait sa toilette, puis se rendort.
-## (Point d'entrée commun ; l'animation est celle du chat de l'horloge : ClockCat.)
+## Le chat du guichet vient d'être caressé (Counter, une fois le chat acheté) : il ronronne sans se réveiller.
+## On a tapé « chat » (EasterEggs) : le chat noir du guichet ouvre ses yeux jaunes, fait sa toilette, puis se rendort.
+## (Point d'entrée commun ; l'animation est celle du chat : ClockCat, qui dort sur le guichet depuis le 12 déc. 2026.)
 static func cat_groom() -> void:
 	ClockCat.groom()
 
@@ -406,16 +423,8 @@ func _draw_over() -> void:
 	var tint := room_tint
 	var still := Access.reduced_motion
 	put(_over, "vitrage", Vector2.ZERO, tint)
-	# carré de soleil : il glisse doucement de l'aube au soir, se réchauffe, s'efface la nuit
-	var patch: float = _v["patch"]
-	if patch > 0.01:
-		var ps: Array = DecorData.PATCH_SLIDE
-		var u := clampf(fposmod(phase - float(ps[0]), 1.0) / float(ps[1]), 0.0, 1.0)
-		var pc: Color = (_v["patch_col"] as Color) * tint
-		pc.a = patch
-		put(_over, "soleil_mur", (ps[2] as Vector2).lerp(ps[3], u), pc)
-	put(_over, "horloge", Vector2.ZERO, tint)
-	# le chat, ses « z », sa toilette : ClockCat (nœud à part, à la cadence d'affichage)
+	# (le carré de soleil et l'horloge : des nœuds posés plus bas, `_patch` et DecorPieces ; le chat : sur le guichet,
+	# ClockCat dans Counter)
 	# la lampe du guichet : jamais éteinte (de jour, une lueur discrète), son halo respire à peine ;
 	# touchée, elle se balance autour de son point d'attache
 	var sw := lamp_swing()

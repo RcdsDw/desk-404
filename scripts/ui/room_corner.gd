@@ -48,6 +48,10 @@ func _ready() -> void:
 	box.clip_contents = true
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
+	# [decor] les meubles du coin qui arrivent en cours de partie (DecorPieces), derrière les décos d'étage
+	var pieces := DecorPieces.new("coin")
+	pieces.position = Vector2(-X0, 0.0)
+	box.add_child(pieces)
 	if Background.decor_progress:
 		var marks := FloorMarks.new("coin")
 		marks.position = Vector2(-X0, 0.0)

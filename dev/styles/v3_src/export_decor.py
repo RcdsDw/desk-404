@@ -204,10 +204,10 @@ def floating(name, fn, seed, origin=(100.0, 100.0), size=(200, 200), variants=No
 
 
 def export_cat():
-    """Le chat de l'horloge et ses poses de toilette, sur un même cadre : chat (il dort, avec halo et queue), puis
-    chat_yeux, chat_patte, chat_langue, sans halo ni queue : le jeu les pose sur le chat endormi et les fond l'une dans
-    l'autre (clock_cat.gd). Seules ces images : `python3 export_decor.py --chat`."""
-    ims = [draw(lambda S, p=p: dj.cat(S, halo=(p == "dort"), pose=p, with_tail=(p == "dort"))) for p in dj.CAT_POSES]
+    """Le chat du guichet et ses poses de toilette, sur un même cadre : chat (il dort, avec halo et ombre), puis
+    chat_yeux, chat_patte, chat_langue, sans halo ni ombre : le jeu les pose sur le chat endormi et les fond l'une dans
+    l'autre (clock_cat.gd). Toutes ont la queue, posée devant lui. Seules ces images : `python3 export_decor.py --chat`."""
+    ims = [draw(lambda S, p=p: dj.cat(S, halo=(p == "dort"), pose=p)) for p in dj.CAT_POSES]
     bb = None
     for im in ims:
         b = bbox(im)
@@ -262,7 +262,10 @@ def export_all():
 
     # -- le mur : carré de soleil, horloge, chat endormi, ses « z » ; la suspension allumée et son halo
     placed("soleil_mur", dj.sun_patch, 530)
-    placed("horloge", dj.clock, 531)
+    # (12 déc. 2026) l'horloge, les classeurs, les cartons, la plante, l'affiche… : des pièces à part, qui arrivent en
+    # cours de partie (pieces_decor.py ; le jeu les pose : decor_pieces.gd)
+    import pieces_decor
+    pieces_decor.export(sys.modules[__name__])
     export_cat()
     floating("z", lambda S: dj.zed(22.0), 533)
     # la suspension, toujours allumée, à part : elle se balance quand on la touche (ancrage : le bas de l'abat-jour)
@@ -303,8 +306,7 @@ def hotspots():
         b = bbox(draw(fn), thr)
         return (b[0] / K, b[1] / K, (b[2] - b[0]) / K, (b[3] - b[1]) / K)
     cl = bb_of(lambda S: dj.clock(S, shadow=False))
-    ct = bb_of(lambda S: dj.cat(S, halo=False))
-    ct = (ct[0], ct[1], ct[2], dj.CAT_Y + 2.0 - ct[1])      # le corps seulement : sous la corniche, c'est l'horloge
+    ct = bb_of(lambda S: dj.cat(S, halo=False))            # le chat du guichet, queue comprise
     win = bbox(draw(lambda S: dj.window(S, "cadre")), 120)
     ax, ay, aw, ah = dj.CAM.fr(12, 92, 0, 135, 452)           # le grand classeur (cartons compris plus haut)
     bx, by, bw, bh = dj.CAM.fr(96, 176, 0, 100, 452)          # le petit
@@ -329,7 +331,7 @@ def hotspots():
         "plant_wall": bb_of(dj.cabinet_plant),
         "cabinet_left": (ax, cartons[1], aw, CUT - cartons[1]),
         "cabinet_right": (bx, by, bw, CUT - by),
-        "poster": bb_of(lambda S: at(decor_poster(S), 0, 0)),
+        "poster": bb_of(decor_poster),
         "stamp": bb_of(lambda S: decor_stamp(S)),
         "sign": dj.SIGN,
         # ce que les achats posent sur le guichet (zones actives seulement quand l'objet est là ; 32 × 32 au moins)
@@ -410,12 +412,10 @@ def soul_scales():
 
 
 def decor_poster(S):
-    from decor import poster_perdu
-    import porte
-    if porte.spot()["poster"]:                 # punaisée sur le battant de la porte de la salle d'attente
-        px, py, ps = porte.poster_place()
-        return at(poster_perdu(S), px, py, ps, rot=2)
-    return at(poster_perdu(S), dj.POSTER[0], dj.POSTER[1], 1.0, rot=2)
+    """L'affiche « Perdu ? » : aimantée sur le grand classeur depuis le 12 déc. 2026 (une pièce qui arrive en cours de
+    partie, pieces_decor.py) ; la porte des âmes est nue."""
+    import pieces_decor
+    return pieces_decor.affiche(S)
 
 
 def decor_stamp(S):
@@ -459,7 +459,7 @@ def write_data(spots, scales=None):
     L.append("const CUT := %s                          # le fond est coupé à cette hauteur : fond_haut derrière l'âme, fond_bas devant" % gd(float(CUT)))
     L.append("")
     L.append("## Images : rect = place dans la scène quand l'image est à sa place ; origin = point d'ancrage dans l'image (pièces")
-    L.append("## que le jeu déplace) ; pivot = point fixe de la respiration du chat de l'horloge.")
+    L.append("## que le jeu déplace) ; pivot = point fixe de la respiration du chat (il dort sur le guichet).")
     L.append("const PIECES := {")
     for name in sorted(PIECES):
         e = PIECES[name]
@@ -473,10 +473,9 @@ def write_data(spots, scales=None):
     L.append("")
     L.append("# géométrie du décor")
     L.append("const GLASS := %s              # boîte de la vitre de la fenêtre (mur de gauche) : le ciel s'y dessine" % r2(dj.GLASS))
-    L.append("const CAT_PIVOT := %s       # chat de l'horloge : milieu du corps, sur la corniche" % vec((dj.CAT_X, dj.CAT_Y)))
-    zs = ((-36.0, -92.0, 26.0), (-16.0, -112.0, 34.0), (10.0, -136.0, 44.0))
-    L.append("## Les trois « z » de la planche (ligne de base à gauche, taille relative au plus grand) : ils montent de l'un à l'autre.")
-    L.append("const Z_SPOTS := [%s]" % ", ".join("Vector3(%s, %s, %s)" % (gd(dj.CAT_X + zx * dj.CAT_S), gd(dj.CAT_Y + zy * dj.CAT_S), gd(zsz / 44.0)) for zx, zy, zsz in zs))
+    L.append("const CAT_PIVOT := %s       # chat du guichet : milieu du corps, sur le plateau" % vec((dj.CAT_X, dj.CAT_Y)))
+    L.append("## Les trois « z » du chat (ligne de base à gauche, taille relative au plus grand) : ils montent de l'un à l'autre.")
+    L.append("const Z_SPOTS := [%s]" % ", ".join("Vector3(%s, %s, %s)" % (gd(dj.CAT_X + zx * dj.CAT_S), gd(dj.CAT_Y + zy * dj.CAT_S), gd(zsz / 44.0)) for zx, zy, zsz in dj.CAT_ZS))
     L.append("const LAMP := %s            # milieu du bas de l'abat-jour" % vec((dj.LAMP_X, dj.LAMP_Y)))
     L.append("const MUG := %s           # tasse : milieu de sa base" % vec(dj.MUG))
     L.append("const STEAM := [%s]   # pieds des filets de vapeur" % ", ".join(vec(p) for p in ((dj.MUG[0] - 3, dj.MUG[1] - 25), (dj.MUG[0] + 4, dj.MUG[1] - 27), (dj.MUG[0] + 0.5, dj.MUG[1] - 24))))
@@ -668,16 +667,24 @@ def compose(p, t=0.0, purchases=True):
         r = data_rect("soleil_mur")
         off = lerp(PATCH_SLIDE[2], PATCH_SLIDE[3], u)
         put("soleil_mur", (r[0] + off[0], r[1] + off[1]), c=tuple(a * b for a, b in zip(v["patch_col"], room)), alpha=v["patch"])
-    put("horloge", c=room)
-    put("chat", c=room)
-    o = PIECES["z"]["origin"]
-    for zx, zy, zs in ((-18.0, -46.0, 26 / 44.0), (-8.0, -56.0, 34 / 44.0), (5.0, -68.0, 1.0)):
-        put("z", (dj.CAT_X + zx - o[0] * zs, dj.CAT_Y + zy - o[1] * zs), c=room, alpha=0.9, scale=zs)
+    # (12 déc. 2026) les pièces qui arrivent en cours de partie, toutes posées : la pièce d'une fin de partie
+    import pieces_decor
+    for pc in pieces_decor.PIECES:
+        if pc["plane"] == "fond" and pc["id"] in PIECES:
+            put(pc["id"], c=room)
     put("halo_lampe", alpha=v["lamp"])
     o = PIECES["lampe"]["origin"]
     put("lampe", (dj.LAMP_X - o[0], dj.LAMP_Y - o[1]), c=tuple(r + (1.0 - r) * v["lamp"] for r in room))
-    # devant l'âme : le guichet, la flaque de la lampe, les achats, le bouton
+    # devant l'âme : le guichet, le chat qui dort dessus et ses « z », la flaque de la lampe, les achats, le bouton
     put("fond_bas", c=room)
+    for pc in pieces_decor.PIECES:
+        if pc["plane"] == "fond" and pc["id"] + "_bas" in PIECES:
+            put(pc["id"] + "_bas", c=room)
+    put("chat", c=room)
+    o = PIECES["z"]["origin"]
+    for zx, zy, zsz in dj.CAT_ZS:
+        zs = zsz / 44.0
+        put("z", (dj.CAT_X + zx * dj.CAT_S - o[0] * zs, dj.CAT_Y + zy * dj.CAT_S - o[1] * zs), c=room, alpha=0.9, scale=zs)
     put("flaque", alpha=v["lamp"])
     # joints de la bande (le jeu les dessine et les fait défiler)
     from PIL import ImageDraw
@@ -732,9 +739,24 @@ def planche():
 
 def main(argv):
     if "--chat" in argv:
-        # seulement les images du chat de l'horloge (la table n'est pas réécrite : leur cadre est celui de « chat »)
+        # seulement les images du chat du guichet, puis la table (sa place, son pivot, ses « z », sa zone)
+        read_pieces()
         export_cat()
-        print("chat :", ", ".join("%s %s" % (k, PIECES[k]["rect"]) for k in PIECES))
+        write_data(hotspots(), soul_scales())
+        print("chat :", ", ".join("%s %s" % (k, PIECES[k]["rect"]) for k in PIECES if k.startswith("chat")))
+        return
+    if "--pieces" in argv or "--coin" in argv:
+        # seulement les pièces qui arrivent en cours de partie (pieces_decor.py), puis la table (le reste n'est pas rendu) ;
+        # --coin : d'abord le fond du coin du registre replié (coin_attente.export_room : coin_fond, coin_raccord,
+        # coin_tunnel ; remettre ensuite par git ce qui n'a pas à changer)
+        read_pieces()
+        if "--coin" in argv:
+            import coin_attente
+            coin_attente.export_room(sys.modules[__name__])
+        import pieces_decor
+        pieces_decor.export(sys.modules[__name__])
+        write_data(hotspots(), soul_scales())
+        print("pièces :", ", ".join("%s %s" % (p["id"], PIECES[p["id"]]["rect"]) for p in pieces_decor.PIECES))
         return
     if "--planche" not in argv:
         export_all()

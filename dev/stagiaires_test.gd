@@ -144,6 +144,9 @@ func _ready() -> void:
 	Game.from_dict({})
 	Game.ee_lifetime = BigNum.from_float(1.0)
 	SaveManager.set_process(false)
+	# [decor] la pièce pleine, rien n'arrive en cours de route (le décor qui arrive : dev/decor_progressif_test) : la
+	# plante et l'horloge des petites actions sont là, la file ne reçoit que des marques
+	DecorPieces.enabled = false
 
 	# 1. allumé par défaut, au réglage choisi (56 px, rythme mesuré) ; éteint, rien n'est ajouté
 	_check(OfficeCrew.enabled and Background.decor_progress, "le prototype est allumé par défaut (avec les marques des étages)")

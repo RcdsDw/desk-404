@@ -11,7 +11,7 @@ const TIER_COUNT := 4
 ## ancre (le point d'où elle grandit à son arrivée), paliers (niveaux de l'étage où elle apparaît, puis grandit :
 ## réglés par étage, sur des parties mesurées), place de l'image de chaque palier.
 const MARKS := {
-	"tri": {"index": 1, "plane": "devant", "anchor": Vector2(124, 457), "tiers": [1, 15, 35, 55], "rects": [Rect2(102, 453, 49, 67), Rect2(102, 453, 49, 83), Rect2(88, 453, 75, 83), Rect2(88, 453, 75, 101)]},
+	"tri": {"index": 1, "plane": "devant", "anchor": Vector2(302, 452), "tiers": [1, 15, 35, 55], "rects": [Rect2(285, 449, 38, 52), Rect2(285, 449, 38, 65), Rect2(274, 449, 58, 65), Rect2(274, 449, 58, 79)]},
 	"atelier": {"index": 2, "plane": "devant", "anchor": Vector2(358, 423), "tiers": [1, 15, 30, 50], "rects": [Rect2(344, 383, 34, 45), Rect2(344, 383, 72, 48), Rect2(344, 383, 79, 48), Rect2(344, 371, 79, 60)]},
 	"tubes": {"index": 3, "plane": "fond", "anchor": Vector2(880, 57), "tiers": [1, 10, 25, 40], "rects": [Rect2(799, 47, 81, 58), Rect2(642, 20, 238, 85), Rect2(642, 20, 238, 85), Rect2(642, 20, 238, 85)]},
 	"archives": {"index": 4, "plane": "fond", "anchor": Vector2(732, 108), "tiers": [1, 10, 20, 35], "rects": [Rect2(667, 66, 130, 55), Rect2(667, 66, 130, 55), Rect2(662, 59, 135, 62), Rect2(662, 59, 135, 110)]},
@@ -44,15 +44,15 @@ const GLOWS := {"atelier": [Vector2(358.0, 413.0), 34.0, Color(0.76, 0.68, 0.95)
 ## l'avant : le jeu les pose dans cet ordre, les unes sur les autres.
 const CORNER := {
 	"coin_tubes": {"index": 3, "plane": "coin", "anchor": Vector2(880, 57), "tiers": [1, 10], "rects": [Rect2(880, 22, 198, 52), Rect2(880, 22, 198, 52)], "show": "nacelle", "at": Vector2(986, 84), "face": 1.0, "pose": "hammer", "crew": 3},
-	"coin_accueil": {"index": 0, "plane": "coin", "anchor": Vector2(1108, 189), "tiers": [1], "rects": [Rect2(1079, 177, 66, 63)], "show": "nacelle", "at": Vector2(1110, 252), "face": -1.0, "pose": "screw", "crew": 1},
+	"coin_accueil": {"index": 0, "plane": "coin", "anchor": Vector2(953, 196), "tiers": [1], "rects": [Rect2(932, 177, 51, 63)], "show": "nacelle", "at": Vector2(953, 262), "face": -1.0, "pose": "screw", "crew": 1},
 	"coin_atelier": {"index": 2, "plane": "coin", "anchor": Vector2(906, 152), "tiers": [1], "rects": [Rect2(880, 156, 61, 71)], "show": "nacelle", "at": Vector2(909, 224), "face": 1.0, "pose": "hammer", "crew": 1},
-	"coin_reves": {"index": 5, "plane": "coin", "anchor": Vector2(1061, 366), "tiers": [1], "rects": [Rect2(1020, 311, 68, 100)], "show": "pied", "at": Vector2(1053, 437), "face": 1.0, "pose": "reach", "crew": 1},
-	"coin_amours": {"index": 6, "plane": "coin", "anchor": Vector2(1002, 366), "tiers": [1], "rects": [Rect2(969, 329, 48, 113)], "show": "pied", "at": Vector2(994, 437), "face": -1.0, "pose": "reach", "crew": 1},
-	"coin_direction": {"index": 7, "plane": "coin", "anchor": Vector2(1199, 182), "tiers": [1], "rects": [Rect2(1170, 167, 60, 132)], "show": "nacelle", "at": Vector2(1166, 230), "face": 1.0, "pose": "polish", "crew": 1},
-	"coin_archives": {"index": 4, "plane": "coin", "anchor": Vector2(1152, 477), "tiers": [1], "rects": [Rect2(1103, 341, 129, 140)], "show": "pied", "at": Vector2(1078, 482), "face": 1.0, "pose": "screw", "crew": 2},
+	"coin_archives": {"index": 4, "plane": "coin", "anchor": Vector2(962, 414), "tiers": [1], "rects": [Rect2(931, 307, 54, 112)], "show": "pied", "at": Vector2(1000, 436), "face": -1.0, "pose": "screw", "crew": 2},
+	"coin_direction": {"index": 7, "plane": "coin", "anchor": Vector2(1190, 182), "tiers": [1], "rects": [Rect2(1161, 166, 58, 129)], "show": "nacelle", "at": Vector2(1165, 232), "face": 1.0, "pose": "polish", "crew": 1},
+	"coin_reves": {"index": 5, "plane": "coin", "anchor": Vector2(1105, 452), "tiers": [1], "rects": [Rect2(1069, 442, 64, 26)], "show": "pied", "at": Vector2(1126, 478), "face": -1.0, "pose": "reach", "crew": 1},
+	"coin_amours": {"index": 6, "plane": "coin", "anchor": Vector2(1056, 456), "tiers": [1], "rects": [Rect2(1015, 440, 68, 37)], "show": "pied", "at": Vector2(1042, 478), "face": -1.0, "pose": "reach", "crew": 1},
 	"coin_tri": {"index": 1, "plane": "coin", "anchor": Vector2(950, 491), "tiers": [1], "rects": [Rect2(896, 378, 122, 119)], "show": "pied", "at": Vector2(1004, 502), "face": -1.0, "pose": "hammer", "crew": 2},
 }
 ## Lueurs de nuit des décos du coin [centre, rayon, couleur] : le voyant du distributeur, le coussin lune.
-const CORNER_GLOWS := {"coin_accueil": [Vector2(1122.1, 191.0), 16.0, Color(1.00, 0.85, 0.55)], "coin_reves": [Vector2(1040.4, 331.0), 26.0, Color(1.00, 0.92, 0.66)]}
+const CORNER_GLOWS := {"coin_accueil": [Vector2(959.4, 191.0), 16.0, Color(1.00, 0.85, 0.55)], "coin_reves": [Vector2(1097.2, 453.0), 26.0, Color(1.00, 0.92, 0.66)]}
 ## À pied, dans le coin : les stagiaires entrent et sortent par la droite (x), le long du tapis (y).
 const CORNER_DOOR := Vector2(1310, 552)

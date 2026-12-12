@@ -118,7 +118,7 @@ func _ready() -> void:
 	_build_overlay()
 	var demo := [[Step.SOUL_IN], [Step.TAP_SOUL], [Step.LISTEN], [Step.TO_PEAR], [Step.PRESS], [Step.TO_KEY],
 		[Step.TAP_KEY], [Step.CHEER], [Step.TO_FLOOR], [Step.TAP_FLOOR]]
-	# (CREW : le temps de voir le stagiaire, parti à CHEER, arriver à la plante et l'arroser)
+	# (CREW : le temps de voir le stagiaire, parti à CHEER, accrocher l'horloge au mur)
 	if cartons:
 		_plan = [[Step.CARD, 0]] + demo + [[Step.CREW, 1.75], [Step.CARD, 1]]
 	else:
@@ -159,6 +159,7 @@ func _restore() -> void:
 	ClockCat._groom_t0 = float(_saved["groom"])
 	ClockCat._groom_calm = bool(_saved["calm"])
 	Counter.staged = {}
+	DecorPieces.reset()   # [decor] ni pièce en cours de pose, ni mode démonstration : la partie repart de sa liste
 
 
 ## Une partie jetable, jamais enregistrée : la sauvegarde automatique est coupée et pointe ailleurs que les emplacements.
@@ -173,6 +174,7 @@ func _sandbox() -> void:
 	Game.events_fired = DEMO_EVENTS.duplicate()
 	Narrator.reset()   # (aucune note en attente d'une partie précédente)
 	Background.forced_phase = DecorData.CYCLE_START   # le décor du début d'une partie, quelle que soit l'heure
+	DecorPieces.demo = true   # [decor] la pièce du début d'une partie, presque vide ; rien n'y arrive de soi-même
 	var soul := SOUL.duplicate()
 	soul["clue_sd"] = _short_clue_seed(int(SOUL["item"]))
 	Counter.staged = soul
@@ -348,8 +350,9 @@ func _run(delta: float) -> bool:
 		Step.CHEER:
 			if not _acted:
 				_acted = true
-				# un stagiaire descend en nacelle arroser la plante : 2,4 s de descente, il arrive juste après l'achat
-				OfficeCrew.play("plante")
+				# [decor] la pièce de démonstration est nue (DecorPieces) : un stagiaire descend en nacelle accrocher la
+				# première pièce du décor, l'horloge (1,3 s de descente, 1 s de marteau) ; elle paraît juste après l'achat
+				OfficeCrew.place_now("horloge", true)
 			return _t >= 0.45
 		Step.TO_FLOOR:
 			if not _acted:
@@ -359,7 +362,7 @@ func _run(delta: float) -> bool:
 		Step.TAP_FLOOR:
 			return _tap(_buy)
 		Step.CREW:
-			# la main s'efface (la liste des étages vient de bouger sous son doigt) ; on regarde le stagiaire arroser
+			# la main s'efface (la liste des étages vient de bouger sous son doigt) ; on regarde le stagiaire accrocher l'horloge
 			_hand.modulate.a = 1.0 - _fade_k(_t, 0.3)
 			return _t >= float(s[1])
 		Step.PAPER_IN:

@@ -27,7 +27,7 @@ const OPEN_DEG := 72.0
 const PIECES := {
 	"battant": {"rect": Rect2(531.0, 157.0, 105.0, 241.0)},
 	"couloir": {"rect": Rect2(532.0, 158.0, 103.0, 230.0)},
-	"devant": {"rect": Rect2(532.0, 361.0, 103.0, 27.0)},
+	"devant": {"rect": Rect2(532.0, 387.0, 103.0, 1.0)},
 	"ombre_1": {"rect": Rect2(60.0, 87.0, 100.0, 140.0), "origin": Vector2(50.0, 138.0)},
 	"ombre_2": {"rect": Rect2(73.0, 134.0, 74.0, 93.0), "origin": Vector2(37.0, 91.0)},
 	"ombre_3": {"rect": Rect2(66.0, 73.0, 88.0, 154.0), "origin": Vector2(44.0, 152.0)},

@@ -78,28 +78,50 @@ def _cat_eye(S, x, y, w, h, k, out, sw):
     return g
 
 
-def chat_dort(S, sw=3.0, halo=True, zzz=True, rim="#aaa5c8", zcol=None, pose="dort", with_tail=True):
+def chat_dort(S, sw=3.0, halo=True, zzz=True, rim="#aaa5c8", zcol=None, pose="dort", with_tail=True, tail_style="pend",
+              flip=False, halo_a=0.55):
     """Le chat noir fantôme, endormi en boule sur le dessus de l'horloge. Repère : y = 0 la surface où il est couché,
     x = 0 au milieu du corps ; il fait environ 200 de large. La queue pend à droite. Le bout de ses pattes arrière est
     blanc (deux chaussettes, sous la cuisse).
     pose : « dort » (yeux fermés), « yeux » (il ouvre ses yeux jaunes), « patte » (toilette : yeux mi-clos, patte avant
     droite portée à la bouche), « langue » (même pose, un coup de langue sur la patte). Le jeu fond ces images l'une
-    dans l'autre (clock_cat.gd) : tout le reste est identique d'une pose à l'autre."""
+    dans l'autre (clock_cat.gd) : tout le reste est identique d'une pose à l'autre.
+    tail_style : « pend » (la queue pend par-dessus le bord, l'horloge) ou « devant » (couché sur un plateau, le guichet
+    depuis le 12 déc. 2026 : la queue fait le tour par devant, à plat, le bout vers les pattes avant ; une ombre douce
+    le pose sur le bois). flip : celui qui pose le dessin le retourne (tête à droite) ; les reflets de la tête restent
+    alors du côté gauche, celui de la lampe. halo_a : opacité du halo de fantôme."""
     col, out, cream, pink = CAT, CAT_OUT, CAT_CREAM, CAT_PINK
     light, dark = "#7c7998", "#37344a"
     body = blob([(-60, 1), (-84, -8), (-90, -34), (-66, -60), (-20, -76), (36, -80), (80, -62), (99, -28), (91, 0), (20, 3)])
     head = ell_d(-70, -36, 40, 34, -4)
-    tail_pts = [(86, -18), (105, 0), (107, 26), (99, 50), (105, 70), (119, 76)]
-    tail = taper_d(tail_pts, 17, 11)
+    front = tail_style == "devant"
+    if front:
+        tail_pts = [(84, -8), (99, -2), (101, 6), (87, 11), (56, 12.5), (24, 12), (-4, 8.5), (-20, 3.5)]
+        tail = taper_d(tail_pts, 15, 9)
+    else:
+        tail_pts = [(86, -18), (105, 0), (107, 26), (99, 50), (105, 70), (119, 76)]
+        tail = taper_d(tail_pts, 17, 11)
     g = ""
+    if halo and front:
+        # couché sur le plateau : son ombre, sous lui et sous la queue
+        g += ellipse(6, 9, 112, 13, fill=SHADOW, opacity=".34", filter="url(#soft6)")
     if halo:
-        g += path(body + " " + head + " " + tail, fill=WHITE, stroke=WHITE, sw=14, opacity=".55", filter="url(#soft6)")
-    # queue qui pend, plus claire au bout (elle s'estompe : c'est un fantôme)
-    # (with_tail=False : le jeu pose cette image sur le chat endormi, qui a déjà la queue et le halo)
-    if with_tail:
+        g += path(body + " " + head + " " + tail, fill=WHITE, stroke=WHITE, sw=14, opacity="%.2f" % halo_a, filter="url(#soft6)")
+
+    def draw_tail():
+        # plus claire au bout (elle s'estompe : c'est un fantôme)
+        if front:
+            tg = S.lin(100, 0, -24, 0, [(0, col, 1), (0.5, col, 1), (1, tint(col, 0.55), 0.8)], units="userSpaceOnUse")
+            t = path(tail, fill="url(#%s)" % tg, stroke=out, sw=sw)
+            return t + path(spline([(97, 1), (85, 7.5), (56, 8.5), (24, 8), (-4, 5)]), stroke=rim, sw=sw * 0.9, opacity=".55",
+                            filter="url(#soft1)")
         tg = S.lin(0, -10, 0, 80, [(0, col, 1), (0.55, col, 1), (1, tint(col, 0.55), 0.75)])
-        g += path(tail, fill="url(#%s)" % tg, stroke=out, sw=sw)
-        g += path("M97 6 Q100 26 94 46", stroke=rim, sw=sw * 0.9, opacity=".55", filter="url(#soft1)")
+        return path(tail, fill="url(#%s)" % tg, stroke=out, sw=sw) + path("M97 6 Q100 26 94 46", stroke=rim, sw=sw * 0.9,
+                                                                          opacity=".55", filter="url(#soft1)")
+    # la queue qui pend passe derrière le corps
+    # (with_tail=False : le jeu pose cette image sur le chat endormi, qui a déjà la queue et le halo)
+    if with_tail and not front:
+        g += draw_tail()
     # oreilles (derrière la tête)
     g += ear_tri(-96, -56, 26, 30, -5, col, pink, out, sw) + ear_tri(-48, -60, 26, 30, 6, col, pink, out, sw)
     # corps : dos rond, liseré de lumière sur l'échine, ventre et poitrail dans l'ombre
@@ -117,6 +139,9 @@ def chat_dort(S, sw=3.0, halo=True, zzz=True, rim="#aaa5c8", zcol=None, pose="do
         g += ellipse(x + 9, -4 + dy, 12, 8, fill=mix(col, light, 0.2), stroke=out, sw=sw * 0.8)
         g += ellipse(x, -4 + dy, 13.5, 8.5, fill=CAT_SOCK, stroke=out, sw=sw * 0.8)
         g += path("M%s %s l0 5 M%s %s l0 5" % (N(x - 4.5), N(-3 + dy), N(x + 2.5), N(-3 + dy)), stroke=out, sw=sw * 0.45, opacity=".6")
+    # la queue posée par devant passe devant les pattes arrière (dans chaque image : les poses de toilette la recouvrent)
+    if with_tail and front:
+        g += draw_tail()
     # pattes avant repliées sous le menton (à la toilette, la droite est portée à la bouche : dessinée après la tête)
     # (à la toilette, l'avant-bras droit reste couché là, la patte remonte à la bouche : dessinée après la tête)
     licking = pose in ("patte", "langue")
@@ -127,9 +152,11 @@ def chat_dort(S, sw=3.0, halo=True, zzz=True, rim="#aaa5c8", zcol=None, pose="do
     # tête posée dessus
     hid = S.clip(head)
     g += path(head, fill=col)
-    g += group(ellipse(-80, -64, 34, 12, rot=-8, fill=light, opacity=".5", filter="url(#soft3)")
-               + ellipse(-56, -6, 38, 12, fill=dark, opacity=".7", filter="url(#soft3)")
-               + path("M-104 -50 Q-84 -70 -52 -66", stroke=rim, sw=sw * 1.3, opacity=".7", filter="url(#soft1)"), clip_path="url(#%s)" % hid)
+    head_lit = ellipse(-80, -64, 34, 12, rot=-8, fill=light, opacity=".5", filter="url(#soft3)") \
+        + path("M-104 -50 Q-84 -70 -52 -66", stroke=rim, sw=sw * 1.3, opacity=".7", filter="url(#soft1)")
+    if flip:   # retourné, les reflets de la tête resteraient du côté opposé à la lampe : on les retourne autour de la tête
+        head_lit = '<g transform="translate(-140 0) scale(-1 1)">%s</g>' % head_lit
+    g += group(head_lit + ellipse(-56, -6, 38, 12, fill=dark, opacity=".7", filter="url(#soft3)"), clip_path="url(#%s)" % hid)
     g += path(head, stroke=out, sw=sw)
     if pose == "dort":
         g += eye_arc(-88, -34, 17, 5.5, False, cream, sw * 0.95) + eye_arc(-56, -35, 17, 5.5, False, cream, sw * 0.95)

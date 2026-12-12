@@ -17,7 +17,7 @@ var protected: Array = []
 const PROTECTED := [
 	Rect2(24.0, 8.0, 350.0, 124.0),      # bandeau des monnaies (Hud) : total et « /s » jusqu'à x 372 au pire, rangées jusqu'à y 126
 	Rect2(16.0, 232.0, 334.0, 218.0),    # fiche d'âme (Counter.CARD_POS, penchée, pleine)
-	Rect2(553.0, 183.0, 65.0, 88.5),     # affiche « Perdu ? », sur la porte de la salle d'attente (DecorData.HOTSPOTS["poster"])
+	# ([decor] l'affiche « Perdu ? », sur le grand classeur : seulement quand elle est là, DecorPieces.protected_rects)
 	Rect2(896.0, 6.0, 376.0, 84.0),      # onglets, lots d'achat, rouage
 	Rect2(896.0, 598.0, 380.0, 120.0),   # boutons de navigation
 	Rect2(880.0, 90.0, 400.0, 508.0),    # liste des étages / améliorations (la bulle reste dans la zone gauche)
@@ -33,6 +33,8 @@ var _particles: Array[Dictionary] = []
 var _keys: Array[int] = []
 var _typed: String = ""
 var _desk_zones: Dictionary = {}   # id → [achat, zone]
+var _piece_zones: Dictionary = {}  # [decor] id → [pièce du décor, zone] : la curiosité ne sert que quand la pièce est là
+var _piece_acc: float = 1.0
 
 
 func _init() -> void:
@@ -43,10 +45,13 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	# le décor (DecorData, généré avec ses images) : horloge, le chat qui dort sur l'horloge, fenêtre, lampe du guichet,
+	# le décor (DecorData, généré avec ses images) : horloge, le chat qui dort sur le guichet, fenêtre, lampe du guichet,
 	# plante, classeurs, affiche « Perdu ? », tampon, plaque. Dans cet ordre : ce qui est devant est ajouté après.
 	for id: String in DecorData.HOTSPOTS:
-		add_hotspot(id, DecorData.HOTSPOTS[id])
+		var zone := add_hotspot(id, DecorData.HOTSPOTS[id])
+		if DecorPiecesData.HOTSPOTS.has(id):   # [decor] sur une pièce qui arrive en cours de partie
+			_piece_zones[id] = [String(DecorPiecesData.HOTSPOTS[id]), zone]
+	_update_piece_zones()
 	# les objets achetés posés sur le guichet (plante de bureau, tasse) : leur zone ne sert que quand ils sont là
 	for id: String in DecorData.DESK_HOTSPOTS:
 		var e: Array = DecorData.DESK_HOTSPOTS[id]
@@ -77,6 +82,13 @@ func _update_desk_zones() -> void:
 		(e[1] as Control).visible = Game.equip_level(String(e[0])) >= 1
 
 
+## [decor] Zones des pièces du décor (horloge, plante, classeurs, affiche) : cliquables seulement quand la pièce est là.
+func _update_piece_zones() -> void:
+	for id: String in _piece_zones:
+		var e: Array = _piece_zones[id]
+		(e[1] as Control).visible = DecorPieces.shown(String(e[0]))
+
+
 ## Joue la curiosité `id` : réplique suivante de la série, petite récompense la première fois.
 func trigger(id: String, pos: Vector2) -> void:
 	var lines: Array = FlavorData.EGGS.get(id, [])
@@ -104,6 +116,10 @@ func trigger(id: String, pos: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
+	_piece_acc += delta
+	if _piece_acc >= 0.25:   # [decor] 4 fois par seconde : une pièce du décor vient d'arriver, ou un chargement
+		_piece_acc = 0.0
+		_update_piece_zones()
 	var active := _bubble_t > 0.0 or not _particles.is_empty()
 	if not active:
 		return
@@ -136,7 +152,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_typed = (_typed + char(event.unicode).to_lower()).right(8)
 		if _typed.ends_with("chat"):
 			_typed = ""
-			# le chat noir de l'horloge ouvre ses yeux jaunes et fait sa toilette (plus de chat qui traverse l'écran)
+			# le chat noir du guichet ouvre ses yeux jaunes et fait sa toilette (plus de chat qui traverse l'écran)
 			Background.cat_groom()
 			trigger("word_chat", Vector2(SCREEN.x * 0.5, 640.0))
 
@@ -177,6 +193,7 @@ static func bubble_size(text: String) -> Vector2:
 ## Les bulles restent dans la zone de gauche (x ≤ 872) : jamais sur la liste d'étages ni les onglets.
 static func place_bubble(pos: Vector2, sz: Vector2, extra: Array = []) -> Rect2:
 	var blockers: Array = PROTECTED.duplicate()
+	blockers.append_array(DecorPieces.protected_rects())   # [decor] l'affiche « Perdu ? », quand elle est là
 	blockers.append_array(extra)
 	blockers.append(Rect2(pos - Vector2(26.0, 26.0), Vector2(52.0, 52.0)))
 	var best := Rect2(clampf(pos.x - sz.x * 0.5, 8.0, 872.0 - sz.x), clampf(pos.y + 34.0, 8.0, 712.0 - sz.y), sz.x, sz.y)

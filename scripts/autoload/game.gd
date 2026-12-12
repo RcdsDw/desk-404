@@ -90,6 +90,7 @@ var eggs_found: Array[String] = []       # curiosités découvertes sur l'interf
 var ending: String = ""                  # "", "door" ou "director"
 var memos_seen: Array[String] = []
 var events_fired: Array[String] = []
+var decor_pieces: Array[String] = []     # [decor] pièces du décor arrivées dans la pièce (DecorPieces), gardées à vie
 var recent_souls: Array[Dictionary] = []
 var levels: Array[int] = []
 var skills: Dictionary = {}              # id -> niveau
@@ -1183,7 +1184,7 @@ func to_dict() -> Dictionary:
 		"ee": ee.to_save(), "ee_run": ee_run.to_save(), "ee_lifetime": ee_lifetime.to_save(),
 		"pn": pn.to_save(), "equipment": equipment, "eggs_found": eggs_found, "tk": tk, "tk_cycle": tk_cycle, "se": se, "se_lifetime": se_lifetime,
 		"prestige_count": prestige_count, "cosmic_count": cosmic_count, "rules": rules, "ending": ending,
-		"memos_seen": memos_seen, "events_fired": events_fired, "recent_souls": recent_souls,
+		"memos_seen": memos_seen, "events_fired": events_fired, "decor_pieces": decor_pieces, "recent_souls": recent_souls,
 		"levels": levels, "skills": skills,
 		"dossiers_done": dossiers_done, "stories_heard": stories_heard, "returned_items": returned_items, "current_job": current_job,
 		"thanks_words": thanks_words, "capsules_waiting": capsules_waiting, "minigame_signs": minigame_signs, "sign_toward": sign_toward,
@@ -1217,6 +1218,12 @@ func from_dict(d: Dictionary) -> void:
 	events_fired = []
 	for e in d.get("events_fired", []):
 		events_fired.append(String(e))
+	# [decor] absent des sauvegardes d'avant le 12 déc. 2026 : liste vide, et DecorPieces pose d'emblée, sans défilé,
+	# tout ce que la partie avait déjà gagné
+	decor_pieces = []
+	for p in d.get("decor_pieces", []):
+		if DecorPiecesData.PIECES.has(String(p)) and not decor_pieces.has(String(p)):
+			decor_pieces.append(String(p))
 	recent_souls = []
 	for entry in d.get("recent_souls", []):
 		if entry is Dictionary:

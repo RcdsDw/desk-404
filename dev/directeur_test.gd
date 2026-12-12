@@ -483,6 +483,11 @@ func _test_screen() -> void:
 			sizes[t.get_size()] = true
 	_check("ses cinq images existent, toutes au même cadre (double du jeu)", folder._tex.all(func(t: Texture2D) -> bool: return t != null)
 			and sizes.size() == 1 and sizes.keys()[0] == DossierFolder.FRAME.size * DecorData.TEX_SCALE, "%s" % [sizes.keys()])
+	# [decor] sa pile de formulaires est sur le petit classeur, qui arrive en cours de partie : pas de classeur, pas de chemise
+	Game.souls_since_dossier = 60
+	Game.decor_pieces.erase("classeur_petit")
+	_check("sans le petit classeur : pas de chemise", DossierFolder.wanted_state(counter) == -1)
+	Game.decor_pieces.append("classeur_petit")
 	var states := []
 	for n in [0, 30, 60, 90, 110, 200]:
 		Game.souls_since_dossier = n

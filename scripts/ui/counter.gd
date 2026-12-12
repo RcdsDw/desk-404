@@ -160,7 +160,7 @@ var _bubble_y: float = BUBBLE_Y
 var _decor_layer: DrawLayer
 var board: BoardLettres            # tableau de la Bourse et de la salle d'attente, sur la façade (étage Rêves)
 var pear_intern: PearIntern        # la main qui tient la poire (Entraînement automatique)
-var _cat_zone: Control           # le chat noir de l'horloge, une fois le chat acheté : on le caresse
+var _cat_zone: Control           # le chat noir du guichet, une fois le chat acheté : on le caresse
 var _tint_seen: Color = Color(-1.0, -1.0, -1.0)   # teinte de l'heure et lampe au dernier dessin du devant du décor
 var _lamp_seen: float = -1.0
 var _tween: Tween
@@ -244,6 +244,7 @@ func _ready() -> void:
 	_static_layer.material = Background.opaque_material()
 	_static_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(_static_layer)
+	add_child(DecorPieces.new("bas"))   # [decor] le bas des meubles qu'on voit à côté du guichet (DecorPieces)
 	# [etages] prototype : les marques des étages posées sur le guichet (aimant, colle, lettres)
 	if Background.decor_progress:
 		add_child(FloorMarks.new("devant"))
@@ -252,7 +253,8 @@ func _ready() -> void:
 	if OfficeCrew.enabled:
 		add_child(OfficeCrew.new("devant"))
 	# [stagiaires] fin
-	add_child(DossierFolder.new())   # le prochain Dossier Prioritaire : sa chemise kraft sur la pile de papiers, sous la lampe
+	add_child(DossierFolder.new())   # le prochain Dossier Prioritaire : sa chemise kraft sur la pile du petit classeur
+	add_child(ClockCat.new())   # [decor] le chat noir qui dort sur le guichet, sous la lampe (sa flaque l'éclaire)
 	_decor_layer = DrawLayer.new(_paint_decor)
 	_decor_layer.size = size_hint()
 	_decor_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -313,7 +315,7 @@ func _ready() -> void:
 	hold_zone.gui_input.connect(_on_hold_input)
 	add_child(hold_zone)
 
-	# le chat acheté, c'est le chat noir qui dort sur l'horloge : on le caresse (sans l'achat, son clic reste la curiosité
+	# le chat acheté, c'est le chat noir qui dort sur le guichet : on le caresse (sans l'achat, son clic reste la curiosité
 	# du décor, portée par EasterEggs sous le guichet)
 	_cat_zone = Control.new()
 	var cat_r: Rect2 = DecorData.HOTSPOTS["ghost_cat"]
@@ -622,7 +624,7 @@ func _apply_labels() -> void:
 		v.set("label_tape", not on_hover)   # le nom de chaque objet écrit sous lui, sur son étiquette kraft
 
 
-## Caresse du chat noir de l'horloge (chat acheté) : il ronronne sans se réveiller (Background.pet). La première fois,
+## Caresse du chat noir du guichet (chat acheté) : il ronronne sans se réveiller (Background.pet). La première fois,
 ## si sa curiosité n'a pas encore été trouvée, c'est elle qui répond : elle reste trouvable après l'achat.
 func _on_cat_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
