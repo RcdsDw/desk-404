@@ -3,7 +3,8 @@ extends Node
 ## écran virtuel). Le registre lui-même n'est pas replié ici (c'est son agent) : la colonne de droite est cachée, et
 ## `Background.corner_shown` est vrai. Le tapis avance (une âme au guichet) : des objets passent derrière la trappe.
 ##   coin_<jour|nuit>_<debut|mi|fin>.png   le début (le Guichet seul), la mi-partie (quatre étages), la fin (huit) ;
-##   pose_<déco>_<n>.png                   six moments de la pose d'une déco du coin (n = 1..6), l'écran entier.
+##   pose_<déco>_<n>.png                   six moments de la pose d'une déco du coin (n = 1..6), l'écran entier ;
+##   nacelle_<déco>.png                    les nacelles du coin au travail, près de ses bords (x 880, la languette).
 ## Lancer (écran virtuel) : godot --path . res://dev/captures/coin_captures.tscn -- <dossier de sortie>
 
 const STAGES := [
