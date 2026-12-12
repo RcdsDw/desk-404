@@ -4,7 +4,8 @@ extends Node
 ## part d'où il doit (seuil de la porte, carreau de la fenêtre, sous le plateau du guichet, mur du fond) ; la trace
 ## s'efface et disparaît ; par la porte : elle s'ouvre avant que l'âme paraisse, reste ouverte pendant qu'elle passe le
 ## seuil, se referme une fois l'âme loin, et se cache (le battant n'est plus redessiné) ; la file avance d'une place ;
-## l'âme servie s'élève à l'écart de la porte ; en mouvements réduits, l'âme est posée à sa place (par la porte : en
+## l'âme servie s'en va vers la porte de sortie, à droite, en rapetissant (12 déc. 2026, SoulExit : sortie_test) ; en
+## mouvements réduits, l'âme est posée à sa place (par la porte : en
 ## fondu, porte immobile) ; une entrée interrompue (prestige) repart proprement. Depuis le 11 déc. 2026 (§4), l'âme
 ## suivante n'entre qu'une fois que l'âme servie a fini de dire son dernier mot et s'en va ; le rythme ne change pas.
 ## Lancer : godot --headless --path . res://dev/entree_test.tscn
@@ -81,7 +82,8 @@ func _door_entry(counter: Counter, tag: String, s: float) -> void:
 	var close_x := -1.0          # pieds de l'âme quand la porte commence à se refermer
 	var was_open := false
 	var ghost_right := -INF
-	var ghost_up := 0.0
+	var ghost_s0 := -1.0         # [sortie] sa taille au départ, la plus petite ensuite
+	var ghost_s := INF
 	var t := 0.0
 	while t < 2.0:
 		await get_tree().process_frame
@@ -98,13 +100,15 @@ func _door_entry(counter: Counter, tag: String, s: float) -> void:
 		var gh: SpiritView = counter._ghost
 		if gh != null and is_instance_valid(gh):
 			ghost_right = maxf(ghost_right, gh.position.x - Counter.SPIRIT_REST.x)
-			ghost_up = minf(ghost_up, gh.position.y - Counter.SPIRIT_REST.y)
+			if ghost_s0 < 0.0:
+				ghost_s0 = gh.scale.x
+			ghost_s = minf(ghost_s, gh.scale.x)
 	_check(tag + " : grande ouverte pendant qu'elle passe le seuil", min_open >= 0.95, "%.2f" % min_open)
 	_check(tag + " : l'ombre de tête de la file s'avance pendant qu'elle prend corps", stepped > 0.2, "%.2f" % stepped)
 	_check(tag + " : la porte se referme une fois l'âme loin du seuil", close_x > 0.0
 		and close_x < DoorData.OPENING.position.x - 40.0, "pieds à x %.0f" % close_x)
-	_check(tag + " : l'âme servie s'élève, à l'écart de la porte", ghost_right <= 0.5 and ghost_up < -20.0,
-		"%.1f vers la droite, %.1f vers le haut" % [ghost_right, ghost_up])
+	_check(tag + " : l'âme servie s'en va vers la porte de sortie, à droite, en rapetissant", ghost_right > 400.0
+		and ghost_s0 > 0.0 and ghost_s < 0.75 * ghost_s0, "%.1f vers la droite, taille %.2f → %.2f" % [ghost_right, ghost_s0, ghost_s])
 
 
 func _new_main() -> Node:

@@ -2026,7 +2026,7 @@ func _leave(pause: float, read: float = 0.0, said: float = 0.0) -> void:
 
 
 ## Copie de l'âme qui part : elle monte vers la droite et s'efface, pendant que la vraie vue accueille l'âme suivante
-## (quand les âmes entrent par la porte, à droite : elle s'élève à l'écart, DOOR_AWAY).
+## (quand les âmes entrent par la porte : elle s'en va par la porte de sortie, SoulExit ; DOOR_AWAY n'est plus utilisé).
 func _part_ghost() -> void:
 	if spirit.character_id == "" or spirit.modulate.a < 0.05:
 		return
@@ -2051,6 +2051,9 @@ func _part_ghost() -> void:
 		# l'âme suivante entre quand même (rythme inchangé)
 		ghost._hop_t = SpiritView.HOP_END
 		tw.tween_interval(_arm_land_t)
+	if entry_style == Entry.DOOR:   # [sortie] elle s'en va par la porte de sortie, au fond du coin à droite (SoulExit)
+		SoulExit.leave(ghost, tw, d, bench)
+		return
 	var away := DOOR_AWAY if entry_style == Entry.DOOR else Vector2(170.0, -140.0)
 	tw.tween_property(ghost, "position", SPIRIT_REST + away, Access.dur(0.9 * d)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(ghost, "modulate:a", 0.0, Access.dur(0.9 * d))
