@@ -1,8 +1,9 @@
 extends Node
 ## Le coin que découvre le registre replié (RoomCorner, chantier du 12 déc. 2026), en headless. Il vérifie :
 ## 1. la table : une déco par étage (huit, chacune liée à un étage différent), au plan « coin », une image par palier ;
-##    rien dans la bande de la languette (x 1232..1280) : ni déco, ni stagiaire au travail, ni la trappe des réserves ;
-##    la trappe couvre la case des objets du tapis juste à droite de x = 880, le tapis vide reprend à CORNER_BELT_X0 ;
+##    rien dans la bande de la languette (x 1232..1280) : ni déco, ni stagiaire au travail ; la trappe des réserves
+##    (TrappeData, 12 déc.) va jusqu'au bord droit, sous aucun dessin de la languette, sa plaque à gauche de x 1232, son
+##    flanc ouvert vers x 1160, et elle couvre la case des objets à droite de son rideau (TrappeData.MOUTH_X) ;
 ## 2. dans la scène : le coin est un enfant de Background, caché tant que `Background.corner_shown` est faux ; la trappe
 ##    est devant les décos et les stagiaires ; rien de cliquable ; toutes ses images (fond, raccord, trappe, décos à
 ##    tous leurs paliers) sont chargées à la création de la scène ;
@@ -167,11 +168,16 @@ func _ready() -> void:
 	_check(planes_ok and missing.is_empty(), "toutes au plan « coin », une image par palier %s" % ["" if missing.is_empty() else str(missing)])
 	_check(in_tab.is_empty(), "rien sous la languette (x 1232..1280) ni à gauche du coin : décos, stagiaires au travail %s" % [
 		"" if in_tab.is_empty() else str(in_tab)])
-	var tun: Rect2 = DecorData.PIECES["coin_tunnel"]["rect"]
-	_check(is_equal_approx(tun.position.x, 880.0) and tun.position.y <= DecorData.BELT_CLIP.position.y and tun.end.y >= DecorData.BELT_CLIP.end.y
-		and not tun.intersects(TAB) and DecorData.CORNER_BELT_X0 > 900.0 and DecorData.CORNER_BELT_X0 <= tun.end.x,
-		"la trappe des réserves part de x 880, couvre la case des objets (y %d..%d), le tapis vide reprend à x %.1f" % [
-			DecorData.BELT_CLIP.position.y, DecorData.BELT_CLIP.end.y, DecorData.CORNER_BELT_X0])
+	# [trappe] au bord droit (12 déc.) : la languette n'est dessinée que sur sa partie haute (et le tampon « À RÉPARER »)
+	var tun: Rect2 = TrappeData.RECT
+	var tab_drawn := Rect2(TAB.position + PapierLanguette.tab_rect().position, PapierLanguette.tab_rect().size).merge(
+		Rect2(TAB.position + PapierLanguette.fix_rect().position, PapierLanguette.fix_rect().size))
+	_check(is_equal_approx(tun.end.x, 1280.0) and tun.position.x <= TrappeData.MOUTH_X and tun.position.y <= DecorData.BELT_CLIP.position.y
+		and tun.end.y >= DecorData.BELT_CLIP.end.y and not tun.intersects(tab_drawn) and TrappeData.PLATE_RIGHT <= TAB.position.x
+		and absf(TrappeData.FLANK_X - 1160.0) <= 5.0 and TrappeData.MOUTH_X > 1100.0 and TrappeData.MOUTH_X < TrappeData.FLANK_X
+		and TrappeData.SEAM_XL <= TrappeData.MOUTH_X,
+		"la trappe des réserves au bord droit (x %d..1280), sous aucun dessin de la languette, plaque à gauche de x 1232 (%.1f), flanc ouvert à x %.1f, couvre la case des objets (y %d..%d) à droite de son rideau (x %.1f)" % [
+			tun.position.x, TrappeData.PLATE_RIGHT, TrappeData.FLANK_X, DecorData.BELT_CLIP.position.y, DecorData.BELT_CLIP.end.y, TrappeData.MOUTH_X])
 
 	# 2. la scène : le coin, caché ; ses images chargées
 	_check(not Background._tex_cache.has("coin_fond") and not FloorMarks._tex.has("coin_accueil_1"),
@@ -200,6 +206,9 @@ func _ready() -> void:
 	var box_i := fm.get_parent().get_index() if fm != null else -1
 	_check(rc._tunnel != null and rc._tunnel.get_parent() == rc and rc._tunnel.get_index() > box_i,
 		"la trappe est devant les décos et les stagiaires du coin")
+	_check(rc._tunnel != null and Rect2(rc._tunnel.position, rc._tunnel.size).is_equal_approx(TrappeData.RECT) and rc._tunnel.texture != null
+		and absf(rc._tunnel.texture.get_size().aspect() - TrappeData.RECT.size.aspect()) < 0.01,
+		"[trappe] posée à TrappeData.RECT, son image aux mêmes proportions")
 	var clickable: Array[String] = []
 	var controls: Array = [rc]
 	controls.append_array(rc.find_children("*", "Control", true, false))
