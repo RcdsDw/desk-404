@@ -40,5 +40,5 @@ chat sur le guichet, le bureau allégé, le chariot des Archives qui n'est plus 
 
 À FAIRE SUR TON PC WINDOWS (avec ton accord : une fenêtre muette s'ouvre ≈ 2 min)
 7. La mesure de fluidité : `fps_bureau -- duree=30`, puis `replie=1` (registre replié, coin visible) et `off=1` pour
-   comparer (voir CLAUDE.md §1). Sous l'écran virtuel de WSL, la nouvelle version tient ses 60 images/s comme la v0.7.0,
-   mais seul ton PC dit vrai.
+   comparer (voir CLAUDE.md §1). Sous l'écran virtuel de WSL, la nouvelle version fait comme la v0.7.0 (57 images/s en
+   moyenne registre ouvert, 60 replié, au pire cas), mais seul ton PC dit vrai.
