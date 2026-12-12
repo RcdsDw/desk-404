@@ -4,7 +4,7 @@ extends RefCounted
 ## formulaire à cases et la colonne d'avant, sont retirées du code). Ce fichier : couleurs, mots des tampons, teinte de
 ## nuit, onglets du haut et du bas, lot d'achat, cercle au stylo, fond de la colonne, titres de famille des améliorations.
 ## Les rangées : PapierRows ; le montage de la colonne et sa nuit : PapierColumn ; les coups de tampon : PapierFx ; le
-## repli et la languette : PapierFold, Languette.
+## repli et la languette : PapierFold, PapierLanguette.
 ##
 ## Langage de la colonne (décisions du 11 déc. 2026) :
 ##  - papier crème grainé, encre brune, ombre violette ; le bouton d'achat est ocre quand on peut payer, papier terne

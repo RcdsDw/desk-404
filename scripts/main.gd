@@ -101,6 +101,7 @@ func _ready() -> void:
 	_build_hud()
 	_build_building()
 	_build_nav()
+	PapierFold.attach(self)   # le registre qui se replie quand on joue dans la pièce, et sa languette (12 déc. 2026)
 	_build_overlays()
 	_registry_seen = Game.memos_seen.size()
 
