@@ -1,7 +1,7 @@
 class_name PapierColumn
 extends Control
-## Montage de la colonne « papier et tampons » (Ui.papier) dans la scène principale : le fond (feuille du registre,
-## chemise kraft ou formulaire), la place des onglets du bas, les coups de tampon des rangées et la teinte de nuit.
+## Montage du registre agrafé (la colonne de droite) dans la scène principale : le fond (la feuille du registre), la
+## place des onglets du bas, les coups de tampon des rangées et la teinte de nuit.
 ## Créé par main.gd (`_build_building`) avant les boutons de la colonne, donc dessous. Les onglets du haut et du bas, le
 ## lot d'achat et les pastilles d'alerte passent par les fonctions du prototype « Tiroirs » de main.gd (« Guichet » en
 ## premier, l'onglet de l'écran ouvert marqué) : seul leur habillage change (Papier.tab_style, Papier.style_amount).
@@ -58,7 +58,7 @@ func _adopt() -> void:
 			var r: Rect2 = rects[k]
 			b.position = r.position
 			b.size = r.size
-		b.add_theme_font_size_override("font_size", Papier.nav_font())
+		b.add_theme_font_size_override("font_size", Papier.NAV_FS)
 	if nav.has("Guichet"):
 		(nav["Guichet"] as Button).tooltip_text = Ui.wrap_tip(Papier.GUICHET_TIP)
 	for r: FloorRow in main.get("_rows"):

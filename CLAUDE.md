@@ -60,7 +60,7 @@ fenêtre, ni son. Lancer le jeu en vrai seulement quand il le demande. Deux moye
   `stagiaires_test` et `recus_test`, rangés dans `dev/`.
   Tests du 11 déc. 2026 : `directeur_test` (commandes du Directeur, chemise du prochain dossier ; bot `directeur_bot`),
   `reparation_main_test` (prime de la réparation à la main, badge, objet brisé sur le bureau), `papier_test` (la colonne
-  registre agrafé et ses deux voisines éteintes : aucun tampon d'état, CLASSÉ, le cercle qui se trace ; tous les tampons du
+  registre agrafé : aucun tampon d'état, CLASSÉ, le cercle qui se trace ; tous les tampons du
   jeu au rouge des tampons), `tapis_rythme_test` (10 min de jeu à vitesse max en ≈ 80 s : aucun à-coup de plus de 22 px/s
   d'une image à l'autre), `commande_place_test` (chaque place de la fiche de commande : rien de caché, textes, plan, liste
   des étages) ; `capsule_test` réécrit, `economie_test` (paliers, banc), `pince_test` §8 bis (image très longue) et
@@ -390,9 +390,9 @@ l'écran ni étiquette sous le bouton rond : l'utilisateur les a fait retirer de
   en mouvements réduits) ; sa voix suit (`_say(…, hurried)`). `WAIT` (frappe normale : 7 à 18 % d'âmes en moins) et
   `OVERLAP` (d'avant) restent dans le code ; mesures : `dev/porte_mesure` (variables `PORTE_VARIANTES`, `PORTE_GRAINES`).
   Dans un test qui met une âme en attente juste après `_spawn()` : `counter._tween.custom_step(60.0)` après `state = WAITING`.
-- **Colonne de droite « papier et tampons »** : le **registre agrafé** est la colonne du jeu (`Ui.papier` = "a", choisi le
-  11 déc. 2026) ; "b" (fiches bristol) et "c" (formulaire à cases) restent codées, éteintes ; "" = la colonne d'avant.
-  `DESK404_PAPIER=a|b|c|0` l'impose au lancement ; `Ui.tiroirs` passe avant. Bouton d'achat ocre (trop cher : papier terne,
+- **Colonne de droite : le registre agrafé** (choisi le 11 déc. 2026) ; les autres propositions (fiches bristol,
+  formulaire à cases) et la colonne d'avant sont **retirées du code** (accord de l'utilisateur) ; seul le prototype
+  `Ui.tiroirs` (éteint) passe encore avant. Bouton d'achat ocre (trop cher : papier terne,
   encre délavée), onglets en bas (« Guichet » en premier), l'onglet ouvert et le lot choisi entourés au stylo rouge, d'un
   cercle qui se trace à chaque changement (`Papier.pen_k_for`, `lot_k_for` ; d'un coup en mouvements réduits), la colonne
   bleuit la nuit (`NIGHT_SHARE` 0,75). **Aucun tampon d'état** : un seul tampon aux Améliorations, CLASSÉ, au maximum ; à

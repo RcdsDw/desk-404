@@ -1,10 +1,11 @@
 extends Node
-## Colonne « papier et tampons » (Ui.papier) dans la vraie scène principale, pour chaque variante (a, b, c) puis
-## éteinte ("", la colonne d'avant) : montage (le fond, les onglets du bas à leur place, « Guichet » en premier),
-## habillage des onglets et du lot d'achat, onglet allumé et pastilles d'alerte, zones d'icône des rangées, coups de
-## tampon au palier et au maximum, teinte de nuit. Sauvegarde isolée. Les mesures statiques (textes et tampons dans leur
-## place) sont dans dev/text_fit_test, les contrastes de jour et de nuit dans dev/a11y_test.
-## Décisions du 11 déc. 2026 (A-DECIDER, point 1) : le registre agrafé (a) est la colonne du jeu ; le cercle au stylo
+## Le registre agrafé (la colonne de droite) dans la vraie scène principale : montage (le fond, les onglets du bas à
+## leur place, « Guichet » en premier), habillage des onglets et du lot d'achat, onglet allumé et pastilles d'alerte,
+## zones d'icône des rangées, coups de tampon au palier et au maximum, teinte de nuit. Sauvegarde isolée. Les mesures
+## statiques (textes et tampons dans leur place) sont dans dev/text_fit_test, les contrastes de jour et de nuit dans
+## dev/a11y_test, le repli et la languette dans dev/repli_test.
+## Décisions du 11 déc. 2026 (A-DECIDER, point 1) : le registre agrafé est la colonne du jeu (les autres propositions
+## sont retirées du code) ; le cercle au stylo
 ## de l'onglet ouvert se trace à chaque changement (d'un coup en mouvements réduits) ; plus aucun tampon d'état sur
 ## l'Immeuble ; aux Améliorations, le seul tampon est CLASSÉ (au maximum) ; tous les tampons du jeu sont du même rouge
 ## (Access.stamp_col) ; la commande honorée ne dit plus « HONORÉE ». Les tampons dessinés sont relevés par
@@ -22,11 +23,8 @@ func _check(name: String, cond: bool, detail: String = "") -> void:
 
 func _ready() -> void:
 	SaveManager.save_path = "user://test_papier_save.json"
-	var before := Ui.papier
-	_check("la colonne du jeu est le registre agrafé (a), allumée par défaut", before == "a", "Ui.papier « %s »" % before)
 	Sketch.stats_on = true
-	for vv: String in ["a", "b", "c", ""]:
-		await _variant(vv)
+	await _column()
 	# tous les tampons dessinés pendant le test, où qu'ils soient : un seul rouge
 	var other: Array[String] = []
 	for e: Array in _all_stamps:
@@ -34,7 +32,6 @@ func _ready() -> void:
 			other.append(String(e[1]))
 	_check("tous les tampons dessinés (%d) sont du rouge des tampons" % _all_stamps.size(), other.is_empty() and _all_stamps.size() > 0, ", ".join(other))
 	Sketch.stats_on = false
-	Ui.papier = before
 	Background.forced_phase = -1.0
 	print("PROBLÈMES: %d" % _problems)
 	get_tree().quit(0 if _problems == 0 else 1)
@@ -122,27 +119,18 @@ func _setup_game() -> String:
 	return maxed_id
 
 
-func _variant(vv: String) -> void:
-	Ui.papier = vv
+func _column() -> void:
 	Background.forced_phase = 0.2   # plein jour
 	var maxed_id := _setup_game()
 	_main = load("res://scenes/main.tscn").instantiate()
 	add_child(_main)
 	await get_tree().create_timer(0.6).timeout
-	var tag := "papier %s" % (vv if vv != "" else "éteint")
-	var col: PapierColumn = null
-	for n: Node in _main.get_children():
-		if n is PapierColumn:
-			col = n
+	var tag := "registre"
+	var found := _main.find_children("*", "PapierColumn", true, false)
+	var col: PapierColumn = found[0] if found.size() == 1 else null
 	var nav: Dictionary = _main._nav
 	var tabs: Dictionary = _main._tab_buttons
-	if vv == "":
-		_check(tag + " : pas de colonne papier, pas d'onglet « Guichet »", col == null and not nav.has("Guichet"))
-		_check(tag + " : onglets et rangées d'aujourd'hui", not ((tabs["Immeuble"] as Button).get_theme_stylebox("normal") is Papier.TopTab) and _fx(_main._rows[0]) == null)
-		await _close_main()
-		return
-
-	_check(tag + " : la colonne est posée, son fond est celui que main.gd redessine", col != null and _main._tiroirs_back == col.back)
+	_check(tag + " : la colonne du jeu est posée (une seule), son fond est celui que main.gd redessine", col != null and _main._tiroirs_back == col.back)
 
 	# --- plus aucun tampon d'état sur l'Immeuble : étage verrouillé, nouveau (niv. 0), abordable, puis trop cher
 	_take_stamps()
@@ -173,8 +161,8 @@ func _variant(vv: String) -> void:
 	for k: String in nav:
 		var b: Button = nav[k]
 		var r := Rect2(b.position, b.size)
-		var tw := Ui.body.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, Papier.nav_font()).x
-		var room := r.size.x - (32.0 if vv == "c" else 8.0)   # marges de BottomTab (et la case à cocher de « c »)
+		var tw := Ui.body.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, Papier.NAV_FS).x
+		var room := r.size.x - 8.0   # marges de BottomTab
 		if not rects.has(k) or not r.is_equal_approx(rects[k]) or r.size.x < 32.0 or r.size.y < 32.0 or tw > room:
 			bad.append(k)
 		for k2: String in nav:
@@ -204,44 +192,41 @@ func _variant(vv: String) -> void:
 
 	# --- l'onglet allumé et les pastilles
 	_check(tag + " : « Guichet » allumé au départ", _main._tiroirs_open_key() == "Guichet" and _bottom(nav, "Guichet").open)
-	if vv == "a":   # le cercle au stylo : déjà tracé à l'ouverture de la partie, sans animation
-		_check(tag + " : « Guichet » déjà entouré à l'ouverture", Papier.pen_k_for("Guichet") >= 1.0 and Papier.pen_k_for("Registre") <= 0.0)
+	# le cercle au stylo : déjà tracé à l'ouverture de la partie, sans animation
+	_check(tag + " : « Guichet » déjà entouré à l'ouverture", Papier.pen_k_for("Guichet") >= 1.0 and Papier.pen_k_for("Registre") <= 0.0)
 	Game.memos_seen.append("test_papier")
 	_main._update_nav()
 	_check(tag + " : un mot de service non lu met une pastille sur « Registre »", _bottom(nav, "Registre").alert)
 	_main._tiroirs_nav_pressed("Registre")
-	if vv == "a":   # le cercle se trace autour de l'onglet qu'on vient d'ouvrir, comme un trait de stylo (≈ 0,4 s)
-		var k0 := Papier.pen_k_for("Registre")
-		await get_tree().create_timer(0.15).timeout
-		var k1 := Papier.pen_k_for("Registre")
-		await get_tree().create_timer(0.55).timeout
-		var k2 := Papier.pen_k_for("Registre")
-		_check(tag + " : changement d'onglet, le cercle au stylo se trace (0 → en cours → entier)", k0 < 0.25 and k1 > k0 and k1 < 1.0 and k2 >= 1.0 and Papier.pen_k_for("Guichet") <= 0.0, "%.2f → %.2f → %.2f" % [k0, k1, k2])
-	else:
-		await get_tree().create_timer(0.7).timeout
+	# le cercle se trace autour de l'onglet qu'on vient d'ouvrir, comme un trait de stylo (≈ 0,4 s)
+	var k0 := Papier.pen_k_for("Registre")
+	await get_tree().create_timer(0.15).timeout
+	var k1 := Papier.pen_k_for("Registre")
+	await get_tree().create_timer(0.55).timeout
+	var k2 := Papier.pen_k_for("Registre")
+	_check(tag + " : changement d'onglet, le cercle au stylo se trace (0 → en cours → entier)", k0 < 0.25 and k1 > k0 and k1 < 1.0 and k2 >= 1.0 and Papier.pen_k_for("Guichet") <= 0.0, "%.2f → %.2f → %.2f" % [k0, k1, k2])
 	_main._update_nav()
 	_check(tag + " : « Registre » ouvert, son onglet allumé, plus de pastille", _main._tiroirs_open_key() == "Registre" and _bottom(nav, "Registre").open and not _bottom(nav, "Registre").alert and not _bottom(nav, "Guichet").open)
-	Access.reduced_motion = vv == "a"   # mouvements réduits : le cercle paraît d'un coup
+	Access.reduced_motion = true   # mouvements réduits : le cercle paraît d'un coup
 	_main._tiroirs_nav_pressed("Guichet")
-	if vv == "a":
-		_check(tag + " : mouvements réduits, le cercle paraît d'un coup", Papier.pen_k_for("Guichet") >= 1.0)
+	_check(tag + " : mouvements réduits, le cercle paraît d'un coup", Papier.pen_k_for("Guichet") >= 1.0)
 	await get_tree().create_timer(0.9).timeout
 	Access.reduced_motion = false
 	_main._update_nav()
 	_check(tag + " : « Guichet » referme l'écran et se rallume", _main._tiroirs_open_key() == "Guichet" and _bottom(nav, "Guichet").open)
-	if vv == "a":   # le lot d'achat choisi est entouré du même trait, qui se trace aussi
-		var lot10: Button = (_main._amount_buttons as Array)[1]
-		lot10.button_pressed = true
-		lot10.pressed.emit()
-		await get_tree().process_frame
-		var l0 := Papier.lot_k_for(1)
-		await get_tree().create_timer(0.7).timeout
-		var l1 := Papier.lot_k_for(1)
-		_check(tag + " : le lot ×10 choisi, son cercle se trace", Game.buy_amount == 10 and l0 < 0.3 and l1 >= 1.0 and Papier.lot_k_for(0) <= 0.0, "%.2f → %.2f" % [l0, l1])
-		var lot1: Button = (_main._amount_buttons as Array)[0]
-		lot1.button_pressed = true
-		lot1.pressed.emit()
-		await get_tree().create_timer(0.7).timeout
+	# le lot d'achat choisi est entouré du même trait, qui se trace aussi
+	var lot10: Button = (_main._amount_buttons as Array)[1]
+	lot10.button_pressed = true
+	lot10.pressed.emit()
+	await get_tree().process_frame
+	var l0 := Papier.lot_k_for(1)
+	await get_tree().create_timer(0.7).timeout
+	var l1 := Papier.lot_k_for(1)
+	_check(tag + " : le lot ×10 choisi, son cercle se trace", Game.buy_amount == 10 and l0 < 0.3 and l1 >= 1.0 and Papier.lot_k_for(0) <= 0.0, "%.2f → %.2f" % [l0, l1])
+	var lot1: Button = (_main._amount_buttons as Array)[0]
+	lot1.button_pressed = true
+	lot1.pressed.emit()
+	await get_tree().create_timer(0.7).timeout
 	_main._refresh_upgrades()
 	_check(tag + " : une amélioration abordable met une pastille sur « Améliorations »", _top(tabs, "Améliorations").alert and _top(tabs, "Immeuble").open)
 
@@ -372,8 +357,7 @@ func _variant(vv: String) -> void:
 	Background.forced_phase = 0.2
 	await get_tree().create_timer(0.8).timeout
 	_check(tag + " : le jour, plus de teinte", col.modulate.is_equal_approx(Color.WHITE) and (_main._floor_scroll as CanvasItem).modulate.is_equal_approx(Color.WHITE))
-	if vv == "a":
-		await _other_stamps()
+	await _other_stamps()
 	await _close_main()
 
 

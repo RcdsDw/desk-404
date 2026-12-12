@@ -135,54 +135,13 @@ func _tip() -> String:
 	return Ui.tip_text(tip_bonus(), String(FloorsData.FLOORS[index]["desc"]))
 
 
+## Le dessin de la ligne : une écriture du registre agrafé (PapierRows), ou un tiroir du prototype « Tiroirs ».
 func _paint_row(ci: CanvasItem) -> void:
 	_hits.clear()
-	var data: Dictionary = FloorsData.FLOORS[index]
-	var ink := Sketch.INK           # cernes
-	var text := Access.ink_col      # textes (plus sombres en contraste élevé)
-	var unlocked := Game.is_unlocked(index)
 	if Ui.tiroirs:   # prototype « Tiroirs » (proposition non validée) : la rangée est un tiroir du classeur bleu
-		_paint_row_tiroir(ci, data, unlocked)
+		_paint_row_tiroir(ci, FloorsData.FLOORS[index], Game.is_unlocked(index))
 		return
-	if Ui.papier != "":   # direction « papier et tampons » (variantes à choisir) : voir PapierRows
-		PapierRows.paint_floor(self, ci)
-		return
-	var room_fill := Access.paper(Sketch.CREAM) if unlocked else Sketch.PAPER_DARK   # verrouillé : le creux des boutons au repos
-	# pièce ouverte : carte en relief comme les lignes d'Améliorations ; étage verrouillé : à plat
-	Sketch.rrect(ci, Rect2(3.0, 3.0, ROW_SIZE.x - 6.0, ROW_SIZE.y - 6.0), 10.0, room_fill, ink, Access.line_w(2.6), 40.0 + index, unlocked)
-
-	if not unlocked:
-		var prev: Dictionary = FloorsData.FLOORS[index - 1]
-		Sketch.title(ci, "Étage verrouillé", Vector2(16.0, 40.0), 19, Access.soft_col)
-		Sketch.text(ci, "Requiert : %s niv. 1" % prev["short"], Vector2(16.0, 68.0), 17, Access.soft_col)
-		return
-
-	var lvl := Game.levels[index]
-	var count := Game.buy_count(index)
-	var cost := Game.floor_cost(index, count)
-	var afford := Game.ee.gte(cost)
-
-	Sketch.text(ci, data["short"], Vector2(16.0, 26.0), 15, Access.soft_col)
-	ci.draw_multiline_string(Ui.title, Vector2(16.0, 48.0), data["name"], HORIZONTAL_ALIGNMENT_LEFT, 196.0, 16, 2, text)
-	var prod := Game.floor_prod(index).mul_f(Game.extra_mult())
-	CurrencyIcons.text(ci, "Niv. %d  ·  {ee} %s/s" % [lvl, prod.format()], Vector2(16.0, 94.0), 17, Access.soft_col, HORIZONTAL_ALIGNMENT_LEFT, -1.0, null, _hits)
-
-	# stagiaires squelettes (un par niveau, jusqu'à 5) ; à l'achat, la vague : chaque saut monte de 8 px au plus et
-	# retombe un peu plus vite qu'il n'est monté
-	var t := (1.0 - _bounce) * WAVE_T if _bounce > 0.001 else WAVE_T
-	for k in mini(lvl, 5):
-		var u := clampf((t - k * WAVE_STEP) / WAVE_HOP, 0.0, 1.0)
-		_skull(ci, Vector2(246.0 + k * 20.0, 24.0 - 8.0 * sin(PI * u) * (1.0 - 0.45 * u)), float(k))
-
-	# bouton d'achat
-	var btn_fill := Sketch.SAGE.lerp(Sketch.CREAM, 0.35) if afford else Sketch.PAPER_DARK.lerp(Sketch.CREAM, 0.3)
-	if afford:
-		btn_fill = btn_fill.lightened(0.15 * _hover_t)
-	Sketch.rrect(ci, BTN, 12.0, Access.paper(btn_fill), ink, Access.line_w(3.2 if afford else 1.6), 50.0 + index, false)
-	var bcx := BTN.position.x + BTN.size.x * 0.5
-	Sketch.text_fit(ci, ("Acheter ×%d" % count) if Game.buy_amount > 0 else ("Max ×%d" % count), bcx, BTN.position.y + 22.0, 17, BTN.size.x - 16.0, text)
-	var cost_col := text if afford else Access.alert_col
-	CurrencyIcons.text_fit(ci, "{ee} %s" % cost.format(), bcx, BTN.position.y + 43.0, 17, BTN.size.x - 16.0, cost_col, null, _hits)
+	PapierRows.paint_floor(self, ci)
 
 
 ## Prototype « Tiroirs » (Ui.tiroirs) : la rangée est un tiroir du classeur bleu de la pièce. Le texte est sur

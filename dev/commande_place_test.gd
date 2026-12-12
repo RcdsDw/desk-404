@@ -31,7 +31,6 @@ func _ready() -> void:
 	SaveManager.set_process(false)
 	Narrator.set_process(false)
 	var was_place := DirectorOrder.place
-	var was_papier := Ui.papier
 	_check(DirectorOrder.place == "tete", "par défaut (depuis le 11 déc.), la fiche est en tête du registre")
 	_check(DirectorOrder.PLACES.has("classeur") and DirectorOrder.rect_of("classeur") == DirectorOrder.SLIP,
 			"la place « classeur » est celle d'aujourd'hui (%s)" % [DirectorOrder.SLIP])
@@ -40,12 +39,9 @@ func _ready() -> void:
 	for p: String in DirectorOrder.PLACES:
 		_geometry(p)
 		_texts(p)
-	for papier: String in ["a", ""]:
-		Ui.papier = papier
-		for p: String in DirectorOrder.PLACES:
-			await _in_game(p, papier)
+	for p: String in DirectorOrder.PLACES:
+		await _in_game(p)
 	DirectorOrder.place = was_place
-	Ui.papier = was_papier
 	Background.forced_phase = -1.0
 	print("PROBLÈMES: %d" % _bad)
 	SaveManager.delete_save()
@@ -104,7 +100,7 @@ func _mark_used(mark: String, tier: int) -> Rect2:
 	return Rect2(r.position + Vector2(used.position) * k, Vector2(used.size) * k)
 
 
-## Ce qui compte dans la colonne (variante papier A, la plus chargée ; « Cycles » compris).
+## Ce qui compte dans la colonne (le registre agrafé ; « Cycles » compris).
 func _column_zones() -> Dictionary:
 	var z := {
 		"l'onglet Immeuble": Rect2(902.0, 12.0, 148.0, 36.0),
@@ -112,8 +108,8 @@ func _column_zones() -> Dictionary:
 		"le bouton Menu": Rect2(1214.0, 9.0, 52.0, 46.0),
 	}
 	for k in 4:
-		z["la case %d du lot d'achat" % k] = Papier.amount_rect(k, "a")
-	var nav := Papier.nav_rects("a")
+		z["la case %d du lot d'achat" % k] = Papier.amount_rect(k)
+	var nav := Papier.nav_rects()
 	for k: String in nav:
 		z["l'onglet " + k] = nav[k]
 	var at: Rect2 = nav["Atelier"]
@@ -186,8 +182,8 @@ func _texts(p: String) -> void:
 
 # --- En jeu -----------------------------------------------------------------------------------------------------------
 
-func _in_game(p: String, papier: String) -> void:
-	var tag := "« %s », colonne %s" % [p, "papier A" if papier == "a" else "d'aujourd'hui"]
+func _in_game(p: String) -> void:
+	var tag := "« %s »" % p
 	DirectorOrder.place = p
 	Background.forced_phase = 0.75   # la nuit : la fiche prend la teinte de ce qui l'entoure
 	Game.from_dict({"levels": [20, 10, 8, 4, 0, 0, 0, 0], "ee": BigNum.from_float(1.0e6).to_save(),
@@ -208,7 +204,10 @@ func _in_game(p: String, papier: String) -> void:
 		elif c is Overlay and first_overlay < 0:
 			first_overlay = c.get_index()
 	for b: Button in (main._nav as Dictionary).values():
-		last_column = maxi(last_column, b.get_index())
+		var top: Node = b   # l'onglet, ou le calque du registre qui le porte (PapierFold), parmi les enfants de main
+		while top.get_parent() != main:
+			top = top.get_parent()
+		last_column = maxi(last_column, top.get_index())
 	_check(slip != null, tag + " : la fiche est dans la scène")
 	if slip == null:
 		main.queue_free()

@@ -1,6 +1,6 @@
 class_name PapierFx
 extends Control
-## Les coups de tampon de la colonne « papier » (Ui.papier), posés sur une rangée, au rouge des tampons
+## Les coups de tampon du registre agrafé (la colonne de droite), posés sur une rangée, au rouge des tampons
 ## (Access.stamp_col). Plus de coup de tampon à chaque achat (11 déc. 2026) : quand on achète le dernier niveau d'une
 ## amélioration, CLASSÉ s'abat à la place du bouton et y reste (la rangée le reprend tel quel : PapierRows) ; quand un
 ## étage passe un palier, « PALIER ×… » s'abat sur le nom, sauf si la ligne porte déjà le sien (FloorTier, sur main :
