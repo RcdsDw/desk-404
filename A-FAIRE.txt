@@ -1,23 +1,26 @@
 DESK 404 : CE QUI RESTE À FAIRE
-Mis à jour le 12 déc. 2026 au soir. Tes retours de jeu sur la v0.7.0 sont publiés en v0.8.0 : une petite phrase drôle
-à la place des longues descriptions, le bouton Menu recadré, plus de tampon « À RÉPARER » sur la languette, une porte
-de sortie à droite par où les âmes s'en vont, le bon de commande et les reçus refaits avec le tampon qui invite à
+Mis à jour le 13 déc. 2026. Tes retours de jeu sur la v0.7.0 sont publiés en v0.8.0 : une petite phrase drôle à la
+place des longues descriptions, le bouton Menu recadré, plus de tampon « À RÉPARER » sur la languette, une porte de
+sortie à droite par où les âmes s'en vont, le bon de commande et les reçus refaits avec le tampon qui invite à
 tamponner, la trappe des réserves au bord droit et le tapis plein registre replié, la pince au milieu du bureau, la
 pièce presque vide au début qui se remplit en cours de partie, le chat sur le guichet (ses textes le disent aussi), le
 bureau allégé, le chariot des Archives qui n'est plus transparent, les stagiaires du coin qu'on voit en entier. Le pot
 de colle reste où il est.
+Relu le 13 déc. : les 42 petites phrases et les sept répliques du fantôme qui patiente sur le côté suivent la charte,
+rien à changer (« Capsule lit plus vite » est voulu : Capsule, la voix des Tubes, lit le courrier en jurant que non).
+Les sons des interfaces et du registre sont au niveau des autres sons du jeu, sans saturation.
 
 À ESSAYER EN JOUANT (quand tu veux ; dis-moi ce qui ne va pas)
 1. Tout ce qui est nouveau, sur une partie neuve : la pièce commence presque vide ; l'horloge arrive vers la première
    minute, les classeurs dans les cinq premières, et le dernier meuble vers deux heures et demie de jeu. Ta partie en
    cours, elle, montre d'un coup tout ce qu'elle a déjà gagné.
-2. À relire, si tu veux : les 42 petites phrases (champ « quip » dans scripts/data/floors_data.gd, equipment_data.gd et
-   skills_data.gd ; le Permis de caresser n'en a pas, sa bulle dit en rouge que caresser le chat rapporte des Éclats
-   d'Éther), et les sept répliques du fantôme qui patiente sur le côté (scripts/ui/story_bench.gd, LINES).
-3. Le registre qui se replie : il se range en un tiers de seconde, revient en un quart, attend trois dixièmes de seconde
-   après ton geste. S'il te gêne : Réglages, « Registre toujours ouvert ». Et les sons des interfaces et du registre.
+2. Le registre qui se replie : il se range en un tiers de seconde, revient en un quart, attend trois dixièmes de seconde
+   après ton geste. S'il te gêne : Réglages, « Registre toujours ouvert ». Et, à l'oreille, les sons des interfaces et
+   du registre.
 
-À FAIRE SUR TON PC WINDOWS (avec ton accord : une fenêtre muette s'ouvre ≈ 2 min)
-4. La mesure de fluidité : `fps_bureau -- duree=30`, puis `replie=1` (registre replié, coin visible) et `off=1` pour
+À FAIRE SUR TON PC WINDOWS (avec ton accord explicite : une fenêtre muette s'ouvre ≈ 2 min)
+3. La mesure de fluidité : `fps_bureau -- duree=30`, puis `replie=1` (registre replié, coin visible) et `off=1` pour
    comparer (voir CLAUDE.md §1). Sous l'écran virtuel de WSL, la v0.8.0 fait comme la v0.7.0 (57 images/s en moyenne
-   registre ouvert, 60 replié, au pire cas), mais seul ton PC dit vrai.
+   registre ouvert, 60 replié, au pire cas), mais seul ton PC dit vrai. Le 13 déc., le mode automatique l'a refusée
+   parce qu'elle ouvre une fenêtre sur ton écran : pour la lancer, demande-la en toutes lettres (« lance la mesure de
+   fluidité sur mon écran »), ou autorise-la dans tes réglages de Claude Code.
